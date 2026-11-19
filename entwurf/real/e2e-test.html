@@ -74,6 +74,43 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'maps' || step === 'maps2') {
+      // jede gemeinsame Ablage: Eintrag schreiben, neu laden, muss noch da sein
+      await load('./');
+      ok('Login', await login('x@test.de')); await wait(2500);
+      const app = F().dcApp, M = F().ecSync.maps;
+      if (step === 'maps') {
+        const patch = {}; M.forEach(k => { const cur = app.state[k]; patch[k] = Object.assign({}, cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {}, { e2e_probe: { probe: k } }); });
+        app.setState(patch); await wait(200);
+        ok('Gespeichert', await saved()); await wait(5000);
+      } else {
+        const miss = M.filter(k => !((app.state[k] || {}).e2e_probe && app.state[k].e2e_probe.probe === k));
+        ok('alle ' + M.length + ' Ablagen nach Neuladen da', !miss.length, 'fehlen: ' + miss.join(', '));
+      }
+    } else if (step === 'pst' || step === 'pst2') {
+      // Pausieren über die Oberfläche, neu laden, Status muss bleiben
+      await load('./');
+      ok('Login', await login('x@test.de')); await wait(2500);
+      const app = F().dcApp, btn = re => Array.from(D().querySelectorAll('button')).find(b => re.test(b.textContent));
+      if (step === 'pst') {
+        app.setState({ screen: 'projekte' }); await wait(100);
+        let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[2].go(); await wait(80); v = V(); v.pnw.setName({ target: { value: 'Pausenprojekt' } }); await wait(80); v = V(); v.pnw.create(); await wait(300);
+        ok('Gespeichert', await saved()); await wait(1500);
+        const pu = (app.state.uprojs || []).find(u => u.name === 'Pausenprojekt'); app.openProject(pu.key); await wait(300);
+        V().openSettings(); await wait(300);
+        const sec = btn(/Archivieren oder löschen/); if (sec) { sec.click(); await wait(300); }
+        const pb = btn(/Projekt pausieren/); ok('Knopf Pausieren', !!pb); if (pb) { pb.click(); await wait(200); }
+        const ta = Array.from(D().querySelectorAll('textarea')).find(x => /pausiert/.test(x.placeholder || ''));
+        ok('Grund-Feld', !!ta); if (ta) { ta.value = 'wartet auf Budget'; ta.dispatchEvent(new (F().Event)('input', { bubbles: true })); await wait(200); }
+        const go = btn(/^Pausieren$/); ok('Knopf bestätigen', !!go); if (go) { go.click(); await wait(300); }
+        const ps = (app.state.psetBy || {})[pu.key] || {};
+        ok('Status gesetzt', ps.pstatus && ps.pstatus.s === 'pausiert', JSON.stringify(ps) + ' / ' + app.state.setMsg);
+        ok('Gespeichert', await saved()); await wait(5000);
+        localStorage.setItem('e2ePst', pu.key);
+      } else {
+        const k = localStorage.getItem('e2ePst'), ps = (app.state.psetBy || {})[k] || {};
+        ok('nach Neuladen pausiert', ps.pstatus && ps.pstatus.s === 'pausiert', JSON.stringify(app.state.psetBy));
+      }
     } else if (step === 'del' || step === 'del2') {
       // Projekt löschen wie ein Nutzer: Einstellungen › Papierkorb-Knopf, danach neu laden
       await load('./');

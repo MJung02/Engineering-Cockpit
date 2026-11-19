@@ -59,7 +59,10 @@
     var out = [], now = new Date().toISOString();
     var mk = function (an, typ, titel, text, ctx, ref) { var id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), d = { id: id, an: an, von: me.kuerzel, typ: typ, titel: titel, text: text, ctx: ctx || '', ref: ref || {}, at: now };
       out.push({ e: { typ: 'msg', id: id, daten: d, an: uid(an) }, j: '' }); };
-    changes.forEach(function (c) {
+    // ein unerwarteter Eintrag darf nie das Speichern blockieren: Fehler betreffen nur die eine Nachricht
+    changes.forEach(function (c) { try { msgOne(c); } catch (er) { if (window.console) console.warn('Nachricht nicht erzeugt für', c.e && c.e.typ, c.e && c.e.id, er); } });
+    return out;
+    function msgOne(c) {
       var e = c.e, k = key(e), old = null;
       try { old = sent[k] ? JSON.parse(sent[k])[0] : null; } catch (er) { old = null; }
       if (!e.daten) return;
@@ -102,13 +105,15 @@
           });
         });
       }
-    });
-    return out;
+    }
   }
 
   // Änderungen senden
   function push() {
     if (!loaded || busy) return Promise.resolve();
+    try { return pushInner(); } catch (er) { lastErr = 'interner Fehler (' + ((er && er.message) || er) + ')'; setStatus(false); if (window.console) console.error(er); return Promise.resolve(); }
+  }
+  function pushInner() {
     var snap = snapshot(), changes = [];
     Object.keys(snap).forEach(function (k) { var e = snap[k], j = ser(e); if (sent[k] !== j) changes.push({ e: e, j: j }); });
     changes = changes.concat(msgs(changes));
@@ -229,7 +234,10 @@
       req('POST', 'einladungen', { code: 'ec-' + o.c, rolle: /Gast/.test(o.r || '') ? 'gast' : 'nutzer', projekt: o.s === 'projekt' ? o.k : null, projektRolle: o.r || null, tage: days, max: o.max || 0, domain: o.d || null })
         .then(function (j) { window.__ecInv[o.c] = j.code; window.__ecInvMap = window.__ecInvMap || {}; window.__ecInvMap[o.c] = j.code; }).catch(onErr);
     },
+    maps: SHARED_MAPS.slice(), lists: SHARED_LISTS.slice(),
     pushNow: function () { return push(); },
+    // Diagnose: was erfasst ist und was als gesendet gilt
+    debug: function (re) { var sn = snapshot(), o = {}; Object.keys(sn).concat(Object.keys(sent)).forEach(function (k) { if (!re || re.test(k)) o[k] = { jetzt: sn[k] ? ser(sn[k]).slice(0, 160) : null, gesendet: sent[k] === undefined ? undefined : String(sent[k]).slice(0, 160) }; }); return o; },
     pullNow: function () { return pull(false); },
     req: req
   };

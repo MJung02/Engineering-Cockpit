@@ -1,10 +1,11 @@
 """Objektspeicher: Änderungen schreiben (push) und seit einer Version lesen (pull)."""
 import json
+import sys
 
 import db
 
 MAX_PULL = 5000
-TYP_OK = set('abcdefghijklmnopqrstuvwxyz0123456789_-')
+TYP_OK = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-')
 
 
 def _valid_typ(t):
@@ -19,6 +20,7 @@ def push(user, changes):
         for ch in changes:
             typ, oid = ch.get('typ'), ch.get('id')
             if not _valid_typ(typ) or not isinstance(oid, str) or not 0 < len(oid) <= 200:
+                print('Sync: Änderung abgelehnt (Typ/Kennung ungültig):', repr(typ)[:60], repr(oid)[:60], file=sys.stderr)
                 continue
             daten = ch.get('daten')
             gel = daten is None
