@@ -23,7 +23,29 @@
   };
   const load = async url => { fr.src = url; await wait(300); await until(() => D() && D().readyState === 'complete'); };
   try {
-    if (step === 'a') {
+    if (step === 'scan') {
+      // frischer Nutzer: alle Ansichten durchgehen und sichtbare Beispieldaten melden
+      await load('./');
+      await until(() => !D().getElementById('login').hidden);
+      if (D().getElementById('lg-name') && D().getElementById('lg-name').offsetParent) {
+        D().getElementById('lg-name').value = 'Scan Nutzer'; D().getElementById('lg-email').value = 'scan@test.de'; D().getElementById('lg-pw').value = 'Geheim12345'; D().getElementById('lg-pw2').value = 'Geheim12345';
+        D().getElementById('lg-go').click(); ok('Registriert', await appUp(), (D().getElementById('lg-msg') || {}).textContent);
+      } else ok('Login', await login('scan@test.de'));
+      const app = F().dcApp, BAD = /SM42|Schraubstation|Retrofit Linie|Prüfstand Drehmoment|Halle 2|MES-Anbindung|T\. Brandt|S\. Keller|L\. Wagner|M\. Yilmaz|J\. Novak|R\. Fischer|K\. Weber|A\. Schulz|H\. Lorenz|KW 4[0-6](?!\d)|13\.11\.|Bosch|Festo|Siemens|Kamerasystem/;
+      const hits = {}, scan = async (patch, l) => { app.setState(patch); await wait(120); const lines = txt().split('\n').filter(x => BAD.test(x)); if (lines.length) hits[l] = lines.slice(0, 6).map(x => x.trim().slice(0, 140)); };
+      await scan({ screen: 'start' }, 'start');
+      for (const t of ['tag', 'aufgaben', 'besprechung']) await scan({ screen: 'arbeit', arbTab: t }, 'arbeit/' + t);
+      for (const sc of ['projekte', 'teams', 'eingang', 'wissen', 'profil', 'antrag', 'import', 'mobil']) await scan({ screen: sc }, sc);
+      for (const rv of ['portfolio', 'themen', 'roadmap', 'kapazitaet', 'konflikte', 'bericht']) await scan({ screen: 'berichte', rview: rv }, 'berichte/' + rv);
+      app.setState({ screen: 'projekte' }); await wait(100);
+      let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[2].go(); await wait(80); v = V(); v.pnw.setName({ target: { value: 'Scananlage' } }); await wait(80); v = V(); v.pnw.create(); await wait(200);
+      app.quickTask({ title: 'Erste Aufgabe', proj: 'Scananlage', owner: 'Du' }); await wait(100);
+      for (const t of (V().ptabs || []).map(x => x.k)) await scan({ screen: 'projekt', ptab: t }, 'projekt/' + t);
+      for (const t of ['uebersicht', 'aufgaben', 'planung', 'team', 'analyse', 'zeiten', 'kapazitaet', 'status', 'opl', 'dokumente', 'finanzen', 'aenderungen', 'abschluss', 'verlauf', 'einstellungen']) await scan({ screen: 'projekt', ptab: t }, 'projekt/' + t);
+      for (const sc of ['start', 'berichte']) await scan({ screen: sc }, sc + '2');
+      ok('Ansichten ohne Beispieldaten', !Object.keys(hits).length, '\n' + Object.keys(hits).map(k => '  ' + k + ':\n    ' + hits[k].join('\n    ')).join('\n'));
+      ok('Gespeichert', await saved()); await wait(2000);
+    } else if (step === 'a') {
       await load('./');
       ok('Anmeldeseite', await until(() => !D().getElementById('login').hidden));
       ok('Login Admin, volle Oberfläche', await login('admin@test.de'), txt().slice(0, 300));

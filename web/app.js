@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 08:38 */
+/* Engineering Cockpit – App, Stand 2026-11-19 08:44 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4855,7 +4855,7 @@ class Component extends DCLogic {
       mx: (() => { const TM = { analyse: 'risk', risiken: 'risk', zeiten: 'zeit', kapazitaet: 'res', status: 'status', opl: 'opl', abschluss: 'close', aenderungen: 'cr', verlauf: 'audit' };
         if (s.screen === 'pn' && s.upSel) { const U0 = (s.uprojs || []).find(u => u.key === s.upSel); if (U0) { const ps0 = Object.assign({ stufe: U0.stufe, mods: U0.mods || {} }, (s.psetBy || {})[U0.key] || {}); return this.modX(U0.key, TM[s.upTab] || '', t, accent, k => { const m = P_MODS.find(x => x[0] === k); return ps0.mods && ps0.mods[k] !== undefined ? ps0.mods[k] : (m ? m[2] <= ps0.stufe : true); }); } }
         return this.modX(s.screen === 'projekt' ? s.proj : null, TM[s.ptab] || '', t, accent, modC); })(),
-      mbr: this.memberUI(OVK, t, accent, modC('raci')), projArch, ecChef: (window.EC_CHEF || 'Geschäftsleitung'), ecFirma: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? !!window.EC_FIRMA : true), ecReal: (typeof EC_REAL !== 'undefined' && EC_REAL), ecDemo: !(typeof EC_REAL !== 'undefined' && EC_REAL), ecTut: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecTutorial(this) : { show: false, steps: [] }, ecDueTxt: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDueText(this) : '2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen', projects: projectsAll, ...(() => { const sp = this.tabSplit(ptabs.filter(x => x.show !== false)); return { ptabs: sp.main, ptMore: sp }; })(), pnw, pn, pt, msCounters, nextMs, projOverdue, team, board,
+      mbr: this.memberUI(OVK, t, accent, modC('raci')), projArch, ecChef: (window.EC_CHEF || 'Geschäftsleitung'), ecFirma: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? !!window.EC_FIRMA : true), ecReal: (typeof EC_REAL !== 'undefined' && EC_REAL), ecDemo: !(typeof EC_REAL !== 'undefined' && EC_REAL), ecTut: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecTutorial(this) : { show: false, steps: [] }, ecDueTxt: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDueText(this) : '2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen', ecHeute: TODAY_DE, ecKwNow: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46'), projects: projectsAll, ...(() => { const sp = this.tabSplit(ptabs.filter(x => x.show !== false)); return { ptabs: sp.main, ptMore: sp }; })(), pnw, pn, pt, msCounters, nextMs, projOverdue, team, board,
       members, raciCols: PRACI[OVK].cols, raciRows, akv, akvBtn, akvIsTable: s.akv === 'tabelle' ? 'true' : 'false', akvIsDiagram: s.akv === 'diagramm' ? 'true' : 'false',
       akvShowTable: s.akv === 'tabelle', akvShowDiagram: s.akv === 'diagramm',
       akvTable: () => this.setState({ akv: 'tabelle' }), akvDiagram: () => this.setState({ akv: 'diagramm' }),

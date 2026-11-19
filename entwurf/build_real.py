@@ -275,6 +275,11 @@ code = sub(code, "      exit: () => { const base = (ER && ER.baseU) || [],", "  
 tpl = sub(tpl, '↩ Zurück zu den Beispieldaten', '⏻ Abmelden')
 tpl = sub(tpl, '<button onClick="{{er.exit}}" style="height: 30px;', '<a href="admin.html" target="_blank" rel="noopener" title="Benutzer, Einladungen, v2.0-Übernahme, Sicherung (nur Admins)" style="height: 30px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; text-decoration: none">⚙ Verwaltung</a><button onClick="{{er.exit}}" style="height: 30px;')
 tpl = tpl.replace('Abbrechen, zurück zum Entwurf mit Beispieldaten', 'Abbrechen')
+# --- feste Texte der Vorlage: Stand-Datum, Berichtswoche, Beispielprojekte ---
+code = sub(code, "projects: projectsAll,", "ecHeute: TODAY_DE, ecKwNow: " + KWNOW + ", projects: projectsAll,")
+tpl = tpl.replace('Stand 13.11.2026', 'Stand {{ecHeute}}')
+tpl = sub(tpl, '<h2 style="margin: 0; font-size: 18px">Statusbericht KW 46</h2>', '<h2 style="margin: 0; font-size: 18px">Statusbericht {{ecKwNow}}</h2>')
+tpl = sub(tpl, 'Passend zu deinen nächsten Schritten in SM42 (Gate G2, dann Aufbau) und Retrofit Linie 2', '<sc-if value="{{ecDemo}}" hint-placeholder-val="{{true}}">Passend zu deinen nächsten Schritten in SM42 (Gate G2, dann Aufbau) und Retrofit Linie 2</sc-if><sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}">Passend zu deinen laufenden Projekten</sc-if>')
 
 # --- Einladungslinks beim Server anmelden ---
 code = sub(code, "  invEncode(o) { try {", "  invEncode(o) { if (" + REAL + " && window.ecSync) window.ecSync.invite(o); try {")

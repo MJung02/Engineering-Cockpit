@@ -2666,7 +2666,7 @@ body{background:#F5F5F5}
               </section>
             </sc-if>
             <sc-if value="{{mx.is.status}}" hint-placeholder-val="{{false}}">
-              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Statusbericht</h2><span style="font-size: 12px; color: {{t.muted}}">Stand 13.11.2026</span></div><sc-if value="{{mx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mx.msg}}</div></sc-if>
+              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Statusbericht</h2><span style="font-size: 12px; color: {{t.muted}}">Stand {{ecHeute}}</span></div><sc-if value="{{mx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mx.msg}}</div></sc-if>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px"><sc-for list="{{mx.status.lights}}" as="msl" hint-placeholder-count="3"><div style="padding: 10px 12px; border-radius: 10px; border: 1px solid {{t.border}}; border-left: 6px solid {{msl.c}}"><div style="font-size: 12px; color: {{t.muted}}; font-weight: 600">{{msl.l}}</div><b style="font-size: 14px">{{msl.v}}</b></div></sc-for></div>
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; min-width: 120px">Gesamtampel</span><sc-for list="{{mx.status.amps}}" as="msa" hint-placeholder-count="3"><button onClick="{{msa.go}}" aria-pressed="{{msa.pressed}}" style="padding: 5px 14px; border-radius: 999px; border: 2px solid {{msa.ring}}; background: {{msa.bg}}; color: {{msa.fg}}; font-size: 13px; font-weight: 700; cursor: pointer">{{msa.label}}</button></sc-for></div>
                 <div style="font-size: 12px; color: {{t.muted}}">{{mx.status.ampNote}}</div>
@@ -4808,7 +4808,7 @@ body{background:#F5F5F5}
             <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
               <div style="flex: 1 1 320px">
                 <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{tr.berichte}}</h1>
-                <div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Portfolio Bereich Technik · Sicht Bereichsleitung · Stand 13.11.2026</div>
+                <div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Portfolio Bereich Technik · Sicht Bereichsleitung · Stand {{ecHeute}}</div>
               </div>
               <button onClick="{{rBoard}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 700; cursor: pointer">📽 Lenkungskreis-Deck (.pptx)</button>
               <div role="tablist" aria-label="Berichtsansicht" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
@@ -5051,7 +5051,7 @@ body{background:#F5F5F5}
               <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px">
                   <div style="flex: 1 1 260px">
-                    <h2 style="margin: 0; font-size: 18px">Statusbericht KW 46</h2>
+                    <h2 style="margin: 0; font-size: 18px">Statusbericht {{ecKwNow}}</h2>
                     <div style="font-size: 13px; color: {{t.muted}}">Automatisch aus Plänen, Ampeln und Kapazität erzeugt. Text pro Projekt kann die Projektleitung ergänzen.</div>
                   </div>
                   <button onClick="{{rExport}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Als PDF</button>
@@ -5160,7 +5160,7 @@ body{background:#F5F5F5}
               <div style="flex: 2 1 560px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
                 <section style="padding: 16px 18px; border-radius: 12px; background: {{t.soft}}; border: 1px solid {{accent}}">
                   <h2 style="margin: 0 0 2px; font-size: 16px">Für dich vorgeschlagen</h2>
-                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px">Passend zu deinen nächsten Schritten in SM42 (Gate G2, dann Aufbau) und Retrofit Linie 2</div>
+                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px"><sc-if value="{{ecDemo}}" hint-placeholder-val="{{true}}">Passend zu deinen nächsten Schritten in SM42 (Gate G2, dann Aufbau) und Retrofit Linie 2</sc-if><sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}">Passend zu deinen laufenden Projekten</sc-if></div>
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
                     <sc-for list="{{wSuggest}}" as="w" hint-placeholder-count="3">
                       <button onClick="{{w.open}}" style="padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left">
@@ -5718,7 +5718,7 @@ body{background:#F5F5F5}
               </section>
             </sc-if>
             <sc-if value="{{mx.is.status}}" hint-placeholder-val="{{false}}">
-              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Statusbericht</h2><span style="font-size: 12px; color: {{t.muted}}">Stand 13.11.2026</span></div><sc-if value="{{mx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mx.msg}}</div></sc-if>
+              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Statusbericht</h2><span style="font-size: 12px; color: {{t.muted}}">Stand {{ecHeute}}</span></div><sc-if value="{{mx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mx.msg}}</div></sc-if>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px"><sc-for list="{{mx.status.lights}}" as="msl" hint-placeholder-count="3"><div style="padding: 10px 12px; border-radius: 10px; border: 1px solid {{t.border}}; border-left: 6px solid {{msl.c}}"><div style="font-size: 12px; color: {{t.muted}}; font-weight: 600">{{msl.l}}</div><b style="font-size: 14px">{{msl.v}}</b></div></sc-for></div>
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; min-width: 120px">Gesamtampel</span><sc-for list="{{mx.status.amps}}" as="msa" hint-placeholder-count="3"><button onClick="{{msa.go}}" aria-pressed="{{msa.pressed}}" style="padding: 5px 14px; border-radius: 999px; border: 2px solid {{msa.ring}}; background: {{msa.bg}}; color: {{msa.fg}}; font-size: 13px; font-weight: 700; cursor: pointer">{{msa.label}}</button></sc-for></div>
                 <div style="font-size: 12px; color: {{t.muted}}">{{mx.status.ampNote}}</div>
@@ -6800,9 +6800,9 @@ body{background:#F5F5F5}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-19_0838"></script>
-<script src="app.js?v=2026-11-19_0838"></script>
-<script src="sync.js?v=2026-11-19_0838"></script>
-<script src="boot.js?v=2026-11-19_0838"></script>
+<script src="dc-runtime.js?v=2026-11-19_0844"></script>
+<script src="app.js?v=2026-11-19_0844"></script>
+<script src="sync.js?v=2026-11-19_0844"></script>
+<script src="boot.js?v=2026-11-19_0844"></script>
 </body>
 </html>
