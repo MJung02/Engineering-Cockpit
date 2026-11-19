@@ -74,6 +74,22 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'alle') {
+      // jedes vorhandene Projekt mit allen Reitern und Planansichten öffnen; Abstürze und Fehlerbalken melden
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, U = app.state.uprojs || [], bad = [], errBar = () => (D().body.innerText.match(/Fehler im Entwurf[^\n]{0,160}|\[object Object\][^\n]{0,60}|undefined[^\n]{0,40}/) || [''])[0];
+      ok('Projekte geladen', U.length > 0, U.length);
+      for (const u of U) {
+        app.openProject(u.key); await wait(150);
+        for (const t of (V().ptabs || []).map(x => x.k)) {
+          try { app.setState({ ptab: t }); await wait(80); const e = errBar(); if (e) bad.push(u.code + '/' + t + ': ' + e); } catch (er) { bad.push(u.code + '/' + t + ': ' + er.message); }
+        }
+        for (const mv of ['liste', 'board', 'gantt', 'psp', 'meilensteine']) {
+          try { app.setState({ ptab: 'planung', mview: Object.assign({}, app.state.mview, { [u.key + 'p']: mv }) }); await wait(80); const e = errBar(); if (e) bad.push(u.code + '/planung-' + mv + ': ' + e); } catch (er) { bad.push(u.code + '/planung-' + mv + ': ' + er.message); }
+        }
+      }
+      for (const sc of ['start', 'projekte', 'berichte']) { app.setState({ screen: sc }); await wait(120); const e = errBar(); if (e) bad.push(sc + ': ' + e); }
+      ok('alle Projekte und Reiter ohne Fehler', !bad.length, '\n  ' + bad.slice(0, 15).join('\n  '));
     } else if (step === 'li' || step === 'li2') {
       // Listen mit Einzeleinträgen: Umzug alter Daten, gleichzeitiges Hinzufügen von zwei Stellen
       const api = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json());
