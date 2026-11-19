@@ -6,7 +6,7 @@
 <script>
 (async function () {
   const log = [], wait = ms => new Promise(r => setTimeout(r, ms));
-  const ok = (n, c, x) => log.push((c ? 'OK   ' : 'FAIL ') + n + (c || x === undefined ? '' : ' – ' + x));
+  const ok = (n, c, x) => { log.push((c ? 'OK   ' : 'FAIL ') + n + (c || x === undefined ? '' : ' – ' + x)); document.getElementById('e2e').textContent = log.join('\n') + '\n…'; };
   const step = (/step=(\w+)/.exec(location.search) || [])[1] || 'a';
   const fr = document.getElementById('f');
   const F = () => fr.contentWindow, D = () => F().document;
@@ -60,6 +60,20 @@
       ok('Excel-Datum erkannt', tk && tk.due === '2026-11-27', tk && tk.due);
       const bad = new (F().File)(['kein excel'], 'kaputt.xlsx'); V().imp.pickFile({ target: { files: [bad] } });
       ok('Fehlermeldung bei kaputter Datei', await until(() => /Keine gültige/.test(app.state.impMsg || ''), 8000), app.state.impMsg);
+    } else if (step === 'xlsxout') {
+      // Export: Excel-Datei im Browser erzeugen und vom Server zurücklesen lassen
+      await load('./');
+      ok('Login', await login('x@test.de'));
+      const app = F().dcApp;
+      const blob = await app.xlsxBlob('SM_Aufgaben_2026-11-19.xlsx', ['Titel', 'Verantwortlich', 'Fällig', 'Schätzung h', 'Notiz'], [['Schutzzaun <Feld 3> & Tür', 'M. Jung', '27.11.2026', 4, 'Text mit "Anführung"'], ['Zweite', '', '2026-12-03', '2,5', '007']]);
+      ok('Datei erzeugt', blob && blob.size > 500, blob && blob.size);
+      const fd = new FormData(); fd.append('datei', blob, 'export.xlsx');
+      const r = await (await fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' })).json();
+      ok('Server liest Export', r.text && r.blatt === 'Aufgaben', JSON.stringify(r));
+      ok('Inhalt stimmt', /Schutzzaun <Feld 3> & Tür\tM\. Jung\t46353\t4\tText mit "Anführung"/.test(r.text || '') && /Zweite\t\t46359\t2\.5\t007/.test(r.text || ''), r.text);
+      const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
+      const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
+      log.push('DATEI ' + d.id);
     } else if (step === 'a') {
       await load('./');
       ok('Anmeldeseite', await until(() => !D().getElementById('login').hidden));

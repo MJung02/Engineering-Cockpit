@@ -378,6 +378,15 @@ def index():
     return FileResponse(os.path.join(WEB, 'index.html'), headers={'Cache-Control': 'no-cache'})
 
 
+@app.middleware('http')
+async def kein_altes_programm(request: Request, call_next):
+    """Oberfläche nach jedem Update sofort neu: der Browser fragt nach (ETag), lädt aber nur Geändertes."""
+    resp = await call_next(request)
+    if not request.url.path.startswith('/api/') and 'cache-control' not in resp.headers:
+        resp.headers['Cache-Control'] = 'no-cache'
+    return resp
+
+
 if os.path.isdir(WEB):
     app.mount('/', StaticFiles(directory=WEB), name='web')
 

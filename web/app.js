@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 08:49 */
+/* Engineering Cockpit – App, Stand 2026-11-19 09:49 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -179,7 +179,7 @@ const STORIES = {
   s6: { key: 'RL-16', title: 'Benutzerrollen am HMI', role: 'Schichtleiter', goal: 'Rollen für Bediener, Einrichter und Instandhaltung am HMI', benefit: 'jeder nur die erlaubten Funktionen sieht', epic: 'HMI', mo: 'Should', sp: 8, owner: 'F. Roth', sprint: 0, ac: ['Drei Rollen mit festgelegten Rechten', 'Anmeldung per RFID-Karte'] },
   s7: { key: 'RL-17', title: 'Taktzeit je Station anzeigen', role: 'Schichtleiter', goal: 'die Taktzeit jeder Station live sehen', benefit: 'ich Engpässe sofort erkenne', epic: 'HMI', mo: 'Should', sp: 3, owner: 'F. Roth', sprint: 0, ac: ['Taktzeit je Station live', 'Vergleich mit dem Zielwert farbig'] },
   s8: { key: 'RL-18', title: 'Rezeptwechsel ohne Anlagenstopp', role: 'Einrichter', goal: 'das Rezept ohne Anlagenstopp wechseln', benefit: 'beim Umrüsten keine Produktion ausfällt', epic: 'Rezepte', mo: 'Could', sp: 13, owner: 'M. Yilmaz', sprint: 0, ac: [] },
-  s9: { key: 'RL-19', title: 'Energieverbrauch je Schicht', role: 'Werksleitung', goal: 'den Energieverbrauch je Schicht sehen', benefit: 'wir Einsparungen belegen können', epic: 'Daten', mo: 'Could', sp: 5, owner: 'E. Lang', sprint: 0, ac: ['Zählerwerte je Schicht gespeichert', 'Export als CSV'] }
+  s9: { key: 'RL-19', title: 'Energieverbrauch je Schicht', role: 'Werksleitung', goal: 'den Energieverbrauch je Schicht sehen', benefit: 'wir Einsparungen belegen können', epic: 'Daten', mo: 'Could', sp: 5, owner: 'E. Lang', sprint: 0, ac: ['Zählerwerte je Schicht gespeichert', 'Export als Excel'] }
 };
 const SB_COLS = [['To Do', '#5C5C5C'], ['In Arbeit', '#0F6CBD'], ['Review', '#8A3707'], ['Done', GREEN]];
 
@@ -863,8 +863,37 @@ class Component extends DCLogic {
     rows.sort((a, b) => a.wk - b.wk);
     return { rows, empty: !rows.length, count: rows.length ? rows.length + (rows.length === 1 ? ' Konflikt' : ' Konflikte') : 'keine Konflikte', msg: s.rcMsg || '', hasMsg: !!s.rcMsg,
       hint: 'Je Person und Woche: Grundlast aus der Linie, Aufgaben aller Projekte nach Fälligkeit und Schätzung, Abwesenheiten. Planbar sind 32 h pro Woche (80 % der Sollzeit). Vorschläge betreffen zuerst das Projekt mit der niedrigsten Priorität (Berichte › Portfolio).' }; }
-  dlCsv(file, head, rows) { try { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', csv = '﻿' + [head].concat(rows).map(r => r.map(q).join(';')).join('\r\n');
+  dlCsv(file, head, rows) { try { if (typeof document === 'undefined') return false; this.dlXlsx(file.replace(/\.csv$/i, '.xlsx'), head, rows).catch(() => this.dlCsvPlain(file, head, rows)); return true; } catch (e) { return this.dlCsvPlain(file, head, rows); } }
+  dlCsvPlain(file, head, rows) { try { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', csv = '﻿' + [head].concat(rows).map(r => r.map(q).join(';')).join('\r\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = file; document.body.appendChild(a); a.click(); a.remove(); return true; } catch (e) { return false; } }
+  // echte Excel-Datei (.xlsx): fette, fixierte Kopfzeile mit Filter, Datum und Zahlen als Werte, Spaltenbreiten
+  xlsxBlob(file, head, rows) {
+    const lib = window.JSZip ? Promise.resolve() : new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'vendor/jszip.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+    return lib.then(() => { const esc = v => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const colN = i => { let n = '', k = i + 1; while (k) { const m = (k - 1) % 26; n = String.fromCharCode(65 + m) + n; k = Math.floor((k - 1) / 26); } return n; };
+      const serial = (y, m, d) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000);
+      const cell = (v, r, c, hd) => { const ref = colN(c) + (r + 1); if (v == null || v === '') return '';
+        if (hd) return '<c r="' + ref + '" t="inlineStr" s="2"><is><t>' + esc(v) + '</t></is></c>';
+        if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"><v>' + v + '</v></c>';
+        const t0 = String(v), tt = t0.trim(), dm = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(tt), im = /^(\d{4})-(\d\d)-(\d\d)$/.exec(tt);
+        if (dm) return '<c r="' + ref + '" s="1"><v>' + serial(+dm[3], +dm[2], +dm[1]) + '</v></c>';
+        if (im) return '<c r="' + ref + '" s="1"><v>' + serial(+im[1], +im[2], +im[3]) + '</v></c>';
+        if (/^-?\d+(,\d+)?$/.test(tt) && tt.length < 12 && !/^-?0\d/.test(tt)) return '<c r="' + ref + '"><v>' + tt.replace(',', '.') + '</v></c>';
+        return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + esc(t0) + '</t></is></c>'; };
+      const all = [head].concat(rows), nc = Math.max(1, head.length), last = colN(nc - 1) + Math.max(1, all.length);
+      const wid = head.map((h, i) => Math.min(60, Math.max(8, ...all.map(r => String(r[i] == null ? '' : r[i]).length)) + 2));
+      const sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' + wid.map((w, i) => '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols><sheetData>'
+        + all.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((v, ci) => cell(v, ri, ci, ri === 0)).join('') + '</row>').join('') + '</sheetData><autoFilter ref="A1:' + last + '"/></worksheet>';
+      const name = ((file.replace(/\.xlsx$/i, '').split('_')[1] || 'Liste').replace(/[\\\/?*\[\]:']/g, '').slice(0, 31)) || 'Liste';
+      const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', z = new window.JSZip();
+      z.file('[Content_Types].xml', H + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>');
+      z.file('_rels/.rels', H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+      z.file('xl/workbook.xml', H + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + esc(name) + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\'' + esc(name) + '\'!$A$1:$' + colN(nc - 1) + '$' + Math.max(1, all.length) + '</definedName></definedNames></workbook>');
+      z.file('xl/_rels/workbook.xml.rels', H + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+      z.file('xl/styles.xml', H + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F2"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Standard" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+      z.file('xl/worksheets/sheet1.xml', sheet);
+      return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }); }); }
+  dlXlsx(file, head, rows) { return this.xlsxBlob(file, head, rows).then(blob => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove(); }); }
   loadLibs() { if (this._libP) return this._libP; const add = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('Bibliothek fehlt: ' + src)); document.head.appendChild(sc); });
     this._libP = (window.JSZip ? Promise.resolve() : add('vendor/jszip.min.js')).then(() => (window.PptxGenJS ? null : add('vendor/pptxgen.bundle.js'))); this._libP.catch(() => { this._libP = null; }); return this._libP; }
   docxEsc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -1078,8 +1107,7 @@ class Component extends DCLogic {
     const AUf = AU.filter(r => af === 'Alle' || r.typ === af);
     const audit = { rows: AUf.slice(0, 50).map(r => ({ when: r.when, who: r.who, ini: ini2(r.who), av: AV[r.who] || '#5C5C5C', obj: r.obj, field: r.field, a: r.a || '–', b: r.b || '–' })), empty: !AUf.length, count: AU.length + ' Einträge, unveränderbar gespeichert',
       filters: typs.map(x => chip(af === x, x, () => this.setState({ audF: x }))),
-      csv: () => { try { const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"', csv = '\ufeffZeitpunkt;Person;Objekt;Feld;Alt;Neu\n' + AU.map(r => [r.when, r.who, r.obj, r.field, r.a, r.b].map(q).join(';')).join('\n');
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'Verlauf_' + name.replace(/\W+/g, '_') + '.csv'; document.body.appendChild(a); a.click(); a.remove(); this.setState({ mxMsg: 'Verlauf als CSV heruntergeladen (' + AU.length + ' Einträge).' }); } catch (e) { this.setState({ mxMsg: 'Download im Browser nicht möglich.' }); } } };
+      csv: () => { const ok2 = this.dlCsv('Verlauf_' + name.replace(/\W+/g, '_') + '.csv', ['Zeitpunkt', 'Person', 'Objekt', 'Feld', 'Alt', 'Neu'], AU.map(r => [r.when, r.who, r.obj, r.field, r.a, r.b])); this.setState({ mxMsg: ok2 ? 'Verlauf als Excel-Datei heruntergeladen (' + AU.length + ' Einträge).' : 'Download im Browser nicht möglich.' }); } };
     // Finanzen: Kostenstelle, Innenauftrag, Nachträge
     const kst = this.kstOf(pk), ia = this.iaOf(pk), apC = C.filter(c => c.st === 'genehmigt' && c.cost);
     const fin = { kst: kst || 'nicht hinterlegt', ia: ia || 'nicht hinterlegt', kstCol: kst ? t.text : t.muted, iaCol: ia ? t.text : t.muted, edit: () => this.setState({ panel: { kind: 'settings', id: 'settings', from: U ? 'pn' : 'projekt' }, setSub: 'stamm', setMsg: '' }),
@@ -1191,7 +1219,7 @@ class Component extends DCLogic {
     const depsX = this.depsOf(), lvl = n => { let d = 0, p = PARENT[n.id]; while (p) { d++; p = PARENT[p]; } return d; };
     const exp = { open: !!s.expOpen, openA: s.expOpen ? 'true' : 'false', toggle: () => this.setState({ expOpen: !s.expOpen }),
       tasks: () => { const ok2 = this.dlCsv(fileN('Aufgaben'), ['Titel', 'Verantwortlich', 'Fällig', 'Status', 'Bucket', 'Priorität', 'Schätzung h'], tasks.map(x => [x.title, this.ownerOf(x), dDE(x.due), this.isDone(x) ? 'erledigt' : (x.due < TODAY_ISO ? 'überfällig' : 'offen'), this.bucketOf(x), x.prio || '', est(x)]));
-        this.setState({ expOpen: false, mxMsg: ok2 ? tasks.length + ' Aufgaben als Excel-Datei (CSV) heruntergeladen.' : 'Download im Browser nicht möglich.' }); },
+        this.setState({ expOpen: false, mxMsg: ok2 ? tasks.length + ' Aufgaben als Excel-Datei heruntergeladen.' : 'Download im Browser nicht möglich.' }); },
       dates: () => { const ok2 = this.dlCsv(fileN('Termine'), ['Ebene', 'Art', 'Name', 'Beginn', 'Ende', 'Status', 'Vorgänger'], nodesP.map(n => [lvl(n), n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? (n.msPoint ? 'Meilenstein' : 'Quality Gate') : (n.kindLabel || 'Meilenstein')), '  '.repeat(lvl(n)) + n.name, n.type === 'gate' ? '' : dDE(n.start), dDE(n.end), this.nodeStatus(n), (depsX[n.id] || []).filter(id => NODE[id]).map(id => NODE[id].name).join(', ')]));
         this.setState({ expOpen: false, mxMsg: ok2 ? nodesP.length + ' Termine (Phasen, Meilensteine, Gates) als Excel-Datei heruntergeladen.' : 'Download im Browser nicht möglich.' }); },
       opl: () => { const ok2 = this.dlCsv(fileN('OffenePunkte'), ['ID', 'Art', 'Text', 'Wer', 'Bis / am', 'Status', 'Herkunft'], OP.map(o => [o.id, 'Offener Punkt', o.t, o.who, dDE(o.due), o.st, o.src || '']).concat(DC.map(d => [d.id, 'Entscheidung', d.t + (d.why ? ' (Warum: ' + d.why + ')' : ''), d.by, d.d, 'entschieden', d.src || ''])));

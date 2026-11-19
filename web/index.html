@@ -2773,7 +2773,7 @@ body{background:#F5F5F5}
               </div>
             </sc-if>
             <sc-if value="{{mx.is.audit}}" hint-placeholder-val="{{false}}">
-              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Verlauf (Audit)</h2><span style="font-size: 12px; color: {{t.muted}}">{{mx.audit.count}}</span><button onClick="{{mx.audit.csv}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">⤓ Als CSV</button></div>
+              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Verlauf (Audit)</h2><span style="font-size: 12px; color: {{t.muted}}">{{mx.audit.count}}</span><button onClick="{{mx.audit.csv}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">⤓ Als Excel</button></div>
                 <div style="font-size: 12px; color: {{t.muted}}">Wer hat wann was geändert: Termine, Zuständigkeiten, Status, Risiken, Change Requests und Zeiten. Einträge lassen sich nicht bearbeiten oder löschen. Für Audits und Nachweise.</div>
                 <sc-if value="{{mx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mx.msg}}</div></sc-if>
                 <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{mx.audit.filters}}" as="maf" hint-placeholder-count="4"><button onClick="{{maf.go}}" aria-pressed="{{maf.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{maf.ring}}; background: {{maf.bg}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{maf.label}}</button></sc-for></div>
@@ -5825,7 +5825,7 @@ body{background:#F5F5F5}
               </div>
             </sc-if>
             <sc-if value="{{mx.is.audit}}" hint-placeholder-val="{{false}}">
-              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Verlauf (Audit)</h2><span style="font-size: 12px; color: {{t.muted}}">{{mx.audit.count}}</span><button onClick="{{mx.audit.csv}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">⤓ Als CSV</button></div>
+              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Verlauf (Audit)</h2><span style="font-size: 12px; color: {{t.muted}}">{{mx.audit.count}}</span><button onClick="{{mx.audit.csv}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">⤓ Als Excel</button></div>
                 <div style="font-size: 12px; color: {{t.muted}}">Wer hat wann was geändert: Termine, Zuständigkeiten, Status, Risiken, Change Requests und Zeiten. Einträge lassen sich nicht bearbeiten oder löschen. Für Audits und Nachweise.</div>
                 <sc-if value="{{mx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mx.msg}}</div></sc-if>
                 <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{mx.audit.filters}}" as="maf" hint-placeholder-count="4"><button onClick="{{maf.go}}" aria-pressed="{{maf.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{maf.ring}}; background: {{maf.bg}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{maf.label}}</button></sc-for></div>
@@ -6800,9 +6800,9 @@ body{background:#F5F5F5}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-19_0849"></script>
-<script src="app.js?v=2026-11-19_0849"></script>
-<script src="sync.js?v=2026-11-19_0849"></script>
-<script src="boot.js?v=2026-11-19_0849"></script>
+<script src="dc-runtime.js?v=2026-11-19_0949"></script>
+<script src="app.js?v=2026-11-19_0949"></script>
+<script src="sync.js?v=2026-11-19_0949"></script>
+<script src="boot.js?v=2026-11-19_0949"></script>
 </body>
 </html>
