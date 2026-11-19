@@ -31,6 +31,10 @@ const go = (patch, l) => { c.setState(patch); return R(l); };
 let v = go({ screen: 'start', team: 'alle', inSel: null, proj: null, porder: [], akSup: '', nodeCo: {}, coOv: {} }, 'start');
 ['tag', 'aufgaben', 'besprechung'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit/' + t));
 ['projekte', 'teams', 'eingang', 'berichte', 'wissen', 'profil', 'antrag', 'import', 'mobil', 'kickoff'].forEach(s => go({ screen: s }, s));
+// Besprechung anlegen
+v = go({ screen: 'arbeit', arbTab: 'besprechung' }, 'mt0');
+if (v && v.mt && v.mt.new) { try { v.mt.new.toggle(); v = R('mt-neu'); v.mt.new.setTitle({ target: { value: 'Abstimmung Test' } }); v = R('x'); v.mt.new.setAgenda({ target: { value: '- Punkt A\nPunkt B' } }); v = R('x'); (v.mt.new.people[1] || { go() {} }).go(); v = R('x'); v.mt.new.save(); v = R('mt-gespeichert');
+  console.log('Besprechungen:', v.mt.list.length, '|', v.mt.cur.title, '|', v.mt.cur.agenda.length, 'TOPs |', v.mt.msg.slice(0, 60)); } catch (e) { fails++; errs.add('Besprechung: ' + e.message); } }
 // eigenes Team anlegen und Teams-Seite in allen Ansichten
 v = go({ screen: 'teams' }, 'teams0');
 if (v && v.tmed) { try { v.tmed.add(); v = R('team-neu'); v.tmed.setName({ target: { value: 'Konstruktion' } }); v = R('team-name'); (v.tmed.addable[0] || { go() {} }).go(); v = R('team-mitglied'); v.tmed.setSkNew({ target: { value: 'CAD' } }); v = R('x'); v.tmed.skAdd(); v = R('team-skill'); } catch (e) { fails++; errs.add('Team: ' + e.message); } }

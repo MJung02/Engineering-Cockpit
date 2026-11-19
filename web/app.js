@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 08:27 */
+/* Engineering Cockpit – App, Stand 2026-11-19 08:33 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -3609,6 +3609,7 @@ class Component extends DCLogic {
         notes: 'Liefertermin laut AB 2026-118 bestätigt: KW 50\nBeschluss: Servo-Inbetriebnahme erst nach dem FAT\nT. Brandt passt Stromlaufplan =S1 an bis 20.11.\nDu klärst den Mehrpreis 6 % mit dem Einkauf bis 18.11.\nRexroth schickt die Inbetriebnahme-Doku bis 27.11.\n' + (window.EC_CHEF || 'Geschäftsleitung') + ' gibt die Nachtragsbestellung frei' },
       { id: 'mt3', day: TODAY_ISO, time: '15:30', title: '1:1 mit ' + (window.EC_CHEF || 'Geschäftsleitung') + '', proj: 'Ohne Projekt', who: ['Du', (window.EC_CHEF || 'Geschäftsleitung')], agenda: ['Auslastung KW 47–49', 'Schulung Safety'], notes: '' },
       { id: 'mt4', day: '2026-11-16', time: '09:00', title: 'Gate-Review G2', proj: 'SM42 Schraubstation', who: ['Du', 'Geschäftsführung', 'T. Brandt', 'L. Wagner'], agenda: ['Checkliste G2 (4 von 5)', 'Stromlaufplan offen', 'Entscheidung'], notes: '' }];
+    Object.values(s.mtgBy || {}).filter(m => m && (m.who || []).includes('Du')).forEach(m => MTG.push(m)); MTG.sort((a, b) => (a.day + a.time < b.day + b.time ? -1 : 1));
     const mtP = s.mtProt || {}, mtN = s.mtNotes || {}, mtCur = MTG.find(m => m.id === s.mtSel) || MTG[1] || MTG[0] || EC_LEER_MTG;
     const notesOf = m => (mtN[m.id] !== undefined ? mtN[m.id] : m.notes);
     const parseDue = (line) => { const mm = line.match(/bis\s+(\d{1,2})\.(\d{1,2})\./); if (!mm) return null; const mo = +mm[2]; return (mo >= 11 ? '2026' : '2027') + '-' + String(mo).padStart(2, '0') + '-' + String(+mm[1]).padStart(2, '0'); };
@@ -3628,7 +3629,19 @@ class Component extends DCLogic {
     const mkTask = (m, a) => { const ext = /extern|Geschäftsführung/.test(a.who), owner = ext ? 'Du' : a.who, id = 'mtk' + (s.rev || 0) + '_' + TASKS.length;
       const x = { id, title: (ext ? a.who.replace(' (extern)', '') + ': ' : '') + (a.text || 'Maßnahme'), proj: m.proj, due: a.due, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: null, desc: 'Aus Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + (ext ? ' · extern, Erinnerung bei dir' : ''), est: 2, co: [] };
       TASKS.push(x); TASK[id] = x; return id; };
+    const mtNew = (() => { const F = s.mtF; if (!F) return { open: false, toggle: () => this.setState({ mtF: { title: '', day: TODAY_ISO_EC(), time: '09:00', proj: 'Ohne Projekt', who: ['Du'], agenda: '' }, mtMsg: '' }) };
+      const setF = patch => this.setState({ mtF: Object.assign({}, this.state.mtF, patch), mtMsg: '' }), inp = k => e => setF({ [k]: e && e.target ? e.target.value : '' });
+      const chip = (on, label, go) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
+      const real = typeof EC_REAL !== 'undefined' && EC_REAL, people = real ? ['Du'].concat((window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel)) : ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz'];
+      const projs = ['Ohne Projekt'].concat((s.uprojs || []).filter(u => !Object.assign({}, (s.psetBy || {})[u.key]).archived).map(u => u.name)).concat(real ? [] : Object.values(PNAME_OF));
+      return { open: true, toggle: () => this.setState({ mtF: null, mtMsg: '' }), title: F.title, setTitle: inp('title'), day: F.day, setDay: inp('day'), time: F.time, setTime: inp('time'), agenda: F.agenda, setAgenda: inp('agenda'), extern: F.extern || '', setExtern: inp('extern'),
+        projs: projs.slice(0, 20).map(p => chip(F.proj === p, p, () => setF({ proj: p }))), people: people.slice(0, 40).map(n => chip(F.who.includes(n), (F.who.includes(n) ? '✓ ' : '+ ') + n, () => (n === 'Du' ? null : setF({ who: F.who.includes(n) ? F.who.filter(x => x !== n) : F.who.concat([n]) })))),
+        save: () => { const G = this.state.mtF || {}; if (!(G.title || '').trim()) return this.setState({ mtMsg: 'Bitte einen Titel eingeben.' }); if (!/^\d{4}-\d\d-\d\d$/.test(G.day || '')) return this.setState({ mtMsg: 'Bitte einen Tag wählen.' });
+          const id = 'mt' + Date.now().toString(36), ext = String(G.extern || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => x + ' (extern)');
+          const m = { id, day: G.day, time: G.time || '09:00', title: G.title.trim(), proj: G.proj || 'Ohne Projekt', who: (G.who || ['Du']).concat(ext), agenda: String(G.agenda || '').split('\n').map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean), notes: '' };
+          this.setState({ mtgBy: Object.assign({}, this.state.mtgBy, { [id]: m }), mtF: null, mtSel: id, mtMsg: 'Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + ' ' + m.time + ' angelegt' + (m.who.length > 1 ? '; ' + (m.who.length - 1) + ' Teilnehmer sehen sie in „Besprechungen“.' : '.') + ' Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.' }); } }; })();
     const mt = {
+      new: mtNew, none: !MTG.length,
       list: MTG.map(m => { const on = m.id === mtCur.id, p2 = mtP[m.id], open = p2 ? p2.acts.filter(a => !a.task).length : 0;
         return { title: m.title, when: (m.day === TODAY_ISO ? 'heute ' : fmt(D(m.day)) + ' ') + m.time + (m.proj !== 'Ohne Projekt' ? ' · ' + m.proj : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
           status: !p2 ? (notesOf(m) ? 'Mitschrift vorhanden, noch kein Protokoll' : (m.day > TODAY_ISO ? 'Steht noch an · Tagesordnung bereit' : 'Noch keine Mitschrift')) : (p2.sent ? '✓ Protokoll versendet' : 'Protokoll im Entwurf') + (open ? ' · ' + open + ' Maßnahmen offen' : ''),

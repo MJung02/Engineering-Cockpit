@@ -5,7 +5,7 @@
   'use strict';
   var API = 'api/v1/';
   // gemeinsame Sammlungen im Zustand (je Eintrag gespeichert)
-  var SHARED_MAPS = ['standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
+  var SHARED_MAPS = ['mtgBy', 'standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
     'mbrAkv', 'mtNotes', 'mtProt', 'nodeCo', 'psetBy', 'raciBy', 'raciX', 'rightsBy', 'riskBy', 'rolesExtra', 'rulesBy', 'sbBy', 'siteBy', 'testsBy', 'tplan', 'upAkv', 'upGate', 'upRaci', 'upRole', 'wait',
     'abwBy', 'audBy', 'ktBy', 'oplBy', 'wzBy', 'llTaken', 'lpaChg', 'claimed', 'reqAns', 'reqObj', 'ntDueBy', 'wordTpl', 'ckPlan'];
   // gemeinsame Listen (als Ganzes)
@@ -82,6 +82,10 @@
           else if (a.von === me.kuerzel && a.status === 'bewertung' && uid(a.an))
             mk(a.an, 'antrag', me.kuerzel + ' hat deine Rückfrage zu „' + a.titel + '“ beantwortet', 'Antwort: „' + (a.antwort || '') + '“', 'Projektantrag', { antrag: a.id });
         }
+      } else if (e.typ === 'st_mtgBy') {
+        var mt = e.daten, wasW = (old && old.who) || [];
+        (mt.who || []).forEach(function (w) { if (w !== me.kuerzel && uid(w) && wasW.indexOf(w) < 0)
+          mk(w, 'besprechung', me.kuerzel + ' lädt dich ein: ' + mt.title, 'Am ' + mt.day.slice(8, 10) + '.' + mt.day.slice(5, 7) + '.' + mt.day.slice(0, 4) + ' um ' + mt.time + (mt.proj && mt.proj !== 'Ohne Projekt' ? ' · Projekt „' + mt.proj + '“' : '') + ((mt.agenda || []).length ? ' · Tagesordnung: ' + mt.agenda.join(', ') : '') + '. Steht unter Meine Arbeit › Besprechungen.', mt.proj, { mtg: mt.id }); });
       } else if (e.typ === 'st_comments') {
         var oldS = (old || []).map(function (z) { return JSON.stringify(z); });
         (e.daten || []).forEach(function (cm) {

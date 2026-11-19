@@ -783,7 +783,18 @@ body{background:#F5F5F5}
             <sc-if value="{{arb.besprechung}}" hint-placeholder-val="{{false}}">
             <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
               <section aria-label="Besprechungen" style="flex: 1 1 240px; max-width: 340px; display: flex; flex-direction: column; gap: 6px">
-                <div style="font-size: 12px; font-weight: 700; color: {{t.muted}}">Aus deinem Outlook-Kalender</div>
+                <button onClick="{{mt.new.toggle}}" style="height: 36px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">＋ Neue Besprechung</button>
+                <sc-if value="{{mt.new.open}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.surface}}">
+                  <input type="text" aria-label="Titel" value="{{mt.new.title}}" onInput="{{mt.new.setTitle}}" placeholder="Titel, z. B. Abstimmung Lieferant" style="height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0">
+                  <div style="display: flex; gap: 6px"><input type="date" aria-label="Tag" value="{{mt.new.day}}" onInput="{{mt.new.setDay}}" style="flex: 1; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0"><input type="time" aria-label="Uhrzeit" value="{{mt.new.time}}" onInput="{{mt.new.setTime}}" style="width: 96px; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0"></div>
+                  <div style="font-size: 11px; font-weight: 700; color: {{t.muted}}">Projekt</div><div style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{mt.new.projs}}" as="mnp" hint-placeholder-count="3"><button onClick="{{mnp.go}}" aria-pressed="{{mnp.pressed}}" style="padding: 3px 9px; border-radius: 999px; border: 2px solid {{mnp.ring}}; background: {{mnp.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{mnp.label}}</button></sc-for></div>
+                  <div style="font-size: 11px; font-weight: 700; color: {{t.muted}}">Teilnehmer</div><div style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{mt.new.people}}" as="mnw" hint-placeholder-count="3"><button onClick="{{mnw.go}}" aria-pressed="{{mnw.pressed}}" style="padding: 3px 9px; border-radius: 999px; border: 2px solid {{mnw.ring}}; background: {{mnw.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{mnw.label}}</button></sc-for></div>
+                  <input type="text" aria-label="Externe Teilnehmer" value="{{mt.new.extern}}" onInput="{{mt.new.setExtern}}" placeholder="Externe, mit Komma: z. B. Lieferant Müller" style="height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0">
+                  <textarea rows="3" aria-label="Tagesordnung" value="{{mt.new.agenda}}" onInput="{{mt.new.setAgenda}}" placeholder="Tagesordnung, ein Punkt pro Zeile" style="padding: 6px 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; resize: vertical"></textarea>
+                  <div style="display: flex; gap: 6px"><button onClick="{{mt.new.save}}" style="height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Anlegen</button><button onClick="{{mt.new.toggle}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Abbrechen</button></div>
+                </div></sc-if>
+                <sc-if value="{{mt.none}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}; padding: 6px 2px">Noch keine Besprechungen. Lege oben die erste an; später kommen Termine automatisch aus Outlook.</div></sc-if>
+                <div style="font-size: 12px; font-weight: 700; color: {{t.muted}}">Besprechungen</div>
                 <sc-for list="{{mt.list}}" as="mtl" hint-placeholder-count="4"><button onClick="{{mtl.go}}" aria-pressed="{{mtl.pressed}}" style="text-align: left; padding: 8px 10px; border-radius: 10px; border: 2px solid {{mtl.ring}}; background: {{mtl.bg}}; color: {{t.text}}; cursor: pointer"><span style="display: block; font-size: 11px; color: {{t.muted}}">{{mtl.when}}</span><b style="display: block; font-size: 13px">{{mtl.title}}</b><span style="display: block; font-size: 11px; color: {{mtl.stColor}}; font-weight: 600">{{mtl.status}}</span></button></sc-for>
               </section>
               <section style="flex: 3 1 460px; min-width: 0; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
@@ -6789,9 +6800,9 @@ body{background:#F5F5F5}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-19_0827"></script>
-<script src="app.js?v=2026-11-19_0827"></script>
-<script src="sync.js?v=2026-11-19_0827"></script>
-<script src="boot.js?v=2026-11-19_0827"></script>
+<script src="dc-runtime.js?v=2026-11-19_0833"></script>
+<script src="app.js?v=2026-11-19_0833"></script>
+<script src="sync.js?v=2026-11-19_0833"></script>
+<script src="boot.js?v=2026-11-19_0833"></script>
 </body>
 </html>
