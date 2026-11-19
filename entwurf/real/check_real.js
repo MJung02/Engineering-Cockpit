@@ -54,6 +54,13 @@ if (U) {
   // Aufgabe in der Liste anlegen
   try { c.quickTask({ title: 'Erste Aufgabe', proj: U.name, owner: 'Du' }); R('nach quickTask'); } catch (e) { fails++; errs.add('quickTask: ' + e.message); }
   ['uebersicht', 'aufgaben', 'planung', 'team', 'analyse', 'dokumente', 'finanzen'].forEach(t => go({ ptab: t }, 'projekt2/' + t));
+  // Projekt pausieren → Portfolio
+  let vp = go({ screen: 'berichte', rview: 'portfolio', rFilter: 'alle' }, 'portfolio');
+  if (vp) console.log('Portfolio vorher:', vp.portRows.map(r => r.sub).join(' | '), '| KPI:', vp.rKpis[0].sub, '|', vp.rKpis[5].label, vp.rKpis[5].value);
+  c.setState({ psetBy: Object.assign({}, c.state.psetBy, { [U.key]: Object.assign({}, (c.state.psetBy || {})[U.key], { pstatus: { s: 'pausiert', grund: 'wartet auf Budget', am: '2026-11-18', by: 'Du' } }) }) });
+  vp = R('portfolio-pausiert');
+  if (vp) console.log('Portfolio pausiert:', vp.portRows.map(r => r.sub).join(' | '), '| KPI:', vp.rKpis[0].sub);
+  c.setState({ psetBy: Object.assign({}, c.state.psetBy, { [U.key]: Object.assign({}, c.state.psetBy[U.key], { pstatus: null }) }) });
 }
 ['uebersicht', 'aufgaben', 'planung', 'team', 'risiken', 'dokumente', 'budget', 'anf'].forEach(t => go({ screen: 'pn', upSel: U && U.key, upTab: t }, 'pn/' + t));
 go({ upTab: 'aufgaben', upView: 'liste' }, 'pn/liste');

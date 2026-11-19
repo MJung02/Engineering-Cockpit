@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 08:33 */
+/* Engineering Cockpit – App, Stand 2026-11-19 08:38 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -2431,7 +2431,7 @@ class Component extends DCLogic {
       const overB = x.budget[0] > x.budget[1];
       return {
         key: x.key, rank: i + 1, code: x.code, name: x.name, color: x.color, model: x.key === 'tl3' ? ((s.ko && s.ko.model) || 'offen') : x.model, pl: x.key === 'tl3' ? s.zt.pl : x.pl,
-        sub: (x.status === 'genehmigt' ? 'Genehmigt · Start ' + fmt(D(x.start)) + D(x.start).getFullYear() : 'Laufend') + ' · PL ' + (x.key === 'tl3' ? s.zt.pl : x.pl),
+        sub: (x.status === 'genehmigt' ? 'Genehmigt · Start ' + fmt(D(x.start)) + D(x.start).getFullYear() : (x.status === 'pausiert' ? '⏸ Pausiert' + (x.pgrund ? ': ' + x.pgrund : '') + ' · zählt nicht zur Auslastung' : 'Laufend')) + ' · PL ' + (x.key === 'tl3' ? s.zt.pl : x.pl),
         clickable: !!PROJ_OPEN[x.key], static: !PROJ_OPEN[x.key], open: () => PROJ_OPEN[x.key] && this.openProject(x.key),
         amps: amp.map((a, k) => ({ mark: AMP[a][0], bg: AMP[a][1], bd: AMP[a][2], fg: AMP[a][3], title: AMPN[k] + ': ' + AMPT[a], long: AMPN[k] + ': ' + AMPT[a], val: a })),
         progress: progOf[x.key], budget: x.budget[0] + ' / ' + x.budget[1] + ' T€', budgetSub: overB ? 'überschritten um ' + Math.round((x.budget[0] / x.budget[1] - 1) * 100) + ' %' : Math.round(x.budget[0] / x.budget[1] * 100) + ' % verbraucht', budgetColor: overB ? RED : t.text,
@@ -2453,12 +2453,12 @@ class Component extends DCLogic {
     const gapSum = Object.values(gap).reduce((a, b) => a + b, 0);
     const kpi = (label, value, sub, color, f) => ({ label, value, sub, color, ring: s.rFilter === f ? accent : t.border, pressed: s.rFilter === f ? 'true' : 'false', go: () => this.setState({ rview: 'portfolio', rFilter: s.rFilter === f ? 'alle' : f }) });
     const rKpis = [
-      kpi('Projekte', ordered.length, ordered.filter(x => x.status === 'laufend').length + ' laufend · ' + ordered.filter(x => x.status === 'genehmigt').length + ' genehmigt', t.text, 'alle'),
+      kpi('Projekte', ordered.length, ordered.filter(x => x.status === 'laufend').length + ' laufend · ' + (ordered.some(x => x.status === 'pausiert') ? ordered.filter(x => x.status === 'pausiert').length + ' pausiert · ' : '') + ordered.filter(x => x.status === 'genehmigt').length + ' genehmigt', t.text, 'alle'),
       kpi('Termin oder Kosten kritisch', portAll.filter(r => r.amps.slice(0, 2).some(a => a.val === 'rot')).length, 'Klick filtert die Liste', RED, 'kritisch'),
       kpi('Ressourcenlücke', gapSum + ' h', 'pro Woche, nach Priorität', gapSum ? RED : GREEN, 'luecke'),
       kpi('Noch nicht gestartet', ordered.filter(x => x.status === 'genehmigt').length, 'genehmigt, Start geplant', t.text, 'genehmigt'),
       { label: 'Budget gesamt', value: Math.round(sumB[0] / sumB[1] * 100) + ' %', sub: sumB[0] + ' von ' + sumB[1] + ' T€ verbraucht', color: t.text, ring: t.border, pressed: 'false', go: () => this.setState({ rview: 'portfolio', rFilter: 'alle' }) },
-      { label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') }
+      ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (() => { const A = Object.values(s.antraege || {}).filter(a => a && ['eingereicht', 'bewertung', 'rueckfrage'].includes(a.status)); return { label: 'Offene Anträge', value: A.length, sub: A.length ? A.filter(a => a.an === 'Du').length + ' warten auf deine Entscheidung' : 'keine offenen Anträge', color: accentText, ring: t.border, pressed: 'false', go: () => this.setState({ screen: 'eingang' }) }; })() : { label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') })
     ];
     const rp = d => pct(Math.max(0, Math.min(100, dd(R0, D(d)) / dd(R0, R1) * 100)));
     const rMonths = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecRoadMonths() : RMON.map((label, i) => ({ label, left: pct(dd(R0, new Date(2026, 5 + i, 1)) / dd(R0, R1) * 100) }));
@@ -5054,9 +5054,10 @@ function ecPortSync(app) { const s = app.state;
     const lateN = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) === 'ueberfaellig').length + open.filter(x => x.due < iso).length;
     const cost = (u.costs || []).reduce((a, c) => a + (+c[1] || 0), 0), bud = u.budget || 0;
     const nx = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) !== 'erledigt').sort((a, b) => (a.end < b.end ? -1 : 1))[0] || open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ name: x.title, end: x.due }))[0];
-    const demand = {}; (PMEMBERS[k] || []).forEach(m => { const t0 = teamKeyOf(m[0]), p = pctNum(m[3]); if (t0 && p) demand[t0] = (demand[t0] || 0) + Math.round(p / 100 * CAP_WEEK_H); });
+    const pst = Object.assign({}, (s.psetBy || {})[k]).pstatus || null;
+    const demand = {}; if (!pst) (PMEMBERS[k] || []).forEach(m => { const t0 = teamKeyOf(m[0]), p = pctNum(m[3]); if (t0 && p) demand[t0] = (demand[t0] || 0) + Math.round(p / 100 * CAP_WEEK_H); });
     const d0 = flat.length ? flat.reduce((a, n) => (n.start < a ? n.start : a), flat[0].start) : (u.start || iso), d1 = flat.length ? flat.reduce((a, n) => (n.end > a ? n.end : a), flat[0].end) : (u.end && u.end > d0 ? u.end : app.isoAdd(d0, 60));
-    const x = { key: k, code: u.code, name: u.name, color: u.color, model: (u.model || '').split(' ')[0], pl: PL_OF[k] || 'Du', status: 'laufend', start: d0, end: d1, ec: true,
+    const x = { key: k, code: u.code, name: u.name, color: u.color, model: (u.model || '').split(' ')[0], pl: PL_OF[k] || 'Du', status: pst && pst.s === 'pausiert' ? 'pausiert' : 'laufend', pgrund: pst ? pst.grund : '', start: d0, end: d1, ec: true,
       budget: [Math.round(cost / 1000), Math.round(bud / 1000)], amp: [lateN ? 'rot' : 'gruen', bud ? (cost > bud ? 'rot' : 'gruen') : 'weiss', 'weiss'],
       next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
       stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',

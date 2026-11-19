@@ -46,6 +46,7 @@ code = sub(code, "const days = [['Fr 13.11.', '2026-11-13'], ['Mo 16.11.', '2026
 code = sub(code, "const MEET = {", "const MEET = " + REAL + " ? {} : {")
 code = sub(code, "const OUTLOOK = {", "const OUTLOOK = " + REAL + " ? {} : {")
 code = sub(code, "const MTG = [", "const MTG = " + REAL + " ? [] : [")
+code = sub(code, "{ label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') }", "(" + REAL + " ? (() => { const A = Object.values(s.antraege || {}).filter(a => a && ['eingereicht', 'bewertung', 'rueckfrage'].includes(a.status)); return { label: 'Offene Anträge', value: A.length, sub: A.length ? A.filter(a => a.an === 'Du').length + ' warten auf deine Entscheidung' : 'keine offenen Anträge', color: accentText, ring: t.border, pressed: 'false', go: () => this.setState({ screen: 'eingang' }) }; })() : { label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') })")
 code = sub(code, "const KWS = [", "const KWS = " + REAL + " ? ecKws() : [")
 code = sub(code, "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso)", "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso && (!" + REAL + " || !['sm42', 'rl2', 'pd', 'ih'].includes(this.pkOfNode(n.id))))")
 

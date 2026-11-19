@@ -111,9 +111,10 @@ function ecPortSync(app) { const s = app.state;
     const lateN = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) === 'ueberfaellig').length + open.filter(x => x.due < iso).length;
     const cost = (u.costs || []).reduce((a, c) => a + (+c[1] || 0), 0), bud = u.budget || 0;
     const nx = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) !== 'erledigt').sort((a, b) => (a.end < b.end ? -1 : 1))[0] || open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ name: x.title, end: x.due }))[0];
-    const demand = {}; (PMEMBERS[k] || []).forEach(m => { const t0 = teamKeyOf(m[0]), p = pctNum(m[3]); if (t0 && p) demand[t0] = (demand[t0] || 0) + Math.round(p / 100 * CAP_WEEK_H); });
+    const pst = Object.assign({}, (s.psetBy || {})[k]).pstatus || null;
+    const demand = {}; if (!pst) (PMEMBERS[k] || []).forEach(m => { const t0 = teamKeyOf(m[0]), p = pctNum(m[3]); if (t0 && p) demand[t0] = (demand[t0] || 0) + Math.round(p / 100 * CAP_WEEK_H); });
     const d0 = flat.length ? flat.reduce((a, n) => (n.start < a ? n.start : a), flat[0].start) : (u.start || iso), d1 = flat.length ? flat.reduce((a, n) => (n.end > a ? n.end : a), flat[0].end) : (u.end && u.end > d0 ? u.end : app.isoAdd(d0, 60));
-    const x = { key: k, code: u.code, name: u.name, color: u.color, model: (u.model || '').split(' ')[0], pl: PL_OF[k] || 'Du', status: 'laufend', start: d0, end: d1, ec: true,
+    const x = { key: k, code: u.code, name: u.name, color: u.color, model: (u.model || '').split(' ')[0], pl: PL_OF[k] || 'Du', status: pst && pst.s === 'pausiert' ? 'pausiert' : 'laufend', pgrund: pst ? pst.grund : '', start: d0, end: d1, ec: true,
       budget: [Math.round(cost / 1000), Math.round(bud / 1000)], amp: [lateN ? 'rot' : 'gruen', bud ? (cost > bud ? 'rot' : 'gruen') : 'weiss', 'weiss'],
       next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
       stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',
