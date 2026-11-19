@@ -74,6 +74,37 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'del' || step === 'del2') {
+      // Projekt löschen wie ein Nutzer: Einstellungen › Papierkorb-Knopf, danach neu laden
+      await load('./');
+      ok('Login', await login('x@test.de')); await wait(2500);
+      const app = F().dcApp;
+      if (step === 'del') {
+        app.setState({ screen: 'projekte' }); await wait(100);
+        let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[2].go(); await wait(80); v = V(); v.pnw.setName({ target: { value: 'Löschprojekt' } }); await wait(80); v = V(); v.pnw.create(); await wait(300);
+        ok('Projekt angelegt', (app.state.uprojs || []).some(u => u.name === 'Löschprojekt'));
+        ok('Gespeichert', await saved()); await wait(1500);
+        const pu = (app.state.uprojs || []).find(u => u.name === 'Löschprojekt'); app.openProject(pu.key); await wait(300);
+        V().openSettings(); await wait(300);
+        const sec = Array.from(D().querySelectorAll('button')).find(b => /Archivieren oder löschen/.test(b.textContent)); ok('Bereich „Archivieren oder löschen“', !!sec); if (sec) { sec.click(); await wait(300); }
+        const btns = () => Array.from(D().querySelectorAll('button')), del = btns().find(b => /Papierkorb/.test(b.getAttribute('data-confirm') || ''));
+        ok('Löschen-Knopf sichtbar', !!del && !!del.offsetParent, btns().map(b => b.textContent.trim()).filter(Boolean).slice(-40).join(' | '));
+        let nativ = 0; F().confirm = () => { nativ++; return true; };
+        if (del) { del.click(); await wait(300); }
+        const yes = Array.from(D().querySelectorAll('button')).find(b => /Ja, löschen/.test(b.textContent));
+        ok('Bestätigungsdialog erscheint', !!yes && !!yes.offsetParent, app.state.cfm);
+        if (yes) { yes.click(); await wait(400); }
+        ok('kein zweites Nachfragen', nativ === 0, nativ + ' × Browser-Dialog');
+        ok('Projekt weg', !(app.state.uprojs || []).some(u => u.name === 'Löschprojekt'), app.state.setMsg + ' / ' + app.state.trMsg);
+        ok('Im Papierkorb', (app.state.pTrash || []).some(p => p.u.name === 'Löschprojekt'));
+        ok('Gespeichert', await saved()); await wait(5000);
+      } else {
+        ok('nach Neuladen weg', !(app.state.uprojs || []).some(u => u.name === 'Löschprojekt'), JSON.stringify((app.state.uprojs || []).map(u => u.name)));
+        ok('nach Neuladen im Papierkorb', (app.state.pTrash || []).some(p => p.u.name === 'Löschprojekt'), JSON.stringify(app.state.pTrash));
+        const it = (V().trs.items || []).find(x => x.title === 'Löschprojekt'); if (it) { it.restore(); await wait(300); }
+        ok('Wiederherstellen', (app.state.uprojs || []).some(u => u.name === 'Löschprojekt') && !(app.state.pTrash || []).length, app.state.trMsg);
+        ok('Gespeichert', await saved()); await wait(3000);
+      }
     } else if (step === 'a') {
       await load('./');
       ok('Anmeldeseite', await until(() => !D().getElementById('login').hidden));
