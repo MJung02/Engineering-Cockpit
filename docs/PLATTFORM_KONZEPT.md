@@ -62,7 +62,7 @@ Die Prüfung macht ausschließlich der Server. Die Oberfläche blendet nur aus, 
 | Stufe | Inhalt | Warum zuerst |
 |---|---|---|
 | 1 ✓ | Datentrennung am Server: Projektdaten nur für Mitglieder, Aufgaben ohne Projekt nur für Ersteller und Verantwortliche, Personenliste nur Projektpartner, eindeutige Kennungen (erledigt 19.11.2026) | Ohne das darf nichts öffentlich gehen |
-| 2 | Kontoart steuert die Oberfläche (Privat ohne Teams/Freigaben/Anträge; „Warten auf“ nur Projektpartner) | Sichtbarer Unterschied Privat/Firma |
+| 2 ✓ | Kontoart steuert die Oberfläche: Privat ohne Teams, Team-Vergabe, Chef-Freigaben, Team-Kapazität, Vertretung, Anträge; „Warten auf“ nur Projektpartner (erledigt 19.11.2026) | Sichtbarer Unterschied Privat/Firma |
 | 3 | Firmenbereich anlegen, Mitarbeiter einladen, Firmen-Verwaltung wie in der Vorlage, SSO je Firma | Firmen können starten |
 | 4 | Organigramm → Teams, Freigabewege, Aufgaben an Teams/Personen vergeben | Firmenfunktionen |
 | 5 | Betrieb im Internet: HTTPS, Domain, Rate-Limits, Datenschutz (Impressum, AVV), Sicherung | Online stellen |

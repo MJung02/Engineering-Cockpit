@@ -283,6 +283,18 @@ tpl = sub(tpl, '.xlsx direkt hochladen kommt in der echten App (Server liest die
 # --- eindeutige Projektkennungen (mehrere Nutzer legen unabhängig Projekte an) ---
 code = sub(code, "const key = 'u' + UP.length + '_' + (s.rev || 0),", "const key = " + REAL + " ? 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : 'u' + UP.length + '_' + (s.rev || 0),")
 code = sub(code, "const key = 'u' + Date.now().toString(36), words = a.titel", "const key = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), words = a.titel")
+# --- Kontoart: Privatperson (ohne Firma) hat keine Teams, keine Freigaben durch Chefs, keine Anträge ---
+PRIV = "(" + REAL + " && !window.EC_FIRMA)"
+code = sub(code, "teams: !h.teams", "teams: !h.teams && !" + PRIV)
+code = sub(code, "navOpts: [['projekte', 'Projekte'], ['teams', 'Teams'],", "navOpts: [['projekte', 'Projekte']].concat(" + PRIV + " ? [] : [['teams', 'Teams']]).concat([")
+code = sub(code, "['berichte', 'Berichte'], ['eingang', 'Posteingang']].map(([k, l]) => { const on = !(s.navHide || {})[k];", "['berichte', 'Berichte'], ['eingang', 'Posteingang']]).map(([k, l]) => { const on = !(s.navHide || {})[k];")
+code = sub(code, "forBtns: [['ich', 'Ich'], ['andere', 'Eine Person'], ['team', 'Ein Team']]", "forBtns: [['ich', 'Ich'], ['andere', 'Eine Person']].concat(" + PRIV + " ? [] : [['team', 'Ein Team']])")
+code = sub(code, "const mode = toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));",
+           "const mode = " + PRIV + " ? (!forOther || toTeam ? 'ich' : 'projekt') : toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));")
+code = sub(code, "const rViews = rOrd.order.filter(k => !rOrd.hide[k])", "const rViews = rOrd.order.filter(k => !rOrd.hide[k] && !(" + PRIV + " && k === 'kapazitaet'))")
+code = sub(code, "projects: projectsAll,", "ecPriv: " + PRIV + ", projects: projectsAll,")
+code = sub(code, "teams: s.screen === 'teams'", "teams: s.screen === 'teams' && !" + PRIV)
+tpl = sub(tpl, '                <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Vertretung bei Abwesenheit</div>', '                <div class="ec-firm-only"><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Vertretung bei Abwesenheit</div>')
 # --- Abmelden-Knopf in der Kopfzeile, rechts neben der Glocke ---
 code = sub(code, "projects: projectsAll,", "ecLogoutGo: () => { if (typeof window !== 'undefined' && window.ecLogout) window.ecLogout(); }, projects: projectsAll,")
 tpl = sub(tpl, '      <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px;', '      <sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}"><button onClick="{{ecLogoutGo}}" aria-label="Abmelden" title="Abmelden" style="width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button></sc-if>\n      <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px;')
@@ -344,6 +356,7 @@ body{background:#F5F5F5}
 #lg-form input:focus{outline:2px solid #0F6CBD;outline-offset:1px}
 #lg-go{height:40px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:700;cursor:pointer}#lg-go:disabled{opacity:.6}
 .lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;text-decoration:underline}
+.ec-priv .ec-firm-only{display:none!important}
 #lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}#lg-sso{display:flex;flex-direction:column;gap:8px}.lg-or{text-align:center;color:#757575;font-size:12px}.lg-sso-btn{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid #8A8886;border-radius:8px;color:#1B1B1B;text-decoration:none;font-weight:600}.lg-sso-btn:hover{background:#F5F5F5}.lg-foot{margin:0;color:#757575;font-size:12px}
 </style>'''
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)

@@ -62,6 +62,7 @@ body{background:#F5F5F5}
 #lg-form input:focus{outline:2px solid #0F6CBD;outline-offset:1px}
 #lg-go{height:40px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:700;cursor:pointer}#lg-go:disabled{opacity:.6}
 .lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;text-decoration:underline}
+.ec-priv .ec-firm-only{display:none!important}
 #lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}#lg-sso{display:flex;flex-direction:column;gap:8px}.lg-or{text-align:center;color:#757575;font-size:12px}.lg-sso-btn{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid #8A8886;border-radius:8px;color:#1B1B1B;text-decoration:none;font-weight:600}.lg-sso-btn:hover{background:#F5F5F5}.lg-foot{margin:0;color:#757575;font-size:12px}
 </style>
 <script>window.EC_REAL = true; (function () { var d = new Date(); window.EC_TODAY = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(); window.__dcProps = {"accent": "#0F6CBD", "dark": false, "density": "normal"};</script>
@@ -974,7 +975,7 @@ body{background:#F5F5F5}
                 <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Arbeitstage</div><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{prf.dayOpts}}" as="pdo" hint-placeholder-count="3"><button onClick="{{pdo.go}}" aria-pressed="{{pdo.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{pdo.ring}}; background: {{pdo.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{pdo.label}}</button></sc-for></div></div>
                 <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Planbarer Anteil</div><div style="display: flex; align-items: center; gap: 8px"><button onClick="{{prf.shareMinus}}" aria-label="weniger" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">−</button><b>{{prf.shareLabel}}</b><button onClick="{{prf.sharePlus}}" aria-label="mehr" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">+</button></div><div style="font-size: 12px; margin-top: 4px">{{prf.planText}}</div></div>
                 <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Arbeitsbeginn (Mein Tag)</div><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{prf.starts}}" as="psa" hint-placeholder-count="3"><button onClick="{{psa.go}}" aria-pressed="{{psa.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{psa.ring}}; background: {{psa.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{psa.label}}</button></sc-for></div></div>
-                <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Vertretung bei Abwesenheit</div><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{prf.deputies}}" as="pdp" hint-placeholder-count="3"><button onClick="{{pdp.go}}" aria-pressed="{{pdp.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{pdp.ring}}; background: {{pdp.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{pdp.label}}</button></sc-for></div></div>
+                <div class="ec-firm-only"><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Vertretung bei Abwesenheit</div><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{prf.deputies}}" as="pdp" hint-placeholder-count="3"><button onClick="{{pdp.go}}" aria-pressed="{{pdp.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{pdp.ring}}; background: {{pdp.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{pdp.label}}</button></sc-for></div></div>
                 <div style="padding-top: 10px; border-top: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 8px">
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="font-size: 13px; font-weight: 600; min-width: 140px">Standort (Feiertage)</span><sc-for list="{{prf.sites}}" as="pst" hint-placeholder-count="5"><button onClick="{{pst.go}}" aria-pressed="{{pst.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{pst.ring}}; background: {{pst.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{pst.label}}</button></sc-for></div>
                   <div style="font-size: 14px; font-weight: 700">Meine Abwesenheiten</div>
@@ -6803,9 +6804,9 @@ body{background:#F5F5F5}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-19_1253"></script>
-<script src="app.js?v=2026-11-19_1253"></script>
-<script src="sync.js?v=2026-11-19_1253"></script>
-<script src="boot.js?v=2026-11-19_1253"></script>
+<script src="dc-runtime.js?v=2026-11-19_1308"></script>
+<script src="app.js?v=2026-11-19_1308"></script>
+<script src="sync.js?v=2026-11-19_1308"></script>
+<script src="boot.js?v=2026-11-19_1308"></script>
 </body>
 </html>

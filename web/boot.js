@@ -110,7 +110,7 @@
     ecSync.req('GET', 'status').then(function (st) {
       var rt = resetTokenFromUrl();
       if (rt) return ecSync.req('GET', 'auth/passwort-link?token=' + encodeURIComponent(rt)).then(function (info) { show('reset', st, info); }, function (er) { try { history.replaceState(null, '', location.pathname); } catch (e2) { /* egal */ } show('login', st); $('lg-msg').textContent = er.message; });
-      window.EC_FIRMA = st.firma || ''; window.EC_CHEF = st.freigeber || '';
+      window.EC_FIRMA = st.firma || ''; window.EC_CHEF = st.freigeber || ''; document.body.classList.toggle('ec-priv', !st.firma);
       var ssoErr = hashVal('anmeldefehler'), ssoOk = hashVal('sso-ok');
       if (ssoErr !== null) { clearHash(); show('login', st); $('lg-msg').textContent = ssoErr; return; }
       return ecSync.req('GET', 'auth/ich').then(function (r) {

@@ -14,7 +14,7 @@
   const txt = () => (D().getElementById('app') || {}).innerText || '';
   const V = () => F().dcApp.renderVals();
   const saved = () => until(() => /● gespeichert/.test(D().body.innerText), 8000);
-  const appUp = () => until(() => F().dcApp && /Teams/.test(txt()) && /Projekte/.test(txt()), 12000);
+  const appUp = () => until(() => F().dcApp && /Projekte/.test(txt()) && /Wissen/.test(txt()), 12000);
   const login = async (email) => {
     await until(() => D().getElementById('lg-form') && !D().getElementById('login').hidden);
     D().getElementById('lg-email').value = email; D().getElementById('lg-pw').value = 'Geheim12345';
@@ -74,6 +74,24 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'art') {
+      // Kontoart: ?firma=1 erwartet Firmenfunktionen, sonst Privatperson ohne Teams/Freigaben/Anträge
+      const firm = /firma=1/.test(location.search);
+      await load('./'); ok('Login', await login('x@test.de')); await wait(2000);
+      const app = F().dcApp, navTxt = () => (D().querySelector('nav') || D().body).innerText;
+      ok(firm ? 'Teams im Menü' : 'kein Teams im Menü', /\bTeams\b/.test(navTxt()) === firm, navTxt().slice(0, 160));
+      app.setState({ screen: 'teams' }); await wait(150);
+      ok(firm ? 'Teams-Seite erreichbar' : 'Teams-Seite nicht erreichbar', !!V().is.teams === firm);
+      app.setState({ screen: 'start', panel: { kind: 'new' } }); await wait(150);
+      const fb = (V().nt && V().nt.forBtns || V().forBtns || []).map(b => b.label);
+      ok(firm ? 'Aufgabe an „Ein Team“ möglich' : 'kein „Ein Team“ beim Vergeben', fb.includes('Ein Team') === firm, JSON.stringify(fb));
+      app.setState({ screen: 'berichte', panel: null }); await wait(150);
+      ok(firm ? 'Bericht Kapazität vorhanden' : 'kein Bericht Kapazität', (V().rViews || []).some(r => r.k === 'kapazitaet' || /Kapazität/.test(r.label)) === firm, JSON.stringify((V().rViews || []).map(r => r.label)));
+      app.setState({ screen: 'profil' }); await wait(150);
+      const vt = Array.from(D().querySelectorAll('.ec-firm-only'));
+      ok(firm ? 'Vertretung im Profil' : 'keine Vertretung im Profil', vt.length > 0 && vt.every(el => (el.offsetParent !== null) === firm));
+      app.setState({ screen: 'projekte' }); await wait(150);
+      ok(firm ? '„Projekt einreichen“ vorhanden' : 'kein „Projekt einreichen“', /Projekt einreichen/.test(txt()) === firm);
     } else if (step === 'iso') {
       // Datentrennung: Zora (fremd) sieht nichts von Anna/Carla, schreibt nicht in fremde Projekte; Projektlink macht sie zur Mitglied
       const api = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(async r => ({ st: r.status, j: await r.json().catch(() => ({})) }));
