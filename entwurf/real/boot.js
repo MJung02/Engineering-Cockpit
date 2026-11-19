@@ -29,9 +29,17 @@
     $('lg-switch').textContent = forgot || reset ? 'Zurück zur Anmeldung' : (reg ? 'Ich habe schon ein Konto – anmelden' : 'Neu hier? Konto anlegen' + (inv || st.ersterStart ? '' : ' (nur mit Einladungslink)'));
     $('lg-switch').hidden = !!st.ersterStart && !forgot && !reset;
     $('lg-forgot').hidden = reg || forgot || reset || !!st.ersterStart;
-    var sb = $('lg-sso'), list = (st.sso || []);
+    // Anmeldewege: eingerichtete als Knopf, noch nicht eingerichtete ausgegraut (Hinweis für Admins)
+    var sb = $('lg-sso'), list = (st.ssoAlle || (st.sso || []).map(function (p) { return { id: p.id, label: p.label, bereit: true }; }));
+    var ICON = { microsoft: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="1" y="1" width="6.5" height="6.5" fill="#F25022"/><rect x="8.5" y="1" width="6.5" height="6.5" fill="#7FBA00"/><rect x="1" y="8.5" width="6.5" height="6.5" fill="#00A4EF"/><rect x="8.5" y="8.5" width="6.5" height="6.5" fill="#FFB900"/></svg>',
+      google: '<b style="font-size:15px;color:#4285F4">G</b>', apple: '<b style="font-size:15px">A</b>', facebook: '<b style="font-size:15px;color:#1877F2">f</b>' };
+    var NAME = { microsoft: 'Microsoft', google: 'Google', apple: 'Apple', facebook: 'Facebook' };
     sb.hidden = forgot || reset || !list.length;
-    sb.innerHTML = list.length ? '<div class="lg-or">oder</div>' + list.map(function (p) { return '<a class="lg-sso-btn" href="api/v1/auth/sso/' + p.id + '/start' + (inv ? '?einladung=' + encodeURIComponent(inv.code) : '') + '">' + ({ microsoft: '▦ ', google: 'G ', apple: ' ', facebook: 'f ' }[p.id] || '') + 'Mit ' + p.label.replace(/ \(.*\)$/, '') + ' ' + (reg ? 'registrieren' : 'anmelden') + '</a>'; }).join('') : '';
+    sb.innerHTML = list.length ? '<div class="lg-or"><span>oder</span></div>' + list.map(function (p) {
+      var txt = 'Mit ' + (NAME[p.id] || p.label) + ' ' + (reg ? 'registrieren' : 'anmelden');
+      return p.bereit ? '<a class="lg-sso-btn" href="api/v1/auth/sso/' + p.id + '/start' + (inv ? '?einladung=' + encodeURIComponent(inv.code) : '') + '"><span class="lg-ic">' + (ICON[p.id] || '') + '</span>' + txt + '</a>'
+        : '<span class="lg-sso-btn off" aria-disabled="true" title="Noch nicht eingerichtet: Ein Admin trägt die Zugangsdaten unter Verwaltung › Anmeldung (SSO) ein."><span class="lg-ic">' + (ICON[p.id] || '') + '</span>' + txt + '<small>noch nicht eingerichtet</small></span>';
+    }).join('') : '';
     $('lg-msg').textContent = ''; $('lg-msg').className = ''; $('lg-go').disabled = false;
     $('lg-form').onsubmit = function (e) {
       e.preventDefault();

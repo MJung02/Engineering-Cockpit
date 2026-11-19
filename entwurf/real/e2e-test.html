@@ -74,6 +74,28 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'ssoui') {
+      // Anmeldeseite zeigt alle Wege; Admin richtet Google in der Verwaltung ein; danach ist der Knopf aktiv
+      await load('./'); await until(() => !D().getElementById('login').hidden && D().querySelectorAll('.lg-sso-btn').length, 8000);
+      const btns = () => Array.from(D().querySelectorAll('.lg-sso-btn')).map(b => (b.classList.contains('off') ? '[aus] ' : '[an] ') + b.textContent.replace(/\s+/g, ' ').trim());
+      ok('vier Anmeldewege sichtbar, alle aus', btns().length === 4 && btns().every(b => b.startsWith('[aus]')), JSON.stringify(btns()));
+      ok('Login Admin', await login('admin@test.de'));
+      await load('./admin.html'); await until(() => D().querySelector('[data-sso="google"][data-f="client_id"]'), 8000);
+      ok('Verwaltung: Bereich Anmeldung (SSO)', /Anmeldung \(SSO\)/.test(D().body.innerText) && /Rückruf-Adresse/.test(D().body.innerText));
+      D().getElementById('sso-base').value = 'http://localhost:8099';
+      D().querySelector('[data-sso="google"][data-f="aktiv"]').checked = true;
+      D().querySelector('[data-sso="google"][data-f="client_id"]').value = '123-test.apps.googleusercontent.com';
+      D().querySelector('[data-sso="google"][data-f="secret"]').value = 'GOCSPX-geheim-123';
+      D().getElementById('sso-go').click();
+      ok('gespeichert, Google bereit', await until(() => /● bereit/.test(D().getElementById('sso-list').innerText), 8000), D().getElementById('msg').textContent);
+      ok('Geheimnis nicht in der Seite', !/GOCSPX-geheim-123/.test(D().documentElement.innerHTML));
+      ok('Rückruf-Adresse korrekt', /http:\/\/localhost:8099\/api\/v1\/auth\/sso\/google\/rueckruf/.test(D().body.innerText));
+      await fetch('api/v1/auth/abmelden', { method: 'POST', credentials: 'same-origin' });
+      await load('./'); await until(() => !D().getElementById('login').hidden && D().querySelectorAll('.lg-sso-btn').length, 8000);
+      const g = Array.from(D().querySelectorAll('a.lg-sso-btn')).find(a => /Google/.test(a.textContent));
+      ok('Anmeldeseite: Google aktiv, Rest aus', !!g && btns().filter(b => b.startsWith('[an]')).length === 1, JSON.stringify(btns()));
+      const r = g ? await fetch(g.href, { redirect: 'manual', credentials: 'same-origin' }) : null;
+      ok('Knopf führt zu Google', !!r && (r.type === 'opaqueredirect' || r.status === 303), r && (r.type + ' ' + r.status));
     } else if (step === 'art') {
       // Kontoart: ?firma=1 erwartet Firmenfunktionen, sonst Privatperson ohne Teams/Freigaben/Anträge
       const firm = /firma=1/.test(location.search);

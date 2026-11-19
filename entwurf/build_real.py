@@ -357,7 +357,7 @@ body{background:#F5F5F5}
 #lg-go{height:40px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:700;cursor:pointer}#lg-go:disabled{opacity:.6}
 .lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;text-decoration:underline}
 .ec-priv .ec-firm-only{display:none!important}
-#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}#lg-sso{display:flex;flex-direction:column;gap:8px}.lg-or{text-align:center;color:#757575;font-size:12px}.lg-sso-btn{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid #8A8886;border-radius:8px;color:#1B1B1B;text-decoration:none;font-weight:600}.lg-sso-btn:hover{background:#F5F5F5}.lg-foot{margin:0;color:#757575;font-size:12px}
+#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}#lg-sso{display:flex;flex-direction:column;gap:8px}.lg-or{display:flex;align-items:center;gap:10px;color:#757575;font-size:12px;margin:4px 0}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#E0E0E0}.lg-sso-btn{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid #8A8886;border-radius:8px;color:#1B1B1B;background:#fff;text-decoration:none;font-weight:600;box-sizing:border-box}.lg-sso-btn:hover{background:#F5F5F5}.lg-sso-btn.off{color:#8A8886;border-style:dashed;cursor:not-allowed;background:#FAFAFA}.lg-sso-btn.off:hover{background:#FAFAFA}.lg-sso-btn small{margin-left:auto;font-weight:400;font-size:11px;white-space:nowrap}.lg-ic{width:18px;display:inline-flex;justify-content:center}.lg-foot{margin:0;color:#757575;font-size:12px}
 </style>'''
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)
 LOGO = _lm.group(1) if _lm else ''

@@ -73,6 +73,12 @@ def aktive():
     return [{'id': k, 'label': v['label']} for k, v in ANBIETER.items() if fertig(k, e)]
 
 
+def alle():
+    """Für die Anmeldeseite: alle Anbieter, mit Kennzeichen, ob eingerichtet."""
+    e = einstellungen()
+    return [{'id': k, 'label': v['label'], 'bereit': fertig(k, e)} for k, v in ANBIETER.items()]
+
+
 def fuer_admin():
     """Einstellungen für die Verwaltung; Geheimnisse nur maskiert."""
     e = einstellungen()

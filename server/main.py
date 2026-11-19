@@ -57,7 +57,7 @@ def _set_cookie(resp: Response, tok, days):
 
 @app.get('/api/v1/status')
 def status():
-    return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber(), 'sso': sso.aktive()}
+    return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber(), 'sso': sso.aktive(), 'ssoAlle': sso.alle()}
 
 
 def freigeber():
