@@ -29,7 +29,7 @@ const seen = new Set();
 const R = l => { try { const v = c.renderVals(); walk(v, l); return v; } catch (e) { fails++; const at = (e.stack.split('\n')[1] || '').trim(); const key = e.message + at; errs.add((seen.has(key) ? '' : '') + l + ': ' + e.message + ' @ ' + at + (seen.has(key) ? '' : near(e.stack))); seen.add(key); return null; } };
 const go = (patch, l) => { c.setState(patch); return R(l); };
 let v = go({ screen: 'start', team: 'alle', inSel: null, proj: null, porder: [], akSup: '', nodeCo: {}, coOv: {} }, 'start');
-['tag', 'aufgaben', 'besprechung'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit/' + t));
+['tag', 'aufgaben', 'besprechung', 'abwesenheit'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit/' + t));
 ['projekte', 'teams', 'eingang', 'berichte', 'wissen', 'profil', 'antrag', 'import', 'mobil', 'kickoff'].forEach(s => go({ screen: s }, s));
 ['msg', 'anf', 'ent'].forEach(k => go({ screen: 'eingang', inTab: k }, 'eingang/' + k));
 // Besprechung anlegen

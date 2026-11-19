@@ -130,3 +130,18 @@ function ecRoadRange() { const ds = PORT.map(x => [x.start, x.end]).flat().filte
 function ecRoadMonths() { const MN = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], out = [], span = dd(R0, R1);
   for (let m = new Date(R0); m < R1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) out.push({ label: MN[m.getMonth()] + (m.getMonth() === 0 || !out.length ? ' ' + String(m.getFullYear()).slice(2) : ''), left: pct(dd(R0, m) / span * 100) });
   return out; }
+// V-Modell aus den Phasen eines eigenen Projekts: linker Ast (Spezifikation), unten Umsetzung, rechter Ast (Tests); Gegenstücke verbunden
+function ecIsOwnV(app, key) { const u = (app.state.uprojs || []).find(x => x.key === key); return !!u && /V-Modell/.test(u.model || ''); }
+function ecVNodes(app, key) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return [];
+  const ph = (u.tree || []).filter(n => n.type === 'phase'), n = ph.length; if (!n) return [];
+  const odd = n % 2 === 1, L = Math.floor(n / 2);
+  const pos = (i, cnt) => ({ x: Math.round(13 + (cnt > 1 ? i * 24 / (cnt - 1) : 12)), y: Math.round(11 + (cnt > 1 ? i * 60 / (cnt - 1) : 40)) });
+  const kidsOf = p => (p.children || []).map(c => [c.name, c.end, app.nodeStatus(c) === 'erledigt']);
+  const mk = (p, side, x, y, pair) => { const k = kidsOf(p), dn = k.filter(z => z[2]).length; return { id: p.id, nodeId: p.id, name: p.name, x, y, side, pair, start: p.start, end: p.end, owner: p.owner, kids: k, cov: k.length ? Math.round(dn / k.length * 100) : 0 }; };
+  const out = [];
+  for (let i = 0; i < L; i++) { const q = pos(i, L); out.push(mk(ph[i], 'L', q.x, q.y, ph[n - 1 - i].id)); }
+  if (odd) out.push(mk(ph[L], 'B', 50, 89, null));
+  for (let j = 0; j < L; j++) { const idx = (odd ? L + 1 : L) + j, q = pos(L - 1 - j, L); out.push(mk(ph[idx], 'R', 100 - q.x, q.y, ph[n - 1 - idx].id)); }
+  return out;
+}

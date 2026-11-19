@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 13:48 */
+/* Engineering Cockpit – App, Stand 2026-11-19 14:18 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -20,7 +20,7 @@ if (typeof document !== 'undefined' && !window.__ecKeys) { window.__ecKeys = tru
 const PCODE = { 'SM42 Schraubstation': 'SM42', 'Retrofit Linie 2': 'RL2', 'Prüfstand Drehmoment': 'PD', 'Instandhaltung Halle 2': 'IH', 'Ohne Projekt': 'ICH', 'MES-Anbindung Halle 1': 'MES' }, KCNT = {};
 const LNK_SEED = { t12: [['blockiert durch', 't1']] };
 const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['' + TODAY_DM + ' 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };
-const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true]];
+const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true], ['abwesenheit', '🏖', 'Abwesenheit', true]];
 const PRIO = { 'Dringend': '#C50F1F', 'Hoch': '#5B2D90', 'Mittel': '#0E6E7A', 'Niedrig': '#5C5C5C' }; const PRIO0 = Object.assign({}, PRIO);
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
@@ -683,8 +683,9 @@ class Component extends DCLogic {
         const tp = rb.top - cr.top, bt = rb.bottom - cr.top, xa = Math.max(x1 + 8, rb.left - cr.left + 8), ye = y2 >= y1 ? tp - 1 : bt + 1, d = 'M' + x1 + ',' + y1 + ' H' + xa + ' V' + ye;
         const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', d); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', crit ? '#C50F1F' : '#0F6CBD'); pth.setAttribute('stroke-width', crit ? '2' : '1.5'); pth.setAttribute('marker-end', crit ? 'url(#ecArrR)' : 'url(#ecArr)'); svg.appendChild(pth); n++; }));
       if (n) c.appendChild(svg); }); } catch (e) { /* Zeichnen optional */ } }
-  tabSplit(list) { const MORE = ['zeiten', 'kapazitaet', 'status', 'opl', 'aenderungen', 'abschluss', 'verlauf', 'anf'], s = this.state, main = list.filter(x => !MORE.includes(x.k) || x.sel === 'true'), more = list.filter(x => MORE.includes(x.k) && x.sel !== 'true');
-    return { main, more: more.map(x => Object.assign({}, x, { go: e => { this.setState({ tabMore: false }); x.go(e); } })), hasMore: more.length > 0, moreDisp: s.tabMore ? 'flex' : 'none', moreToggle: () => this.setState({ tabMore: !s.tabMore }), moreLabel: 'Mehr (' + more.length + ') ' + (s.tabMore ? '▴' : '▾') }; }
+  tabSplit(list) { const MORE = ['zeiten', 'kapazitaet', 'status', 'opl', 'aenderungen', 'abschluss', 'verlauf', 'anf'], s = this.state, pin = ((s.pTabPin || {})[s.proj]) || {}, main = list.filter(x => !MORE.includes(x.k) || x.sel === 'true' || pin[x.k]), more = list.filter(x => MORE.includes(x.k) && x.sel !== 'true' && !pin[x.k]);
+    // aus „Mehr“ gewählt: bleibt als Reiter stehen (je Projekt und Person), ausblenden über „Meine Reiter“
+    return { main, more: more.map(x => Object.assign({}, x, { go: e => { this.setState({ tabMore: false, pTabPin: Object.assign({}, this.state.pTabPin, { [s.proj]: Object.assign({}, pin, { [x.k]: true }) }) }); x.go(e); } })), hasMore: more.length > 0, moreDisp: s.tabMore ? 'flex' : 'none', moreToggle: () => this.setState({ tabMore: !s.tabMore }), moreLabel: 'Mehr (' + more.length + ') ' + (s.tabMore ? '▴' : '▾') }; }
   projPk(id) { let r = id; while (PARENT[r]) r = PARENT[r]; return Object.keys(PTREE_OF).find(k => (PTREE_OF[k] || []).some(x => x.id === r)) || null; }
   pptKit(D0) { const T = this._pptTpl || {}, col = T.colors || {}, A1 = col.accent1 || '0F6CBD', DK = col.dk2 || col.dk1 || '242424', fH = (T.fonts || {}).major || 'Segoe UI', fB = (T.fonts || {}).minor || 'Segoe UI', p = new window.PptxGenJS(); p.layout = 'LAYOUT_WIDE'; p.author = 'Engineering Cockpit';
     p.defineSlideMaster({ title: 'EC', background: { color: 'FFFFFF' }, objects: [{ rect: { x: 0, y: 0, w: 13.33, h: 0.1, fill: { color: A1 } } }].concat(T.logo ? [{ image: { data: T.logo, x: 11.3, y: 0.22, w: 1.7, h: 0.6, sizing: { type: 'contain', w: 1.7, h: 0.6 } } }] : []).concat([{ text: { text: D0.foot, options: { x: 0.5, y: 7.0, w: 9, h: 0.3, fontSize: 10, color: '808080', fontFace: fB } } }]), slideNumber: { x: 12.4, y: 7.0, fontSize: 10, color: '808080', fontFace: fB } });
@@ -2054,7 +2055,7 @@ class Component extends DCLogic {
     const ptabs = TABK.map((k, i) => ({ k, label: tlbl(k), sel: s.ptab === k ? 'true' : 'false', line: s.ptab === k ? accent : 'transparent', fg: s.ptab === k ? t.text : t.muted, fw: s.ptab === k ? 700 : 500, go: () => this.setState({ ptab: k, mxMsg: '' }), show: (!TABMOD[k] || TABMOD[k].some(modC)) && !((s.pTabMe || {})[s.proj] || {})[k] }));
     const pTabMeOpts = TABK.map(k => [k, tlbl(k)]).filter(([k]) => !['uebersicht', 'aufgaben', 'team'].includes(k)).map(([k, l]) => { const h = (s.pTabMe || {})[s.proj] || {}, mOn = !TABMOD[k] || TABMOD[k].some(modC), on = mOn && !h[k];
       return { label: (on ? '✓ ' : '+ ') + l + (mOn ? '' : ' (Modul aus)'), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
-        go: () => { if (mOn) return this.setState({ pTabMe: Object.assign({}, s.pTabMe, { [s.proj]: Object.assign({}, h, { [k]: on }) }) });
+        go: () => { if (mOn) return this.setState(Object.assign({ pTabMe: Object.assign({}, s.pTabMe, { [s.proj]: Object.assign({}, h, { [k]: on }) }) }, on ? { pTabPin: Object.assign({}, s.pTabPin, { [s.proj]: Object.assign({}, (s.pTabPin || {})[s.proj], { [k]: false }) }) } : {}));
           if ((PL_OF[s.proj] || 'Du') !== 'Du') return this.setState({ mxMsg: 'Den Reiter „' + l + '“ schaltet die Projektleitung (' + PL_OF[s.proj] + ') über ⚙ › Stufe und Module ein.' });
           const mk = TABMOD[k][0], cur = Object.assign({ stufe: PSc.stufe, mods: {} }, (s.psetBy || {})[s.proj] || {});
           this.setState({ psetBy: Object.assign({}, s.psetBy, { [s.proj]: Object.assign({}, cur, { mods: Object.assign({}, cur.mods || {}, { [mk]: true }) }) }), pTabMe: Object.assign({}, s.pTabMe, { [s.proj]: Object.assign({}, h, { [k]: false }) }), ptab: k, mxMsg: '„' + l + '“ ist eingeschaltet – für alle im Projekt. Ausschalten: ⚙ › Stufe und Module.' }); } }; });
@@ -2069,6 +2070,7 @@ class Component extends DCLogic {
     const mainTab = s.proj === 'ih' ? 'aufgaben' : 'planung';
     pt.ihPlan = s.proj === 'ih' && s.ptab === 'planung';
     pt.uPlan = s.ptab === 'planung' && (s.uprojs || []).some(u => u.key === s.proj);
+    { const own = (s.uprojs || []).some(u => u.key === s.proj); pt.uDocs = own && pt.dokumente; pt.uFin = own && pt.finanzen; pt.uAkv = own && pt.team; if (own) { pt.dokumente = false; pt.finanzen = false; } }
     pt.placeholder = false;
     const pjPlaceholder = { title: tr.tabs[TABK.indexOf(s.ptab)] || '', main: tr.tabs[TABK.indexOf(mainTab)] };
     const red = { bg: RED, fg: '#FFFFFF', bd: RED }, grn = { bg: GREEN, fg: '#FFFFFF', bd: GREEN }, neu = { bg: t.surface, fg: t.text, bd: t.strong }, accC = { bg: accent, fg: '#FFFFFF', bd: accent };
@@ -2273,14 +2275,14 @@ class Component extends DCLogic {
     const cfd = { done: layer(E, [0, 0, 0, 0, 0]), wip: layer(EW, E), queue: layer(EWQ, EW) };
 
     // ── V-Modell ──
-    const vnodes = VN.map(v => {
+    const VNx = (typeof EC_REAL !== 'undefined' && EC_REAL) && ecIsOwnV(this, s.proj) ? ecVNodes(this, s.proj) : VN; const vnodes = VNx.map(v => {
       const stv = this.vStatus(v), ch = this.chip(stv, t, accent), done = v.kids.filter(k => k[2]).length;
       const sub = v.side === 'R' ? 'Abdeckung ' + v.cov + ' % · ' + done + '/' + v.kids.length + ' Tests' : done + '/' + v.kids.length + ' erledigt · bis ' + fmt(D(v.end));
       const selV = s.panel && s.panel.id === v.id;
       return { name: v.name, sub, left: v.x + '%', top: v.y + '%', bg: ch.bg, fg: ch.fg, bd: selV ? accent : ch.bd, shadow: selV ? '0 0 0 3px ' + accent : '0 1px 3px rgba(0,0,0,0.12)',
-        aria: v.name + ', ' + ch.label + ', ' + sub, open: () => this.setState({ panel: { kind: 'vnode', id: v.id, from: 'vmodel' } }) };
+        aria: v.name + ', ' + ch.label + ', ' + sub, open: () => (v.nodeId ? this.openNode(v.nodeId, 'planung') : this.setState({ panel: { kind: 'vnode', id: v.id, from: 'vmodel' } })) };
     });
-    const vlinks = VN.filter(v => v.side === 'L').map(v => { const r = VNODE[v.pair]; return { left: (v.x + 10) + '%', width: (100 - 2 * (v.x + 10)) + '%', top: v.y + '%', cov: r.cov + ' %' }; });
+    const vlinks = VNx.filter(v => v.side === 'L' && v.pair).map(v => { const r = VNx.find(z => z.id === v.pair) || VNODE[v.pair]; return { left: (v.x + 10) + '%', width: (100 - 2 * (v.x + 10)) + '%', top: v.y + '%', cov: r.cov + ' %' }; });
 
     // Übersicht
     const OVK = ecIsProj(s.proj) ? s.proj : 'sm42';
@@ -3032,7 +3034,7 @@ class Component extends DCLogic {
       sm42: ['liste', 'board', 'kalender', 'personen'], sm42p: ['gantt', 'psp', 'ms', 'trace'],
       pd: ['liste', 'board', 'kalender', 'personen'], pdp: ['vmodel', 'gantt', 'psp', 'ms', 'trace'],
       rl2: ['board', 'liste', 'kalender', 'personen'], rl2p: ['scrum', 'gantt', 'ms', 'trace'],
-      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = ['liste', 'board', 'kalender', 'personen']; MV_BY[u.key + 'p'] = ['gantt', 'psp', 'ms', 'trace']; } });
+      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = ['liste', 'board', 'kalender', 'personen']; MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });
     const mvTabsK = MV_BY[mvCtx];
     const mvView = mvTabsK.includes(s.mview[mvCtx]) ? s.mview[mvCtx] : mvTabsK[0];
     const mvSet = v => () => { const o = Object.assign({}, s.mview); o[mvCtx] = v; this.setState({ mview: o }); };
@@ -3368,7 +3370,13 @@ class Component extends DCLogic {
     const SKILL_SUG = ['EPLAN', 'Python', 'Hydraulik', 'Siemens S7-1500', 'Risikobeurteilung (CE)', 'Englisch verhandlungssicher'].filter(k => !(k in PF.levels));
     const prf = { logout: () => (window.ecLogout ? window.ecLogout() : null),
       hasMsg: !!s.profMsg, msg: s.profMsg || '',
-      ini: ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecMe ? (window.ecMe.name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'DU'), pic: PF.pic, photo: PF.photo, noPhoto: !PF.photo,
+      ini: ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecMe ? (window.ecMe.name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'DU'), pic: PF.pic, photo: PF.photo, noPhoto: !PF.photo, photoUrl: PF.photoUrl || '', photoBg: PF.photoUrl ? 'center / cover no-repeat url(' + PF.photoUrl + ')' : 'linear-gradient(135deg, #8AA4C8, #3B5B85)', photoEmoji: PF.photoUrl ? '' : '👤',
+      avBg: PF.photo && PF.photoUrl ? 'center / cover no-repeat url(' + PF.photoUrl + ')' : (PF.pic || '#5B2D90'), avFg: PF.photo && PF.photoUrl ? 'transparent' : '#FFFFFF', hasPhoto: !!PF.photo,
+      pickPhoto: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return this.setState({ profMsg: 'Bitte ein Bild wählen (JPG, PNG).' });
+        try { const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), m = Math.min(img.width, img.height);
+          g.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S); setPf({ photo: true, photoUrl: c.toDataURL('image/jpeg', 0.85) }); this.setState({ profMsg: 'Profilbild gespeichert.' }); };
+          img.onerror = () => this.setState({ profMsg: 'Das Bild konnte nicht gelesen werden.' }); img.src = String(rd.result); }; rd.readAsDataURL(f); } catch (er) { this.setState({ profMsg: 'Das Bild konnte nicht gelesen werden.' }); } },
+      removePhoto: () => { setPf({ photo: false, photoUrl: '' }); this.setState({ profMsg: 'Profilbild entfernt. Es wird wieder dein Kürzel angezeigt.' }); },
       setPhoto: () => { setPf({ photo: true }); this.setState({ profMsg: 'Profilbild hochgeladen. Es erscheint überall, wo bisher dein Kürzel stand.' }); },
       pics: ['#5B2D90', '#0F6CBD', '#0E7A6E', '#A33F06', '#A4262C'].map(c => ({ c, ring: PF.pic === c ? t.text : 'transparent', go: () => setPf({ pic: c, photo: false }) })),
       title: PF.title, setTitle: e => setPf({ title: e && e.target ? e.target.value : PF.title }),
@@ -4918,7 +4926,7 @@ class Component extends DCLogic {
       anfHint: (n0 => ({ has: n0 > 0, label: n0 + (n0 === 1 ? ' Aufgaben-Anfrage wartet' : ' Aufgaben-Anfragen warten') + ' im Posteingang', go: () => this.setState({ screen: 'eingang', anfOpen: true, panel: null }) }))(reqMe.filter(q2 => q2.acts.length).length),
       anfBox: (n0 => ({ open: s.anfOpen !== false, openA: s.anfOpen !== false ? 'true' : 'false', icon: s.anfOpen !== false ? '▾' : '▸', bg: s.anfOpen !== false ? t.soft : t.surface, count: n0 ? n0 + ' offen' : 'nichts offen', toggle: () => this.setState({ anfOpen: s.anfOpen === false }) }))(reqMe.filter(q2 => q2.acts.length).length),
       arb: (() => { const hid = s.arbHide || {}, vis = ARB_T.filter(x => !hid[x[0]]).map(x => x[0]), cur = vis.includes(s.arbTab) ? s.arbTab : 'aufgaben';
-        return { tag: cur === 'tag', aufgaben: cur === 'aufgaben', fokus: cur === 'fokus', anfragen: false, besprechung: cur === 'besprechung', fokusInline: cur === 'aufgaben' && !!hid.fokus,
+        return { tag: cur === 'tag', aufgaben: cur === 'aufgaben', fokus: cur === 'fokus', anfragen: false, besprechung: cur === 'besprechung', abwesenheit: cur === 'abwesenheit', fokusInline: cur === 'aufgaben' && !!hid.fokus,
           cfgOpen: !!s.arbCfg, cfgToggle: () => this.setState({ arbCfg: !s.arbCfg }),
           opts: ARB_T.filter(x => x[3]).map(([k, ic, l]) => { const on = !hid[k]; return { label: (on ? '✓ ' : '+ ') + l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ arbHide: Object.assign({}, this.state.arbHide, { [k]: on }) }) }; }) }; })(), mt, ntf,
       arbTabs: ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(([k, icon, label]) => { const vis2 = ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(x => x[0]), cur2 = vis2.includes(s.arbTab) ? s.arbTab : 'aufgaben', on = cur2 === k, n2 = k === 'fokus' ? TASKS.filter(x => x.mine && this.bucketOf(x) === 'Fokus' && !this.isDone(x)).length : 0;
@@ -5129,6 +5137,21 @@ function ecRoadRange() { const ds = PORT.map(x => [x.start, x.end]).flat().filte
 function ecRoadMonths() { const MN = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], out = [], span = dd(R0, R1);
   for (let m = new Date(R0); m < R1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) out.push({ label: MN[m.getMonth()] + (m.getMonth() === 0 || !out.length ? ' ' + String(m.getFullYear()).slice(2) : ''), left: pct(dd(R0, m) / span * 100) });
   return out; }
+// V-Modell aus den Phasen eines eigenen Projekts: linker Ast (Spezifikation), unten Umsetzung, rechter Ast (Tests); Gegenstücke verbunden
+function ecIsOwnV(app, key) { const u = (app.state.uprojs || []).find(x => x.key === key); return !!u && /V-Modell/.test(u.model || ''); }
+function ecVNodes(app, key) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return [];
+  const ph = (u.tree || []).filter(n => n.type === 'phase'), n = ph.length; if (!n) return [];
+  const odd = n % 2 === 1, L = Math.floor(n / 2);
+  const pos = (i, cnt) => ({ x: Math.round(13 + (cnt > 1 ? i * 24 / (cnt - 1) : 12)), y: Math.round(11 + (cnt > 1 ? i * 60 / (cnt - 1) : 40)) });
+  const kidsOf = p => (p.children || []).map(c => [c.name, c.end, app.nodeStatus(c) === 'erledigt']);
+  const mk = (p, side, x, y, pair) => { const k = kidsOf(p), dn = k.filter(z => z[2]).length; return { id: p.id, nodeId: p.id, name: p.name, x, y, side, pair, start: p.start, end: p.end, owner: p.owner, kids: k, cov: k.length ? Math.round(dn / k.length * 100) : 0 }; };
+  const out = [];
+  for (let i = 0; i < L; i++) { const q = pos(i, L); out.push(mk(ph[i], 'L', q.x, q.y, ph[n - 1 - i].id)); }
+  if (odd) out.push(mk(ph[L], 'B', 50, 89, null));
+  for (let j = 0; j < L; j++) { const idx = (odd ? L + 1 : L) + j, q = pos(L - 1 - j, L); out.push(mk(ph[idx], 'R', 100 - q.x, q.y, ph[n - 1 - idx].id)); }
+  return out;
+}
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };
 return Component;

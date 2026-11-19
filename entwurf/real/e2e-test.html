@@ -74,6 +74,52 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'fix1' || step === 'fix2') {
+      // Rückmeldungen 19.11.: V-Modell, Dokumente, Finanzen, AKV, Reiter aus „Mehr“, Profilbild
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, U = app.state.uprojs || [], btn = (re, root) => Array.from((root || D()).querySelectorAll('button, label')).find(b => re.test(b.textContent));
+      const uv = U.find(u => /V-Modell/.test(u.model || '')), uw = U.find(u => u.name === 'Inline Messmaschine') || U[0];
+      if (step === 'fix1') {
+        ok('V-Modell-Projekt vorhanden', !!uv, U.map(u => u.name + ':' + u.model).join(', '));
+        if (uv) { app.openProject(uv.key); await wait(150); app.setState({ ptab: 'planung', mview: Object.assign({}, app.state.mview, { [uv.key + 'p']: 'vmodel' }) }); await wait(250);
+          const vn = (V().vnodes || []).map(v => v.name);
+          ok('V-Modell zeigt eigene Phasen', vn.length > 0 && !vn.includes('Anforderungsdefinition') && vn.every(n => uv.tree.some(p => p.name === n)), JSON.stringify(vn)); }
+        app.openProject(uw.key); await wait(150); app.setState({ ptab: 'dokumente' }); await wait(250);
+        const fin = Array.from(D().querySelectorAll('input[type=file]')).find(i => i.offsetParent !== null || i.closest('label'));
+        ok('Dokumente: Hochladen vorhanden', !!fin && !!V().pn.docs, (V().pn && Object.keys(V().pn.docs || {}).join(',')));
+        const file = new (F().File)(['Testinhalt Lastenheft'], 'Lastenheft_Test.pdf', { type: 'application/pdf' });
+        V().pn.docs.pick({ target: { files: [file] } }); await wait(400);
+        ok('Dokument erscheint', /Lastenheft_Test/.test(txt()), txt().slice(0, 200));
+        app.setState({ ptab: 'finanzen' }); await wait(250);
+        const bud = V().pn.budget || V().pn.fin || {};
+        ok('Finanzen: Kosten erfassen möglich', /Kosten|Budget/.test(txt()) && Object.keys(bud).length > 0, Object.keys(V().pn).filter(k => /bud|fin|cost/i.test(k)).join(','));
+        app.setState({ ptab: 'team' }); await wait(250);
+        ok('Team: AKV bearbeitbar', !!(V().pn.akv && V().pn.akv.startEd) && /AKV|Aufgaben, Kompetenzen/.test(txt()));
+        V().pn.akv.startEd(); await wait(150);
+        const ta = Array.from(D().querySelectorAll('textarea, input[type=text]')).find(x => x.offsetParent && /Aufgabe|Kompetenz|Verantwort/i.test((x.placeholder || '') + (x.getAttribute('aria-label') || '')));
+        if (ta) { ta.value = 'Prüfplan freigeben'; ta.dispatchEvent(new (F().Event)('input', { bubbles: true })); await wait(100); }
+        V().pn.akv.save(); await wait(200);
+        ok('AKV gespeichert', !!(app.state.akvTx || {})[uw.key], JSON.stringify((app.state.akvTx || {})[uw.key] || null).slice(0, 120));
+        // Reiter aus „Mehr“
+        let pu = null, more = null;
+        for (const u of U) { app.openProject(u.key); await wait(100); const m = (V().ptMore && V().ptMore.more || [])[0]; if (m) { pu = u; more = m; break; } }
+        ok('Projekt mit Reitern unter „Mehr“', !!more, more && (pu.name + ': ' + more.k)); localStorage.setItem('e2ePin', JSON.stringify(more ? [pu.key, more.k] : null));
+        if (more) { more.go(); await wait(150); app.setState({ ptab: 'uebersicht' }); await wait(150); app.setState({ ptab: 'aufgaben' }); await wait(150);
+          ok('aus „Mehr“ gewählt: bleibt als Reiter stehen', (V().ptabs || []).some(x => x.k === more.k), (V().ptabs || []).map(x => x.k).join(',')); }
+        // Profilbild (Canvas-Bild als Datei)
+        const cv = D().createElement('canvas'); cv.width = 40; cv.height = 40; const g = cv.getContext('2d'); g.fillStyle = '#3a7'; g.fillRect(0, 0, 40, 40);
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png')); app.setState({ screen: 'profil' }); await wait(150);
+        V().prf.pickPhoto({ target: { files: [new (F().File)([blob], 'ich.png', { type: 'image/png' })] } });
+        ok('Profilbild gespeichert', await until(() => /^data:image\/jpeg/.test((app.state.prof || {}).photoUrl || ''), 5000), app.state.profMsg);
+        ok('Kopfzeile zeigt Foto', /url\(data:image/.test(V().prf.avBg));
+        ok('Gespeichert', await saved()); await wait(5000);
+      } else {
+        ok('nach Neuladen: Dokument da', (() => { app.openProject(uw.key); app.setState({ ptab: 'dokumente' }); return true; })() && await until(() => /Lastenheft_Test/.test(txt()), 4000));
+        ok('nach Neuladen: AKV da', !!(app.state.akvTx || {})[uw.key]);
+        const pinK = JSON.parse(localStorage.getItem('e2ePin') || 'null');
+        ok('nach Neuladen: Reiter angeheftet', pinK && !!(((app.state.pTabPin || {})[pinK[0]]) || {})[pinK[1]], JSON.stringify(app.state.pTabPin));
+        ok('nach Neuladen: Profilbild da', /^data:image/.test((app.state.prof || {}).photoUrl || ''));
+      }
     } else if (step === 'login2') {
       // neue Anmeldeseite: erst E-Mail, dann Passwort; Registrieren eines Privatkontos
       await load('./'); await until(() => !D().getElementById('login').hidden, 8000);
