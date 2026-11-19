@@ -135,6 +135,63 @@ def passwort(body: dict = Body(...), u=Depends(current_user)):
     return {'ok': True, 'hinweis': 'Passwort geändert. Bitte neu anmelden.'}
 
 
+# ---------- Passwort vergessen (ohne Mailversand: Admin erzeugt einen einmaligen Link) ----------
+
+VERGESSEN_TEXT = 'Wenn es zu dieser E-Mail ein Konto gibt, bekommt ein Admin jetzt Bescheid und schickt dir einen Link zum Zurücksetzen (z. B. per Teams).'
+
+
+@app.post('/api/v1/auth/passwort-vergessen')
+def passwort_vergessen(body: dict = Body(...)):
+    time.sleep(0.4)  # gleiche Antwortzeit, ob es das Konto gibt oder nicht
+    u = auth.find_user(email=(body.get('email') or '').strip()[:200])
+    if u and u['aktiv'] and auth.reset_request(u['id']):
+        now = dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z'
+        msgs = []
+        for a in auth.all_users():
+            if a['rolle'] == 'admin' and a.get('aktiv', 1) and a['id'] != u['id']:
+                mid = 'pw' + uuid.uuid4().hex[:12]
+                msgs.append({'typ': 'msg', 'id': mid, 'an': a['id'], 'daten': {
+                    'id': mid, 'an': a['kuerzel'], 'von': u['kuerzel'], 'typ': 'system', 'at': now, 'ctx': 'Verwaltung', 'ref': {},
+                    'titel': u['kuerzel'] + ' hat das Passwort vergessen',
+                    'text': 'Erzeuge in der Verwaltung (Profil › Verwaltung › Passwort-Anfragen) einen Link zum Zurücksetzen und schicke ihn an ' + u['name'] + ' (' + u['email'] + '). Der Link gilt 24 Stunden und nur einmal.'}})
+        if msgs:
+            store.push(u, msgs)
+    return {'ok': True, 'hinweis': VERGESSEN_TEXT}
+
+
+@app.get('/api/v1/auth/passwort-link')
+def passwort_link_pruefen(token: str = ''):
+    u = auth.reset_check(token)
+    if not u:
+        raise HTTPException(400, 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte beim Admin einen neuen anfordern.')
+    return {'name': u['name'], 'email': u['email']}
+
+
+@app.post('/api/v1/auth/passwort-neu')
+def passwort_neu(body: dict = Body(...)):
+    p = auth.pw_problem(body.get('passwort') or '')
+    if p:
+        raise HTTPException(400, p)
+    u = auth.reset_use(body.get('token') or '', body['passwort'])
+    if not u:
+        raise HTTPException(400, 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte beim Admin einen neuen anfordern.')
+    return {'ok': True, 'email': u['email'], 'hinweis': 'Neues Passwort gespeichert. Du kannst dich jetzt anmelden.'}
+
+
+@app.get('/api/v1/admin/passwort-anfragen')
+def admin_pw_anfragen(u=Depends(admin_user)):
+    return [{'id': r['id'], 'benutzer': r['benutzer_id'], 'name': r['name'], 'email': r['email'], 'am': r['erstellt'].isoformat(timespec='minutes') + 'Z'} for r in auth.reset_requests_open()]
+
+
+@app.post('/api/v1/admin/passwort-link/{uid}')
+def admin_pw_link(uid: str, u=Depends(admin_user)):
+    t = auth.find_user(uid=uid)
+    if not t or not t['aktiv']:
+        raise HTTPException(404, 'Unbekannte oder gesperrte Person.')
+    tok = auth.reset_link(uid, u['id'])
+    return {'pfad': '#neues-passwort=' + tok, 'name': t['name'], 'email': t['email'], 'stunden': auth.RESET_STUNDEN}
+
+
 # ---------- Benutzer und Einladungen ----------
 
 @app.get('/api/v1/benutzer')

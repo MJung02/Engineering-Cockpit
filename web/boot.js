@@ -11,29 +11,50 @@
     catch (e) { return { code: m[1], info: null }; }
   }
 
-  function show(mode, st) {
-    var inv = inviteFromUrl();
+  function resetTokenFromUrl() { var m = /[#&?]neues-passwort=([A-Za-z0-9_-]+)/.exec(location.href); return m ? m[1] : null; }
+
+  // Ansichten: login, reg, forgot (Passwort vergessen), reset (neues Passwort über Link)
+  function show(mode, st, info) {
+    var inv = inviteFromUrl(), reg = mode === 'reg', forgot = mode === 'forgot', reset = mode === 'reset';
     $('login').hidden = false; $('app').hidden = true;
-    var reg = mode === 'reg';
-    $('lg-title').textContent = st.ersterStart ? 'Willkommen im Engineering Cockpit' : (reg ? 'Konto anlegen' : 'Anmelden');
-    $('lg-sub').textContent = st.ersterStart ? 'Du bist der erste Nutzer und wirst Admin. Lege dein Konto an.' : (inv ? (inv.info ? (inv.info.by || 'Ein Kollege') + ' lädt dich ein' + (inv.info.n ? ' in „' + inv.info.n + '“' : '') + (inv.info.r ? ' als ' + inv.info.r : '') + '.' : 'Du hast einen Einladungslink.') + (reg ? '' : ' Schon ein Konto? Dann einfach anmelden.') : 'Mit deiner E-Mail-Adresse und deinem Passwort.');
-    $('lg-name-row').hidden = !reg; $('lg-pw2-row').hidden = !reg;
-    $('lg-go').textContent = reg ? 'Konto anlegen' : 'Anmelden';
-    $('lg-switch').textContent = reg ? 'Ich habe schon ein Konto – anmelden' : 'Neu hier? Konto anlegen' + (inv || st.ersterStart ? '' : ' (nur mit Einladungslink)');
-    $('lg-switch').hidden = !!st.ersterStart;
-    $('lg-msg').textContent = '';
+    $('lg-title').textContent = reset ? 'Neues Passwort setzen' : (forgot ? 'Passwort vergessen' : (st.ersterStart ? 'Willkommen im Engineering Cockpit' : (reg ? 'Konto anlegen' : 'Anmelden')));
+    $('lg-sub').textContent = reset ? 'Für ' + (info && info.name ? info.name + ' (' + info.email + ')' : 'dein Konto') + '. Mindestens 10 Zeichen, Buchstaben und eine Ziffer.'
+      : forgot ? 'Gib deine E-Mail ein. Ein Admin bekommt Bescheid und schickt dir einen Link zum Zurücksetzen.'
+      : st.ersterStart ? 'Du bist der erste Nutzer und wirst Admin. Lege dein Konto an.' : (inv ? (inv.info ? (inv.info.by || 'Ein Kollege') + ' lädt dich ein' + (inv.info.n ? ' in „' + inv.info.n + '“' : '') + (inv.info.r ? ' als ' + inv.info.r : '') + '.' : 'Du hast einen Einladungslink.') + (reg ? '' : ' Schon ein Konto? Dann einfach anmelden.') : 'Mit deiner E-Mail-Adresse und deinem Passwort.');
+    $('lg-name-row').hidden = !reg; $('lg-pw2-row').hidden = !(reg || reset); $('lg-pw-row').hidden = forgot; $('lg-email-row').hidden = reset;
+    $('lg-email').required = !reset; $('lg-pw').required = !forgot; $('lg-pw2').required = reg || reset;
+    $('lg-pw').autocomplete = reg || reset ? 'new-password' : 'current-password';
+    $('lg-pw-label').firstChild.nodeValue = reset ? 'Neues Passwort' : 'Passwort';
+    $('lg-go').textContent = reset ? 'Passwort speichern' : (forgot ? 'Admin benachrichtigen' : (reg ? 'Konto anlegen' : 'Anmelden'));
+    $('lg-switch').textContent = forgot || reset ? 'Zurück zur Anmeldung' : (reg ? 'Ich habe schon ein Konto – anmelden' : 'Neu hier? Konto anlegen' + (inv || st.ersterStart ? '' : ' (nur mit Einladungslink)'));
+    $('lg-switch').hidden = !!st.ersterStart && !forgot && !reset;
+    $('lg-forgot').hidden = reg || forgot || reset || !!st.ersterStart;
+    $('lg-msg').textContent = ''; $('lg-msg').className = ''; $('lg-go').disabled = false;
     $('lg-form').onsubmit = function (e) {
       e.preventDefault();
       var email = $('lg-email').value.trim(), pw = $('lg-pw').value, msg = $('lg-msg');
-      msg.textContent = '';
-      if (reg && pw !== $('lg-pw2').value) { msg.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
+      msg.textContent = ''; msg.className = '';
+      if ((reg || reset) && pw !== $('lg-pw2').value) { msg.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
       $('lg-go').disabled = true;
+      if (forgot) {
+        ecSync.req('POST', 'auth/passwort-vergessen', { email: email }).then(function (r) { msg.className = 'ok'; msg.textContent = r.hinweis; })
+          .catch(function (er) { msg.textContent = er.message; }).then(function () { $('lg-go').disabled = false; });
+        return;
+      }
+      if (reset) {
+        ecSync.req('POST', 'auth/passwort-neu', { token: resetTokenFromUrl(), passwort: pw }).then(function (r) {
+          try { history.replaceState(null, '', location.pathname); } catch (er) { /* egal */ }
+          show('login', st); $('lg-email').value = r.email || ''; $('lg-msg').className = 'ok'; $('lg-msg').textContent = r.hinweis; $('lg-pw').focus();
+        }).catch(function (er) { msg.textContent = er.message; $('lg-go').disabled = false; });
+        return;
+      }
       var body = reg ? { email: email, name: $('lg-name').value.trim(), passwort: pw, einladung: inv ? inv.code : null } : { email: email, passwort: pw };
       ecSync.req('POST', reg ? 'auth/registrieren' : 'auth/anmelden', body).then(function (r) { start(r.benutzer, inv, r); })
         .catch(function (er) { msg.textContent = er.message; $('lg-go').disabled = false; });
     };
-    $('lg-switch').onclick = function () { show(reg ? 'login' : 'reg', st); };
-    setTimeout(function () { (reg ? $('lg-name') : $('lg-email')).focus(); }, 30);
+    $('lg-switch').onclick = function () { if (reset) { try { history.replaceState(null, '', location.pathname); } catch (er) { /* egal */ } } show(forgot || reset ? 'login' : (reg ? 'login' : 'reg'), st); };
+    $('lg-forgot').onclick = function () { var em = $('lg-email').value; show('forgot', st); $('lg-email').value = em; };
+    setTimeout(function () { (reg ? $('lg-name') : (reset ? $('lg-pw') : $('lg-email'))).focus(); }, 30);
   }
 
   function start(me, inv, regResult) {
@@ -72,8 +93,12 @@
     (window.ecSync && ecSync.pushNow ? ecSync.pushNow() : Promise.resolve()).then(function () { return ecSync.req('POST', 'auth/abmelden'); }).then(function () { location.href = location.pathname; }, function () { location.reload(); });
   };
 
+  // Link zum Zurücksetzen in einen offenen Tab eingefügt: nur der #-Teil ändert sich, also neu starten
+  window.addEventListener('hashchange', function () { if (resetTokenFromUrl()) location.reload(); });
   window.addEventListener('DOMContentLoaded', function () {
     ecSync.req('GET', 'status').then(function (st) {
+      var rt = resetTokenFromUrl();
+      if (rt) return ecSync.req('GET', 'auth/passwort-link?token=' + encodeURIComponent(rt)).then(function (info) { show('reset', st, info); }, function (er) { try { history.replaceState(null, '', location.pathname); } catch (e2) { /* egal */ } show('login', st); $('lg-msg').textContent = er.message; });
       window.EC_FIRMA = st.firma || ''; window.EC_CHEF = st.freigeber || '';
       return ecSync.req('GET', 'auth/ich').then(function (r) { start(r.benutzer, inviteFromUrl(), null); }, function () { show(st.ersterStart || inviteFromUrl() ? 'reg' : 'login', st); });
     }).catch(function () { $('login').hidden = false; $('lg-msg').textContent = 'Server nicht erreichbar. Läuft START_COCKPIT?'; });

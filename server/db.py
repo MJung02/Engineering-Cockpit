@@ -77,6 +77,15 @@ SCHEMA = [
         projekt NVARCHAR(200) NULL,
         hochgeladen_von NVARCHAR(40) NOT NULL,
         zeit DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME())""",
+    """IF OBJECT_ID('pw_reset') IS NULL CREATE TABLE pw_reset (
+        id NVARCHAR(40) NOT NULL PRIMARY KEY,
+        benutzer_id NVARCHAR(40) NOT NULL,
+        art NVARCHAR(10) NOT NULL,
+        token_hash CHAR(64) NULL,
+        ablauf DATETIME2 NULL,
+        erstellt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        erstellt_von NVARCHAR(40) NULL,
+        erledigt DATETIME2 NULL)""",
     """IF OBJECT_ID('einstellungen') IS NULL CREATE TABLE einstellungen (
         schluessel NVARCHAR(80) NOT NULL PRIMARY KEY,
         wert NVARCHAR(MAX) NULL)""",

@@ -123,6 +123,59 @@ def end_session(tok):
 
 # ---------- Einladungen ----------
 
+# ---------- Passwort vergessen: Anfrage (art='anfrage') und einmaliger Link (art='link') ----------
+RESET_STUNDEN = 24
+
+
+def reset_request(uid):
+    """Merkt eine Anfrage; höchstens eine offene je Person und Stunde. Liefert True, wenn neu."""
+    with db.tx() as cur:
+        cur.execute("SELECT 1 FROM pw_reset WHERE benutzer_id = ? AND art = 'anfrage' AND erledigt IS NULL AND erstellt > DATEADD(hour, -1, SYSUTCDATETIME())", uid)
+        if cur.fetchone():
+            return False
+        cur.execute("INSERT INTO pw_reset (id, benutzer_id, art) VALUES (?, ?, 'anfrage')", uuid.uuid4().hex, uid)
+    return True
+
+
+def reset_requests_open():
+    with db.tx() as cur:
+        cur.execute("""SELECT r.id, r.benutzer_id, r.erstellt, b.name, b.email FROM pw_reset r JOIN benutzer b ON b.id = r.benutzer_id
+                       WHERE r.art = 'anfrage' AND r.erledigt IS NULL AND r.erstellt > DATEADD(day, -14, SYSUTCDATETIME()) ORDER BY r.erstellt DESC""")
+        cols = [c[0] for c in cur.description]
+        return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+def reset_link(uid, by):
+    """Neuer einmaliger Link; ältere Links derselben Person werden ungültig."""
+    tok = secrets.token_urlsafe(32)
+    with db.tx() as cur:
+        cur.execute("UPDATE pw_reset SET erledigt = SYSUTCDATETIME() WHERE benutzer_id = ? AND art = 'link' AND erledigt IS NULL", uid)
+        cur.execute("INSERT INTO pw_reset (id, benutzer_id, art, token_hash, ablauf, erstellt_von) VALUES (?, ?, 'link', ?, ?, ?)",
+                    uuid.uuid4().hex, uid, _tok_hash(tok), _now() + dt.timedelta(hours=RESET_STUNDEN), by)
+    return tok
+
+
+def reset_check(tok):
+    """Benutzer zum gültigen Link oder None."""
+    if not tok or len(tok) > 100:
+        return None
+    with db.tx() as cur:
+        cur.execute("""SELECT b.* FROM pw_reset r JOIN benutzer b ON b.id = r.benutzer_id
+                       WHERE r.art = 'link' AND r.token_hash = ? AND r.erledigt IS NULL AND r.ablauf > SYSUTCDATETIME() AND b.aktiv = 1""", _tok_hash(tok))
+        r = cur.fetchone()
+        return dict(zip([c[0] for c in cur.description], r)) if r else None
+
+
+def reset_use(tok, pw):
+    u = reset_check(tok)
+    if not u:
+        return None
+    set_password(u['id'], pw)
+    with db.tx() as cur:
+        cur.execute("UPDATE pw_reset SET erledigt = SYSUTCDATETIME() WHERE benutzer_id = ? AND erledigt IS NULL", u['id'])
+    return u
+
+
 def create_invite(by, rolle='nutzer', projekt=None, projekt_rolle=None, tage=7, max_nutzung=1, domain=None, code=None):
     code = code or secrets.token_urlsafe(12)
     with db.tx() as cur:

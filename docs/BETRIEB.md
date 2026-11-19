@@ -44,3 +44,20 @@ Alles, was sich je Rechner unterscheidet, steht in `server/cockpit.ini` oder in 
 - Private Aufgaben und To-dos sieht nur der Besitzer (Server prüft), auch Admins nicht (OP-03).
 - Nachrichten (Posteingang, Glocke) sieht nur Empfänger und Absender (Server prüft).
 - Jede Änderung steht mit Benutzer und Zeit in `verlauf`.
+
+## Passwort vergessen
+
+Solange kein Mailversand angebunden ist (kommt mit Microsoft Graph), läuft es über die Admins:
+
+1. Auf der Anmeldeseite „Passwort vergessen?“ und die E-Mail eingeben. Die Antwort ist immer gleich, auch für unbekannte Adressen.
+2. Alle Admins bekommen eine Nachricht in die Glocke. In der Verwaltung steht die Anfrage unter „Passwort-Anfragen“.
+3. „Link erzeugen“ macht einen Link, der 24 Stunden und nur einmal gilt. Ein neuer Link macht ältere ungültig. Der Admin schickt ihn persönlich (z. B. per Teams) und kennt das neue Passwort nie.
+4. Mit dem Link setzt die Person ihr Passwort selbst. Alle bisherigen Anmeldungen dieser Person enden.
+
+**Notfall, wenn der einzige Admin sein Passwort vergessen hat:** auf dem Server-Rechner
+
+```
+python server\passwort_link.py vorname.nachname@firma.de
+```
+
+Das Skript gibt den Link direkt aus.

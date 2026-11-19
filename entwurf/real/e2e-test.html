@@ -74,6 +74,34 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'adm') {
+      // Verwaltung: offene Passwort-Anfrage sehen und Link erzeugen
+      await load('./'); ok('Login Admin', await login('admin@test.de'));
+      await load('./admin.html'); await until(() => D().getElementById('pw-req') && D().getElementById('pw-req').children.length, 8000);
+      ok('Anfrage sichtbar', !D().getElementById('pw-sec').hidden && /Xaver Test/.test(D().getElementById('pw-req').textContent));
+      const b = D().querySelector('[data-pwq]'); if (b) b.click();
+      ok('Link angezeigt', await until(() => /#neues-passwort=/.test(D().getElementById('pw-out').textContent), 6000), D().getElementById('pw-out').textContent.slice(0, 200));
+    } else if (step === 'pwr') {
+      // Passwort vergessen: Anfrage über die Anmeldeseite, dann Link öffnen und neues Passwort setzen
+      const tok = (/tok=([A-Za-z0-9_-]+)/.exec(location.search) || [])[1];
+      await load('./'); await until(() => !D().getElementById('login').hidden);
+      ok('Knopf „Passwort vergessen?“', !D().getElementById('lg-forgot').hidden);
+      D().getElementById('lg-forgot').click(); await wait(100);
+      ok('Ansicht Passwort vergessen', /Passwort vergessen/.test(D().getElementById('lg-title').textContent) && D().getElementById('lg-pw-row').hidden);
+      D().getElementById('lg-email').value = 'x@test.de'; D().getElementById('lg-go').click();
+      ok('Hinweis nach Anfrage', await until(() => /Admin jetzt Bescheid/.test(D().getElementById('lg-msg').textContent), 6000), D().getElementById('lg-msg').textContent);
+      await load('./#neues-passwort=' + tok); await until(() => !D().getElementById('login').hidden && /Neues Passwort/.test(D().getElementById('lg-title').textContent), 6000);
+      ok('Ansicht Neues Passwort', /Neues Passwort setzen/.test(D().getElementById('lg-title').textContent) && /Xaver Test/.test(D().getElementById('lg-sub').textContent), D().getElementById('lg-sub').textContent);
+      D().getElementById('lg-pw').value = 'NeuesPasswort42'; D().getElementById('lg-pw2').value = 'NeuesPasswort42'; D().getElementById('lg-go').click();
+      ok('gespeichert, zurück zur Anmeldung', await until(() => /Neues Passwort gespeichert/.test(D().getElementById('lg-msg').textContent), 6000) && D().getElementById('lg-email').value === 'x@test.de', D().getElementById('lg-msg').textContent);
+      ok('Link aus Adresse entfernt', !/neues-passwort/.test(F().location.href));
+      const r1 = await fetch('api/v1/auth/anmelden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: 'x@test.de', passwort: 'Geheim12345' }) });
+      ok('altes Passwort geht nicht mehr', r1.status === 401);
+      const r2 = await fetch('api/v1/auth/passwort-link?token=' + tok);
+      ok('Link nur einmal', r2.status === 400);
+      D().getElementById('lg-pw').value = 'NeuesPasswort42'; D().getElementById('lg-go').click();
+      ok('Anmelden mit neuem Passwort', await appUp(), D().getElementById('lg-msg').textContent);
+      F().ecLogout(); await wait(1500);
     } else if (step === 'nd' || step === 'nd2' || step === 'nd3') {
       // Meilenstein und Aufgabe über die Oberfläche löschen, neu laden, wiederherstellen
       await load('./');

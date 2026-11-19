@@ -314,13 +314,13 @@ LOGIN = '''<div id="login" hidden>
     <h1 id="lg-title">Anmelden</h1>
     <p id="lg-sub"></p>
     <label id="lg-name-row">Vor- und Nachname<input id="lg-name" autocomplete="name" placeholder="z. B. Manuel Jung"></label>
-    <label>E-Mail<input id="lg-email" type="email" autocomplete="username" required placeholder="vorname.nachname@firma.de"></label>
-    <label>Passwort<input id="lg-pw" type="password" autocomplete="current-password" required minlength="10"></label>
+    <label id="lg-email-row">E-Mail<input id="lg-email" type="email" autocomplete="username" required placeholder="vorname.nachname@firma.de"></label>
+    <label id="lg-pw-row"><span id="lg-pw-label">Passwort</span><input id="lg-pw" type="password" autocomplete="current-password" required minlength="10"></label>
     <label id="lg-pw2-row">Passwort wiederholen<input id="lg-pw2" type="password" autocomplete="new-password" minlength="10"></label>
     <div id="lg-msg" role="alert"></div>
     <button id="lg-go" type="submit">Anmelden</button>
     <button id="lg-switch" type="button" class="lg-link"></button>
-    <p class="lg-foot">Passwort vergessen? Bitte beim Admin melden; er setzt ein Einmal-Passwort.</p>
+    <button id="lg-forgot" type="button" class="lg-link">Passwort vergessen?</button>
   </form>
 </div>'''
 CSS = '''<style>
@@ -336,7 +336,7 @@ body{background:#F5F5F5}
 #lg-form input:focus{outline:2px solid #0F6CBD;outline-offset:1px}
 #lg-go{height:40px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:700;cursor:pointer}#lg-go:disabled{opacity:.6}
 .lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;text-decoration:underline}
-#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}.lg-foot{margin:0;color:#757575;font-size:12px}
+#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}.lg-foot{margin:0;color:#757575;font-size:12px}
 </style>'''
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)
 LOGO = _lm.group(1) if _lm else ''
