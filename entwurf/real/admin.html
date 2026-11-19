@@ -64,7 +64,7 @@ a{color:var(--ac)}
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let me = null;
   function users() {
-    api('GET', 'benutzer').then(list => {
+    api('GET', 'admin/benutzer').then(list => {
       $('users').innerHTML = list.map(u => '<tr><td>' + esc(u.name) + '<div class="mu">' + esc(u.kuerzel) + '</div></td><td>' + esc(u.email) + '</td><td>' + (u.id === me.id ? esc(u.rolle) : '<select data-r="' + u.id + '">' + ['nutzer', 'gast', 'admin'].map(r => '<option' + (r === u.rolle ? ' selected' : '') + '>' + r + '</option>').join('') + '</select>') + '</td><td>' + (u.id === me.id ? 'ja' : '<input type="checkbox" data-a="' + u.id + '"' + (u.aktiv ? ' checked' : '') + '>') + '</td><td class="mu">–</td><td>' + (u.id === me.id ? '' : '<button data-pw="' + u.id + '">Link zum Zurücksetzen</button>') + '</td></tr>').join('');
       document.querySelectorAll('[data-r]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.r, { rolle: el.value }).then(() => say('Rolle geändert.')).catch(e => say(e.message, 1)));
       document.querySelectorAll('[data-a]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.a, { aktiv: el.checked }).then(() => say(el.checked ? 'Wieder aktiv.' : 'Deaktiviert; Sitzungen beendet.')).catch(e => say(e.message, 1)));
@@ -107,7 +107,7 @@ a{color:var(--ac)}
     me = r.benutzer;
     if (me.rolle !== 'admin') { document.querySelector('main').innerHTML = '<h1>Verwaltung</h1><p>Nur für Admins. <a href="./">Zurück zum Cockpit</a></p>'; return; }
     users(); invs(); bks(); pwReqs();
-    api('GET', 'admin/einstellungen').then(s => { $('open-reg').checked = s.offeneRegistrierung; $('firma').value = s.firma || ''; api('GET', 'benutzer').then(l => { $('chef').innerHTML = l.filter(u => u.aktiv).map(u => '<option' + (u.kuerzel === s.freigeber ? ' selected' : '') + '>' + esc(u.kuerzel) + '</option>').join(''); }); if (s.v2Import) $('v2-st').textContent = 'zuletzt: ' + s.v2Import; });
+    api('GET', 'admin/einstellungen').then(s => { $('open-reg').checked = s.offeneRegistrierung; $('firma').value = s.firma || ''; api('GET', 'admin/benutzer').then(l => { $('chef').innerHTML = l.filter(u => u.aktiv).map(u => '<option' + (u.kuerzel === s.freigeber ? ' selected' : '') + '>' + esc(u.kuerzel) + '</option>').join(''); }); if (s.v2Import) $('v2-st').textContent = 'zuletzt: ' + s.v2Import; });
   }).catch(() => { location.href = './'; });
 })();
 </script>

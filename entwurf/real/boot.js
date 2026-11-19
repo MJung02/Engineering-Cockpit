@@ -29,6 +29,9 @@
     $('lg-switch').textContent = forgot || reset ? 'Zurück zur Anmeldung' : (reg ? 'Ich habe schon ein Konto – anmelden' : 'Neu hier? Konto anlegen' + (inv || st.ersterStart ? '' : ' (nur mit Einladungslink)'));
     $('lg-switch').hidden = !!st.ersterStart && !forgot && !reset;
     $('lg-forgot').hidden = reg || forgot || reset || !!st.ersterStart;
+    var sb = $('lg-sso'), list = (st.sso || []);
+    sb.hidden = forgot || reset || !list.length;
+    sb.innerHTML = list.length ? '<div class="lg-or">oder</div>' + list.map(function (p) { return '<a class="lg-sso-btn" href="api/v1/auth/sso/' + p.id + '/start' + (inv ? '?einladung=' + encodeURIComponent(inv.code) : '') + '">' + ({ microsoft: '▦ ', google: 'G ', apple: ' ', facebook: 'f ' }[p.id] || '') + 'Mit ' + p.label.replace(/ \(.*\)$/, '') + ' ' + (reg ? 'registrieren' : 'anmelden') + '</a>'; }).join('') : '';
     $('lg-msg').textContent = ''; $('lg-msg').className = ''; $('lg-go').disabled = false;
     $('lg-form').onsubmit = function (e) {
       e.preventDefault();
@@ -49,7 +52,7 @@
         return;
       }
       var body = reg ? { email: email, name: $('lg-name').value.trim(), passwort: pw, einladung: inv ? inv.code : null } : { email: email, passwort: pw };
-      ecSync.req('POST', reg ? 'auth/registrieren' : 'auth/anmelden', body).then(function (r) { start(r.benutzer, inv, r); })
+      ecSync.req('POST', reg ? 'auth/registrieren' : 'auth/anmelden', body).then(function (r) { if (reg) start(r.benutzer, inv, r); else startWithInvite(r.benutzer, inv); })
         .catch(function (er) { msg.textContent = er.message; $('lg-go').disabled = false; });
     };
     $('lg-switch').onclick = function () { if (reset) { try { history.replaceState(null, '', location.pathname); } catch (er) { /* egal */ } } show(forgot || reset ? 'login' : (reg ? 'login' : 'reg'), st); };
@@ -57,6 +60,14 @@
     setTimeout(function () { (reg ? $('lg-name') : (reset ? $('lg-pw') : $('lg-email'))).focus(); }, 30);
   }
 
+  function hashVal(name) { var m = new RegExp('[#&]' + name + '(?:=([^&]*))?').exec(location.hash); return m ? decodeURIComponent(m[1] || '') : null; }
+  function clearHash() { try { history.replaceState(null, '', location.pathname); } catch (e) { /* egal */ } }
+  // Mit Projektlink, aber schon ein Konto: Einladung beim Server annehmen (macht zum Projektmitglied), dann starten
+  function startWithInvite(me, inv) {
+    if (!inv || !inv.code) return start(me, null, null);
+    ecSync.req('POST', 'einladungen/' + encodeURIComponent(inv.code) + '/annehmen').then(function (r) { start(me, inv, r && r.projekt ? { projekt: r.projekt } : null); },
+      function (er) { start(me, null, null); setTimeout(function () { alert('Einladung: ' + er.message); }, 600); });
+  }
   function start(me, inv, regResult) {
     $('login').hidden = true; $('app').hidden = false; $('app').innerHTML = '<div id="dc-loading">Daten werden geladen …</div>';
     ecSync.req('GET', 'benutzer').then(function (users) {
@@ -100,7 +111,12 @@
       var rt = resetTokenFromUrl();
       if (rt) return ecSync.req('GET', 'auth/passwort-link?token=' + encodeURIComponent(rt)).then(function (info) { show('reset', st, info); }, function (er) { try { history.replaceState(null, '', location.pathname); } catch (e2) { /* egal */ } show('login', st); $('lg-msg').textContent = er.message; });
       window.EC_FIRMA = st.firma || ''; window.EC_CHEF = st.freigeber || '';
-      return ecSync.req('GET', 'auth/ich').then(function (r) { start(r.benutzer, inviteFromUrl(), null); }, function () { show(st.ersterStart || inviteFromUrl() ? 'reg' : 'login', st); });
+      var ssoErr = hashVal('anmeldefehler'), ssoOk = hashVal('sso-ok');
+      if (ssoErr !== null) { clearHash(); show('login', st); $('lg-msg').textContent = ssoErr; return; }
+      return ecSync.req('GET', 'auth/ich').then(function (r) {
+        if (ssoOk !== null) { clearHash(); var pr = ssoOk ? ssoOk.split(':') : null; return start(r.benutzer, null, pr ? { projekt: { key: pr[0], rolle: pr.slice(1).join(':') || 'Bearbeiter' } } : null); }
+        startWithInvite(r.benutzer, inviteFromUrl());
+      }, function () { show(st.ersterStart || inviteFromUrl() ? 'reg' : 'login', st); });
     }).catch(function () { $('login').hidden = false; $('lg-msg').textContent = 'Server nicht erreichbar. Läuft START_COCKPIT?'; });
   });
 })();

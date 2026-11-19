@@ -234,7 +234,7 @@ def use_invite(code):
 
 def list_invites():
     with db.tx() as cur:
-        cur.execute('SELECT e.code, e.rolle, e.projekt, e.projekt_rolle, e.domain, e.max_nutzung, e.genutzt, e.ablauf, e.widerrufen, e.erstellt, b.name AS von FROM einladungen e LEFT JOIN benutzer b ON b.id = e.erstellt_von ORDER BY e.erstellt DESC')
+        cur.execute('SELECT e.code, e.rolle, e.projekt, e.projekt_rolle, e.domain, e.max_nutzung, e.genutzt, e.ablauf, e.widerrufen, e.erstellt, e.erstellt_von, b.name AS von FROM einladungen e LEFT JOIN benutzer b ON b.id = e.erstellt_von ORDER BY e.erstellt DESC')
         return db.rows(cur)
 
 

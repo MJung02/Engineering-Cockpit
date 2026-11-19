@@ -35,20 +35,40 @@
   // Aktuellen Stand der App als { "typ|id": {typ,id,daten,projekt,privat} } erfassen
   function snapshot() {
     var s = app.state, snap = {}, put = function (typ, id, daten, extra) { var e = { typ: typ, id: String(id), daten: daten }; if (extra) for (var k in extra) e[k] = extra[k]; snap[typ + '|' + id] = e; };
-    ec.TASKS.forEach(function (x) { if (x && x.id && !ec.demoTasks[x.id]) put('task', x.id, out(x), { projekt: ec.PK_OF[x.proj] || null, privat: !!x.priv }); });
+    ec.TASKS.forEach(function (x) { if (x && x.id && !ec.demoTasks[x.id]) { var pk = ec.PK_OF[x.proj] || null; put('task', x.id, out(x), { projekt: pk, privat: !!x.priv, an: pk ? null : (x.owner === 'Du' || !x.owner ? me.id : (uid(x.owner) || me.id)) }); } });
     (ec.WISSEN || []).forEach(function (w) { if (w && w.id) put('wissen', w.id, out(w)); });
     (s.uprojs || []).forEach(function (u) { if (!ec.demoProj[u.key]) { var c = strip(u); c.pl = ec.PL_OF[u.key] || 'Du'; put('proj', u.key, out(c), { projekt: u.key }); } });
     Object.keys(ec.PMEMBERS).forEach(function (k) { if (!ec.demoProj[k]) put('pmem', k, out(ec.PMEMBERS[k]), { projekt: k }); });
     Object.keys(ec.FILE_URL).forEach(function (k) { var u = ec.FILE_URL[k]; if (typeof u === 'string' && u.indexOf('api/v1/dateien/') >= 0) put('datei', k, u); });
-    SHARED_MAPS.forEach(function (key) { var m = s[key]; if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).forEach(function (id) { put('st_' + key, id, out(m[id])); }); });
+    SHARED_MAPS.forEach(function (key) { var m = s[key]; if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).forEach(function (id) { put('st_' + key, id, out(m[id]), { projekt: scopeOf(id) }); }); });
     SHARED_LISTS.forEach(function (key) { if (Array.isArray(s[key])) put('sl', key, out(s[key])); });
-    ITEM_LISTS.forEach(function (key) { if (Array.isArray(s[key])) s[key].forEach(function (it) { put('li_' + key, idOf(it), out(it)); }); });
+    ITEM_LISTS.forEach(function (key) { if (Array.isArray(s[key])) s[key].forEach(function (it) { put('li_' + key, idOf(it), out(it), { projekt: itemScope(it) }); }); });
     PREFS.forEach(function (key) { if (s[key] !== undefined) put('pref', me.id + ':' + key, s[key], { privat: true }); });
     var er = s.erst || {};
     (er.tasks || []).forEach(function (x) { put('todo', me.id + ':' + x.id, x, { privat: true }); });
     if (er.tiles) put('pref', me.id + ':erst.tiles', er.tiles, { privat: true });
     if (er.note !== undefined) put('pref', me.id + ':erst.note', er.note, { privat: true });
     return snap;
+  }
+  // Zu welchem Projekt gehört ein Eintrag? (Server zeigt Projektdaten nur Mitgliedern)
+  function projKey(k) { return k && (app.state.uprojs || []).some(function (u) { return u.key === k; }) ? k : null; }
+  function projOfName(n) { var k = n && ec.PK_OF[n]; return projKey(k); }
+  function scopeOf(id) {
+    if (typeof id !== 'string' || !id) return null;
+    if (projKey(id)) return id;
+    var t = ec.TASK[id] || (/^t:/.test(id) && ec.TASK[id.slice(2)]);
+    if (t) return projOfName(t.proj);
+    var nid = ec.NODE[id] ? id : (/^n:/.test(id) && ec.NODE[id.slice(2)] ? id.slice(2) : null);
+    if (nid) { var r = nid; while (ec.PARENT[r]) r = ec.PARENT[r]; var u = (app.state.uprojs || []).find(function (x) { return (x.tree || []).some(function (n) { return n.id === r; }); }); return u ? u.key : null; }
+    return null;
+  }
+  function itemScope(it) {
+    if (!it || typeof it !== 'object') return null;
+    if (it.u && it.u.key) return it.u.key;
+    if (it.node && it.proj) return projKey(it.proj);
+    if (it.t && it.t.proj) return projOfName(it.t.proj);
+    if (typeof it.proj === 'string') return projKey(it.proj) || projOfName(it.proj);
+    return null;
   }
   // Fingerabdruck eines Listeneintrags (FNV-1a, 52 Bit) als Kennung
   function fp(o) { var j = JSON.stringify(o), h1 = 0x811c9dc5, h2 = 0x01000193; for (var i = 0; i < j.length; i++) { var c = j.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; } return (h1 >>> 0).toString(36) + (h2 & 0xfffff).toString(36); }
@@ -129,7 +149,7 @@
     if (!changes.length) return Promise.resolve();
     busy = true;
     return req('POST', 'sync', { aenderungen: changes.map(function (c) { return c.e; }) })
-      .then(function () { changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; }); setStatus(true); })
+      .then(function (r) { changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; }); if (r && r.abgelehnt) { lastErr = r.abgelehnt + (r.abgelehnt === 1 ? ' Änderung' : ' Änderungen') + ' ohne Berechtigung (kein Mitglied des Projekts)'; setStatus(false); } else setStatus(true); })
       .catch(onErr).then(function () { busy = false; });
   }
 

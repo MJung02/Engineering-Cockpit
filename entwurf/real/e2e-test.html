@@ -74,6 +74,46 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'iso') {
+      // Datentrennung: Zora (fremd) sieht nichts von Anna/Carla, schreibt nicht in fremde Projekte; Projektlink macht sie zur Mitglied
+      const api = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(async r => ({ st: r.status, j: await r.json().catch(() => ({})) }));
+      const objs = async () => ((await api('GET', 'sync?seit=0')).j.objekte || []).filter(o => !o.geloescht);
+      await api('POST', 'auth/abmelden');
+      await api('POST', 'auth/registrieren', { email: 'zora@test.de', name: 'Zora Fremd', passwort: 'Geheim12345' });
+      let mine = await objs();
+      ok('Zora sieht keine fremden Projekte', !mine.some(o => o.typ === 'proj'), JSON.stringify(mine.map(o => o.typ + ':' + (o.daten && (o.daten.name || o.daten.title)))).slice(0, 300));
+      ok('Zora sieht keine fremden Aufgaben', !mine.some(o => o.typ === 'task'));
+      ok('Zora sieht keine fremden Nachrichten', !mine.some(o => o.typ === 'msg'));
+      const ppl = (await api('GET', 'benutzer')).j;
+      ok('Personenliste nur sie selbst', ppl.length === 1 && ppl[0].email === 'zora@test.de', JSON.stringify(ppl.map(p => p.email)));
+      ok('Einladungsliste leer', ((await api('GET', 'einladungen')).j || []).length === 0);
+      // Anna-Projekt aus Schritt a: Kennung besorgen (als Anna), dann als Zora hineinschreiben wollen
+      await api('POST', 'auth/abmelden'); await api('POST', 'auth/anmelden', { email: 'admin@test.de', passwort: 'Geheim12345' });
+      const annaP = (await objs()).find(o => o.typ === 'proj' && o.daten.name === 'Anlage E2E');
+      ok('Anna sieht ihr Projekt', !!annaP);
+      await api('POST', 'auth/abmelden'); await api('POST', 'auth/anmelden', { email: 'zora@test.de', passwort: 'Geheim12345' });
+      const w1 = (await api('POST', 'sync', { aenderungen: [{ typ: 'proj', id: annaP.id, daten: { key: annaP.id, name: 'gekapert' } }, { typ: 'task', id: 'zfremd1', projekt: annaP.id, daten: { id: 'zfremd1', title: 'Eingeschmuggelt', proj: 'Anlage E2E' } }] })).j;
+      ok('Schreiben in fremdes Projekt abgelehnt', w1.abgelehnt === 2 && w1.n === 0, JSON.stringify(w1));
+      await api('POST', 'sync', { aenderungen: [{ typ: 'proj', id: 'uzora1', projekt: 'uzora1', daten: { key: 'uzora1', name: 'Zoras Projekt', tree: [] } }, { typ: 'task', id: 'zpriv1', an: null, daten: { id: 'zpriv1', title: 'Zoras eigene Aufgabe', proj: 'Ohne Projekt', owner: 'Z. Fremd' } }] });
+      // Anna darf Zoras Sachen nicht sehen, und ihr Projekt ist unverändert
+      await api('POST', 'auth/abmelden'); await api('POST', 'auth/anmelden', { email: 'admin@test.de', passwort: 'Geheim12345' });
+      let anna = await objs();
+      ok('Anna sieht Zoras Projekt nicht', !anna.some(o => o.id === 'uzora1'));
+      ok('Anna sieht Zoras Aufgabe nicht', !anna.some(o => o.id === 'zpriv1'));
+      ok('Annas Projekt unverändert', (anna.find(o => o.id === annaP.id) || {}).daten.name === 'Anlage E2E');
+      ok('Eingeschmuggelte Aufgabe gibt es nicht', !anna.some(o => o.id === 'zfremd1'));
+      // Anna lädt Zora per Projektlink ein; Zora (schon registriert) nimmt an
+      const inv = (await api('POST', 'einladungen', { projekt: annaP.id, projektRolle: 'Bearbeiter', tage: 7, max: 1 })).j;
+      ok('Projektlink erstellt', !!inv.code, JSON.stringify(inv));
+      await api('POST', 'auth/abmelden'); await api('POST', 'auth/anmelden', { email: 'zora@test.de', passwort: 'Geheim12345' });
+      const ver0 = (await api('GET', 'sync?seit=0')).j.version;
+      const acc = (await api('POST', 'einladungen/' + inv.code + '/annehmen')).j;
+      ok('Einladung angenommen', acc.projekt && acc.projekt.key === annaP.id, JSON.stringify(acc));
+      const inc = ((await api('GET', 'sync?seit=' + ver0)).j.objekte || []).filter(o => !o.geloescht);
+      ok('danach sieht Zora genau dieses Projekt (auch alte Daten)', inc.some(o => o.id === annaP.id) && inc.some(o => o.typ === 'task' && o.daten.title === 'Schutzzaun bestellen'), JSON.stringify(inc.map(o => o.typ + ':' + o.id)).slice(0, 300));
+      ok('… aber nicht Annas andere Projekte', !inc.some(o => o.typ === 'proj' && o.daten.name === 'Kamera-Prüfplatz'));
+      ok('Personenliste jetzt mit Projektpartnern', (await api('GET', 'benutzer')).j.length >= 2);
+      await api('POST', 'auth/abmelden');
     } else if (step === 'alle') {
       // jedes vorhandene Projekt mit allen Reitern und Planansichten öffnen; Abstürze und Fehlerbalken melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

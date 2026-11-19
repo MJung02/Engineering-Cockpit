@@ -280,6 +280,9 @@ tpl = tpl.replace('Abbrechen, zurück zum Entwurf mit Beispieldaten', 'Abbrechen
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
 tpl = sub(tpl, 'accept=".csv,.txt,.tsv" onInput="{{imp.pickFile}}"', 'accept=".xlsx,.csv,.txt,.tsv" onInput="{{imp.pickFile}}"')
 tpl = sub(tpl, '.xlsx direkt hochladen kommt in der echten App (Server liest die Datei). Kopieren und Einfügen funktioniert schon hier.', '<sc-if value="{{ecDemo}}" hint-placeholder-val="{{true}}">.xlsx direkt hochladen kommt in der echten App (Server liest die Datei). Kopieren und Einfügen funktioniert schon hier.</sc-if><sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}">Excel-Datei (.xlsx), CSV oder Zellen kopieren und einfügen. Bei mehreren Blättern nimmt das Cockpit das erste mit Inhalt.</sc-if>')
+# --- eindeutige Projektkennungen (mehrere Nutzer legen unabhängig Projekte an) ---
+code = sub(code, "const key = 'u' + UP.length + '_' + (s.rev || 0),", "const key = " + REAL + " ? 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : 'u' + UP.length + '_' + (s.rev || 0),")
+code = sub(code, "const key = 'u' + Date.now().toString(36), words = a.titel", "const key = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), words = a.titel")
 # --- Abmelden-Knopf in der Kopfzeile, rechts neben der Glocke ---
 code = sub(code, "projects: projectsAll,", "ecLogoutGo: () => { if (typeof window !== 'undefined' && window.ecLogout) window.ecLogout(); }, projects: projectsAll,")
 tpl = sub(tpl, '      <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px;', '      <sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}"><button onClick="{{ecLogoutGo}}" aria-label="Abmelden" title="Abmelden" style="width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button></sc-if>\n      <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px;')
@@ -323,6 +326,7 @@ LOGIN = '''<div id="login" hidden>
     <label id="lg-pw2-row">Passwort wiederholen<input id="lg-pw2" type="password" autocomplete="new-password" minlength="10"></label>
     <div id="lg-msg" role="alert"></div>
     <button id="lg-go" type="submit">Anmelden</button>
+    <div id="lg-sso" hidden></div>
     <button id="lg-switch" type="button" class="lg-link"></button>
     <button id="lg-forgot" type="button" class="lg-link">Passwort vergessen?</button>
   </form>
@@ -340,7 +344,7 @@ body{background:#F5F5F5}
 #lg-form input:focus{outline:2px solid #0F6CBD;outline-offset:1px}
 #lg-go{height:40px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:700;cursor:pointer}#lg-go:disabled{opacity:.6}
 .lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;text-decoration:underline}
-#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}.lg-foot{margin:0;color:#757575;font-size:12px}
+#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}#lg-sso{display:flex;flex-direction:column;gap:8px}.lg-or{text-align:center;color:#757575;font-size:12px}.lg-sso-btn{display:flex;align-items:center;justify-content:center;height:40px;border:1px solid #8A8886;border-radius:8px;color:#1B1B1B;text-decoration:none;font-weight:600}.lg-sso-btn:hover{background:#F5F5F5}.lg-foot{margin:0;color:#757575;font-size:12px}
 </style>'''
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)
 LOGO = _lm.group(1) if _lm else ''

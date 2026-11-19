@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 12:46 */
+/* Engineering Cockpit – App, Stand 2026-11-19 12:53 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1537,7 +1537,7 @@ class Component extends DCLogic {
   antragDecide(id, label, text) { const a = (this.state.antraege || {})[id]; if (!a) return;
     const set = (patch, msg) => this.setState({ antraege: Object.assign({}, this.state.antraege, { [id]: Object.assign({}, a, patch) }), inMsg: msg });
     if (/^Genehmigen/.test(label)) {
-      const key = 'u' + Date.now().toString(36), words = a.titel.split(/\s+/).filter(Boolean), code = (words.length > 1 ? words[0][0] + words[1][0] : a.titel.slice(0, 2)).toUpperCase();
+      const key = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), words = a.titel.split(/\s+/).filter(Boolean), code = (words.length > 1 ? words[0][0] + words[1][0] : a.titel.slice(0, 2)).toUpperCase();
       const u = { key, name: a.titel, code, color: '#0E7A6E', tpl: 'leer', model: 'Liste und Board', stufe: 2, mods: {}, start: TODAY_ISO_EC(), members: [a.von].concat(a.von === 'Du' ? [] : ['Du']), nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false, desc: [a.anlass, a.ziel ? 'Ziel: ' + a.ziel : '', a.nutzen ? 'Nutzen: ' + a.nutzen : ''].filter(Boolean).join('\n') };
       PL_OF[key] = a.von; PMEMBERS[key] = [[a.von, 'Owner', '', '–']].concat(a.von === 'Du' ? [] : [['Du', 'Leser', '', '–']]);
       if (typeof PBRIEF !== 'undefined') PBRIEF[key] = { auf: a.anlass || '', ziel: a.ziel || '', nutzen: a.nutzen || '' };
@@ -1556,7 +1556,7 @@ class Component extends DCLogic {
     const target = bks.find(x => x.key !== key && x.cat === 'offen') || bks.find(x => x.key !== key), moved = TASKS.filter(x => x.proj === projName && this.bucketOf(x) === key);
     const bk = Object.assign({}, this.state.bk); moved.forEach(x => { bk[x.id] = target.key; });
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
-  quickTask(o) { const id = 'q' + Date.now().toString(36) + TASKS.length, owner = o.owner || 'Du';
+  quickTask(o) { const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
     const x = { id, title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] };
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }
@@ -4030,7 +4030,7 @@ class Component extends DCLogic {
       antrag: () => this.setState({ screen: 'antrag', aStep: 1, panel: null, aMsg: '' }),
       create: () => { const name = nw.name.trim(); if (!name) return this.setState({ newP: Object.assign({}, nw, { err: 'Bitte einen Namen eingeben.' }) });
         if (PK_OF[name] || UP.some(u => u.name === name)) return this.setState({ newP: Object.assign({}, nw, { err: 'Ein Projekt „' + name + '“ gibt es schon.' }) });
-        const key = 'u' + UP.length + '_' + (s.rev || 0), words = name.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+        const key = (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : 'u' + UP.length + '_' + (s.rev || 0), words = name.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
         const nodes = []; TP.phases.forEach(([pn2, a, b, g], i) => { nodes.push({ id: key + 'p' + i, name: pn2, type: 'phase', start: addDays(nw.start, a), end: addDays(nw.start, b) }); if (g) nodes.push({ id: key + 'g' + i, name: g, type: 'gate', start: addDays(nw.start, b), end: addDays(nw.start, b), checks: ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }); });
         PK_OF[name] = key; PL_OF[key] = 'Du'; PMEMBERS[key] = nw.members.map(m => [m, m === 'Du' ? 'Owner' : 'Bearbeiter']);
         TP.tasks.forEach((tt, i) => { const id = key + 't' + i, ph = TP.phases[Math.min(TP.phases.length - 1, Math.floor(i * TP.phases.length / Math.max(1, TP.tasks.length)))];

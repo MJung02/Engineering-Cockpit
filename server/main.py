@@ -96,6 +96,8 @@ def registrieren(resp: Response, body: dict = Body(...)):
     u = auth.create_user(email, name, pw, 'admin' if first else (inv['rolle'] if inv and inv['rolle'] in ('admin', 'nutzer', 'gast') else 'nutzer'))
     if inv:
         auth.use_invite(inv['code'])
+        if inv['projekt']:
+            store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter')
     tok, days = auth.new_session(u['id'])
     _set_cookie(resp, tok, days)
     out = {'benutzer': auth.user_public(u), 'erster': first}
@@ -201,6 +203,7 @@ async def sso_rueckruf(k: str, request: Request):
                 if inv:
                     auth.use_invite(inv['code'])
                     if inv['projekt']:
+                        store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter')
                         projekt = inv['projekt'] + ':' + (inv['projekt_rolle'] or 'Bearbeiter')
         if not u['aktiv']:
             raise sso.SsoFehler('Dieses Konto ist gesperrt. Bitte einen Admin fragen.')
@@ -292,6 +295,13 @@ def admin_pw_link(uid: str, u=Depends(admin_user)):
 
 @app.get('/api/v1/benutzer')
 def benutzer(u=Depends(current_user)):
+    with db.tx() as cur:
+        kr = store.kreis(cur, u['id'])
+    return [{'id': x['id'], 'name': x['name'], 'kuerzel': x['kuerzel'], 'email': x['email'], 'rolle': x['rolle'], 'aktiv': bool(x['aktiv'])} for x in auth.all_users() if x['id'] in kr]
+
+
+@app.get('/api/v1/admin/benutzer')
+def admin_benutzer(u=Depends(admin_user)):
     return [{'id': x['id'], 'name': x['name'], 'kuerzel': x['kuerzel'], 'email': x['email'], 'rolle': x['rolle'], 'aktiv': bool(x['aktiv'])} for x in auth.all_users()]
 
 
@@ -302,6 +312,13 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
         raise HTTPException(403, 'Admins einladen dürfen nur Admins.')
     if u['rolle'] == 'gast':
         raise HTTPException(403, 'Gäste können niemanden einladen.')
+    if body.get('projekt'):
+        with db.tx() as cur:
+            if body['projekt'] not in store.projekte_von(cur, u['id']):
+                if store.mitglieder(cur, body['projekt']):
+                    raise HTTPException(403, 'Einladen in ein Projekt dürfen nur dessen Mitglieder.')
+                # Projekt gerade erst angelegt und noch nicht beim Server: wer den Link erstellt, ist Owner
+                store.mitglied_dazu(cur, body['projekt'], u['id'], 'Owner')
     want = body.get('code')
     if want and (not isinstance(want, str) or not 6 <= len(want) <= 64 or not all(c.isalnum() or c in '-_' for c in want) or auth.get_invite(want)):
         want = None
@@ -309,10 +326,26 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
     return {'code': code}
 
 
+@app.post('/api/v1/einladungen/{code}/annehmen')
+def einladung_annehmen(code: str, u=Depends(current_user)):
+    inv = auth.get_invite(code)
+    if not inv:
+        raise HTTPException(404, 'Diese Einladung gibt es nicht (mehr).')
+    prob = auth.invite_problem(inv, u['email'])
+    if prob:
+        raise HTTPException(403, prob)
+    if not inv['projekt']:
+        return {'ok': True}
+    if store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter'):
+        auth.use_invite(inv['code'])
+    return {'ok': True, 'projekt': {'key': inv['projekt'], 'rolle': inv['projekt_rolle'] or 'Bearbeiter'}}
+
+
 @app.get('/api/v1/einladungen')
 def einladungen(u=Depends(current_user)):
-    rs = auth.list_invites()
+    rs = [r for r in auth.list_invites() if u['rolle'] == 'admin' or r['erstellt_von'] == u['id']]
     for r in rs:
+        r.pop('erstellt_von', None)
         r['ablauf'] = r['ablauf'].isoformat()
         r['erstellt'] = r['erstellt'].isoformat()
     return rs
@@ -395,8 +428,10 @@ async def import_xlsx(datei: UploadFile = File(...), blatt: str = '', u=Depends(
 @app.get('/api/v1/dateien/{fid}')
 def datei_holen(fid: str, u=Depends(current_user)):
     with db.tx() as cur:
-        cur.execute('SELECT name, mime FROM dateien WHERE id = ?', fid)
+        cur.execute('SELECT name, mime, projekt, hochgeladen_von FROM dateien WHERE id = ?', fid)
         r = cur.fetchone()
+        if r and not store.darf_datei(cur, u['id'], r[2], r[3]):
+            r = None
     p = os.path.join(FILES_DIR, os.path.basename(fid))
     if not r or not os.path.exists(p):
         raise HTTPException(404, 'Datei nicht gefunden.')
@@ -551,6 +586,7 @@ def main():
         log = open(os.path.join(DATA_DIR, 'server.log'), 'a', encoding='utf-8', buffering=1)
         sys.stdout = sys.stderr = log
     db.ensure_database()
+    store.migrieren()
     threading.Thread(target=_backup_loop, daemon=True).start()
     print('Engineering Cockpit', VERSION, 'läuft auf http://localhost:' + CFG['port'], '(im Netz: http://' + os.environ.get('COMPUTERNAME', 'rechner') + ':' + CFG['port'] + ')')
     uvicorn.run(app, host=CFG['host'], port=int(CFG['port']), log_level='warning')
