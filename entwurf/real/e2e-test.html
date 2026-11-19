@@ -74,6 +74,47 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'nd' || step === 'nd2' || step === 'nd3') {
+      // Meilenstein und Aufgabe über die Oberfläche löschen, neu laden, wiederherstellen
+      await load('./');
+      ok('Login', await login('x@test.de')); await wait(2500);
+      const app = F().dcApp, btn = re => Array.from(D().querySelectorAll('button')).find(b => re.test(b.textContent)), E = F().__ec;
+      const flat = u => { const o = []; (function w(l) { (l || []).forEach(n => { o.push(n); w(n.children); }); })(u.tree); return o; };
+      if (step === 'nd') {
+        app.setState({ screen: 'projekte' }); await wait(100);
+        let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[2].go(); await wait(80); v = V(); v.pnw.setName({ target: { value: 'Planprojekt' } }); await wait(80); v = V(); v.pnw.create(); await wait(300);
+        const u = (app.state.uprojs || []).find(x => x.name === 'Planprojekt'), ms = flat(u).find(n => n.type !== 'phase');
+        ok('Plan hat Meilensteine', !!ms, JSON.stringify(flat(u).map(n => n.type + ':' + n.name)));
+        app.quickTask({ title: 'Falsche Aufgabe', proj: 'Planprojekt', owner: 'Du' }); await wait(150);
+        ok('Gespeichert', await saved()); await wait(1500);
+        app.openProject(u.key); await wait(200); app.openNode(ms.id, 'planung'); await wait(300);
+        const b1 = btn(/löschen$/); ok('Löschen-Knopf im Meilenstein', !!b1 && /🗑/.test(b1.textContent), b1 && b1.textContent); if (b1) { b1.click(); await wait(200); }
+        const y1 = btn(/^Ja, löschen$/); ok('Rückfrage', !!y1); if (y1) { y1.click(); await wait(300); }
+        const uN = (app.state.uprojs || []).find(x => x.key === u.key);
+        ok('Meilenstein weg', !flat(uN).some(n => n.id === ms.id), 'im Baum noch da');
+        ok('Meilenstein nicht mehr registriert', !E.NODE[ms.id]);
+        const tk = E.TASKS.find(x => x.title === 'Falsche Aufgabe'); app.setState({ panel: { kind: 'task', id: tk.id } }); await wait(300);
+        const b2 = btn(/In den Papierkorb/); if (b2) { b2.click(); await wait(200); } const y2 = btn(/^Ja, löschen$/); if (y2) { y2.click(); await wait(300); }
+        ok('Aufgabe weg', !E.TASKS.some(x => x.title === 'Falsche Aufgabe'));
+        localStorage.setItem('e2eMs', JSON.stringify({ id: ms.id, name: ms.name, key: u.key }));
+        ok('Gespeichert', await saved()); await wait(5000);
+      } else {
+        const m = JSON.parse(localStorage.getItem('e2eMs')), u = (app.state.uprojs || []).find(x => x.key === m.key), items = V().trs.items || [];
+        if (step === 'nd2') {
+          ok('nach Neuladen Meilenstein weg', u && !flat(u).some(n => n.id === m.id));
+          const im = items.find(x => x.title === m.name), it = items.find(x => x.title === 'Falsche Aufgabe');
+          ok('Papierkorb: Meilenstein', !!im, JSON.stringify(items.map(x => x.kid + ' ' + x.title)));
+          ok('Papierkorb: Aufgabe mit Titel', !!it);
+          if (im) { im.restore(); await wait(200); } const it2 = (V().trs.items || []).find(x => x.title === 'Falsche Aufgabe'); if (it2) { it2.restore(); await wait(200); }
+          ok('Meilenstein zurück', flat(u).some(n => n.id === m.id) && !!E.NODE[m.id], app.state.trMsg);
+          ok('Aufgabe zurück', E.TASKS.some(x => x.title === 'Falsche Aufgabe'));
+          ok('Gespeichert', await saved()); await wait(5000);
+        } else {
+          ok('nach Neuladen Meilenstein wieder da', u && flat(u).some(n => n.id === m.id));
+          ok('nach Neuladen Aufgabe wieder da', E.TASKS.some(x => x.title === 'Falsche Aufgabe'));
+          ok('Papierkorb leer', !(V().trs.items || []).length);
+        }
+      }
     } else if (step === 'maps' || step === 'maps2') {
       // jede gemeinsame Ablage: Eintrag schreiben, neu laden, muss noch da sein
       await load('./');
