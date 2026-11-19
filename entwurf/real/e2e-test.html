@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>E2E</title></head>
+<body>
+<iframe id="f" style="width:1400px;height:900px"></iframe>
+<pre id="e2e">läuft</pre>
+<script>
+(async function () {
+  const log = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  const ok = (n, c, x) => log.push((c ? 'OK   ' : 'FAIL ') + n + (c || x === undefined ? '' : ' – ' + x));
+  const step = (/step=(\w+)/.exec(location.search) || [])[1] || 'a';
+  const fr = document.getElementById('f');
+  const F = () => fr.contentWindow, D = () => F().document;
+  const until = async (fn, ms) => { const t0 = Date.now(); while (Date.now() - t0 < (ms || 8000)) { try { if (fn()) return true; } catch (e) {} await wait(100); } return false; };
+  const txt = () => (D().getElementById('app') || {}).innerText || '';
+  const V = () => F().dcApp.renderVals();
+  const saved = () => until(() => /● gespeichert/.test(D().body.innerText), 8000);
+  const appUp = () => until(() => F().dcApp && /Teams/.test(txt()) && /Projekte/.test(txt()), 12000);
+  const login = async (email) => {
+    await until(() => D().getElementById('lg-form') && !D().getElementById('login').hidden);
+    D().getElementById('lg-email').value = email; D().getElementById('lg-pw').value = 'Geheim12345';
+    D().getElementById('lg-go').click();
+    return appUp();
+  };
+  const load = async url => { fr.src = url; await wait(300); await until(() => D() && D().readyState === 'complete'); };
+  try {
+    if (step === 'a') {
+      await load('./');
+      ok('Anmeldeseite', await until(() => !D().getElementById('login').hidden));
+      ok('Login Admin, volle Oberfläche', await login('admin@test.de'), txt().slice(0, 300));
+      const app = F().dcApp;
+      ok('keine Beispielprojekte/-aufgaben', !/SM42|Schraubstation|Retrofit/.test(txt()) && F().__ec.TASKS.length === 0);
+      ok('Dashboard leer (keine Kacheln)', Object.values(app.state.dHidden || {}).every(Boolean));
+      app.setState({ screen: 'arbeit', arbTab: 'tag' }); await wait(150);
+      ok('Meine Arbeit › Mein Tag', /Mein Tag/.test(txt()));
+      app.setState({ screen: 'projekte' }); await wait(100);
+      let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[2].go(); await wait(80); v = V(); v.pnw.setName({ target: { value: 'Anlage E2E' } }); await wait(80); v = V(); v.pnw.create(); await wait(200);
+      ok('Standard-Projektseite geöffnet', app.state.screen === 'projekt' && /Anlage E2E/.test(txt()) && /Übersicht/.test(txt()), app.state.screen);
+      app.quickTask({ title: 'Schutzzaun bestellen', proj: 'Anlage E2E', owner: 'Du' }); await wait(150);
+      app.setState({ ptab: 'team' }); await wait(150); v = V(); v.mbr.inv.toggle(); await wait(100); v = V(); v.mbr.inv.makeLink(); await wait(150); v = V();
+      ok('Einladungslink erstellt', /#einladung=/.test(v.mbr.inv.link), v.mbr.inv.link);
+      localStorage.setItem('e2eLink', v.mbr.inv.link);
+      ok('Gespeichert', await saved());
+      await wait(3000);
+      F().ecLogout(); await wait(1500);
+    } else if (step === 'b') {
+      const link = localStorage.getItem('e2eLink');
+      ok('Link vorhanden', !!link, link);
+      await load(link.replace(/^https?:\/\/[^/]+\//, './'));
+      ok('Registrierung über Link', await until(() => !D().getElementById('login').hidden && /lädt dich ein/.test(D().getElementById('lg-sub').textContent), 8000), D().getElementById('lg-sub').textContent);
+      D().getElementById('lg-name').value = 'Carla Neu'; D().getElementById('lg-email').value = 'carla@test.de'; D().getElementById('lg-pw').value = 'Geheim12345'; D().getElementById('lg-pw2').value = 'Geheim12345';
+      D().getElementById('lg-go').click();
+      ok('Carla in der App', await appUp(), (D().getElementById('lg-msg') || {}).textContent);
+      await wait(2500);
+      const app = F().dcApp;
+      ok('Carla direkt im Projekt', app.state.screen === 'projekt' && /Anlage E2E/.test(txt()), app.state.screen + ' ' + app.state.proj);
+      ok('Carla ist Mitglied', (F().__ec.PMEMBERS[app.state.proj] || []).some(m => m[0] === 'Du'), JSON.stringify(F().__ec.PMEMBERS[app.state.proj]));
+      ok('Carla sieht die Aufgabe', F().__ec.TASKS.some(x => x.title === 'Schutzzaun bestellen' && x.owner === 'A. Admin'));
+      ok('Gespeichert', await saved());
+      await wait(3000);
+      F().ecLogout(); await wait(1500);
+    } else if (step === 'c') {
+      await load('./');
+      ok('Login Admin', await login('admin@test.de'));
+      await wait(2500);
+      const app = F().dcApp, u = (app.state.uprojs || []).find(x => x.name === 'Anlage E2E');
+      ok('Projekt in der Liste', !!u);
+      app.openProject(u.key); app.setState({ ptab: 'team' }); await wait(200);
+      ok('Admin sieht Carla im Team', /C\. Neu/.test(txt()), txt().slice(0, 400));
+      ok('keine [object Object]', !/\[object Object\]/.test(txt()));
+      ok('kein Fehlerbalken', !/Fehler im Entwurf/.test(D().body.innerText), (D().body.innerText.match(/Fehler im Entwurf[^\n]*/) || [''])[0]);
+      // Aufgabe an Carla geben -> Nachricht
+      const x = F().__ec.TASKS.find(z => z.title === 'Schutzzaun bestellen'); x.owner = 'C. Neu'; x.mine = false; app.setState({ rev: 99 });
+      ok('Zuweisung gespeichert', await saved()); await wait(3000);
+      F().ecLogout(); await wait(1500);
+    } else if (step === 'd') {
+      await load('./');
+      ok('Login Carla', await login('carla@test.de'));
+      await wait(3000);
+      const app = F().dcApp, msgs = Object.values(app.state.ecMsgs || {}).filter(m => m.toMe);
+      ok('Carla hat Nachricht', msgs.some(m => /Schutzzaun bestellen/.test(m.titel) && m.from === 'A. Admin'), JSON.stringify(msgs));
+      ok('Glocke zählt', V().ntf && V().ntf.count !== '0', JSON.stringify({ c: V().ntf.count, items: (V().ntf.items || []).length, read: app.state.ntfRead, real: F().EC_REAL, n: F().__ec.INBOX.length }));
+      app.setState({ screen: 'eingang' }); await wait(200);
+      ok('Posteingang zeigt Nachricht', /Schutzzaun bestellen/.test(txt()));
+      const v = V(); const act = (v.actions || v.inActions || []);
+      ok('Aufgabe gehört Carla', F().__ec.TASKS.some(z => z.title === 'Schutzzaun bestellen' && z.owner === 'Du'));
+    }
+    else if (step === 'e') {
+      await load('./');
+      ok('Login Carla', await login('carla@test.de')); await wait(2500);
+      const app = F().dcApp;
+      ok('Firmenmodus: Anträge sichtbar', V().ecFirma === true, String(V().ecFirma));
+      app.setState({ screen: 'antrag', aStep: 1, aForm: { titel: 'Kamera-Prüfplatz', anlass: 'Sichtprüfung dauert zu lange', ziel: 'Prüfzeit halbieren', nutzen: '200 h/Jahr' } }); await wait(100);
+      for (let i = 0; i < 4; i++) { V().aNext.go(); await wait(80); }
+      const mine = V().myAntraege || [];
+      ok('Antrag eingereicht', mine.some(a => a.name === 'Kamera-Prüfplatz' && /bei A\. Admin/.test(a.sub)), JSON.stringify(mine.map(a => a.name + ' ' + a.sub)));
+      ok('Gespeichert', await saved()); await wait(3000); F().ecLogout(); await wait(1500);
+    } else if (step === 'f') {
+      await load('./');
+      ok('Login Admin', await login('admin@test.de')); await wait(2500);
+      const app = F().dcApp, it = F().__ec.INBOX.find(m => /Projektantrag eingereicht: Kamera-Prüfplatz/.test(m.title));
+      ok('Antrag im Posteingang', !!it, JSON.stringify(F().__ec.INBOX.map(m => m.title)));
+      ok('Knöpfe Genehmigen/Rückfrage/Ablehnen', it && it.acts.map(a => a[0]).join('|') === 'Genehmigen und Projekt anlegen|Rückfrage stellen|Ablehnen', it && JSON.stringify(it.acts));
+      if (it) { it.act(app, 'Genehmigen und Projekt anlegen'); await wait(300); }
+      ok('Projekt angelegt', (app.state.uprojs || []).some(u => u.name === 'Kamera-Prüfplatz'));
+      ok('Gespeichert', await saved()); await wait(3000); F().ecLogout(); await wait(1500);
+    } else if (step === 'g') {
+      await load('./');
+      ok('Login Carla', await login('carla@test.de')); await wait(3000);
+      const app = F().dcApp, u = (app.state.uprojs || []).find(x => x.name === 'Kamera-Prüfplatz');
+      ok('Carla sieht ihr Projekt', !!u);
+      ok('Carla ist Projektleitung', u && F().__ec.PL_OF[u.key] === 'Du', u && F().__ec.PL_OF[u.key]);
+      ok('Nachricht „genehmigt“', F().__ec.INBOX.some(m => /genehmigt/.test(m.title)), JSON.stringify(F().__ec.INBOX.map(m => m.title)));
+      ok('Meine Anträge: genehmigt', (V().myAntraege || []).some(a => /genehmigt/.test(a.sub)));
+    }
+  } catch (e) { log.push('FEHLER ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 6).join(' | ')); }
+  document.getElementById('e2e').textContent = log.join('\n') + '\nENDE';
+})();
+</script>
+</body></html>

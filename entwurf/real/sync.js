@@ -1,0 +1,232 @@
+/* Engineering Cockpit – Abgleich zwischen Oberfläche und Server.
+   Liest regelmäßig den Zustand der App, schickt Änderungen an /api/v1/sync und übernimmt
+   Änderungen der Kollegen. „Du“ in der App ist auf dem Server der echte Name (Kürzel). */
+(function () {
+  'use strict';
+  var API = 'api/v1/';
+  // gemeinsame Sammlungen im Zustand (je Eintrag gespeichert)
+  var SHARED_MAPS = ['standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
+    'mbrAkv', 'mtNotes', 'mtProt', 'nodeCo', 'psetBy', 'raciBy', 'raciX', 'rightsBy', 'riskBy', 'rolesExtra', 'rulesBy', 'sbBy', 'siteBy', 'testsBy', 'tplan', 'upAkv', 'upGate', 'upRaci', 'upRole', 'wait',
+    'abwBy', 'audBy', 'ktBy', 'oplBy', 'wzBy', 'llTaken', 'lpaChg', 'claimed', 'reqAns', 'reqObj', 'ntDueBy', 'wordTpl', 'ckPlan'];
+  // gemeinsame Listen (als Ganzes)
+  var SHARED_LISTS = ['trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd'];
+  // persönliche Einstellungen (nur für mich)
+  var PREFS = ['lay', 'dH', 'dHidden', 'dOpt', 'dSize', 'dOrder', 'dExtra', 'dNote', 'mview', 'ovBy', 'svBy', 'mvf', 'mvg', 'navHide', 'kiPref', 'notif', 'kiToneBy', 'kiNoteBy', 'tplHide', 'arbHide',
+    'calP', 'showArch', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'focus', 'kiSum'];
+
+  var me = null, app = null, ec = null, sent = {}, version = 0, busy = false, lastErr = '', online = true, statusEl = null, loaded = false;
+
+  function req(method, path, body) {
+    return fetch(API + path, { method: method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.fehler || ('Fehler ' + r.status)); e.status = r.status; throw e; } return j; }); });
+  }
+
+  // „Du“ <-> echter Name
+  function tr(v, from, to) {
+    if (typeof v === 'string') return v === from ? to : v;
+    if (Array.isArray(v)) return v.map(function (x) { return tr(x, from, to); });
+    if (v && typeof v === 'object') { var o = {}; for (var k in v) { if (Object.prototype.hasOwnProperty.call(v, k) && typeof v[k] !== 'function') o[k === from ? to : k] = tr(v[k], from, to); } return o; }
+    return v;
+  }
+  var out = function (v) { return tr(v, 'Du', me.kuerzel); }, inn = function (v) { return tr(v, me.kuerzel, 'Du'); };
+
+  // Aktuellen Stand der App als { "typ|id": {typ,id,daten,projekt,privat} } erfassen
+  function snapshot() {
+    var s = app.state, snap = {}, put = function (typ, id, daten, extra) { var e = { typ: typ, id: String(id), daten: daten }; if (extra) for (var k in extra) e[k] = extra[k]; snap[typ + '|' + id] = e; };
+    ec.TASKS.forEach(function (x) { if (x && x.id && !ec.demoTasks[x.id]) put('task', x.id, out(x), { projekt: ec.PK_OF[x.proj] || null, privat: !!x.priv }); });
+    (ec.WISSEN || []).forEach(function (w) { if (w && w.id) put('wissen', w.id, out(w)); });
+    (s.uprojs || []).forEach(function (u) { if (!ec.demoProj[u.key]) { var c = strip(u); c.pl = ec.PL_OF[u.key] || 'Du'; put('proj', u.key, out(c), { projekt: u.key }); } });
+    Object.keys(ec.PMEMBERS).forEach(function (k) { if (!ec.demoProj[k]) put('pmem', k, out(ec.PMEMBERS[k]), { projekt: k }); });
+    Object.keys(ec.FILE_URL).forEach(function (k) { var u = ec.FILE_URL[k]; if (typeof u === 'string' && u.indexOf('api/v1/dateien/') >= 0) put('datei', k, u); });
+    SHARED_MAPS.forEach(function (key) { var m = s[key]; if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).forEach(function (id) { put('st_' + key, id, out(m[id])); }); });
+    SHARED_LISTS.forEach(function (key) { if (Array.isArray(s[key])) put('sl', key, out(s[key])); });
+    PREFS.forEach(function (key) { if (s[key] !== undefined) put('pref', me.id + ':' + key, s[key], { privat: true }); });
+    var er = s.erst || {};
+    (er.tasks || []).forEach(function (x) { put('todo', me.id + ':' + x.id, x, { privat: true }); });
+    if (er.tiles) put('pref', me.id + ':erst.tiles', er.tiles, { privat: true });
+    if (er.note !== undefined) put('pref', me.id + ':erst.note', er.note, { privat: true });
+    return snap;
+  }
+  function strip(u) { var c = {}; for (var k in u) if (Object.prototype.hasOwnProperty.call(u, k) && k !== 'nodes') c[k] = u[k]; c.tree = strip_tree(u.tree || []); return c; }
+  function strip_tree(l) { return l.map(function (n) { var c = {}; for (var k in n) if (Object.prototype.hasOwnProperty.call(n, k) && typeof n[k] !== 'function') c[k] = k === 'children' ? strip_tree(n[k] || []) : n[k]; return c; }); }
+
+  function key(e) { return e.typ + '|' + e.id; }
+  function ser(e) { return JSON.stringify([e.daten, e.privat || false]); }
+
+  // Nachrichten an Kollegen aus Änderungen ableiten (Aufgabe zugewiesen, ins Projekt aufgenommen, @-Erwähnung)
+  function uid(k) { var u = (window.EC_USERS || []).find(function (x) { return x.kuerzel === k; }); return u && u.id !== me.id ? u.id : null; }
+  function msgs(changes) {
+    var out = [], now = new Date().toISOString();
+    var mk = function (an, typ, titel, text, ctx, ref) { var id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), d = { id: id, an: an, von: me.kuerzel, typ: typ, titel: titel, text: text, ctx: ctx || '', ref: ref || {}, at: now };
+      out.push({ e: { typ: 'msg', id: id, daten: d, an: uid(an) }, j: '' }); };
+    changes.forEach(function (c) {
+      var e = c.e, k = key(e), old = null;
+      try { old = sent[k] ? JSON.parse(sent[k])[0] : null; } catch (er) { old = null; }
+      if (!e.daten) return;
+      if (e.typ === 'task') {
+        var x = e.daten;
+        if (x.owner && x.owner !== me.kuerzel && uid(x.owner) && (!old || old.owner !== x.owner))
+          mk(x.owner, 'zuweisung', me.kuerzel + ' hat dir eine Aufgabe gegeben: ' + x.title, 'Aufgabe „' + x.title + '“' + (x.proj && x.proj !== 'Ohne Projekt' ? ' im Projekt „' + x.proj + '“' : '') + (x.due ? ', fällig ' + x.due.slice(8, 10) + '.' + x.due.slice(5, 7) + '.' : '') + '.', x.proj, { task: x.id });
+      } else if (e.typ === 'pmem') {
+        var was = (old || []).map(function (m) { return m[0]; }), pn = (ec.PNAME_OF && ec.PNAME_OF[e.id]) || e.id;
+        (e.daten || []).forEach(function (m) { if (m[0] !== me.kuerzel && uid(m[0]) && was.indexOf(m[0]) < 0)
+          mk(m[0], 'projekt', me.kuerzel + ' hat dich in das Projekt „' + pn + '“ aufgenommen', 'Rolle: ' + (m[1] || 'Bearbeiter') + '. Das Projekt steht ab jetzt unter Projekte.', pn, { proj: e.id }); });
+      } else if (e.typ === 'st_antraege') {
+        var a = e.daten, o0 = old || {};
+        if (!old && a.von === me.kuerzel && a.status === 'eingereicht' && uid(a.an))
+          mk(a.an, 'antrag', me.kuerzel + ' hat einen Projektantrag eingereicht: ' + a.titel, [a.anlass, a.ziel ? 'Ziel: ' + a.ziel : '', a.nutzen ? 'Nutzen: ' + a.nutzen : '', a.aufwand ? 'Aufwand: ' + a.aufwand : '', a.start ? 'Wunschstart: ' + a.start : '', a.zone ? 'Einordnung: ' + a.zone : ''].filter(Boolean).join(' · '), 'Projektantrag', { antrag: a.id });
+        else if (old && o0.status !== a.status) {
+          if (a.an === me.kuerzel && uid(a.von) && ['rueckfrage', 'genehmigt', 'abgelehnt'].indexOf(a.status) >= 0)
+            mk(a.von, 'antrag', { rueckfrage: me.kuerzel + ' hat eine Rückfrage zu deinem Antrag „' + a.titel + '“', genehmigt: me.kuerzel + ' hat deinen Antrag „' + a.titel + '“ genehmigt', abgelehnt: me.kuerzel + ' hat deinen Antrag „' + a.titel + '“ abgelehnt' }[a.status],
+              { rueckfrage: 'Frage: „' + (a.frage || '') + '“. Antworten unter Projekte › Meine Anträge.', genehmigt: 'Das Projekt „' + a.titel + '“ ist angelegt, du bist Projektleitung.', abgelehnt: a.grund ? 'Begründung: „' + a.grund + '“' : 'Ohne Begründung.' }[a.status], 'Projektantrag', a.status === 'genehmigt' && a.proj ? { proj: a.proj } : {});
+          else if (a.von === me.kuerzel && a.status === 'bewertung' && uid(a.an))
+            mk(a.an, 'antrag', me.kuerzel + ' hat deine Rückfrage zu „' + a.titel + '“ beantwortet', 'Antwort: „' + (a.antwort || '') + '“', 'Projektantrag', { antrag: a.id });
+        }
+      } else if (e.typ === 'st_comments') {
+        var oldS = (old || []).map(function (z) { return JSON.stringify(z); });
+        (e.daten || []).forEach(function (cm) {
+          if (oldS.indexOf(JSON.stringify(cm)) >= 0) return;
+          var who = Array.isArray(cm) ? cm[0] : (cm && (cm.who || cm.von)), text = Array.isArray(cm) ? cm[2] : (cm && (cm.text || cm.t)) || '';
+          if (who !== me.kuerzel || !text) return;
+          (window.EC_USERS || []).forEach(function (u) {
+            if (u.id === me.id) return;
+            var first = (u.name || '').split(' ')[0];
+            if (text.indexOf('@' + u.kuerzel) >= 0 || (first && new RegExp('@' + first + '\\b', 'i').test(text))) {
+              var t0 = ec.TASK[e.id];
+              mk(u.kuerzel, 'erwaehnung', me.kuerzel + ' hat dich erwähnt' + (t0 ? ': ' + t0.title : ''), text, t0 ? t0.proj : '', t0 ? { task: e.id } : {});
+            }
+          });
+        });
+      }
+    });
+    return out;
+  }
+
+  // Änderungen senden
+  function push() {
+    if (!loaded || busy) return Promise.resolve();
+    var snap = snapshot(), changes = [];
+    Object.keys(snap).forEach(function (k) { var e = snap[k], j = ser(e); if (sent[k] !== j) changes.push({ e: e, j: j }); });
+    changes = changes.concat(msgs(changes));
+    Object.keys(sent).forEach(function (k) { if (!snap[k] && sent[k] !== null) { var p = k.split('|'); changes.push({ e: { typ: p[0], id: p.slice(1).join('|'), daten: null }, j: null }); } });
+    if (!changes.length) return Promise.resolve();
+    busy = true;
+    return req('POST', 'sync', { aenderungen: changes.map(function (c) { return c.e; }) })
+      .then(function () { changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; }); setStatus(true); })
+      .catch(onErr).then(function () { busy = false; });
+  }
+
+  // Änderungen holen und anwenden
+  function pull(initial) {
+    if (busy && !initial) return Promise.resolve();
+    busy = true;
+    return req('GET', 'sync?seit=' + version).then(function (r) {
+      var changed = applyAll(r.objekte || []);
+      version = r.version || version;
+      setStatus(true);
+      busy = false;
+      if (changed) app.setState({ rev: (app.state.rev || 0) + 1 });
+      if (r.mehr) return pull(initial);
+    }).catch(function (e) { busy = false; onErr(e); });
+  }
+
+  function applyAll(list) {
+    if (!list.length) return false;
+    var s = app.state, patch = {}, maps = {}, projs = null, todos = null, er = s.erst || {};
+    list.forEach(function (o) {
+      var k = o.typ + '|' + o.id, gel = !!o.geloescht, d = gel ? null : o.daten;
+      // interne Beispieldaten nie überschreiben (gleiche IDs wie Server-Objekte wären ein Zufall)
+      if ((o.typ === 'task' && ec.demoTasks[o.id]) || ((o.typ === 'proj' || o.typ === 'pmem') && ec.demoProj[o.id])) return;
+      if (o.typ === 'task') {
+        var x = ec.TASK[o.id];
+        if (gel) { if (x) { var i = ec.TASKS.indexOf(x); if (i >= 0) ec.TASKS.splice(i, 1); delete ec.TASK[o.id]; } }
+        else { var y = inn(d); y.mine = y.owner === 'Du'; if (x) { Object.keys(x).forEach(function (kk) { if (!(kk in y)) delete x[kk]; }); Object.assign(x, y); } else { ec.TASKS.push(y); ec.TASK[o.id] = y; } }
+      } else if (o.typ === 'wissen') {
+        var W = ec.WISSEN, wi = W.findIndex(function (z) { return z.id === o.id; });
+        if (gel) { if (wi >= 0) W.splice(wi, 1); } else { var wv = inn(d); if (wi >= 0) W[wi] = wv; else W.unshift(wv); }
+      } else if (o.typ === 'proj') {
+        projs = projs || (s.uprojs || []).slice();
+        var idx = projs.findIndex(function (u) { return u.key === o.id; });
+        if (gel) { if (idx >= 0) projs.splice(idx, 1); }
+        else { var u = inn(d); regProj(u); if (idx >= 0) projs[idx] = u; else projs.push(u); }
+      } else if (o.typ === 'pmem') { if (gel) delete ec.PMEMBERS[o.id]; else ec.PMEMBERS[o.id] = inn(d); }
+      else if (o.typ === 'datei') { if (!gel) ec.FILE_URL[o.id] = d; }
+      else if (o.typ === 'msg') { maps.ecMsgs = maps.ecMsgs || Object.assign({}, s.ecMsgs || {}); if (gel) delete maps.ecMsgs[o.id]; else { var mm = inn(d); mm.toMe = mm.an === 'Du'; mm.from = mm.von; maps.ecMsgs[o.id] = mm; } }
+      else if (o.typ.indexOf('st_') === 0) { var mk = o.typ.slice(3); maps[mk] = maps[mk] || Object.assign({}, s[mk] || {}); if (gel) delete maps[mk][o.id]; else maps[mk][o.id] = inn(d); }
+      else if (o.typ === 'sl') { if (!gel) patch[o.id] = inn(d); }
+      else if (o.typ === 'pref') { var pk = o.id.slice(me.id.length + 1); if (gel) return; if (pk.indexOf('erst.') === 0) { if (s.erst && s.erst.stage) { er = Object.assign({}, er, pk === 'erst.tiles' ? { tiles: d } : { note: d }); patch.erst = er; } } else patch[pk] = d; }
+      else if (o.typ === 'todo') { todos = todos || (er.tasks || []).slice(); var tid = o.id.slice(me.id.length + 1), ti = todos.findIndex(function (z) { return String(z.id) === tid; }); if (gel) { if (ti >= 0) todos.splice(ti, 1); } else if (ti >= 0) todos[ti] = d; else todos.push(d); }
+      // gesendeten Stand angleichen, damit nichts zurückgeschickt wird
+      if (gel) delete sent[k];
+    });
+    Object.keys(maps).forEach(function (mk) { patch[mk] = maps[mk]; });
+    if (projs) patch.uprojs = projs;
+    if (todos && s.erst && s.erst.stage) { er = Object.assign({}, patch.erst || er, { tasks: todos }); patch.erst = er; }
+    Object.assign(app.state, patch);
+    // nach dem Übernehmen: aktuellen Stand als „gesendet“ merken
+    var snap = snapshot();
+    list.forEach(function (o) { var k = o.typ + '|' + o.id; if (snap[k]) sent[k] = ser(snap[k]); });
+    return true;
+  }
+
+  function regProj(u) {
+    var reg = function (l, parent) { l.forEach(function (n) { n.children = n.children || []; n.tasks = n.tasks || []; ec.NODE[n.id] = n; ec.PARENT[n.id] = parent; reg(n.children, n.id); }); };
+    var flat = []; (function f(l) { l.forEach(function (n) { flat.push(n); f(n.children || []); }); })(u.tree || []);
+    reg(u.tree || [], null); u.nodes = flat;
+    ec.PTREE_OF[u.key] = u.tree || []; ec.PK_OF[u.name] = u.key; ec.PL_OF[u.key] = u.pl || 'Du'; ec.PCODE[u.name] = u.code;
+  }
+
+  function onErr(e) {
+    if (e && e.status === 401) { lastErr = 'Sitzung abgelaufen'; setStatus(false); setTimeout(function () { location.reload(); }, 1500); return; }
+    lastErr = (e && e.message) || 'keine Verbindung'; setStatus(false);
+  }
+  function setStatus(ok) {
+    online = ok;
+    if (!statusEl) { statusEl = document.createElement('div'); statusEl.setAttribute('role', 'status'); statusEl.style.cssText = 'position:fixed;left:12px;bottom:10px;z-index:9999;padding:3px 10px;border-radius:999px;font:12px Segoe UI,system-ui,sans-serif;pointer-events:none;transition:opacity .4s'; document.body.appendChild(statusEl); }
+    statusEl.textContent = ok ? '● gespeichert' : '● nicht gespeichert – ' + lastErr;
+    statusEl.style.background = ok ? '#DFF6DD' : '#FDE7E9'; statusEl.style.color = ok ? '#0E4F0E' : '#A4262C'; statusEl.style.opacity = ok ? '0.75' : '1';
+  }
+
+  // Dateien beim Anhängen auf den Server laden
+  function hookFiles() {
+    var orig = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = function (obj) {
+      var u = orig(obj);
+      if (typeof File !== 'undefined' && obj instanceof File) {
+        var fd = new FormData(); fd.append('datei', obj, obj.name);
+        fetch(API + 'dateien', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+          if (!j.url) return; var url = j.url.replace(/^\//, ''); Object.keys(ec.FILE_URL).forEach(function (k) { if (ec.FILE_URL[k] === u) ec.FILE_URL[k] = url; }); push();
+        }).catch(onErr);
+      }
+      return u;
+    };
+  }
+
+  window.ecSync = {
+    start: function (user, appInst) {
+      me = user; app = appInst; ec = window.__ec;
+      // Beispieldaten des Entwurfs nie speichern
+      ec.demoTasks = {}; ec.TASKS.forEach(function (x) { ec.demoTasks[x.id] = 1; });
+      ec.demoProj = {}; Object.keys(ec.PMEMBERS).forEach(function (k) { ec.demoProj[k] = 1; }); (app.state.uprojs || []).forEach(function (u) { ec.demoProj[u.key] = 1; });
+      // Ausgangsstand gilt als „schon gesendet“
+      var snap = snapshot(); Object.keys(snap).forEach(function (k) { sent[k] = ser(snap[k]); });
+      hookFiles();
+      return pull(true).then(function () {
+        loaded = true;
+        setInterval(push, 1200);
+        setInterval(function () { push().then(function () { return pull(false); }); }, 4000);
+        window.addEventListener('beforeunload', function () { var snap2 = snapshot(), ch = []; Object.keys(snap2).forEach(function (k) { if (sent[k] !== ser(snap2[k])) ch.push(snap2[k]); }); if (ch.length && navigator.sendBeacon) navigator.sendBeacon(API + 'sync-beacon', new Blob([JSON.stringify({ aenderungen: ch })], { type: 'application/json' })); });
+      });
+    },
+    // Einladungslink aus der App beim Server anmelden (Code aus dem Link ist der Schlüssel)
+    invite: function (o) {
+      if (!o || !o.c || window.__ecInv && window.__ecInv[o.c]) return; window.__ecInv = window.__ecInv || {}; window.__ecInv[o.c] = 1;
+      var days = 7; try { days = Math.max(1, Math.round((new Date(o.exp) - new Date()) / 864e5)); } catch (e) { /* Standard */ }
+      req('POST', 'einladungen', { code: 'ec-' + o.c, rolle: /Gast/.test(o.r || '') ? 'gast' : 'nutzer', projekt: o.s === 'projekt' ? o.k : null, projektRolle: o.r || null, tage: days, max: o.max || 0, domain: o.d || null })
+        .then(function (j) { window.__ecInv[o.c] = j.code; window.__ecInvMap = window.__ecInvMap || {}; window.__ecInvMap[o.c] = j.code; }).catch(onErr);
+    },
+    pushNow: function () { return push(); },
+    pullNow: function () { return pull(false); },
+    req: req
+  };
+})();

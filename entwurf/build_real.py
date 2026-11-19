@@ -1,0 +1,358 @@
+"""Baut aus dem Entwurf (Main.dc.html) die echte App für den Cockpit-Server.
+Aufruf:  python entwurf\\build_real.py          -> schreibt web\\ (index.html, app.js, dc-runtime.js, sync.js, boot.js)
+
+Unterschiede zum Entwurf:
+- startet mit Anmeldung/Registrierung gegen den Server statt mit Beispieldaten
+- „heute“ ist das echte Datum statt 13.11.2026
+- Personen kommen aus den registrierten Benutzern
+- alle Änderungen werden über sync.js gespeichert und mit Kollegen abgeglichen
+"""
+import datetime
+import io
+import json
+import os
+import re
+import shutil
+
+E = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(E)
+OUT = os.path.join(ROOT, 'web')
+SRC = os.path.join(E, 'Main.dc.html')
+
+s = io.open(SRC, encoding='utf-8').read()
+a = s.index('<x-dc>') + len('<x-dc>')
+b = s.index('</x-dc>')
+tpl = s[a:b]
+h0 = tpl.index('<helmet>')
+h1 = tpl.index('</helmet>') + len('</helmet>')
+helmet = tpl[h0 + len('<helmet>'):h1 - len('</helmet>')]
+tpl = tpl[:h0] + tpl[h1:]
+m = re.search(r"<script type=\"text/x-dc\" data-dc-script data-props='([^']*)'>", s)
+props = {k: v.get('default') for k, v in json.loads(m.group(1)).items() if not k.startswith('$')}
+code = s[m.end():s.index('</script>', m.end())]
+
+
+def sub(txt, old, new, count=1, label=''):
+    n = txt.count(old)
+    assert n == count, ('Stelle nicht gefunden' if n == 0 else 'mehrdeutig', label or old[:70], n)
+    return txt.replace(old, new)
+
+
+REAL = "(typeof EC_REAL !== 'undefined' && EC_REAL)"
+
+# --- Dashboard und Mein Tag ohne Beispielwerte (vor dem Datumsersetzen, damit die Stellen noch passen) ---
+code = sub(code, "const myLoadRaw = [95, 112, 85, 70, 60, 40];", "const myLoadRaw = " + REAL + " ? ecMyLoad(this) : [95, 112, 85, 70, 60, 40];")
+code = sub(code, "const days = [['Fr 13.11.', '2026-11-13'], ['Mo 16.11.', '2026-11-16'], ['Di 17.11.', '2026-11-17'], ['Mi 18.11.', '2026-11-18'], ['Do 19.11.', '2026-11-19']];", "const days = " + REAL + " ? ecDays() : [['Fr 13.11.', '2026-11-13'], ['Mo 16.11.', '2026-11-16'], ['Di 17.11.', '2026-11-17'], ['Mi 18.11.', '2026-11-18'], ['Do 19.11.', '2026-11-19']];")
+code = sub(code, "const MEET = {", "const MEET = " + REAL + " ? {} : {")
+code = sub(code, "const OUTLOOK = {", "const OUTLOOK = " + REAL + " ? {} : {")
+code = sub(code, "const MTG = [", "const MTG = " + REAL + " ? [] : [")
+code = sub(code, "const KWS = [", "const KWS = " + REAL + " ? ecKws() : [")
+code = sub(code, "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso)", "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso && (!" + REAL + " || !['sm42', 'rl2', 'pd', 'ih'].includes(this.pkOfNode(n.id))))")
+
+code = sub(code, "mtCur = MTG.find(m => m.id === s.mtSel) || MTG[1]", "mtCur = MTG.find(m => m.id === s.mtSel) || MTG[1] || MTG[0] || EC_LEER_MTG")
+code = sub(code, "const NTF = [", "const NTF = " + REAL + " ? ecNtf(this) : [")
+
+# --- Personen der Vorlage durch echte ersetzen ---
+code = sub(code, "deputies: ['S. Keller', 'M. Yilmaz', 'J. Novak'].map(", "deputies: (" + REAL + " ? (window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel) : ['S. Keller', 'M. Yilmaz', 'J. Novak']).map(")
+code = sub(code, "(k === 'Projektmanagement' ? '✓ bestätigt' : 'von S. Keller bestätigt')", "(k === 'Projektmanagement' || " + REAL + " ? '✓ bestätigt' : 'von S. Keller bestätigt')")
+# Freigabe oberhalb der Grenzen: „H. Lorenz“ der Vorlage = eingestellte Freigabe-Person (Verwaltung)
+CHEF = "(window.EC_CHEF || 'Geschäftsleitung')"
+def _chef(c):
+    def r(mo):
+        lit = mo.group(0)
+        if 'H. Lorenz' not in lit:
+            return lit
+        if c[mo.end():mo.end() + 3].lstrip().startswith(':') and not c[mo.end():mo.end() + 3].lstrip().startswith('::'):
+            # Objektschlüssel ('H. Lorenz': …) – oder Bedingung im ?:-Ausdruck; Schlüssel unverändert lassen
+            if re.match(r"\s*:\s*['\"#\[{0-9a-zA-Z]", c[mo.end():mo.end() + 6]) and c[max(0, mo.start() - 2):mo.start()].strip() in ('{', ',', ''):
+                return lit
+        if lit == "'H. Lorenz'":
+            return CHEF
+        return "'" + lit[1:-1].replace('H. Lorenz', "' + " + CHEF + " + '") + "'"
+    return re.sub(r"'(?:[^'\\\n]|\\.)*'", r, c)
+code = _chef(code)
+tpl = tpl.replace('H. Lorenz', '{{ecChef}}')
+
+# --- Teamplanung ab der aktuellen Woche ---
+code = sub(code, "new Date(Date.UTC(2026, 10, 16 + w * 7 + di))", "(" + REAL + " ? (m0 => new Date(Date.UTC(m0.getFullYear(), m0.getMonth(), m0.getDate() + w * 7 + di)))(ecMonday(TODAY)) : new Date(Date.UTC(2026, 10, 16 + w * 7 + di)))")
+code = sub(code, "const tp_kwOf = w => (w <= 6 ? 47 + w : w - 6);", "const tp_kwOf = w => (" + REAL + " ? (m0 => { const d = new Date(m0); d.setDate(d.getDate() + 7 * w); return ecKw(d); })(ecMonday(TODAY)) : (w <= 6 ? 47 + w : w - 6));")
+
+# --- Teamplanung: nur echte Abwesenheiten (Profil), 0 % Auslastung heißt frei ---
+code = sub(code, "if (d.w + 1 < loads.length && loads[d.w + 1] === 0) return 'Urlaub';", "if (!" + REAL + " && d.w + 1 < loads.length && loads[d.w + 1] === 0) return 'Urlaub';")
+code = sub(code, "const tp_ABS = {", "const tp_ABS = " + REAL + " ? {} : {")
+code = sub(code, "const heatCell = v => v === 0 ? { label: 'Urlaub'", "const heatCell = v => v === 0 && !" + REAL + " ? { label: 'Urlaub'")
+
+# --- Datum: echtes Heute statt 13.11.2026 ---
+code = sub(code, "const TODAY = D('2026-11-13');",
+           "const TODAY_ISO = " + REAL + " ? EC_TODAY : '2026-11-13'; const TODAY = D(TODAY_ISO); const TODAY_DM = fmt(TODAY), TODAY_DE = fmt(TODAY) + TODAY.getFullYear();")
+code = code.replace("'2026-11-13'", 'TODAY_ISO').replace("const TODAY_ISO = " + REAL + " ? EC_TODAY : TODAY_ISO;", "const TODAY_ISO = " + REAL + " ? EC_TODAY : '2026-11-13';")
+
+
+def fix_strings(c):
+    """In Zeichenketten: 13.11.2026 und 13.11. durch das echte Datum ersetzen."""
+    def rep(mo):
+        lit = mo.group(0)
+        if '13.11.' not in lit and '2026-11-13' not in lit:
+            return lit
+        if lit == "'13.11.'":
+            return 'TODAY_DM'
+        inner = lit[1:-1].replace('13.11.2026', "' + TODAY_DE + '").replace('2026-11-13', "' + TODAY_ISO + '")
+        inner = re.sub(r'13\.11\.(?!\d)', "' + TODAY_DM + '", inner)
+        return "'" + inner + "'"
+    return re.sub(r"'(?:[^'\\\n]|\\.)*'", rep, c)
+
+
+code = fix_strings(code)
+# TODAY_DM/DE erst nach fmt() verfügbar: Definition steht hinter fmt? Sonst Funktion nutzen
+assert code.index('const TODAY_ISO') > 0
+
+# --- Personen aus echten Benutzern ---
+code = sub(code, "const PPL = ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz', 'J. Novak', 'K. Weber', 'R. Fischer', 'E. Lang'];",
+           "const PPL = " + REAL + " ? ['Du'].concat((window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel)) : ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz', 'J. Novak', 'K. Weber', 'R. Fischer', 'E. Lang'];")
+code = sub(code, "Object.keys(AV).filter(n => !['System', 'Kunde'].includes(n) && !have.has(n))",
+           "(" + REAL + " ? (window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel) : Object.keys(AV)).filter(n => !['System', 'Kunde'].includes(n) && !have.has(n))")
+code = sub(code, ".concat(TM.filter(T => !have.has('Team ' + T.name))", ".concat((" + REAL + " ? [] : TM).filter(T => !have.has('Team ' + T.name))")
+
+code = sub(code, "for (let i = 0; i < 500; i++) { const n = F[i % F.length]", "for (let i = 0; i < (" + REAL + " ? 0 : 500); i++) { const n = F[i % F.length]")
+code = sub(code, "NT_PEOPLE = ['M. Yilmaz', 'J. Novak', 'S. Keller', 'L. Wagner', 'K. Weber']", "NT_PEOPLE = " + REAL + " ? [] : ['M. Yilmaz', 'J. Novak', 'S. Keller', 'L. Wagner', 'K. Weber']")
+code = sub(code, "const NW0 = { tpl: 'leer', name: '', start: '2026-11-23',", "const NW0 = { tpl: 'leer', name: '', start: " + REAL + " ? TODAY_ISO : '2026-11-23',")
+# robuste Datumsfunktion (fehlende Termine aus alten Daten dürfen nichts abstürzen lassen)
+code = sub(code, "function D(s) { const p = s.split('-').map(Number);", "function D(s) { const p = String(s || (typeof EC_TODAY !== 'undefined' ? EC_TODAY : '2026-11-13')).slice(0, 10).split('-').map(Number);")
+
+code = sub(code, "const kids = n.children || [], ts = (n.tasks || []).map(id => TASK[id]);", "const kids = n.children || [], ts = (n.tasks || []).map(id => TASK[id]).filter(Boolean);")
+code = sub(code, "isDone(task) { if (task.story)", "isDone(task) { if (!task) return false; if (task.story)")
+
+# --- leere Listen abfangen (echte App startet ohne Inhalte) ---
+code = sub(code, "const sel = INB[s.inSel] || INBOX[0];", "const sel = INB[s.inSel] || INBOX[0] || EC_LEER_MAIL;")
+
+code = sub(code, "  taskStatus(task) {", "  taskStatus(task) { if (!task) return 'plan';")
+code = sub(code, "for (const k in PMEMBERS) { if (k === skipPk) continue;", "for (const k in PMEMBERS) { if (k === skipPk || (" + REAL + " && ['sm42', 'rl2', 'pd', 'ih'].includes(k))) continue;")
+for sig, ret in [("  ownerOf(x) {", "''"), ("  bucketOf(task) {", "'Backlog'"), ("  pkOf(x) {", "'arbeit'"), ("  planOf(x) {", "null")]:
+    code = sub(code, sig, sig + " if (!" + sig.split('(')[1].split(')')[0] + ") return " + ret + ";")
+# --- eigene Projekte nutzen die Standard-Projektseite (wie SM42 und Co.) ---
+def after_stmt(txt, marker, insert):
+    """fügt `insert` hinter der Anweisung ein, die mit `marker` (… = { … };) beginnt"""
+    assert txt.count(marker) == 1, ('Marke', marker, txt.count(marker))
+    i = txt.index(marker)
+    p = txt.index('{', i)
+    depth, q = 0, None
+    while True:
+        ch = txt[p]
+        if q:
+            if ch == '\\':
+                p += 1
+            elif ch == q:
+                q = None
+        elif ch in '\'"`':
+            q = ch
+        elif ch in '{[(':
+            depth += 1
+        elif ch in '}])':
+            depth -= 1
+            if depth == 0:
+                break
+        p += 1
+    e = txt.index(';', p) + 1
+    return txt[:e] + ' ' + insert + txt[e:]
+
+
+code = sub(code, "  renderVals() {", "  renderVals() { if (" + REAL + ") (this.state.uprojs || []).forEach(ecRegProject);")
+code = sub(code, "const OVK = ['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42';", "const OVK = ecIsProj(s.proj) ? s.proj : 'sm42';")
+code = sub(code, "(['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42')", "(ecIsProj(s.proj) ? s.proj : 'sm42')")
+code = sub(code, "const mvPk = PKS.includes(s.proj) ? s.proj : 'sm42';", "const mvPk = ecIsProj(s.proj) ? s.proj : 'sm42';")
+UP_FILL = "(this.state.uprojs || []).forEach(u => { if (!{M}[u.key]) {M}[u.key] = {V}; });"
+code = after_stmt(code, "const MODEL = {", UP_FILL.replace('{M}', 'MODEL').replace('{V}', "u.model || 'Liste und Board'"))
+code = after_stmt(code, "const MODELTXT = {", UP_FILL.replace('{M}', 'MODELTXT').replace('{V}', "'Eigenes Projekt, Vorgehen ' + (u.model || 'Liste und Board') + '. Phasen, Meilensteine und Aufgaben im Gantt, Board und in der Liste.'"))
+code = after_stmt(code, "const PJ = {", "(this.state.uprojs || []).forEach(u => { const ps = Object.assign({ stufe: u.stufe || 2 }, (this.state.psetBy || {})[u.key] || {}), tr = PTREE_OF[u.key] || [], d0 = tr.length ? tr.reduce((a, n) => (n.start < a ? n.start : a), tr[0].start) : u.start, d1 = tr.length ? tr.reduce((a, n) => (n.end > a ? n.end : a), tr[0].end) : (u.end || u.start); PJ[u.key] = { code: u.code, color: ps.color || u.color, name: u.name, meta: (u.model || '') + ' · Stufe ' + ps.stufe + ' · Projektleitung: ' + ((PL_OF[u.key] || 'Du') === 'Du' ? 'du' : PL_OF[u.key]) + (d0 ? ' · ' + fmt(D(d0)) + D(d0).getFullYear() + ' – ' + fmt(D(d1)) + D(d1).getFullYear() : ''), chips: ps.pstatus ? [{ label: (ps.pstatus.s === 'abgebrochen' ? '✕ Abgebrochen: ' : '⏸ Pausiert: ') + ps.pstatus.grund, bg: ps.pstatus.s === 'abgebrochen' ? '#C50F1F' : '#5C5C5C', fg: '#FFFFFF', bd: 'transparent' }] : [] }; });")
+code = sub(code, "    const [PTREE, PNAME, PCOLOR, PR0, PR1] = PINFO[mvPk];", "    (this.state.uprojs || []).forEach(u => { const tr = PTREE_OF[u.key] || [], d0 = tr.length ? tr.reduce((a, n) => (n.start < a ? n.start : a), tr[0].start) : (u.start || TODAY_ISO), d1 = tr.length ? tr.reduce((a, n) => (n.end > a ? n.end : a), tr[0].end) : (u.end || this.isoAdd(d0, 90)); PINFO[u.key] = [tr, u.name, u.color, D(d0), D(d1 > d0 ? d1 : this.isoAdd(d0, 30))]; });\n    const [PTREE, PNAME, PCOLOR, PR0, PR1] = PINFO[mvPk];")
+code = sub(code, "open: () => this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null })", "open: () => (" + REAL + " ? this.openProject(u.key) : this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null }))", count=2)
+code = sub(code, "screen: 'pn', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung',", "screen: " + REAL + " ? 'projekt' : 'pn', proj: key, ptab: 'uebersicht', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung',")
+
+code = after_stmt(code, "const MV_BY = {", "(this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = ['liste', 'board', 'kalender', 'personen']; MV_BY[u.key + 'p'] = ['gantt', 'psp', 'ms', 'trace']; } });")
+code = sub(code, "invBy = ER ? (ER.name || 'Du') : 'Manuel Jung'", "invBy = ER ? (ER.name || 'Du') : (" + REAL + " && window.ecMe ? window.ecMe.name : 'Manuel Jung')")
+code = sub(code, "openAdmin: () => this.setState({ screen: 'admin', panel: null, adMsg: '' })", "openAdmin: () => (" + REAL + " ? window.open('admin.html', '_blank') : this.setState({ screen: 'admin', panel: null, adMsg: '' }))", count=2)
+code = sub(code, "const prf = {", "const prf = { logout: () => (window.ecLogout ? window.ecLogout() : null),")
+tpl = sub(tpl, '<button onClick="{{prf.openAdmin}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Verwaltung öffnen ›</button>',
+          '<button onClick="{{prf.openAdmin}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Verwaltung öffnen ›</button><button onClick="{{prf.logout}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">⏻ Abmelden</button>')
+# --- Firmenmodus: Projektanträge nur mit Firma (Verwaltung › Firma) ---
+FIRMA = "(" + REAL + " ? !!window.EC_FIRMA : true)"
+code = sub(code, "projects: projectsAll,", "ecChef: " + CHEF + ", ecFirma: " + FIRMA + ", projects: projectsAll,")
+code = sub(code, "myAntraege.push({ name: 'Energiemonitoring", "if (!" + REAL + ") myAntraege.push({ name: 'Energiemonitoring")
+code = sub(code, "myAntraege.push({ name: 'Ersatzteillager digital'", "if (!" + REAL + ") myAntraege.push({ name: 'Ersatzteillager digital'")
+tpl = sub(tpl, '<button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget"', '<sc-if value="{{ecFirma}}" hint-placeholder-val="{{true}}"><button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget"')
+tpl = sub(tpl, '>Projekt einreichen</button>', '>Projekt einreichen</button></sc-if>')
+_h = tpl.index('<h2 style="margin: 0; font-size: 16px; flex: 1">Meine Anträge</h2>')
+_a = tpl.rindex('<section', 0, _h)
+_b = tpl.index('</section>', _h) + len('</section>')
+tpl = tpl[:_a] + '<sc-if value="{{ecFirma}}" hint-placeholder-val="{{true}}">' + tpl[_a:_b] + '</sc-if>' + tpl[_b:]
+
+# --- echter Posteingang ---
+code = sub(code, "  renderVals() { if (" + REAL + ") (this.state.uprojs || []).forEach(ecRegProject);", "  renderVals() { if (" + REAL + ") { EC_UKEYS = new Set((this.state.uprojs || []).map(u => u.key)); (this.state.uprojs || []).forEach(ecRegProject); ecFillInbox(this.state); }")
+code = sub(code, "    if (sel.id === 'i7') actions = [['Schulung planen', 'Aufgabe „Safety-Auffrischung buchen“ angelegt', primaryBtn]];", "    if (sel.id === 'i7') actions = [['Schulung planen', 'Aufgabe „Safety-Auffrischung buchen“ angelegt', primaryBtn]];\n    if (sel.ec) actions = (sel.acts || []).map(([l, tx, k]) => [l, tx, k === 'p' ? primaryBtn : secondaryBtn]);")
+code = sub(code, "        if (label === 'Genehmigen und Projekt anlegen') return this.setState({ ztOpen: true });", "        if (sel.ec && sel.act && sel.act(this, label)) return;\n        if (sel.ec && /öffnen$/.test(label)) return sel.go(this);\n        if (label === 'Genehmigen und Projekt anlegen') return this.setState({ ztOpen: true });")
+code = sub(code, "  isUnread(m) { return !this.state.read[m.id] && ['i1', 'i8', 'i2', 'i3', 'i4'].includes(m.id); }", "  isUnread(m) { return !this.state.read[m.id] && (m.ec || ['i1', 'i8', 'i2', 'i3', 'i4'].includes(m.id)); }")
+# --- alte Organisations-Verwaltung der Vorlage: in der echten App Hinweis auf die echte Verwaltung ---
+def _wrap_sc(t, start_marker, before, after):
+    i = t.index(start_marker); j = t.index('>', i) + 1; depth = 1; p = j
+    while depth:
+        a = t.find('<sc-if', p); b = t.find('</sc-if>', p)
+        if a != -1 and a < b:
+            depth += 1; p = a + 6
+        else:
+            depth -= 1; p = b + 8
+    end = p - 8
+    return t[:j] + before + t[j:end] + after + t[end:]
+tpl = _wrap_sc(tpl, '<sc-if value="{{is.admin}}"', '<sc-if value="{{ecReal}}" hint-placeholder-val="{{true}}"><section style="max-width: 640px; padding: 24px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}"><h1 style="margin: 0 0 8px; font-size: 24px">Verwaltung</h1><p style="margin: 0 0 14px; color: {{t.muted}}">Benutzer, Rollen, Einladungslinks, Firma und Freigabe, Übernahme aus v2.0 und Sicherungen findest du auf der Verwaltungsseite (nur für Admins).</p><a href="admin.html" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; text-decoration: none">⚙ Verwaltung öffnen</a></section></sc-if><sc-if value="{{ecDemo}}" hint-placeholder-val="{{false}}">', '</sc-if>')
+code = sub(code, "projects: projectsAll,", "ecReal: " + REAL + ", ecDemo: !" + REAL + ", projects: projectsAll,")
+
+# --- keine Simulation „Erster Start“ in der echten App; echte Initialen ---
+code = sub(code, "startDemo: () => this.setState(this.erStartPatch(null)),", "startDemo: () => (" + REAL + " ? null : this.setState(this.erStartPatch(null))),")
+code = sub(code, "() => this.setState(this.erStartPatch(null))],", "() => (" + REAL + " ? null : this.setState(this.erStartPatch(null)))],")
+code = sub(code, "if (!this._invChk && typeof location !== 'undefined') {", "if (!this._invChk && typeof location !== 'undefined' && !" + REAL + ") {")
+code = sub(code, "ini: 'DU',", "ini: (" + REAL + " && window.ecMe ? (window.ecMe.name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'DU'),")
+tpl = sub(tpl, 'font-weight: 700; font-size: 13px; cursor: pointer">DU', 'font-weight: 700; font-size: 13px; cursor: pointer">{{prf.ini}}')
+tpl = tpl.replace('Entwurf 3.0', 'Version 1.0')
+_s = tpl.find('Als neuer Nutzer starten')
+if _s > 0:
+    _a = tpl.rfind('<sc-if', 0, _s); _b = tpl.find('</sc-if>', _s) + len('</sc-if>')
+    tpl = tpl[:_a] + tpl[_b:]
+
+# --- Startseite: echtes Datum, echte Fälligkeiten, Tutorial im normalen Modus, keine Entwurfs-Neuigkeiten ---
+for _d, _loc in (("'Freitag, 13. November 2026'", 'de-DE'), ("'Friday, 13 November 2026'", 'en-GB'), ("'Viernes, 13 de noviembre de 2026'", 'es-ES'), ("'Piątek, 13 listopada 2026'", 'pl-PL'), ("'13 Kasım 2026, Cuma'", 'tr-TR')):
+    code = sub(code, "date: " + _d, "date: (" + REAL + " ? TODAY.toLocaleDateString('" + _loc + "', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : " + _d + ")")
+code = sub(code, "bar: !s.wnHide && !wnSeen", "bar: !" + REAL + " && !s.wnHide && !wnSeen")
+code = sub(code, "projects: projectsAll,", "ecTut: " + REAL + " ? ecTutorial(this) : { show: false, steps: [] }, ecDueTxt: " + REAL + " ? ecDueText(this) : '2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen', projects: projectsAll,")
+tpl = sub(tpl, '{{tr.date}} · 2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen</div>', '{{tr.date}} · {{ecDueTxt}}</div>')
+TUT = """
+            <sc-if value="{{ecTut.show}}" hint-placeholder-val="{{false}}">
+              <section aria-label="Erste Schritte" style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 2px solid {{accent}}; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 17px; flex: 1">👋 {{ecTut.title}}</h2><span style="font-size: 12px; color: {{t.muted}}">{{ecTut.sub}}</span><button onClick="{{ecTut.hide}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">Ausblenden</button></div>
+                <div style="height: 6px; border-radius: 3px; background: {{t.track}}"><div style="height: 6px; border-radius: 3px; width: {{ecTut.w}}; background: #107C10"></div></div>
+                <sc-for list="{{ecTut.steps}}" as="tus" hint-placeholder-count="5"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid {{t.border}}"><span style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; border: 2px solid {{t.strong}}; background: {{tus.bg}}; color: {{tus.fg}}; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{tus.mark}}</span><span style="flex: 1 1 260px; min-width: 0"><b style="display: block; font-size: 14px; text-decoration: {{tus.strike}}">{{tus.label}}</b><span style="display: block; font-size: 12px; color: {{t.muted}}">{{tus.text}}</span></span><sc-if value="{{tus.todo}}" hint-placeholder-val="{{true}}"><button onClick="{{tus.go}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Los →</button></sc-if></div></sc-for>
+              </section>
+            </sc-if>
+"""
+tpl = sub(tpl, '\n            <sc-if value="{{wn.bar}}"', TUT + '            <sc-if value="{{wn.bar}}"')
+
+# --- „KW 46“ der Vorlage = aktuelle Kalenderwoche ---
+KWNOW = "(" + REAL + " ? 'KW ' + ecKw(TODAY) : 'KW 46')"
+def _kw(c):
+    def r(mo):
+        lit = mo.group(0)
+        if 'KW 46' not in lit:
+            return lit
+        if lit == "'KW 46'":
+            return KWNOW
+        return "'" + lit[1:-1].replace('KW 46', "' + " + KWNOW + " + '") + "'"
+    return re.sub(r"'(?:[^'\\\n]|\\.)*'", r, c)
+code = code.replace("const KWS = " + REAL + " ? ecKws() : ['KW 46',", "const KWS = " + REAL + " ? ecKws() : ['__KW46__',")
+code = _kw(code)
+code = code.replace("['__KW46__',", "['KW 46',")
+
+# --- Berichte: Portfolio, Kapazität, Statusbericht aus echten Projekten ---
+code = sub(code, "  renderVals() { if (" + REAL + ") { EC_UKEYS = new Set((this.state.uprojs || []).map(u => u.key)); (this.state.uprojs || []).forEach(ecRegProject); ecFillInbox(this.state); }", "  renderVals() { if (" + REAL + ") { EC_UKEYS = new Set((this.state.uprojs || []).map(u => u.key)); (this.state.uprojs || []).forEach(ecRegProject); ecFillInbox(this.state); this.applyTeams(); ecPortSync(this); }")
+code = sub(code, "s.porder.map(k => PORTK[k])", "(" + REAL + " ? ecPorder(this) : s.porder).map(k => PORTK[k]).filter(Boolean)", count=2)
+code = sub(code, "const o = s.porder.slice()", "const o = (" + REAL + " ? ecPorder(this) : s.porder).slice()")
+code = after_stmt(code, "const progOf = {", "if (" + REAL + ") PORT.forEach(x => { progOf[x.key] = x.progress; });")
+
+# --- Roadmap: Zeitraum aus den echten Projekten ---
+code = code.replace("ecFillInbox(this.state); this.applyTeams(); ecPortSync(this); }", "ecFillInbox(this.state); this.applyTeams(); ecPortSync(this); ecRoadRange(); }", 1)
+code = sub(code, "const rMonths = RMON.map((label, i) => ({ label, left: pct(dd(R0, new Date(2026, 5 + i, 1)) / RSPAN * 100) }));", "const rMonths = " + REAL + " ? ecRoadMonths() : RMON.map((label, i) => ({ label, left: pct(dd(R0, new Date(2026, 5 + i, 1)) / RSPAN * 100) }));")
+code = code.replace("/ RSPAN * 100", "/ dd(R0, R1) * 100")
+
+# --- Posteingang: Eingabefeld für Rückfrage/Ablehnung bei echten Anträgen ---
+code = after_stmt(code, "const IBNEED = {", "if (" + REAL + " && sel.ec && sel.needs) Object.assign(IBNEED, sel.needs);")
+
+# --- Wissen: KI-Vorschläge der Vorlage (Beispielpersonen) erst mit echter KI (1.3) ---
+code = sub(code, "const KM = [", "const KM = " + REAL + " ? [] : [")
+
+# --- Projektliste ohne Beispielprojekte (SM42, RL2, PD, IH) ---
+code = sub(code, "projectsAll0 = projects.map", "projectsAll0 = (" + REAL + " ? [] : projects).map")
+
+# --- Abmelden statt „Zurück zu den Beispieldaten“ ---
+code = sub(code, "      exit: () => { const base = (ER && ER.baseU) || [],", "      exit: () => { if (" + REAL + ") return window.ecLogout(); const base = (ER && ER.baseU) || [],")
+tpl = sub(tpl, '↩ Zurück zu den Beispieldaten', '⏻ Abmelden')
+tpl = sub(tpl, '<button onClick="{{er.exit}}" style="height: 30px;', '<a href="admin.html" target="_blank" rel="noopener" title="Benutzer, Einladungen, v2.0-Übernahme, Sicherung (nur Admins)" style="height: 30px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; text-decoration: none">⚙ Verwaltung</a><button onClick="{{er.exit}}" style="height: 30px;')
+tpl = tpl.replace('Abbrechen, zurück zum Entwurf mit Beispieldaten', 'Abbrechen')
+
+# --- Einladungslinks beim Server anmelden ---
+code = sub(code, "  invEncode(o) { try {", "  invEncode(o) { if (" + REAL + " && window.ecSync) window.ecSync.invite(o); try {")
+code = sub(code, "  invBase() { try { return location.origin + location.pathname; }", "  invBase() { try { return location.origin + location.pathname.replace(/index\\.html$/, ''); }")
+
+# --- Hinweise des Entwurfs ---
+tpl = tpl.replace('Farben, Dunkelmodus und Dichte über „Tweaks“. ', '')
+code = code.replace("'https://cockpit.ejot.local/' + this.kenn(x)", "(typeof location !== 'undefined' ? location.origin + location.pathname : '') + '#' + this.kenn(x)")
+
+stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
+ver = stamp.replace(' ', '_').replace(':', '')
+os.makedirs(OUT, exist_ok=True)
+EXPORT = "window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };"
+RESET = io.open(os.path.join(E, 'real', 'reset.js'), encoding='utf-8').read()
+io.open(os.path.join(OUT, 'app.js'), 'w', encoding='utf-8', newline='\n').write(
+    '/* Engineering Cockpit – App, Stand ' + stamp + ' */\nwindow.__dcComponent = (function () {\n' + code + '\n' + RESET + '\n' + EXPORT + '\nreturn Component;\n})();\n')
+for f in ('dc-runtime.js',):
+    shutil.copy(os.path.join(E, f), os.path.join(OUT, f))
+for f in ('sync.js', 'boot.js', 'admin.html'):
+    shutil.copy(os.path.join(E, 'real', f), os.path.join(OUT, f))
+vend = os.path.join(ROOT, 'vendor')
+if os.path.isdir(vend):
+    shutil.copytree(vend, os.path.join(OUT, 'vendor'), dirs_exist_ok=True)
+
+LOGIN = '''<div id="login" hidden>
+  <form id="lg-form" autocomplete="on">
+    <div class="lg-brand"><span class="lg-logo">EC</span><span><b>Engineering Cockpit</b><br><small>Version 1.0</small></span></div>
+    <h1 id="lg-title">Anmelden</h1>
+    <p id="lg-sub"></p>
+    <label id="lg-name-row">Vor- und Nachname<input id="lg-name" autocomplete="name" placeholder="z. B. Manuel Jung"></label>
+    <label>E-Mail<input id="lg-email" type="email" autocomplete="username" required placeholder="vorname.nachname@firma.de"></label>
+    <label>Passwort<input id="lg-pw" type="password" autocomplete="current-password" required minlength="10"></label>
+    <label id="lg-pw2-row">Passwort wiederholen<input id="lg-pw2" type="password" autocomplete="new-password" minlength="10"></label>
+    <div id="lg-msg" role="alert"></div>
+    <button id="lg-go" type="submit">Anmelden</button>
+    <button id="lg-switch" type="button" class="lg-link"></button>
+    <p class="lg-foot">Passwort vergessen? Bitte beim Admin melden; er setzt ein Einmal-Passwort.</p>
+  </form>
+</div>'''
+CSS = '''<style>
+body{background:#F5F5F5}
+#dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;font:14px 'Segoe UI',system-ui,sans-serif;color:#1B1B1B;padding:16px;box-sizing:border-box}
+#login[hidden],#app[hidden],#login [hidden]{display:none!important}
+#lg-form{width:100%;max-width:400px;background:#fff;border:1px solid #E0E0E0;border-radius:12px;padding:28px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
+.lg-brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lg-logo{width:40px;height:40px;border-radius:10px;background:#0F6CBD;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+#lg-form h1{margin:0;font-size:22px}#lg-sub{margin:0;color:#616161}
+#lg-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
+#lg-form input{height:38px;padding:0 10px;border:1px solid #8A8886;border-radius:8px;font:inherit;font-weight:400}
+#lg-form input:focus{outline:2px solid #0F6CBD;outline-offset:1px}
+#lg-go{height:40px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:700;cursor:pointer}#lg-go:disabled{opacity:.6}
+.lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;text-decoration:underline}
+#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}.lg-foot{margin:0;color:#757575;font-size:12px}
+</style>'''
+_lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)
+LOGO = _lm.group(1) if _lm else ''
+LOGIN = LOGIN.replace('<div class="lg-brand"><span class="lg-logo">EC</span><span><b>Engineering Cockpit</b><br><small>Version 1.0</small></span></div>',
+                      '<div class="lg-brand"><img class="lg-logo" src="' + LOGO + '" alt="Engineering Cockpit Logo"><div><b>Engineering Cockpit</b><small>Version 1.0</small></div></div>' if LOGO else '<div class="lg-brand"><span class="lg-logo">EC</span><div><b>Engineering Cockpit</b><small>Version 1.0</small></div></div>')
+CSS = CSS.replace(".lg-brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lg-logo{width:40px;height:40px;border-radius:10px;background:#0F6CBD;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}",
+                  ".lg-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:10px;text-align:center}.lg-brand b{display:block;font-size:20px}.lg-brand small{display:block;color:#757575}.lg-logo{width:96px;height:96px;object-fit:contain;border-radius:16px;background:#fff;color:#0F6CBD;font-weight:700;font-size:28px;display:flex;align-items:center;justify-content:center}")
+html = '''<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engineering Cockpit</title>
+''' + helmet.strip() + '\n' + CSS + '''
+<script>window.EC_REAL = true; (function () { var d = new Date(); window.EC_TODAY = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(); window.__dcProps = ''' + json.dumps(props) + ''';</script>
+</head>
+<body>
+''' + LOGIN + '''
+<div id="app" hidden></div>
+<template id="dc-template">''' + tpl + '''</template>
+<script src="dc-runtime.js?v=''' + ver + '''"></script>
+<script src="app.js?v=''' + ver + '''"></script>
+<script src="sync.js?v=''' + ver + '''"></script>
+<script src="boot.js?v=''' + ver + '''"></script>
+</body>
+</html>
+'''
+io.open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8', newline='\n').write(html)
+print('web gebaut:', OUT, '| Stand', stamp, '| app.js', round(len(code) / 1e6, 2), 'MB')

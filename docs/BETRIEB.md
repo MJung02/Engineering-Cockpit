@@ -1,0 +1,46 @@
+# Engineering Cockpit 3 – Betrieb
+
+## Aufbau
+
+| Teil | Ort | Zweck |
+|---|---|---|
+| Server | `server/` (Python, FastAPI) | Anmeldung, REST-API `/api/v1`, Abgleich, Dateien, Sicherung |
+| Oberfläche | `web/` (gebaut aus `entwurf/Main.dc.html` mit `python entwurf\build_real.py`) | läuft im Browser, keine Installation beim Nutzer |
+| Datenbank | MS SQL Server, Datenbank `EngineeringCockpit3` | alle Daten als Objekte (`objekte`), Verlauf (`verlauf`), Benutzer, Sitzungen, Einladungen |
+| Dateien, Sicherungen, Protokoll | `data_dir` (Standard `%LOCALAPPDATA%\EngineeringCockpit3\daten`) | Anhänge, tägliche JSON-Sicherung (30 Stück), `server.log` |
+| Einstellungen | `server/cockpit.ini` (nicht im Repository, enthält Geheimschlüssel) | Datenbank, Port, Datenpfad, v2.0-Quelle |
+
+Alles, was sich je Rechner unterscheidet, steht in `server/cockpit.ini` oder in Umgebungsvariablen `COCKPIT_<NAME>`. Nichts hängt am Benutzerprofil oder an einem lokalen Outlook.
+
+## Heute: auf einem Arbeitsplatz-PC
+
+- Start: `START_COCKPIT.bat` (mit Fenster) oder `START_COCKPIT_LEISE.vbs` (Autostart, unsichtbar).
+- Aufruf: `http://localhost:8080`, im Netz `http://<Rechnername>:8080` – braucht eine Firewall-Regel (eingehend TCP 8080, Domänennetz), die die IT setzt.
+
+## Später: auf einem Server
+
+1. Ordner kopieren (Repository), Python 3.12+ und *ODBC Driver 18 for SQL Server* installieren, `pip install -r server/requirements.txt`.
+2. `server/cockpit.ini` anpassen:
+   - `db_server`, `db_name`; statt Windows-Anmeldung ein Dienstkonto oder SQL-Login (`db_user`, `db_password`).
+   - `data_dir` auf ein gesichertes Laufwerk.
+   - `host = 0.0.0.0`, `port` nach Vorgabe der IT.
+3. Als Dienst betreiben (z. B. NSSM oder Aufgabenplanung „beim Start“), davor ein Reverse Proxy mit HTTPS (IIS/ARR oder nginx) und internem Zertifikat. Erst mit HTTPS das Sitzungs-Cookie auf `secure` stellen.
+4. Daten umziehen: Datenbank sichern/wiederherstellen und `data_dir\dateien` kopieren.
+5. Sicherung: zusätzlich zur täglichen JSON-Sicherung eine SQL-Server-Sicherung der Datenbank einplanen.
+
+## Outlook, Kalender, Mail (Release 1.3): nur über Microsoft Graph auf dem Server
+
+- Kein Outlook-COM, kein Zugriff auf das lokale Outlook eines Nutzers – das funktioniert auf einem Server nicht.
+- Die IT legt in Entra ID eine **App-Registrierung** an (Mandant, Client-ID, Zertifikat oder Geheimnis). Rechte je nach Funktion, z. B. `Calendars.ReadWrite`, `Mail.Send`, `User.Read.All` – delegiert (im Namen des angemeldeten Nutzers) oder als Anwendung mit Einschränkung auf bestimmte Postfächer.
+- Der Server ruft Graph auf; die Oberfläche spricht nur mit dem Server. Zugangsdaten stehen ausschließlich in `cockpit.ini` (bzw. einem Secret-Store), nie im Browser.
+- Gleiches Prinzip für Entra-ID-Anmeldung (SSO) später: OpenID Connect über dieselbe App-Registrierung.
+
+## KI (Release 1.3)
+
+- Lokales Modell (GGUF, z. B. Phi-3.5) läuft **auf dem Server** (llama.cpp), nicht im Browser. Pfad in `cockpit.ini`. Keine Daten verlassen das Firmennetz.
+
+## Rechte und Datenschutz
+
+- Private Aufgaben und To-dos sieht nur der Besitzer (Server prüft), auch Admins nicht (OP-03).
+- Nachrichten (Posteingang, Glocke) sieht nur Empfänger und Absender (Server prüft).
+- Jede Änderung steht mit Benutzer und Zeit in `verlauf`.

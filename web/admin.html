@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verwaltung – Engineering Cockpit</title>
+<style>
+:root{--bg:#F5F5F5;--sf:#fff;--tx:#1B1B1B;--mu:#616161;--bd:#E0E0E0;--ac:#0F6CBD;--rd:#C50F1F;--gr:#107C10}
+@media (prefers-color-scheme:dark){:root{--bg:#1F1F1F;--sf:#292929;--tx:#F0F0F0;--mu:#ADADAD;--bd:#3D3D3D;--ac:#479EF5;--rd:#F1707B;--gr:#54B054}}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px 'Segoe UI',system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:24px}h2{margin:0 0 10px;font-size:16px}
+section{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px 18px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);vertical-align:middle}th{color:var(--mu);font-size:12px}
+button,select,input{font:inherit}button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--mu);background:var(--sf);color:var(--tx);font-weight:600;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.d{color:var(--rd);border-color:var(--rd)}
+select,input{height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--mu);background:var(--sf);color:var(--tx)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mu{color:var(--mu);font-size:12px}.msg{padding:8px 12px;border-radius:8px;border:1px solid var(--ac);font-weight:600;display:none}
+code{background:var(--bg);padding:2px 6px;border-radius:6px;word-break:break-all}
+a{color:var(--ac)}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1 style="flex:1">Verwaltung</h1><a href="./">← zurück zum Cockpit</a></div>
+  <div id="msg" class="msg" role="status"></div>
+  <section><h2>Benutzer</h2><table><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Aktiv</th><th>Letzte Anmeldung</th><th></th></tr></thead><tbody id="users"></tbody></table></section>
+  <section><h2>Einladungslink erstellen</h2>
+    <div class="row">
+      <label>Rolle <select id="iv-rolle"><option value="nutzer">Nutzer</option><option value="gast">Gast (extern)</option><option value="admin">Admin</option></select></label>
+      <label>gültig <select id="iv-tage"><option>1</option><option selected>7</option><option>30</option></select> Tage</label>
+      <label>nutzbar <select id="iv-max"><option value="1">einmal</option><option value="10">bis 10×</option><option value="0">unbegrenzt</option></select></label>
+      <label>nur Domain <input id="iv-dom" placeholder="z. B. ejot.de" size="12"></label>
+      <button class="p" id="iv-go">Link erstellen</button>
+    </div>
+    <p class="mu">Projekt-Einladungen erstellst du direkt im Projekt (Team › „+ Person oder Team einladen“ › Link).</p>
+    <div id="iv-out"></div>
+    <table><thead><tr><th>Code</th><th>Rolle</th><th>Projekt</th><th>genutzt</th><th>gültig bis</th><th>von</th><th></th></tr></thead><tbody id="invs"></tbody></table>
+  </section>
+  <section><h2>Einstellungen</h2>
+    <div class="row" style="margin-bottom:10px"><label>Firma <input id="firma" placeholder="leer = ohne Firma" size="28"></label><label>Freigabe über den Grenzen <select id="chef"></select></label><button id="firma-go">Speichern</button><span class="mu">Mit Firma gibt es „Projekt einreichen“ und „Meine Anträge“ (Freigabe vor dem Projektstart). Ohne Firma sind sie ausgeblendet; neue Projekte sind sofort aktiv.</span></div>
+    <label class="row"><input type="checkbox" id="open-reg"> Registrierung ohne Einladungslink erlauben (z. B. für die Testphase im Firmennetz)</label>
+  </section>
+  <section><h2>Daten aus v2.0 übernehmen</h2>
+    <p class="mu">Liest Projekte, Aufgaben, Phasen, Notizen und Zeiten aus der v2.0-Datenbank (nur lesend) und legt sie hier an; verantwortlich bist du. Bereits Übernommenes wird nicht doppelt angelegt.</p>
+    <div class="row"><button class="p" id="v2-go">v2.0-Projekte übernehmen</button><span class="mu" id="v2-st"></span></div>
+  </section>
+  <section><h2>Sicherung</h2>
+    <p class="mu">Der Server sichert jeden Tag automatisch alle Daten als JSON in <code>daten\sicherungen</code> (die letzten 30 bleiben). Zusätzlich empfiehlt sich eine SQL-Server-Sicherung der Datenbank.</p>
+    <div class="row"><button id="bk-go">Jetzt sichern</button><span class="mu" id="bk-list"></span></div>
+  </section>
+</main>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const api = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined })
+    .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.fehler || r.status); return j; }));
+  const say = (t, bad) => { const m = $('msg'); m.textContent = t; m.style.display = 'block'; m.style.borderColor = bad ? 'var(--rd)' : 'var(--ac)'; };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  let me = null;
+  function users() {
+    api('GET', 'benutzer').then(list => {
+      $('users').innerHTML = list.map(u => '<tr><td>' + esc(u.name) + '<div class="mu">' + esc(u.kuerzel) + '</div></td><td>' + esc(u.email) + '</td><td>' + (u.id === me.id ? esc(u.rolle) : '<select data-r="' + u.id + '">' + ['nutzer', 'gast', 'admin'].map(r => '<option' + (r === u.rolle ? ' selected' : '') + '>' + r + '</option>').join('') + '</select>') + '</td><td>' + (u.id === me.id ? 'ja' : '<input type="checkbox" data-a="' + u.id + '"' + (u.aktiv ? ' checked' : '') + '>') + '</td><td class="mu">–</td><td>' + (u.id === me.id ? '' : '<button data-pw="' + u.id + '">Passwort zurücksetzen</button>') + '</td></tr>').join('');
+      document.querySelectorAll('[data-r]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.r, { rolle: el.value }).then(() => say('Rolle geändert.')).catch(e => say(e.message, 1)));
+      document.querySelectorAll('[data-a]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.a, { aktiv: el.checked }).then(() => say(el.checked ? 'Wieder aktiv.' : 'Deaktiviert; Sitzungen beendet.')).catch(e => say(e.message, 1)));
+      document.querySelectorAll('[data-pw]').forEach(el => el.onclick = () => { if (!confirm('Passwort zurücksetzen? Die Person wird abgemeldet und bekommt ein Einmal-Passwort von dir.')) return; api('POST', 'admin/benutzer/' + el.dataset.pw, { passwortZuruecksetzen: true }).then(r => say('Einmal-Passwort: ' + r.einmalPasswort + ' – bitte persönlich weitergeben; die Person ändert es nach der Anmeldung im Profil.')).catch(e => say(e.message, 1)); });
+    });
+  }
+  function invs() {
+    api('GET', 'einladungen').then(list => {
+      $('invs').innerHTML = list.slice(0, 50).map(i => '<tr><td><code>' + esc(i.code) + '</code></td><td>' + esc(i.rolle) + (i.projekt_rolle ? ' / ' + esc(i.projekt_rolle) : '') + '</td><td>' + esc(i.projekt || '–') + '</td><td>' + i.genutzt + (i.max_nutzung ? ' / ' + i.max_nutzung : ' / ∞') + '</td><td>' + esc(i.ablauf.slice(0, 10)) + '</td><td>' + esc(i.von) + '</td><td>' + (i.widerrufen ? '<span class="mu">widerrufen</span>' : '<button class="d" data-w="' + esc(i.code) + '">Widerrufen</button>') + '</td></tr>').join('');
+      document.querySelectorAll('[data-w]').forEach(el => el.onclick = () => api('DELETE', 'einladungen/' + el.dataset.w).then(() => { say('Einladung widerrufen.'); invs(); }));
+    });
+  }
+  $('iv-go').onclick = () => api('POST', 'einladungen', { rolle: $('iv-rolle').value, tage: +$('iv-tage').value, max: +$('iv-max').value, domain: $('iv-dom').value.trim() || null }).then(r => {
+    const link = location.origin + location.pathname.replace(/admin\.html$/, '') + '#einladung=' + r.code;
+    $('iv-out').innerHTML = '<p>Link: <code>' + esc(link) + '</code> <button id="iv-copy">Kopieren</button></p>';
+    $('iv-copy').onclick = () => { try { navigator.clipboard.writeText(link).then(() => say('Link kopiert.')); } catch (e) { say('Bitte den Link markieren und kopieren.'); } };
+    invs();
+  }).catch(e => say(e.message, 1));
+  $('firma-go').onclick = () => api('POST', 'admin/einstellungen', { firma: $('firma').value, freigeber: $('chef').value }).then(s => say(s.firma ? 'Firmenmodus an: ' + s.firma + '. Gilt nach dem Neuladen des Cockpits.' : 'Ohne Firma: Anträge sind ausgeblendet. Gilt nach dem Neuladen.'));
+  $('open-reg').onchange = e => api('POST', 'admin/einstellungen', { offeneRegistrierung: e.target.checked }).then(() => say(e.target.checked ? 'Registrierung ohne Link ist an.' : 'Registrierung nur mit Einladungslink.'));
+  $('v2-go').onclick = () => { $('v2-go').disabled = true; $('v2-st').textContent = 'liest v2.0 …'; api('POST', 'admin/v2-import').then(r => { say(r.hinweis + ' Im Cockpit erscheinen sie nach wenigen Sekunden.'); $('v2-st').textContent = ''; }).catch(e => { say(e.message, 1); $('v2-st').textContent = ''; }).then(() => { $('v2-go').disabled = false; }); };
+  $('bk-go').onclick = () => api('POST', 'admin/sicherung').then(r => { say('Gesichert: ' + r.datei); bks(); }).catch(e => say(e.message, 1));
+  const bks = () => api('GET', 'admin/sicherungen').then(l => { $('bk-list').textContent = l.length ? 'letzte: ' + l[0] + ' (' + l.length + ' vorhanden)' : 'noch keine'; });
+  api('GET', 'auth/ich').then(r => {
+    me = r.benutzer;
+    if (me.rolle !== 'admin') { document.querySelector('main').innerHTML = '<h1>Verwaltung</h1><p>Nur für Admins. <a href="./">Zurück zum Cockpit</a></p>'; return; }
+    users(); invs(); bks();
+    api('GET', 'admin/einstellungen').then(s => { $('open-reg').checked = s.offeneRegistrierung; $('firma').value = s.firma || ''; api('GET', 'benutzer').then(l => { $('chef').innerHTML = l.filter(u => u.aktiv).map(u => '<option' + (u.kuerzel === s.freigeber ? ' selected' : '') + '>' + esc(u.kuerzel) + '</option>').join(''); }); if (s.v2Import) $('v2-st').textContent = 'zuletzt: ' + s.v2Import; });
+  }).catch(() => { location.href = './'; });
+})();
+</script>
+</body>
+</html>

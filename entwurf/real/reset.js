@@ -1,0 +1,131 @@
+/* Wird von build_real.py in app.js eingesetzt (gleicher Gültigkeitsbereich wie die App-Konstanten).
+   ecRealReset() entfernt die Beispielinhalte der Vorlage und richtet Personen/Teams aus echten Benutzern ein. */
+function ecRealReset(users, me) {
+  const clr = get => { try { const o = get(); if (Array.isArray(o)) o.length = 0; else if (o && typeof o === 'object') Object.keys(o).forEach(k => { delete o[k]; }); } catch (e) { /* in dieser Version nicht vorhanden */ } };
+  // Beispielinhalte (Aufgaben, Posteingang, Wissen, Portfolio, Akten, Verläufe …)
+  [() => TASKS, () => TASK, () => COMMENTS, () => INBOX, () => WISSEN, () => PORT, () => LPA_SEED, () => AKTE_SEED, () => PLOG, () => RISK_SEED, () => REQS_SM,
+    () => CR_SEED, () => CRX_SEED, () => REQ_ME, () => KT_SEED, () => OPL_SEED, () => DEC_SEED, () => HIST_SEED, () => BL_SEED, () => CHK_SEED, () => MTA_HIST, () => ABW_SEED,
+    () => LBL_SEED, () => LNK_SEED, () => DEP_SEED, () => PROJ_OPEN].forEach(clr);
+  const others = users.filter(u => u.id !== me.id);
+  // Personen: Farben und Verzeichnis aus echten Benutzern
+  users.forEach((u, i) => { if (!AV[u.kuerzel]) AV[u.kuerzel] = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#8A3707', '#2B5797', '#107C10', '#C239B3', '#004E8C', '#8E562E'][i % 10]; });
+  try { DIR.length = 0; others.forEach(u => DIR.push([u.kuerzel, u.team || ''])); } catch (e) { /* ohne Verzeichnis */ }
+  try { NT_PEOPLE.length = 0; others.forEach(u => NT_PEOPLE.push(u.kuerzel)); } catch (e) { /* ohne */ }
+  // Teams: bis eigene Teams gepflegt werden (Release 1.1) ein Team „Alle“ mit allen Benutzern
+  try {
+    const oldKeys = Object.keys(TEAMS); oldKeys.forEach(k => { delete TEAMS[k]; });
+    const lead = (users.find(u => u.rolle === 'admin') || me).kuerzel;
+    TEAMS.alle = { name: 'Alle', code: 'AL', color: '#0F6CBD', lead: lead === me.kuerzel ? 'Du' : lead,
+      members: users.map(u => [u.id === me.id ? 'Du' : u.kuerzel, u.titel || (u.rolle === 'admin' ? 'Admin' : 'Mitarbeiter'), [0, 0, 0, 0, 0, 0]]),
+      skills: [], levels: {}, inbox: [], certs: [] };
+    users.forEach(u => { const n = u.id === me.id ? 'Du' : u.kuerzel; TEAMS.alle.levels[n] = []; });
+    // alte Team-Schlüssel der Vorlage unsichtbar auf „Alle“ zeigen lassen (keine Abstürze, keine Doppelungen in Listen)
+    oldKeys.forEach(k => { if (k !== 'alle') Object.defineProperty(TEAMS, k, { value: TEAMS.alle, enumerable: false, configurable: true, writable: true }); });
+  } catch (e) { /* ohne Teams */ }
+}
+// Platzhalter, damit leere Listen (Posteingang …) die Oberfläche nicht stören
+const EC_LEER_MAIL = { id: '__leer', type: 'system', typeLabel: 'Hinweis', from: 'System', time: '', context: '', title: 'Keine Nachrichten', sub: '', body: 'Hier erscheinen Freigaben, Anfragen, Erwähnungen und Hinweise, sobald es welche gibt.' };
+// Eigenes Projekt wie ein Standardprojekt anmelden (Stammdaten, die die Projektseite je Projekt erwartet)
+function ecRegProject(u) {
+  if (!u || !u.key) return;
+  const k = u.key, mem = (PMEMBERS[k] || (u.members || ['Du']).map(m => [m, m === (PL_OF[k] || 'Du') ? 'Owner' : 'Bearbeiter'])).filter(m => !m[4]);
+  if (!PMEMBERS[k]) PMEMBERS[k] = mem;
+  PNAME_OF[k] = u.name; PK_OF[u.name] = k; if (!PL_OF[k]) PL_OF[k] = 'Du'; PCODE[u.name] = u.code;
+  if (u.tree) { PTREE_OF[k] = u.tree; const reg = (l, p) => l.forEach(n => { n.children = n.children || []; n.tasks = n.tasks || []; NODE[n.id] = n; PARENT[n.id] = p; reg(n.children, n.id); }); reg(u.tree, null); }
+  else if (!PTREE_OF[k]) PTREE_OF[k] = [];
+  const rows = (PTREE_OF[k] || []).map(n => n.name).slice(0, 12), cols = mem.map(m => m[0]).slice(0, 8);
+  if (!PTHEME[k]) PTHEME[k] = [];
+  if (!PRACI[k] || PRACI[k].cols.join() !== cols.join() || PRACI[k].rows.join() !== (rows.length ? rows : ['Planung', 'Umsetzung', 'Abnahme']).join()) PRACI[k] = { rows: rows.length ? rows : ['Planung', 'Umsetzung', 'Abnahme'], cols, init: (rows.length ? rows : [1, 2, 3]).map(() => cols.map(() => '')) };
+  if (!PBRIEF[k]) PBRIEF[k] = { auf: u.desc || '', ziel: '', nutzen: '' };
+  PTEAM[k] = mem.map(m => [m[0], m[1], m[3] || '']);
+  if (!PAKV[k]) PAKV[k] = [];
+  if (!PDOCS[k]) PDOCS[k] = [];
+  const cost = (u.costs || []).reduce((a, c) => a + (+c[1] || 0), 0);
+  PFIN[k] = { B: [['Budget (Plan)', u.budget || 0], ['Ist', cost], ['Obligo', 0], ['Prognose', cost]], hours: [], hmax: 1, inv: [] };
+  if (!PSTACEY[k]) PSTACEY[k] = [1, 0];
+  [() => PLOG, () => OPL_SEED, () => DEC_SEED, () => RISK_SEED, () => CRX_SEED, () => ABW_SEED, () => KT_SEED, () => CR_SEED, () => LPA_SEED].forEach(g => { try { const m = g(); if (m && !Array.isArray(m) && m[k] === undefined) m[k] = []; } catch (e) { /* ohne */ } });
+  if (!PSHARE[k]) PSHARE[k] = {};
+  try { if (!PSET0[k]) PSET0[k] = { stufe: u.stufe || 2, mods: u.mods || {} }; } catch (e) { /* ohne */ }
+}
+// darf die Standard-Projektseite dieses Projekt öffnen?
+let EC_UKEYS = new Set();
+function ecIsProj(k) { return ['sm42', 'rl2', 'pd', 'ih'].includes(k) || EC_UKEYS.has(k); }
+// Posteingang aus echten Nachrichten füllen (state.ecMsgs, vom Abgleich geliefert)
+const EC_MSG_TYP = { zuweisung: ['freigabe', 'Aufgabe'], projekt: ['system', 'Projekt'], erwaehnung: ['erwaehnung', 'Erwähnung'], antrag: ['antrag', 'Antrag'], system: ['system', 'Hinweis'] };
+function ecRel(iso) { if (!iso) return ''; const d = new Date(iso), m = Math.round((Date.now() - d) / 60000); if (m < 1) return 'gerade eben'; if (m < 60) return 'vor ' + m + ' Min.'; if (m < 60 * 24) return 'vor ' + Math.round(m / 60) + ' Std.'; return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.'; }
+function ecFillInbox(s) {
+  const L = Object.values(s.ecMsgs || {}).filter(m => m && m.toMe).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  INBOX.length = 0; Object.keys(INB).forEach(k => { delete INB[k]; });
+  L.forEach(m => { const ty = EC_MSG_TYP[m.typ] || EC_MSG_TYP.system, ref = m.ref || {};
+    const an = ref.antrag ? (s.antraege || {})[ref.antrag] : null, offen = an && an.an === 'Du' && ['eingereicht', 'bewertung'].includes(an.status);
+    const it = { id: m.id, ec: true, type: ty[0], typeLabel: ty[1], from: m.from || 'System', time: ecRel(m.at), context: m.ctx || '', title: m.titel || '', sub: String(m.text || '').slice(0, 110), body: (m.text || '') + (an && !offen && an.an === 'Du' ? ' – Stand: ' + ({ genehmigt: 'genehmigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage gestellt' }[an.status] || an.status) + '.' : ''),
+      act: (app, label) => (offen && /^Genehmigen/.test(label) ? (app.antragDecide(ref.antrag, label), true) : false),
+      needs: offen ? { [m.id + '|Rückfrage stellen']: { title: 'Rückfrage an ' + an.von, ph: 'Was fehlt dir für die Entscheidung?', chips: ['Welche Einsparung erwartest du pro Jahr?', 'Wer ist im Team, mit wie viel Zeit?', 'Gibt es ein Angebot oder eine Kostenschätzung?', 'Bis wann muss es fertig sein?'], send: 'Rückfrage senden', err: 'Bitte die Frage kurz formulieren.', res: v => { window.dcApp.antragDecide(ref.antrag, 'Rückfrage', v); return 'Rückfrage an ' + an.von + ' gesendet: „' + v + '“'; } },
+        [m.id + '|Ablehnen']: { title: 'Begründung für ' + an.von, ph: 'Warum nicht? Was müsste anders sein?', chips: ['Kein Budget in diesem Jahr', 'Nutzen nicht belegt', 'Andere Projekte haben Vorrang', 'Bitte später neu einreichen'], send: 'Ablehnen und senden', optional: true, res: v => { window.dcApp.antragDecide(ref.antrag, 'Ablehnen', v || ''); return 'Abgelehnt' + (v ? ': „' + v + '“' : '') + '. ' + an.von + ' ist informiert.'; } } } : null,
+      acts: offen ? [['Genehmigen und Projekt anlegen', null, 'p'], ['Rückfrage stellen', null, 's'], ['Ablehnen', null, 's']] : (ref.task || ref.proj ? [[ref.task ? 'Aufgabe öffnen' : 'Projekt öffnen', null, 'p'], ['Erledigt', 'Erledigt.', 's']] : [['Erledigt', 'Erledigt.', 'p']]),
+      go: app => (ref.task && TASK[ref.task] ? app.openTask(ref.task, 'eingang') : (ref.proj ? app.openProject(ref.proj) : null)) };
+    INBOX.push(it); INB[it.id] = it; });
+}
+// Dashboard mit echten Daten: Wochen ab heute, Auslastung aus eigenen Aufgaben und Projektanteilen
+function ecMonday(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function ecIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function ecKw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - n + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); }
+function ecKws() { const m = ecMonday(TODAY), out = []; for (let i = 0; i < 6; i++) { const d = new Date(m); d.setDate(m.getDate() + 7 * i); out.push('KW ' + ecKw(d)); } return out; }
+function ecDays() { const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], out = []; const d = new Date(TODAY); while (out.length < 5) { if (d.getDay() > 0 && d.getDay() < 6) out.push([WD[d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.', ecIso(d)]); d.setDate(d.getDate() + 1); } return out; }
+function ecMyLoad(app) { const m = ecMonday(TODAY), share = projPctOf('Du').sum, out = [];
+  for (let i = 0; i < 6; i++) { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); const A = ecIso(a), B = ecIso(b);
+    const h = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x) && x.due >= A && x.due <= B).reduce((s0, x) => s0 + (+x.est || 0), 0);
+    out.push(Math.round(h / CAP_WEEK_H * 100 + share)); }
+  return out; }
+// leere Besprechung als Platzhalter (bis die erste angelegt ist)
+const EC_LEER_MTG = { id: '__keine', day: '', time: '', title: 'Noch keine Besprechung', proj: 'Ohne Projekt', who: ['Du'], agenda: [], notes: '' };
+// Glocke: dieselben echten Nachrichten wie im Posteingang
+function ecNtf(app) { const IC = { zuweisung: ['frist', '📋'], projekt: ['freigabe', '👥'], erwaehnung: ['mention', '@'], antrag: ['freigabe', '✔'], system: ['frist', 'ℹ'] };
+  return Object.values(app.state.ecMsgs || {}).filter(m => m && m.toMe).sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 30)
+    .map(m => { const ic = IC[m.typ] || IC.system; return [m.id, ic[0], ic[1], m.titel || '', m.ctx || '', ecRel(m.at), () => app.openInbox(m.id)]; }); }
+// Startseite: echte Fälligkeiten und Tutorial „Erste Schritte“ (normale Oberfläche)
+function ecDueText(app) { const mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x)), iso = ecIso(TODAY), o = mine.filter(x => x.due < iso).length, h = mine.filter(x => x.due === iso).length;
+  return (o || h ? (o ? o + (o === 1 ? ' Aufgabe ist' : ' Aufgaben sind') + ' überfällig' : '') + (o && h ? ', ' : '') + (h ? h + ' heute fällig' : '') : 'Nichts überfällig, nichts heute fällig') + ' · Kacheln lassen sich per Ziehen umordnen'; }
+function ecTutorial(app) { const s = app.state, mine = TASKS.filter(x => app.ownerOf(x) === 'Du'), U = s.uprojs || [];
+  const invited = U.some(u => (PMEMBERS[u.key] || []).filter(m => !m[4]).length > 1) || !!s.mbrLink;
+  const dash = Object.keys(s.dHidden || {}).some(k => !s.dHidden[k]);
+  const go = p => () => app.setState(Object.assign({ panel: null }, p));
+  const S = [['Lege deine erste Aufgabe an', 'Meine Arbeit › „Aufgabe hinzufügen“: Titel, Termin, Enter.', mine.length > 0, go({ screen: 'arbeit', arbTab: 'aufgaben' })],
+    ['Hake eine Aufgabe ab', 'Auf den Kreis vor der Aufgabe klicken. Erledigtes verschwindet nach zwei Monaten aus den Listen.', mine.some(x => app.isDone(x)), go({ screen: 'arbeit', arbTab: 'aufgaben' })],
+    ['Lege dein erstes Projekt an', 'Projekte › „+ Neues Projekt“: Vorgehen und Vorlage wählen, Name, Stufe, Team.', U.length > 0, go({ screen: 'projekte' })],
+    ['Hol Kollegen ins Projekt', 'Im Projekt › Team › „+ Person oder Team einladen“: aus der Liste wählen oder einen Einladungslink schicken.', invited, () => (U.length ? app.setState({ screen: 'projekt', proj: U[0].key, ptab: 'team', panel: null }) : app.setState({ screen: 'projekte', panel: null }))],
+    ['Richte deine Startseite ein', 'Hier oben „Dashboard anpassen“: Kacheln einblenden, ziehen, Größe ändern.', dash, go({ screen: 'start', editDash: true })]];
+  const n = S.filter(x => x[2]).length, show = !s.tutDone && n < S.length;
+  return { show, title: 'Erste Schritte', sub: n + ' von ' + S.length + ' erledigt', w: Math.round(n / S.length * 100) + '%',
+    steps: S.map(([l, tx, d, g], i) => ({ nr: String(i + 1), label: l, text: tx, mark: d ? '✓' : String(i + 1), bg: d ? '#107C10' : 'transparent', fg: d ? '#FFFFFF' : '#5E5E5E', strike: d ? 'line-through' : 'none', todo: !d, go: g })),
+    hide: () => app.setState({ tutDone: true }) }; }
+// Berichte/Portfolio aus echten Projekten; Kapazität je echtem Team
+function ecPorder(app) { const act = (app.state.uprojs || []).filter(u => !Object.assign({}, (app.state.psetBy || {})[u.key]).archived).map(u => u.key);
+  return (app.state.porder || []).filter(k => act.includes(k)).concat(act.filter(k => !(app.state.porder || []).includes(k))); }
+function ecPortSync(app) { const s = app.state;
+  for (let i = PORT.length - 1; i >= 0; i--) { delete PORTK[PORT[i].key]; PORT.splice(i, 1); }
+  CAP_TEAMS.length = 0; Object.keys(TEAMS).forEach(k => CAP_TEAMS.push([k, TEAMS[k].name, TEAMS[k].members.length]));
+  const teamKeyOf = n => Object.keys(TEAMS).find(k => TEAMS[k].members.some(m => m[0] === n));
+  (s.uprojs || []).forEach(u => { const k = u.key, tree = PTREE_OF[k] || [], flat = []; (function w(l) { l.forEach(n => { flat.push(n); w(n.children || []); }); })(tree);
+    const tk = TASKS.filter(x => x.proj === u.name), open = tk.filter(x => !app.isDone(x)), iso = ecIso(TODAY);
+    const lateN = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) === 'ueberfaellig').length + open.filter(x => x.due < iso).length;
+    const cost = (u.costs || []).reduce((a, c) => a + (+c[1] || 0), 0), bud = u.budget || 0;
+    const nx = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) !== 'erledigt').sort((a, b) => (a.end < b.end ? -1 : 1))[0] || open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ name: x.title, end: x.due }))[0];
+    const demand = {}; (PMEMBERS[k] || []).forEach(m => { const t0 = teamKeyOf(m[0]), p = pctNum(m[3]); if (t0 && p) demand[t0] = (demand[t0] || 0) + Math.round(p / 100 * CAP_WEEK_H); });
+    const d0 = flat.length ? flat.reduce((a, n) => (n.start < a ? n.start : a), flat[0].start) : (u.start || iso), d1 = flat.length ? flat.reduce((a, n) => (n.end > a ? n.end : a), flat[0].end) : (u.end && u.end > d0 ? u.end : app.isoAdd(d0, 60));
+    const x = { key: k, code: u.code, name: u.name, color: u.color, model: (u.model || '').split(' ')[0], pl: PL_OF[k] || 'Du', status: 'laufend', start: d0, end: d1, ec: true,
+      budget: [Math.round(cost / 1000), Math.round(bud / 1000)], amp: [lateN ? 'rot' : 'gruen', bud ? (cost > bud ? 'rot' : 'gruen') : 'weiss', 'weiss'],
+      next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
+      stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',
+      progress: (tk.length ? Math.round((tk.length - open.length) / tk.length * 100) : 0) + '%' };
+    PORT.push(x); PORTK[k] = x; PROJ_OPEN[k] = true; });
+}
+// Roadmap-Zeitraum aus den Projekten: vom frühesten Start bis zum spätesten Ende (mindestens 6 Monate)
+function ecRoadRange() { const ds = PORT.map(x => [x.start, x.end]).flat().filter(Boolean).sort(), t0 = ecIso(TODAY);
+  const a = D(ds.length ? (ds[0] < t0 ? ds[0] : t0) : t0), b = D(ds.length ? ds[ds.length - 1] : t0);
+  const s0 = new Date(a.getFullYear(), a.getMonth(), 1); let e0 = new Date(b.getFullYear(), b.getMonth() + 2, 1);
+  if ((e0 - s0) / 864e5 < 180) e0 = new Date(s0.getFullYear(), s0.getMonth() + 6, 1);
+  R0.setTime(s0.getTime()); R1.setTime(e0.getTime()); }
+function ecRoadMonths() { const MN = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], out = [], span = dd(R0, R1);
+  for (let m = new Date(R0); m < R1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) out.push({ label: MN[m.getMonth()] + (m.getMonth() === 0 || !out.length ? ' ' + String(m.getFullYear()).slice(2) : ''), left: pct(dd(R0, m) / span * 100) });
+  return out; }

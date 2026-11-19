@@ -1,0 +1,384 @@
+"""Engineering Cockpit – Server (Release 1).
+
+Start:  python server\\main.py      (oder START_COCKPIT.bat)
+Liefert die Oberfläche aus web/ und die REST-API unter /api/v1.
+"""
+import datetime as dt
+import hashlib
+import json
+import mimetypes
+import os
+import sys
+import threading
+import time
+import uuid
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+import auth  # noqa: E402
+import db  # noqa: E402
+import store  # noqa: E402
+from config import BACKUP_DIR, CFG, FILES_DIR, ROOT  # noqa: E402
+
+VERSION = '1.0.0'
+WEB = os.path.join(ROOT, 'web')
+MAX_FILE = 50 * 1024 * 1024
+
+app = FastAPI(title='Engineering Cockpit', version=VERSION, docs_url='/api/v1/docs', openapi_url='/api/v1/openapi.json')
+
+
+# ---------- Hilfen ----------
+
+def current_user(request: Request):
+    u = auth.user_by_token(request.cookies.get(auth.COOKIE))
+    if not u:
+        raise HTTPException(401, 'Bitte anmelden.')
+    return u
+
+
+def admin_user(u=Depends(current_user)):
+    if u['rolle'] != 'admin':
+        raise HTTPException(403, 'Nur für Admins.')
+    return u
+
+
+def _set_cookie(resp: Response, tok, days):
+    resp.set_cookie(auth.COOKIE, tok, max_age=days * 86400, httponly=True, samesite='lax', path='/')
+
+
+# ---------- Anmeldung ----------
+
+@app.get('/api/v1/status')
+def status():
+    return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber()}
+
+
+def freigeber():
+    k = db.get_setting('freigeber', '') or ''
+    if k:
+        return k
+    admins = [u for u in auth.all_users() if u['rolle'] == 'admin' and u['aktiv']]
+    return admins[0]['kuerzel'] if admins else ''
+
+
+@app.post('/api/v1/auth/registrieren')
+def registrieren(resp: Response, body: dict = Body(...)):
+    email = (body.get('email') or '').strip()
+    name = (body.get('name') or '').strip()
+    pw = body.get('passwort') or ''
+    code = (body.get('einladung') or '').strip() or None
+    if '@' not in email or len(email) > 200:
+        raise HTTPException(400, 'Bitte eine gültige E-Mail-Adresse eingeben.')
+    if len(name) < 3:
+        raise HTTPException(400, 'Bitte Vor- und Nachnamen eingeben.')
+    p = auth.pw_problem(pw)
+    if p:
+        raise HTTPException(400, p)
+    if auth.find_user(email=email):
+        raise HTTPException(409, 'Zu dieser Adresse gibt es schon ein Konto. Bitte anmelden.')
+    first = auth.user_count() == 0
+    inv = None
+    if not first:
+        inv = auth.get_invite(code) if code else None
+        if not inv and db.get_setting('offene_registrierung', '0') != '1':
+            raise HTTPException(403, 'Registrierung nur mit Einladungslink. Bitte bei einem Kollegen oder Admin nach einem Link fragen.')
+        if inv:
+            prob = auth.invite_problem(inv, email)
+            if prob:
+                raise HTTPException(403, prob)
+    u = auth.create_user(email, name, pw, 'admin' if first else (inv['rolle'] if inv and inv['rolle'] in ('admin', 'nutzer', 'gast') else 'nutzer'))
+    if inv:
+        auth.use_invite(inv['code'])
+    tok, days = auth.new_session(u['id'])
+    _set_cookie(resp, tok, days)
+    out = {'benutzer': auth.user_public(u), 'erster': first}
+    if inv and inv['projekt']:
+        out['projekt'] = {'key': inv['projekt'], 'rolle': inv['projekt_rolle'] or 'Bearbeiter'}
+    return out
+
+
+@app.post('/api/v1/auth/anmelden')
+def anmelden(resp: Response, body: dict = Body(...)):
+    u = auth.find_user(email=(body.get('email') or '').strip())
+    if not u or not u['aktiv'] or not auth.check_pw(body.get('passwort') or '', u['pw_hash']):
+        time.sleep(0.6)
+        raise HTTPException(401, 'E-Mail oder Passwort stimmt nicht.')
+    tok, days = auth.new_session(u['id'])
+    _set_cookie(resp, tok, days)
+    return {'benutzer': auth.user_public(u)}
+
+
+@app.post('/api/v1/auth/abmelden')
+def abmelden(request: Request, resp: Response):
+    auth.end_session(request.cookies.get(auth.COOKIE))
+    resp.delete_cookie(auth.COOKIE, path='/')
+    return {'ok': True}
+
+
+@app.get('/api/v1/auth/ich')
+def ich(u=Depends(current_user)):
+    return {'benutzer': auth.user_public(u)}
+
+
+@app.post('/api/v1/auth/passwort')
+def passwort(body: dict = Body(...), u=Depends(current_user)):
+    if not auth.check_pw(body.get('alt') or '', u['pw_hash']):
+        raise HTTPException(403, 'Das bisherige Passwort stimmt nicht.')
+    p = auth.pw_problem(body.get('neu') or '')
+    if p:
+        raise HTTPException(400, p)
+    auth.set_password(u['id'], body['neu'])
+    return {'ok': True, 'hinweis': 'Passwort geändert. Bitte neu anmelden.'}
+
+
+# ---------- Benutzer und Einladungen ----------
+
+@app.get('/api/v1/benutzer')
+def benutzer(u=Depends(current_user)):
+    return [{'id': x['id'], 'name': x['name'], 'kuerzel': x['kuerzel'], 'email': x['email'], 'rolle': x['rolle'], 'aktiv': bool(x['aktiv'])} for x in auth.all_users()]
+
+
+@app.post('/api/v1/einladungen')
+def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
+    rolle = body.get('rolle') if body.get('rolle') in ('nutzer', 'gast', 'admin') else 'nutzer'
+    if rolle == 'admin' and u['rolle'] != 'admin':
+        raise HTTPException(403, 'Admins einladen dürfen nur Admins.')
+    if u['rolle'] == 'gast':
+        raise HTTPException(403, 'Gäste können niemanden einladen.')
+    want = body.get('code')
+    if want and (not isinstance(want, str) or not 6 <= len(want) <= 64 or not all(c.isalnum() or c in '-_' for c in want) or auth.get_invite(want)):
+        want = None
+    code = auth.create_invite(u['id'], rolle, body.get('projekt'), body.get('projektRolle'), body.get('tage', 7), body.get('max', 1), body.get('domain'), code=want)
+    return {'code': code}
+
+
+@app.get('/api/v1/einladungen')
+def einladungen(u=Depends(current_user)):
+    rs = auth.list_invites()
+    for r in rs:
+        r['ablauf'] = r['ablauf'].isoformat()
+        r['erstellt'] = r['erstellt'].isoformat()
+    return rs
+
+
+@app.get('/api/v1/einladungen/{code}')
+def einladung_pruefen(code: str):
+    inv = auth.get_invite(code)
+    prob = auth.invite_problem(inv)
+    if prob:
+        return {'ok': False, 'grund': prob}
+    return {'ok': True, 'von': inv['von_name'], 'rolle': inv['rolle'], 'projekt': inv['projekt'], 'projektRolle': inv['projekt_rolle'], 'domain': inv['domain']}
+
+
+@app.delete('/api/v1/einladungen/{code}')
+def einladung_widerrufen(code: str, u=Depends(current_user)):
+    auth.revoke_invite(code)
+    return {'ok': True}
+
+
+# ---------- Abgleich ----------
+
+@app.get('/api/v1/sync')
+def sync_pull(seit: int = 0, u=Depends(current_user)):
+    return store.pull(u, seit)
+
+
+@app.post('/api/v1/sync')
+def sync_push(body: dict = Body(...), u=Depends(current_user)):
+    ch = body.get('aenderungen') or []
+    if not isinstance(ch, list) or len(ch) > 2000:
+        raise HTTPException(400, 'Ungültige Änderungsliste.')
+    if u['rolle'] == 'gast':
+        ch = [c for c in ch if c.get('typ') in ('task', 'state_comments', 'state_done', 'state_bk')]
+    return store.push(u, ch)
+
+
+@app.post('/api/v1/sync-beacon')
+async def sync_beacon(request: Request):
+    """Letzte Änderungen beim Schließen des Fensters (navigator.sendBeacon)."""
+    u = current_user(request)
+    try:
+        body = json.loads(await request.body())
+    except ValueError:
+        raise HTTPException(400, 'Ungültig.')
+    return sync_push(body, u)
+
+
+# ---------- Dateien ----------
+
+@app.post('/api/v1/dateien')
+async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends(current_user)):
+    data = await datei.read()
+    if len(data) > MAX_FILE:
+        raise HTTPException(413, 'Datei zu groß (max. 50 MB).')
+    fid = uuid.uuid4().hex
+    with open(os.path.join(FILES_DIR, fid), 'wb') as f:
+        f.write(data)
+    name = os.path.basename(datei.filename or 'datei')[:250]
+    with db.tx() as cur:
+        cur.execute('INSERT INTO dateien (id, name, mime, groesse, sha256, projekt, hochgeladen_von) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                    fid, name, datei.content_type or mimetypes.guess_type(name)[0], len(data), hashlib.sha256(data).hexdigest(), projekt or None, u['id'])
+    return {'id': fid, 'name': name, 'groesse': len(data), 'url': '/api/v1/dateien/' + fid}
+
+
+@app.get('/api/v1/dateien/{fid}')
+def datei_holen(fid: str, u=Depends(current_user)):
+    with db.tx() as cur:
+        cur.execute('SELECT name, mime FROM dateien WHERE id = ?', fid)
+        r = cur.fetchone()
+    p = os.path.join(FILES_DIR, os.path.basename(fid))
+    if not r or not os.path.exists(p):
+        raise HTTPException(404, 'Datei nicht gefunden.')
+    return FileResponse(p, media_type=r[1] or 'application/octet-stream', filename=r[0], content_disposition_type='inline')
+
+
+# ---------- Verwaltung ----------
+
+@app.get('/api/v1/admin/einstellungen')
+def admin_settings(u=Depends(admin_user)):
+    return {'offeneRegistrierung': db.get_setting('offene_registrierung', '0') == '1', 'v2Import': db.get_setting('v2_import', ''), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber()}
+
+
+@app.post('/api/v1/admin/einstellungen')
+def admin_settings_set(body: dict = Body(...), u=Depends(admin_user)):
+    if 'freigeber' in body:
+        db.set_setting('freigeber', str(body['freigeber'] or '').strip()[:80])
+    if 'firma' in body:
+        db.set_setting('firma', str(body['firma'] or '').strip()[:120])
+    if 'offeneRegistrierung' in body:
+        db.set_setting('offene_registrierung', '1' if body['offeneRegistrierung'] else '0')
+    return admin_settings(u)
+
+
+@app.post('/api/v1/admin/benutzer/{uid}')
+def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
+    with db.tx() as cur:
+        if 'rolle' in body and body['rolle'] in ('admin', 'nutzer', 'gast') and uid != u['id']:
+            cur.execute('UPDATE benutzer SET rolle = ? WHERE id = ?', body['rolle'], uid)
+        if 'aktiv' in body and uid != u['id']:
+            cur.execute('UPDATE benutzer SET aktiv = ? WHERE id = ?', 1 if body['aktiv'] else 0, uid)
+            if not body['aktiv']:
+                cur.execute('DELETE FROM sitzungen WHERE benutzer_id = ?', uid)
+    if body.get('passwortZuruecksetzen'):
+        tmp = 'Start-' + uuid.uuid4().hex[:8] + '1'
+        auth.set_password(uid, tmp)
+        return {'ok': True, 'einmalPasswort': tmp}
+    return {'ok': True}
+
+
+@app.get('/api/v1/admin/sicherungen')
+def admin_backups(u=Depends(admin_user)):
+    return sorted((x for x in os.listdir(BACKUP_DIR) if x.startswith('cockpit_')), reverse=True)
+
+
+@app.post('/api/v1/admin/sicherung')
+def admin_backup(u=Depends(admin_user)):
+    return {'datei': backup_now()}
+
+
+@app.post('/api/v1/admin/v2-import')
+def admin_v2_import(u=Depends(admin_user)):
+    """Übernimmt Projekte und Aufgaben aus der v2.0-Datenbank (nur lesend). Vorhandenes bleibt unverändert."""
+    import v2import
+    try:
+        data = v2import.load()
+    except Exception as e:
+        raise HTTPException(502, 'v2.0-Datenbank nicht lesbar: ' + str(e)[:200])
+    me = u['kuerzel']
+
+    def mine(v):
+        if isinstance(v, str):
+            return me if v == 'Du' else v
+        if isinstance(v, list):
+            return [mine(x) for x in v]
+        if isinstance(v, dict):
+            return {(me if k == 'Du' else k): mine(x) for k, x in v.items()}
+        return v
+    with db.tx() as cur:
+        have = {(r[0], r[1]) for r in cur.execute("SELECT typ, id FROM objekte WHERE geloescht = 0 AND (id LIKE 'v2p%' OR id LIKE 'v2t%')").fetchall()}
+    ch = []
+    for p in data['projects']:
+        if ('proj', p['key']) in have:
+            continue
+        p = dict(p, pl=me)
+        ch.append({'typ': 'proj', 'id': p['key'], 'daten': mine(p), 'projekt': p['key']})
+        ch.append({'typ': 'pmem', 'id': p['key'], 'daten': [[me, 'Owner', '', '–']], 'projekt': p['key']})
+    pkey = {p['name']: p['key'] for p in data['projects']}
+    nt = 0
+    for t in data['tasks']:
+        if ('task', t['id']) in have:
+            continue
+        done = t.pop('done', False)
+        t.pop('mine', None)
+        ch.append({'typ': 'task', 'id': t['id'], 'daten': mine(t), 'projekt': pkey.get(t['proj'])})
+        ch.append({'typ': 'st_bk', 'id': t['id'], 'daten': t['bucket']})
+        ch.append({'typ': 'st_done', 'id': t['id'], 'daten': bool(done)})
+        nt += 1
+    res = store.push(u, ch) if ch else {'n': 0}
+    np_ = sum(1 for c in ch if c['typ'] == 'proj')
+    db.set_setting('v2_import', dt.datetime.now().isoformat(timespec='minutes') + ' von ' + u['name'])
+    return {'projekte': np_, 'aufgaben': nt, 'gespeichert': res.get('n', 0),
+            'hinweis': (str(np_) + ' Projekte und ' + str(nt) + ' Aufgaben übernommen.') if ch else 'Alles war schon übernommen.'}
+
+
+def backup_now():
+    name = 'cockpit_' + dt.datetime.now().strftime('%Y-%m-%d_%H%M') + '.json'
+    path = os.path.join(BACKUP_DIR, name)
+    data = {'version': VERSION, 'zeit': dt.datetime.now().isoformat(), 'benutzer': [{k: (v.isoformat() if isinstance(v, dt.datetime) else v) for k, v in x.items()} for x in auth.all_users()], 'objekte': store.export_all()}
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(data, f, ensure_ascii=False)
+    # nur die letzten 30 Sicherungen behalten
+    files = sorted(x for x in os.listdir(BACKUP_DIR) if x.startswith('cockpit_'))
+    for old in files[:-30]:
+        try:
+            os.remove(os.path.join(BACKUP_DIR, old))
+        except OSError:
+            pass
+    return name
+
+
+def _backup_loop():
+    while True:
+        try:
+            today = 'cockpit_' + dt.date.today().isoformat()
+            if not any(x.startswith(today) for x in os.listdir(BACKUP_DIR)):
+                backup_now()
+        except Exception as e:  # Sicherung darf den Server nie stoppen
+            print('Sicherung fehlgeschlagen:', e)
+        time.sleep(3600)
+
+
+@app.exception_handler(HTTPException)
+def http_err(request: Request, exc: HTTPException):
+    return JSONResponse({'fehler': exc.detail}, status_code=exc.status_code)
+
+
+# ---------- Oberfläche ----------
+
+@app.get('/')
+def index():
+    return FileResponse(os.path.join(WEB, 'index.html'), headers={'Cache-Control': 'no-cache'})
+
+
+if os.path.isdir(WEB):
+    app.mount('/', StaticFiles(directory=WEB), name='web')
+
+
+def main():
+    import uvicorn
+    from config import DATA_DIR
+    if sys.stdout is None or sys.stderr is None:  # unsichtbar gestartet (pythonw): Ausgaben ins Protokoll
+        log = open(os.path.join(DATA_DIR, 'server.log'), 'a', encoding='utf-8', buffering=1)
+        sys.stdout = sys.stderr = log
+    db.ensure_database()
+    threading.Thread(target=_backup_loop, daemon=True).start()
+    print('Engineering Cockpit', VERSION, 'läuft auf http://localhost:' + CFG['port'], '(im Netz: http://' + os.environ.get('COMPUTERNAME', 'rechner') + ':' + CFG['port'] + ')')
+    uvicorn.run(app, host=CFG['host'], port=int(CFG['port']), log_level='warning')
+
+
+if __name__ == '__main__':
+    main()

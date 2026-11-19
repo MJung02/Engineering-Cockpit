@@ -1,0 +1,22 @@
+# nie ins Repository
+.env
+*.gguf
+*.db
+.venv/
+venv/
+__pycache__/
+*.pyc
+.DS_Store
+v2_export/
+cockpit_import.json
+entwurf/site_test/
+
+# Server: Einstellungen mit Geheimschlüssel und lokale Daten
+server/cockpit.ini
+daten/
+web/e2e-test.html
+
+# Arbeitskopien
+*.backup*
+*.zip
+*.7z
