@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 12:30 */
+/* Engineering Cockpit – App, Stand 2026-11-19 12:41 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -3418,7 +3418,7 @@ class Component extends DCLogic {
     };
 
     // KI-Entwürfe und Antwortvorschläge: die KI bereitet vor, du machst in Outlook oder hier fertig
-    const DRAFTS = [
+    const DRAFTS = (typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : [
       { id: 'm1', kind: 'Antwort auf Mail', icon: '↩', ch: 'mail', pref: 'replies', to: 'Bosch Rexroth, Vertrieb', subject: 'Re: AB 2026-118 Servoantriebe',
         orig: { from: 'Bosch Rexroth, Vertrieb', when: 'heute 08:47', subject: 'AB 2026-118 Servoantriebe', text: 'Sehr geehrte Damen und Herren, hiermit bestätigen wir den Auftrag 2026-118 mit Liefertermin 02.12.2026. Ein früherer Termin ist aufgrund der Fertigungsauslastung leider nicht möglich.' },
         why: 'Neue Mail zu „Servoantriebe bestellen“ (SM42). Der Liefertermin liegt 5 Tage hinter dem Meilenstein.',

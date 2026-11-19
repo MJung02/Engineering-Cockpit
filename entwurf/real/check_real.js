@@ -31,6 +31,7 @@ const go = (patch, l) => { c.setState(patch); return R(l); };
 let v = go({ screen: 'start', team: 'alle', inSel: null, proj: null, porder: [], akSup: '', nodeCo: {}, coOv: {} }, 'start');
 ['tag', 'aufgaben', 'besprechung'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit/' + t));
 ['projekte', 'teams', 'eingang', 'berichte', 'wissen', 'profil', 'antrag', 'import', 'mobil', 'kickoff'].forEach(s => go({ screen: s }, s));
+['msg', 'anf', 'ent'].forEach(k => go({ screen: 'eingang', inTab: k }, 'eingang/' + k));
 // Besprechung anlegen
 v = go({ screen: 'arbeit', arbTab: 'besprechung' }, 'mt0');
 if (v && v.mt && v.mt.new) { try { v.mt.new.toggle(); v = R('mt-neu'); v.mt.new.setTitle({ target: { value: 'Abstimmung Test' } }); v = R('x'); v.mt.new.setAgenda({ target: { value: '- Punkt A\nPunkt B' } }); v = R('x'); (v.mt.new.people[1] || { go() {} }).go(); v = R('x'); v.mt.new.save(); v = R('mt-gespeichert');
