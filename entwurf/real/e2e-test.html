@@ -150,11 +150,14 @@
       const app = F().dcApp, M = F().ecSync.maps;
       if (step === 'maps') {
         const patch = {}; M.forEach(k => { const cur = app.state[k]; patch[k] = Object.assign({}, cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {}, { e2e_probe: { probe: k } }); });
+        Object.assign(patch, { porder: ['e2e_p1', 'e2e_p2'], thOrder: ['e2e_t'], planOv: { e2e_x: '2026-12-01' }, prioC: { Hoch: '#123456' }, wHelp: { e2e_w: true } });
         app.setState(patch); await wait(200);
         ok('Gespeichert', await saved()); await wait(5000);
       } else {
         const miss = M.filter(k => !((app.state[k] || {}).e2e_probe && app.state[k].e2e_probe.probe === k));
         ok('alle ' + M.length + ' Ablagen nach Neuladen da', !miss.length, 'fehlen: ' + miss.join(', '));
+        ok('Listen (Portfolio-Reihenfolge, Themen)', JSON.stringify(app.state.porder) === '["e2e_p1","e2e_p2"]' && JSON.stringify(app.state.thOrder) === '["e2e_t"]', JSON.stringify([app.state.porder, app.state.thOrder]));
+        ok('persönlich (Tagesplanung, Farben, Hilfreich)', (app.state.planOv || {}).e2e_x === '2026-12-01' && (app.state.prioC || {}).Hoch === '#123456' && (app.state.wHelp || {}).e2e_w === true, JSON.stringify([app.state.planOv, app.state.prioC, app.state.wHelp]));
       }
     } else if (step === 'pst' || step === 'pst2') {
       // Pausieren über die Oberfläche, neu laden, Status muss bleiben

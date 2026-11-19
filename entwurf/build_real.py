@@ -366,3 +366,8 @@ html = '''<!doctype html>
 '''
 io.open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8', newline='\n').write(html)
 print('web gebaut:', OUT, '| Stand', stamp, '| app.js', round(len(code) / 1e6, 2), 'MB')
+# Speicher-Prüfung: jedes Zustandsfeld muss gespeichert werden oder als reine Anzeige markiert sein
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+_chk = subprocess.run([sys.executable, os.path.join(E, 'real', 'check_sync.py')], capture_output=True, text=True, encoding='utf-8')
+print(('WARNUNG – ' if _chk.returncode else '') + 'Speicher-Prüfung: ' + (_chk.stdout or _chk.stderr).strip())

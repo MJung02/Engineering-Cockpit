@@ -1,0 +1,74 @@
+"""Prüft, ob jedes Zustandsfeld der App entweder gespeichert (sync.js) oder bewusst nur Anzeige ist.
+
+Aufruf: python entwurf/real/check_sync.py   (Exit 1, wenn ein neues Feld weder noch ist)
+Neues Feld mit echten Daten -> in sync.js eintragen (SHARED_MAPS / SHARED_LISTS / PREFS).
+Neues Feld, das nur die Anzeige steuert (offen/zu, Meldung, Auswahl) -> unten in NUR_ANZEIGE eintragen.
+"""
+import io, os, re, sys
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+s = io.open(os.path.join(ROOT, 'Main.dc.html'), encoding='utf-8').read()
+sy = io.open(os.path.join(ROOT, 'real', 'sync.js'), encoding='utf-8').read()
+synced = set()
+for name in ('SHARED_MAPS', 'SHARED_LISTS', 'PREFS'):
+    m = re.search(name + r" = \[(.*?)\];", sy, re.S)
+    synced |= set(re.findall(r"'([A-Za-z0-9_]+)'", m.group(1)))
+synced |= {'uprojs', 'ecMsgs', 'erst'}
+keys = {}
+for m in re.finditer(r"setState\(\{", s):
+    i = m.end(); depth = 1; j = i
+    while depth and j < len(s):
+        c = s[j]
+        if c in '{([':
+            depth += 1
+        elif c in '})]':
+            depth -= 1
+        elif c in '\'"`':
+            q = c; j += 1
+            while j < len(s) and s[j] != q:
+                if s[j] == '\\':
+                    j += 1
+                j += 1
+        j += 1
+    body = ',' + s[i:j - 1]
+    d = 0; k = 0
+    while k < len(body):
+        c = body[k]
+        if c in '{([':
+            d += 1
+        elif c in '})]':
+            d -= 1
+        elif c in '\'"`':
+            q = c; k += 1
+            while k < len(body) and body[k] != q:
+                if body[k] == '\\':
+                    k += 1
+                k += 1
+        elif d == 0 and c == ',':
+            mm = re.match(r",\s*([A-Za-z_][A-Za-z0-9_]*)\s*:", body[k:])
+            if mm:
+                keys[mm.group(1)] = keys.get(mm.group(1), 0) + 1
+        k += 1
+
+# Felder, die nur die Anzeige steuern oder zu Beispielprojekten gehören (Stand 19.11.2026)
+NUR_ANZEIGE = set("""
+    aAnswered aForm aMsg aSent aStep aTeams aThemeSel absFrom absKind absLast absMsg absTo accept adMsg adview akAmt akBeleg akD akH akKind akMsg
+    akSup akSupQ akTyp akView akWho akv akvDraft akvEd akvMsg akvTx akvView ampel anfOpen arbCfg arbTab asRole audF blMsg blOn blane boardMsg
+    briefEdit briefF briefMsg cal calMove calMsg calPick cfm chat chatIn chatMode chatOpen chkNew ckPlanOpen cmpErr cmpOpen crMsg crNew dOptOpen
+    dashMsg dayMsg daySel daySel2 delAsk depOpen descEdit drIdx drMsg drSlot drState drVar dragOver dueWhy dyKi editDash erF erMsg erOpenP erTileEdit
+    erVia exAll exQ expOpen expanded fSort fbF fbMsg fbN fbOpen filter goal goal5 highlight iblOpen igMsg impDone impLast impMap impMsg impOff impProj
+    impRaw inFilter inMsg inOpen inSel inTab invF invLink invMsg invOpen invites kb kbAdd kbCols kbMsg kbOk kiSkip kiUse kmIdx kmMsg kmState ko koEf
+    koErr koMsg koOut koRisk koUsN koUsR koUsZ lane layOpen lblEdit lblNew llAll llDis llOpenP lnkOpen lnkQ lnkType lpaApi lpaAuto lpaItems mbrEdit
+    mbrInv mbrLink mbrMsg mbrMsgPk mbrPct mbrQ mbrRole mbrWho meetDay moArt moBooked moChecks moDring moMsg moMsgOk moPhoto moScreen moSel moTimer
+    mood mtF mtMsg mtSel mvMsg mvfOpen mxF mxMsg nDelAsk navOpen newP nkKind nkName nkWho nt ntText ntWho ntfF ntfOpen nwQ oplF order orgHist orgMove
+    orgOf orgSel ovEdit pInv pInvF pInvMsg pInvMsgK pInvOpen pMsg pSub pTabMe pTabMeOpen pTabRole panel panelMax panelMsg plan5 planF pnAmpel pnAs
+    pnExp pnGWin pnMsg pplOpen pplQ pptBusy pptMsg pptOpen pptSel pptTpl profMsg proj propOpen pstEd ptab pthemeOv q qa qaDue qaText qaWho rAuto rCfg
+    rFilter rMsg raci raciT rb rcMsg rem reqTxt result retroAdd retroMsg retroT retroWho retroX rev rview s5 screen setMsg setSub sp5Msg stEd sview sx
+    sy tabMore tdKi tdPlan tdSel team tl3 tmEd tmMsg tmSk tpH tpKi tpMsg tpSel tpW tpZoom tplMgr trMsg trNew trOpen trashOpen txt upAddK upCoA upCoT
+    upDur upMsD upMsE upMsN upPar upRk upRq upSel upTab upView v2Keys v2Msg v2Paste v2Raw vtBy vtSet wEd wKi wLastTask wMsg wSide waitAsk waitDraft
+    waitEdit wcat weekMsg wkSel wnHide wnOpen wordBusy wordKind wordMsg wordOpen wtag zt ztOpen
+""".split())
+neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
+if neu:
+    print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))
+    sys.exit(1)
+print('ok:', len(keys), 'Zustandsfelder, alle eingeordnet')
