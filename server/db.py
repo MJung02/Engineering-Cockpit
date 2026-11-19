@@ -86,6 +86,14 @@ SCHEMA = [
         erstellt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
         erstellt_von NVARCHAR(40) NULL,
         erledigt DATETIME2 NULL)""",
+    """IF OBJECT_ID('benutzer_sso') IS NULL CREATE TABLE benutzer_sso (
+        anbieter NVARCHAR(20) NOT NULL,
+        sub NVARCHAR(200) NOT NULL,
+        benutzer_id NVARCHAR(40) NOT NULL,
+        email NVARCHAR(200) NULL,
+        erstellt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        zuletzt DATETIME2 NULL,
+        CONSTRAINT pk_benutzer_sso PRIMARY KEY (anbieter, sub))""",
     """IF OBJECT_ID('einstellungen') IS NULL CREATE TABLE einstellungen (
         schluessel NVARCHAR(80) NOT NULL PRIMARY KEY,
         wert NVARCHAR(MAX) NULL)""",

@@ -123,6 +123,28 @@ def end_session(tok):
 
 # ---------- Einladungen ----------
 
+# ---------- Anmeldung über SSO / Google / Apple / Facebook ----------
+
+def sso_user(anbieter, sub):
+    with db.tx() as cur:
+        cur.execute('SELECT b.* FROM benutzer_sso s JOIN benutzer b ON b.id = s.benutzer_id WHERE s.anbieter = ? AND s.sub = ?', anbieter, sub)
+        r = db.rows(cur)
+        if r:
+            cur.execute('UPDATE benutzer_sso SET zuletzt = SYSUTCDATETIME() WHERE anbieter = ? AND sub = ?', anbieter, sub)
+    return r[0] if r else None
+
+
+def sso_link(anbieter, sub, uid, email=None):
+    with db.tx() as cur:
+        cur.execute('INSERT INTO benutzer_sso (anbieter, sub, benutzer_id, email, zuletzt) VALUES (?, ?, ?, ?, SYSUTCDATETIME())', anbieter, sub, uid, email)
+
+
+def sso_links(uid):
+    with db.tx() as cur:
+        cur.execute('SELECT anbieter, email, erstellt, zuletzt FROM benutzer_sso WHERE benutzer_id = ?', uid)
+        return db.rows(cur)
+
+
 # ---------- Passwort vergessen: Anfrage (art='anfrage') und einmaliger Link (art='link') ----------
 RESET_STUNDEN = 24
 

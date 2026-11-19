@@ -11,16 +11,19 @@ import os
 import sys
 import threading
 import time
+import secrets
+import urllib.parse
 import uuid
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile  # noqa: E402
-from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 import auth  # noqa: E402
 import db  # noqa: E402
+import sso  # noqa: E402
 import store  # noqa: E402
 from config import BACKUP_DIR, CFG, FILES_DIR, ROOT  # noqa: E402
 
@@ -54,7 +57,7 @@ def _set_cookie(resp: Response, tok, days):
 
 @app.get('/api/v1/status')
 def status():
-    return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber()}
+    return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber(), 'sso': sso.aktive()}
 
 
 def freigeber():
@@ -133,6 +136,99 @@ def passwort(body: dict = Body(...), u=Depends(current_user)):
         raise HTTPException(400, p)
     auth.set_password(u['id'], body['neu'])
     return {'ok': True, 'hinweis': 'Passwort geändert. Bitte neu anmelden.'}
+
+
+# ---------- Anmeldung über Microsoft / Google / Apple / Facebook ----------
+
+SSO_COOKIE = 'ec_sso'
+
+
+def _sso_fehler_redirect(msg):
+    r = RedirectResponse('/#anmeldefehler=' + urllib.parse.quote(str(msg)[:300]), status_code=303)
+    r.delete_cookie(SSO_COOKIE, path='/api/v1/auth/sso')
+    return r
+
+
+@app.get('/api/v1/auth/sso/{k}/start')
+def sso_start(k: str, einladung: str = ''):
+    try:
+        url, cookie = sso.start_url(k, einladung or None)
+    except sso.SsoFehler as e:
+        return _sso_fehler_redirect(e)
+    r = RedirectResponse(url, status_code=303)
+    https = (sso.einstellungen().get('basis_url') or '').startswith('https://')
+    r.set_cookie(SSO_COOKIE, cookie, max_age=sso.STATE_MIN * 60, httponly=True, secure=https, samesite='none' if https else 'lax', path='/api/v1/auth/sso')
+    return r
+
+
+@app.api_route('/api/v1/auth/sso/{k}/rueckruf', methods=['GET', 'POST'])
+async def sso_rueckruf(k: str, request: Request):
+    params = dict(request.query_params)
+    if request.method == 'POST':
+        params.update({a: str(b) for a, b in (await request.form()).items()})
+    try:
+        info = sso.rueckruf(k, params, request.cookies.get(SSO_COOKIE))
+        if not info.get('sub'):
+            raise sso.SsoFehler('Der Anbieter hat keine Kennung mitgeschickt.')
+        u = auth.sso_user(k, info['sub'])
+        projekt = None
+        if not u:
+            email = info.get('email') or ''
+            vorhanden = auth.find_user(email=email) if email else None
+            if vorhanden:
+                if not info.get('email_ok'):
+                    raise sso.SsoFehler('Zu ' + email + ' gibt es schon ein Konto. Bitte mit E-Mail und Passwort anmelden; die Verknüpfung mit ' + sso.ANBIETER[k]['label'] + ' kommt im Profil.')
+                auth.sso_link(k, info['sub'], vorhanden['id'], email)
+                u = vorhanden
+            else:
+                if '@' not in email:
+                    raise sso.SsoFehler(sso.ANBIETER[k]['label'] + ' hat keine E-Mail-Adresse mitgeschickt. Bitte die Freigabe der E-Mail erlauben oder mit E-Mail und Passwort registrieren.')
+                first = auth.user_count() == 0
+                inv = auth.get_invite(info.get('einladung')) if info.get('einladung') else None
+                if inv:
+                    prob = auth.invite_problem(inv, email)
+                    if prob:
+                        raise sso.SsoFehler(prob)
+                frei = sso.einstellungen().get('auto_anlegen') or db.get_setting('offene_registrierung', '0') == '1'
+                if not (first or inv or frei):
+                    raise sso.SsoFehler('Für ' + email + ' gibt es noch kein Konto. Bitte über einen Einladungslink registrieren oder einen Admin fragen.')
+                if not (first or inv or sso.domain_ok(email)):
+                    raise sso.SsoFehler('Mit dieser Adresse ist hier keine Registrierung möglich (nur ' + sso.einstellungen().get('domains') + ').')
+                name = (info.get('name') or '').strip() or email.split('@')[0].replace('.', ' ').title()
+                rolle = 'admin' if first else (inv['rolle'] if inv and inv['rolle'] in ('admin', 'nutzer', 'gast') else 'nutzer')
+                u = auth.create_user(email, name, secrets.token_urlsafe(24) + 'a1', rolle)
+                auth.sso_link(k, info['sub'], u['id'], email)
+                if inv:
+                    auth.use_invite(inv['code'])
+                    if inv['projekt']:
+                        projekt = inv['projekt'] + ':' + (inv['projekt_rolle'] or 'Bearbeiter')
+        if not u['aktiv']:
+            raise sso.SsoFehler('Dieses Konto ist gesperrt. Bitte einen Admin fragen.')
+    except sso.SsoFehler as e:
+        return _sso_fehler_redirect(e)
+    tok, days = auth.new_session(u['id'])
+    r = RedirectResponse('/#sso-ok' + ('=' + urllib.parse.quote(projekt) if projekt else ''), status_code=303)
+    _set_cookie(r, tok, days)
+    r.delete_cookie(SSO_COOKIE, path='/api/v1/auth/sso')
+    return r
+
+
+@app.get('/api/v1/auth/verknuepfungen')
+def sso_verknuepfungen(u=Depends(current_user)):
+    return [{'anbieter': x['anbieter'], 'label': sso.ANBIETER.get(x['anbieter'], {}).get('label', x['anbieter']), 'email': x['email']} for x in auth.sso_links(u['id'])]
+
+
+@app.get('/api/v1/admin/sso')
+def admin_sso(u=Depends(admin_user)):
+    return sso.fuer_admin()
+
+
+@app.post('/api/v1/admin/sso')
+def admin_sso_set(body: dict = Body(...), u=Depends(admin_user)):
+    try:
+        return sso.speichern(body)
+    except sso.SsoFehler as e:
+        raise HTTPException(400, str(e))
 
 
 # ---------- Passwort vergessen (ohne Mailversand: Admin erzeugt einen einmaligen Link) ----------
