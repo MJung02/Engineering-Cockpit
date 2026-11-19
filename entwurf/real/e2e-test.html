@@ -45,6 +45,21 @@
       for (const sc of ['start', 'berichte']) await scan({ screen: sc }, sc + '2');
       ok('Ansichten ohne Beispieldaten', !Object.keys(hits).length, '\n' + Object.keys(hits).map(k => '  ' + k + ':\n    ' + hits[k].join('\n    ')).join('\n'));
       ok('Gespeichert', await saved()); await wait(2000);
+    } else if (step === 'xlsx') {
+      // Excel-Datei über den Server einlesen und Aufgaben übernehmen (Testdatei test_import.xlsx neben der Seite)
+      await load('./');
+      ok('Login', await login('x@test.de'));
+      const app = F().dcApp; app.setState({ screen: 'import' }); await wait(150);
+      const blob = await (await fetch('test_import.xlsx')).blob(), file = new (F().File)([blob], 'Aufgaben.xlsx');
+      V().imp.pickFile({ target: { files: [file] } });
+      ok('Datei gelesen', await until(() => /gelesen: Blatt/.test(app.state.impMsg || ''), 8000), app.state.impMsg);
+      ok('Spalten erkannt', V().imp.hasData, V().imp.info);
+      V().imp.run(); await wait(200);
+      const tk = F().__ec.TASKS.find(x => x.title === 'Schutzzaun bestellen');
+      ok('Aufgabe übernommen', !!tk, app.state.impMsg);
+      ok('Excel-Datum erkannt', tk && tk.due === '2026-11-27', tk && tk.due);
+      const bad = new (F().File)(['kein excel'], 'kaputt.xlsx'); V().imp.pickFile({ target: { files: [bad] } });
+      ok('Fehlermeldung bei kaputter Datei', await until(() => /Keine gültige/.test(app.state.impMsg || ''), 8000), app.state.impMsg);
     } else if (step === 'a') {
       await load('./');
       ok('Anmeldeseite', await until(() => !D().getElementById('login').hidden));

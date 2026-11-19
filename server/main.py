@@ -225,6 +225,20 @@ async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends
     return {'id': fid, 'name': name, 'groesse': len(data), 'url': '/api/v1/dateien/' + fid}
 
 
+@app.post('/api/v1/import/xlsx')
+async def import_xlsx(datei: UploadFile = File(...), blatt: str = '', u=Depends(current_user)):
+    import xlsx
+    data = await datei.read()
+    if len(data) > 20 * 1024 * 1024:
+        raise HTTPException(413, 'Excel-Datei zu groß (max. 20 MB).')
+    try:
+        return xlsx.als_text(data, blatt or None)
+    except xlsx.XlsxFehler as e:
+        raise HTTPException(400, str(e))
+    except Exception:
+        raise HTTPException(400, 'Die Excel-Datei konnte nicht gelesen werden.')
+
+
 @app.get('/api/v1/dateien/{fid}')
 def datei_holen(fid: str, u=Depends(current_user)):
     with db.tx() as cur:
