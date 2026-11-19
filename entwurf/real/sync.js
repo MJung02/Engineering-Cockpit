@@ -9,7 +9,9 @@
     'mbrAkv', 'mtNotes', 'mtProt', 'nodeCo', 'psetBy', 'raciBy', 'raciX', 'rightsBy', 'riskBy', 'rolesExtra', 'rulesBy', 'sbBy', 'siteBy', 'testsBy', 'tplan', 'upAkv', 'upGate', 'upRaci', 'upRole', 'wait',
     'abwBy', 'audBy', 'ktBy', 'oplBy', 'wzBy', 'llTaken', 'lpaChg', 'claimed', 'reqAns', 'reqObj', 'ntDueBy', 'wordTpl', 'ckPlan'];
   // gemeinsame Listen (als Ganzes)
-  var SHARED_LISTS = ['porder', 'thOrder', 'sent', 'trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd'];
+  var SHARED_LISTS = ['porder', 'thOrder'];
+  // gemeinsame Listen, deren Einträge einzeln gespeichert werden (gleichzeitiges Hinzufügen überschreibt nichts)
+  var ITEM_LISTS = ['sent', 'trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd'];
   // persönliche Einstellungen (nur für mich)
   var PREFS = ['planOv', 'wHelp', 'prioC', 'lay', 'dH', 'dHidden', 'dOpt', 'dSize', 'dOrder', 'dExtra', 'dNote', 'mview', 'ovBy', 'svBy', 'mvf', 'mvg', 'navHide', 'kiPref', 'notif', 'kiToneBy', 'kiNoteBy', 'tplHide', 'arbHide',
     'calP', 'showArch', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'focus', 'kiSum'];
@@ -40,6 +42,7 @@
     Object.keys(ec.FILE_URL).forEach(function (k) { var u = ec.FILE_URL[k]; if (typeof u === 'string' && u.indexOf('api/v1/dateien/') >= 0) put('datei', k, u); });
     SHARED_MAPS.forEach(function (key) { var m = s[key]; if (m && typeof m === 'object' && !Array.isArray(m)) Object.keys(m).forEach(function (id) { put('st_' + key, id, out(m[id])); }); });
     SHARED_LISTS.forEach(function (key) { if (Array.isArray(s[key])) put('sl', key, out(s[key])); });
+    ITEM_LISTS.forEach(function (key) { if (Array.isArray(s[key])) s[key].forEach(function (it) { put('li_' + key, idOf(it), out(it)); }); });
     PREFS.forEach(function (key) { if (s[key] !== undefined) put('pref', me.id + ':' + key, s[key], { privat: true }); });
     var er = s.erst || {};
     (er.tasks || []).forEach(function (x) { put('todo', me.id + ':' + x.id, x, { privat: true }); });
@@ -47,6 +50,11 @@
     if (er.note !== undefined) put('pref', me.id + ':erst.note', er.note, { privat: true });
     return snap;
   }
+  // Fingerabdruck eines Listeneintrags (FNV-1a, 52 Bit) als Kennung
+  function fp(o) { var j = JSON.stringify(o), h1 = 0x811c9dc5, h2 = 0x01000193; for (var i = 0; i < j.length; i++) { var c = j.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619) >>> 0; h2 = Math.imul(h2 ^ c, 2246822519) >>> 0; } return (h1 >>> 0).toString(36) + (h2 & 0xfffff).toString(36); }
+  // Kennung eines Listeneintrags: einmal vergeben, bleibt am Objekt (auch wenn es später geändert wird)
+  var ITEM_ID = new WeakMap();
+  function idOf(it) { if (!it || typeof it !== 'object') return fp(out(it)); var v = ITEM_ID.get(it); if (!v) { v = fp(out(it)); ITEM_ID.set(it, v); } return v; }
   function strip(u) { var c = {}; for (var k in u) if (Object.prototype.hasOwnProperty.call(u, k) && k !== 'nodes') c[k] = u[k]; c.tree = strip_tree(u.tree || []); return c; }
   function strip_tree(l) { return l.map(function (n) { var c = {}; for (var k in n) if (Object.prototype.hasOwnProperty.call(n, k) && typeof n[k] !== 'function') c[k] = k === 'children' ? strip_tree(n[k] || []) : n[k]; return c; }); }
 
@@ -141,7 +149,7 @@
 
   function applyAll(list) {
     if (!list.length) return false;
-    var s = app.state, patch = {}, maps = {}, projs = null, todos = null, er = s.erst || {};
+    var s = app.state, patch = {}, maps = {}, lists = {}, projs = null, todos = null, er = s.erst || {};
     list.forEach(function (o) {
       var k = o.typ + '|' + o.id, gel = !!o.geloescht, d = gel ? null : o.daten;
       // interne Beispieldaten nie überschreiben (gleiche IDs wie Server-Objekte wären ein Zufall)
@@ -162,13 +170,19 @@
       else if (o.typ === 'datei') { if (!gel) ec.FILE_URL[o.id] = d; }
       else if (o.typ === 'msg') { maps.ecMsgs = maps.ecMsgs || Object.assign({}, s.ecMsgs || {}); if (gel) delete maps.ecMsgs[o.id]; else { var mm = inn(d); mm.toMe = mm.an === 'Du'; mm.from = mm.von; maps.ecMsgs[o.id] = mm; } }
       else if (o.typ.indexOf('st_') === 0) { var mk = o.typ.slice(3); maps[mk] = maps[mk] || Object.assign({}, s[mk] || {}); if (gel) delete maps[mk][o.id]; else maps[mk][o.id] = inn(d); }
-      else if (o.typ === 'sl') { if (!gel) patch[o.id] = inn(d); }
+      else if (o.typ === 'sl') { if (gel) return; if (ITEM_LISTS.indexOf(o.id) >= 0) {
+          // alter Stand (ganze Liste): Einträge übernehmen, die Gesamtliste wird beim nächsten Senden gelöscht
+          lists[o.id] = lists[o.id] || (s[o.id] || []).slice(); inn(d).forEach(function (it) { var f0 = idOf(it); if (!lists[o.id].some(function (z) { return idOf(z) === f0; })) lists[o.id].push(it); }); sent[k] = 'alt'; return; }
+        patch[o.id] = inn(d); }
+      else if (o.typ.indexOf('li_') === 0) { var lk = o.typ.slice(3); lists[lk] = lists[lk] || (s[lk] || []).slice(); var at = lists[lk].findIndex(function (z) { return idOf(z) === o.id; });
+        if (gel) { if (at >= 0) lists[lk].splice(at, 1); } else { var nv = inn(d); ITEM_ID.set(nv, o.id); if (at >= 0) lists[lk][at] = nv; else lists[lk].push(nv); } }
       else if (o.typ === 'pref') { var pk = o.id.slice(me.id.length + 1); if (gel) return; if (pk.indexOf('erst.') === 0) { if (s.erst && s.erst.stage) { er = Object.assign({}, er, pk === 'erst.tiles' ? { tiles: d } : { note: d }); patch.erst = er; } } else patch[pk] = d; }
       else if (o.typ === 'todo') { todos = todos || (er.tasks || []).slice(); var tid = o.id.slice(me.id.length + 1), ti = todos.findIndex(function (z) { return String(z.id) === tid; }); if (gel) { if (ti >= 0) todos.splice(ti, 1); } else if (ti >= 0) todos[ti] = d; else todos.push(d); }
       // gesendeten Stand angleichen, damit nichts zurückgeschickt wird
       if (gel) delete sent[k];
     });
     Object.keys(maps).forEach(function (mk) { patch[mk] = maps[mk]; });
+    Object.keys(lists).forEach(function (lk) { patch[lk] = lists[lk]; });
     if (projs) patch.uprojs = projs;
     if (todos && s.erst && s.erst.stage) { er = Object.assign({}, patch.erst || er, { tasks: todos }); patch.erst = er; }
     Object.assign(app.state, patch);
@@ -234,7 +248,7 @@
       req('POST', 'einladungen', { code: 'ec-' + o.c, rolle: /Gast/.test(o.r || '') ? 'gast' : 'nutzer', projekt: o.s === 'projekt' ? o.k : null, projektRolle: o.r || null, tage: days, max: o.max || 0, domain: o.d || null })
         .then(function (j) { window.__ecInv[o.c] = j.code; window.__ecInvMap = window.__ecInvMap || {}; window.__ecInvMap[o.c] = j.code; }).catch(onErr);
     },
-    maps: SHARED_MAPS.slice(), lists: SHARED_LISTS.slice(),
+    maps: SHARED_MAPS.slice(), lists: SHARED_LISTS.slice(), items: ITEM_LISTS.slice(),
     pushNow: function () { return push(); },
     // Diagnose: was erfasst ist und was als gesendet gilt
     debug: function (re) { var sn = snapshot(), o = {}; Object.keys(sn).concat(Object.keys(sent)).forEach(function (k) { if (!re || re.test(k)) o[k] = { jetzt: sn[k] ? ser(sn[k]).slice(0, 160) : null, gesendet: sent[k] === undefined ? undefined : String(sent[k]).slice(0, 160) }; }); return o; },

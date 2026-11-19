@@ -9,7 +9,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 s = io.open(os.path.join(ROOT, 'Main.dc.html'), encoding='utf-8').read()
 sy = io.open(os.path.join(ROOT, 'real', 'sync.js'), encoding='utf-8').read()
 synced = set()
-for name in ('SHARED_MAPS', 'SHARED_LISTS', 'PREFS'):
+for name in ('SHARED_MAPS', 'SHARED_LISTS', 'ITEM_LISTS', 'PREFS'):
     m = re.search(name + r" = \[(.*?)\];", sy, re.S)
     synced |= set(re.findall(r"'([A-Za-z0-9_]+)'", m.group(1)))
 synced |= {'uprojs', 'ecMsgs', 'erst'}

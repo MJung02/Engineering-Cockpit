@@ -74,6 +74,34 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'li' || step === 'li2') {
+      // Listen mit Einzeleinträgen: Umzug alter Daten, gleichzeitiges Hinzufügen von zwei Stellen
+      const api = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json());
+      const titles = () => (F().dcApp.state.sent || []).map(x => x.title).sort().join(',');
+      if (step === 'li') {
+        await api('POST', 'auth/anmelden', { email: 'x@test.de', passwort: 'Geheim12345' });
+        await api('POST', 'sync', { aenderungen: [{ typ: 'sl', id: 'trash', daten: [{ id: 'alt1', when: '01.11.2026', by: 'X. Test', t: { id: 'alt1', title: 'Alte Aufgabe', proj: 'Ohne Projekt' } }] }] });
+        await load('./'); ok('Login', await login('x@test.de')); await wait(2500);
+        const app = F().dcApp;
+        ok('alter Papierkorb übernommen', (app.state.trash || []).some(e => e.id === 'alt1'), JSON.stringify(app.state.trash));
+        app.setState({ sent: (app.state.sent || []).concat([{ title: 'A-Eintrag', who: 'Team Konstruktion', status: 'team', boss: 'Du' }]) });
+        ok('Gespeichert', await saved()); await wait(1500);
+        // zweites Gerät fügt gleichzeitig etwas hinzu (direkt an den Server)
+        await api('POST', 'sync', { aenderungen: [{ typ: 'li_sent', id: 'zweitesgeraet1', daten: { title: 'B-Eintrag', who: 'Team Elektrik', status: 'team', boss: 'X. Test' } }] });
+        ok('fremder Eintrag kommt an', await until(() => titles() === 'A-Eintrag,B-Eintrag', 12000), titles());
+        app.setState({ sent: app.state.sent.concat([{ title: 'C-Eintrag', who: 'Team Software', status: 'team', boss: 'Du' }]) });
+        ok('Gespeichert', await saved()); await wait(5000);
+        const all = await api('GET', 'sync?seit=0'), li = (all.objekte || []).filter(o => o.typ === 'li_sent' && !o.geloescht).map(o => o.daten.title).sort().join(',');
+        ok('Server hat alle drei Einträge', li === 'A-Eintrag,B-Eintrag,C-Eintrag', li);
+        ok('alte Gesamtliste aufgeräumt', !(all.objekte || []).some(o => o.typ === 'sl' && o.id === 'trash' && !o.geloescht));
+      } else {
+        await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+        ok('nach Neuladen alle drei', titles() === 'A-Eintrag,B-Eintrag,C-Eintrag', titles());
+        ok('nach Neuladen Papierkorb da', (F().dcApp.state.trash || []).some(e => e.id === 'alt1'));
+        const app = F().dcApp; app.setState({ sent: app.state.sent.filter(x => x.title !== 'B-Eintrag') }); ok('Gespeichert', await saved()); await wait(4000);
+        const all = await api('GET', 'sync?seit=0'), li = (all.objekte || []).filter(o => o.typ === 'li_sent' && !o.geloescht).map(o => o.daten.title).sort().join(',');
+        ok('Entfernen kommt am Server an', li === 'A-Eintrag,C-Eintrag', li);
+      }
     } else if (step === 'adm') {
       // Verwaltung: offene Passwort-Anfrage sehen und Link erzeugen
       await load('./'); ok('Login Admin', await login('admin@test.de'));
