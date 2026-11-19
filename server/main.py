@@ -87,7 +87,7 @@ def registrieren(resp: Response, body: dict = Body(...)):
     inv = None
     if not first:
         inv = auth.get_invite(code) if code else None
-        if not inv and db.get_setting('offene_registrierung', '0') != '1':
+        if not inv and db.get_setting('offene_registrierung', '1') != '1':
             raise HTTPException(403, 'Registrierung nur mit Einladungslink. Bitte bei einem Kollegen oder Admin nach einem Link fragen.')
         if inv:
             prob = auth.invite_problem(inv, email)
@@ -191,7 +191,7 @@ async def sso_rueckruf(k: str, request: Request):
                     prob = auth.invite_problem(inv, email)
                     if prob:
                         raise sso.SsoFehler(prob)
-                frei = sso.einstellungen().get('auto_anlegen') or db.get_setting('offene_registrierung', '0') == '1'
+                frei = sso.einstellungen().get('auto_anlegen') or db.get_setting('offene_registrierung', '1') == '1'
                 if not (first or inv or frei):
                     raise sso.SsoFehler('Für ' + email + ' gibt es noch kein Konto. Bitte über einen Einladungslink registrieren oder einen Admin fragen.')
                 if not (first or inv or sso.domain_ok(email)):
@@ -442,7 +442,7 @@ def datei_holen(fid: str, u=Depends(current_user)):
 
 @app.get('/api/v1/admin/einstellungen')
 def admin_settings(u=Depends(admin_user)):
-    return {'offeneRegistrierung': db.get_setting('offene_registrierung', '0') == '1', 'v2Import': db.get_setting('v2_import', ''), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber()}
+    return {'offeneRegistrierung': db.get_setting('offene_registrierung', '1') == '1', 'v2Import': db.get_setting('v2_import', ''), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber()}
 
 
 @app.post('/api/v1/admin/einstellungen')
@@ -587,6 +587,7 @@ def main():
         sys.stdout = sys.stderr = log
     db.ensure_database()
     store.migrieren()
+    store.projekt_zuordnen()
     threading.Thread(target=_backup_loop, daemon=True).start()
     print('Engineering Cockpit', VERSION, 'läuft auf http://localhost:' + CFG['port'], '(im Netz: http://' + os.environ.get('COMPUTERNAME', 'rechner') + ':' + CFG['port'] + ')')
     uvicorn.run(app, host=CFG['host'], port=int(CFG['port']), log_level='warning')

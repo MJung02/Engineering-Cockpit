@@ -74,6 +74,43 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'login2') {
+      // neue Anmeldeseite: erst E-Mail, dann Passwort; Registrieren eines Privatkontos
+      await load('./'); await until(() => !D().getElementById('login').hidden, 8000);
+      const vis = id => !D().getElementById(id).hidden, go = () => D().getElementById('lg-go').click(), msg = () => D().getElementById('lg-msg').textContent;
+      ok('Schritt 1: nur E-Mail', vis('lg-email-row') && !vis('lg-pw-row') && D().getElementById('lg-go').textContent === 'Weiter' && /noch kein Konto/.test(D().getElementById('lg-switch-row').textContent));
+      ok('Anbieter mit Logo', D().querySelectorAll('.lg-sso-btn svg').length === 4, D().querySelectorAll('.lg-sso-btn').length);
+      D().getElementById('lg-email').value = 'kein-at-zeichen'; go(); await wait(50);
+      ok('ungültige E-Mail abgefangen', /gültige E-Mail/.test(msg()));
+      D().getElementById('lg-email').value = 'admin@test.de'; go(); await wait(80);
+      ok('Schritt 2: Passwort, E-Mail oben', vis('lg-pw-row') && vis('lg-who') && /admin@test.de/.test(D().getElementById('lg-who-mail').textContent) && !vis('lg-forgot') === false);
+      D().getElementById('lg-pw').value = 'falsch12345'; go();
+      ok('falsches Passwort: Hinweis', await until(() => /stimmt nicht/.test(msg()), 6000), msg());
+      D().getElementById('lg-who-edit').click(); await wait(50);
+      ok('„Bearbeiten“ zurück zur E-Mail', vis('lg-email-row') && !vis('lg-pw-row'));
+      D().getElementById('lg-switch').click(); await wait(50);
+      ok('Registrieren-Ansicht', /Konto erstellen/.test(D().getElementById('lg-title').textContent) && vis('lg-name-row') && vis('lg-pw2-row'));
+      D().querySelector('[data-off="google"]').click(); await wait(30);
+      ok('nicht eingerichteter Anbieter erklärt sich', /noch nicht eingerichtet/.test(msg()), msg());
+      D().getElementById('lg-name').value = 'Paula Privat'; D().getElementById('lg-email').value = 'paula@privat.de'; D().getElementById('lg-pw').value = 'Privat12345'; D().getElementById('lg-pw2').value = 'Privat12345'; go();
+      ok('Privatkonto angelegt, ohne Einladung', await appUp(), msg());
+      await wait(1500);
+      ok('Privatperson: kein Teams im Menü', !/\bTeams\b/.test((D().querySelector('nav') || D().body).innerText));
+      F().ecLogout(); await wait(1500);
+    } else if (step === 'pf') {
+      // Projektfilter mit den echten Projekten (Kopie): Standard nur laufende
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp; app.setState({ screen: 'projekte', projF: null }); await wait(200);
+      const chips = () => (V().projArch.chips || []).map(c => c.label + (c.pressed === 'true' ? '*' : '')), names = () => (V().projects || []).map(p => p.name);
+      log.push('INFO Filter: ' + chips().join(' | '));
+      ok('Standard: nur laufende', names().every(n => !/pausiert|abgebrochen|abgeschlossen|archiviert/.test(n)) && names().length > 0, JSON.stringify(names()));
+      V().projArch.chips[1].go(); await wait(150);
+      ok('Pausierte zuschaltbar', names().some(n => /pausiert/.test(n)), JSON.stringify(names()));
+      V().projArch.chips[0].go(); await wait(150);
+      ok('nur Pausierte', names().length > 0 && names().every(n => /pausiert/.test(n)), JSON.stringify(names()));
+      V().projArch.chips[3].go(); V().projArch.chips[2].go(); await wait(150);
+      ok('Abgeschlossene/Abgebrochene zuschaltbar', names().some(n => /abgeschlossen|abgebrochen/.test(n)), JSON.stringify(names()));
+      ok('Auswahl wird gemerkt', await saved());
     } else if (step === 'ssoui') {
       // Anmeldeseite zeigt alle Wege; Admin richtet Google in der Verwaltung ein; danach ist der Knopf aktiv
       await load('./'); await until(() => !D().getElementById('login').hidden && D().querySelectorAll('.lg-sso-btn').length, 8000);

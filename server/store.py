@@ -245,6 +245,21 @@ def migrieren():
     return n
 
 
+def projekt_zuordnen():
+    """Altdaten ohne Projektbezug nachträglich zuordnen (läuft bei jedem Start, ändert nur Fehlendes):
+    Einträge gemeinsamer Ablagen, deren Kennung ein Projekt oder eine Aufgabe eines Projekts ist."""
+    with db.tx() as cur:
+        cur.execute("""UPDATE o SET projekt = o.id FROM objekte o
+                       WHERE o.typ LIKE 'st[_]%' AND o.projekt IS NULL AND EXISTS (SELECT 1 FROM objekte p WHERE p.typ = 'proj' AND p.id = o.id)""")
+        n = cur.rowcount
+        cur.execute("""UPDATE o SET projekt = t.projekt FROM objekte o JOIN objekte t ON t.typ = 'task' AND (t.id = o.id OR 't:' + t.id = o.id)
+                       WHERE o.typ LIKE 'st[_]%' AND o.projekt IS NULL AND t.projekt IS NOT NULL""")
+        n += cur.rowcount
+    if n:
+        _warn('Altdaten ihrem Projekt zugeordnet:', n)
+    return n
+
+
 def export_all():
     with db.tx() as cur:
         cur.execute('SELECT typ, id, projekt, besitzer, privat, daten, geloescht, version, geaendert, geaendert_von FROM objekte')

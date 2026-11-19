@@ -328,43 +328,54 @@ if os.path.isdir(vend):
     shutil.copytree(vend, os.path.join(OUT, 'vendor'), dirs_exist_ok=True)
 
 LOGIN = '''<div id="login" hidden>
-  <form id="lg-form" autocomplete="on">
-    <div class="lg-brand"><span class="lg-logo">EC</span><span><b>Engineering Cockpit</b><br><small>Version 1.0</small></span></div>
-    <h1 id="lg-title">Anmelden</h1>
+  <form id="lg-form" autocomplete="on" novalidate>
+    <div class="lg-brand"><span class="lg-logo">EC</span></div>
+    <h1 id="lg-title">Willkommen zurück</h1>
     <p id="lg-sub"></p>
-    <label id="lg-name-row">Vor- und Nachname<input id="lg-name" autocomplete="name" placeholder="z. B. Manuel Jung"></label>
-    <label id="lg-email-row">E-Mail<input id="lg-email" type="email" autocomplete="username" required placeholder="vorname.nachname@firma.de"></label>
-    <label id="lg-pw-row"><span id="lg-pw-label">Passwort</span><input id="lg-pw" type="password" autocomplete="current-password" required minlength="10"></label>
-    <label id="lg-pw2-row">Passwort wiederholen<input id="lg-pw2" type="password" autocomplete="new-password" minlength="10"></label>
+    <div id="lg-who" hidden><span id="lg-who-mail"></span><button type="button" id="lg-who-edit" class="lg-link">Bearbeiten</button></div>
+    <div id="lg-name-row" class="lg-field"><input id="lg-name" autocomplete="name" placeholder="Vor- und Nachname" aria-label="Vor- und Nachname"></div>
+    <div id="lg-email-row" class="lg-field"><input id="lg-email" type="email" autocomplete="username" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse"></div>
+    <div id="lg-pw-row" class="lg-field"><input id="lg-pw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"></div>
+    <div id="lg-pw2-row" class="lg-field"><input id="lg-pw2" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen"></div>
+    <button id="lg-forgot" type="button" class="lg-link lg-left">Passwort vergessen?</button>
     <div id="lg-msg" role="alert"></div>
-    <button id="lg-go" type="submit">Anmelden</button>
+    <button id="lg-go" type="submit">Weiter</button>
+    <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
     <div id="lg-sso" hidden></div>
-    <button id="lg-switch" type="button" class="lg-link"></button>
-    <button id="lg-forgot" type="button" class="lg-link">Passwort vergessen?</button>
+    <p class="lg-foot">Engineering Cockpit · Version 1.0</p>
   </form>
 </div>'''
 CSS = '''<style>
-body{background:#F5F5F5}
+body{background:#FFFFFF}
 #dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}
-#login{min-height:100vh;display:flex;align-items:center;justify-content:center;font:14px 'Segoe UI',system-ui,sans-serif;color:#1B1B1B;padding:16px;box-sizing:border-box}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;font:15px 'Segoe UI',system-ui,sans-serif;color:#1B1B1B;padding:24px 16px;box-sizing:border-box;background:#FFFFFF}
 #login[hidden],#app[hidden],#login [hidden]{display:none!important}
-#lg-form{width:100%;max-width:400px;background:#fff;border:1px solid #E0E0E0;border-radius:12px;padding:28px;box-shadow:0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:12px}
-.lg-brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lg-logo{width:40px;height:40px;border-radius:10px;background:#0F6CBD;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
-#lg-form h1{margin:0;font-size:22px}#lg-sub{margin:0;color:#616161}
-#lg-form label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:13px}
-#lg-form input{height:38px;padding:0 10px;border:1px solid #8A8886;border-radius:8px;font:inherit;font-weight:400}
-#lg-form input:focus{outline:2px solid #0F6CBD;outline-offset:1px}
-#lg-go{height:40px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:700;cursor:pointer}#lg-go:disabled{opacity:.6}
-.lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;text-decoration:underline}
+#lg-form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
+.lg-brand{display:flex;justify-content:center;margin-bottom:18px}.lg-logo{width:84px;height:84px;object-fit:contain;border-radius:16px;color:#0F6CBD;font-weight:700;font-size:28px;display:flex;align-items:center;justify-content:center}
+#lg-title{margin:0 0 6px;font-size:30px;font-weight:700;text-align:center;letter-spacing:-.3px}
+#lg-sub{margin:0 0 4px;color:#616161;text-align:center;font-size:14px;line-height:1.45}
+#lg-sub:empty{display:none}
+.lg-field input{width:100%;height:52px;padding:0 16px;border:1px solid #C2C2C2;border-radius:8px;font:inherit;box-sizing:border-box;background:#fff;color:#1B1B1B}
+.lg-field input:focus{outline:none;border-color:#0F6CBD;box-shadow:0 0 0 1px #0F6CBD}
+#lg-who{display:flex;align-items:center;gap:8px;height:52px;padding:0 16px;border:1px solid #C2C2C2;border-radius:8px;box-sizing:border-box}
+#lg-who-mail{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lg-go{height:52px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:inherit;font-weight:600;cursor:pointer;margin-top:4px}#lg-go:hover{background:#115EA3}#lg-go:disabled{opacity:.6}
+.lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;padding:0}.lg-link:hover{text-decoration:underline}
+.lg-left{align-self:flex-start;font-size:14px}
+.lg-alt{margin:2px 0 0;text-align:center;font-size:14px;color:#424242}
+#lg-msg{color:#C50F1F;font-size:14px;font-weight:600}#lg-msg:empty{display:none}#lg-msg.ok{color:#0E700E}
+#lg-sso{display:flex;flex-direction:column;gap:10px}
+.lg-or{display:flex;align-items:center;gap:12px;color:#616161;font-size:12px;margin:10px 0 4px;text-transform:uppercase}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#D1D1D1}
+.lg-sso-btn{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border:1px solid #C2C2C2;border-radius:8px;color:#1B1B1B;background:#fff;text-decoration:none;font:inherit;box-sizing:border-box;cursor:pointer;width:100%;text-align:left}
+.lg-sso-btn:hover{background:#F5F5F5}.lg-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.lg-foot{margin:18px 0 0;color:#9E9E9E;font-size:12px;text-align:center}
 .ec-priv .ec-firm-only{display:none!important}
-#lg-msg{color:#C50F1F;font-weight:600;min-height:1em}#lg-msg.ok{color:#0E700E}#lg-sso{display:flex;flex-direction:column;gap:8px}.lg-or{display:flex;align-items:center;gap:10px;color:#757575;font-size:12px;margin:4px 0}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#E0E0E0}.lg-sso-btn{display:flex;align-items:center;gap:10px;height:40px;padding:0 14px;border:1px solid #8A8886;border-radius:8px;color:#1B1B1B;background:#fff;text-decoration:none;font-weight:600;box-sizing:border-box}.lg-sso-btn:hover{background:#F5F5F5}.lg-sso-btn.off{color:#8A8886;border-style:dashed;cursor:not-allowed;background:#FAFAFA}.lg-sso-btn.off:hover{background:#FAFAFA}.lg-sso-btn small{margin-left:auto;font-weight:400;font-size:11px;white-space:nowrap}.lg-ic{width:18px;display:inline-flex;justify-content:center}.lg-foot{margin:0;color:#757575;font-size:12px}
+@media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>'''
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)
 LOGO = _lm.group(1) if _lm else ''
-LOGIN = LOGIN.replace('<div class="lg-brand"><span class="lg-logo">EC</span><span><b>Engineering Cockpit</b><br><small>Version 1.0</small></span></div>',
-                      '<div class="lg-brand"><img class="lg-logo" src="' + LOGO + '" alt="Engineering Cockpit Logo"><div><b>Engineering Cockpit</b><small>Version 1.0</small></div></div>' if LOGO else '<div class="lg-brand"><span class="lg-logo">EC</span><div><b>Engineering Cockpit</b><small>Version 1.0</small></div></div>')
-CSS = CSS.replace(".lg-brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lg-logo{width:40px;height:40px;border-radius:10px;background:#0F6CBD;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}",
-                  ".lg-brand{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:10px;text-align:center}.lg-brand b{display:block;font-size:20px}.lg-brand small{display:block;color:#757575}.lg-logo{width:96px;height:96px;object-fit:contain;border-radius:16px;background:#fff;color:#0F6CBD;font-weight:700;font-size:28px;display:flex;align-items:center;justify-content:center}")
+if LOGO:
+    LOGIN = LOGIN.replace('<span class="lg-logo">EC</span>', '<img class="lg-logo" src="' + LOGO + '" alt="Engineering Cockpit">')
 html = '''<!doctype html>
 <html lang="de">
 <head>
