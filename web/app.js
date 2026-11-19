@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-19 14:18 */
+/* Engineering Cockpit – App, Stand 2026-11-19 14:41 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -2070,7 +2070,14 @@ class Component extends DCLogic {
     const mainTab = s.proj === 'ih' ? 'aufgaben' : 'planung';
     pt.ihPlan = s.proj === 'ih' && s.ptab === 'planung';
     pt.uPlan = s.ptab === 'planung' && (s.uprojs || []).some(u => u.key === s.proj);
-    { const own = (s.uprojs || []).some(u => u.key === s.proj); pt.uDocs = own && pt.dokumente; pt.uFin = own && pt.finanzen; pt.uAkv = own && pt.team; if (own) { pt.dokumente = false; pt.finanzen = false; } }
+    { const own = (s.uprojs || []).some(u => u.key === s.proj); pt.uDocs = own && pt.dokumente; pt.uFin = own && pt.finanzen; pt.uAkv = own && pt.team; pt.stdAkv = !own; if (own) { pt.dokumente = false; pt.finanzen = false; } }
+    // Planung eigener Projekte: Ansicht passend zum Vorgehensmodell (V-Modell, Sprints) oder Gantt
+    const upv = (() => { const u = (s.uprojs || []).find(x => x.key === s.proj), m = (u && u.model) || '';
+      const V = [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']] : [], /Scrum/.test(m) ? [['scrum', '↻ Sprints']] : [], [['gantt', '▬ Gantt']]);
+      const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : V[0][0];
+      return { show: V.length > 1, isV: cur === 'vmodel', isScrum: cur === 'scrum', isGantt: cur === 'gantt',
+        tabs: V.map(([k, l]) => ({ label: l, sel: cur === k ? 'true' : 'false', line: cur === k ? accent : 'transparent', fg: cur === k ? t.text : t.muted, fw: cur === k ? '700' : '500', go: () => this.setState({ upPlanV: Object.assign({}, this.state.upPlanV, { [s.proj]: k }) }) })) }; })();
+    const scr = upv.isScrum && typeof ecScrum === 'function' ? ecScrum(this, s.proj, t, accent) : { none: true, sprints: [], cols: [], hasCur: false, curName: '', backlog: '' };
     pt.placeholder = false;
     const pjPlaceholder = { title: tr.tabs[TABK.indexOf(s.ptab)] || '', main: tr.tabs[TABK.indexOf(mainTab)] };
     const red = { bg: RED, fg: '#FFFFFF', bd: RED }, grn = { bg: GREEN, fg: '#FFFFFF', bd: GREEN }, neu = { bg: t.surface, fg: t.text, bd: t.strong }, accC = { bg: accent, fg: '#FFFFFF', bd: accent };
@@ -3368,6 +3375,20 @@ class Component extends DCLogic {
     const pk4 = (on, label, go) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
     const tg = (on, label, go) => ({ label, checked: on ? 'true' : 'false', track: on ? GREEN : t.strong, justify: on ? 'flex-end' : 'flex-start', go });
     const SKILL_SUG = ['EPLAN', 'Python', 'Hydraulik', 'Siemens S7-1500', 'Risikobeurteilung (CE)', 'Englisch verhandlungssicher'].filter(k => !(k in PF.levels));
+    // Einstellungen: Rubriken links, eine Rubrik rechts
+    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']];
+    const pcatCur = PCATS.some(c => c[0] === s.prfCat) ? s.prfCat : 'profil';
+    const pcat = { is: Object.assign({}, ...PCATS.map(([k]) => ({ [k]: pcatCur === k }))), list: PCATS.map(([k, l, ic]) => ({ label: l, icon: ic, cur: pcatCur === k ? 'page' : 'false', bg: pcatCur === k ? t.soft : 'transparent', fw: pcatCur === k ? '700' : '500', line: pcatCur === k ? accent : 'transparent', go: () => this.setState({ prfCat: k, profMsg: '' }) })) };
+    const ktoS = s.ktoPw || {}, me0 = (typeof window !== 'undefined' && window.ecMe) || {}, setKto = k => e => this.setState({ ktoPw: Object.assign({}, this.state.ktoPw, { [k]: e && e.target ? e.target.value : '', msg: '' }) });
+    const kto = { name: me0.name || 'Du', email: me0.email || '–', art: (typeof window !== 'undefined' && window.EC_FIRMA) ? 'Firmenkonto · ' + window.EC_FIRMA : 'Privatkonto', alt: ktoS.alt || '', neu: ktoS.neu || '', neu2: ktoS.neu2 || '', setAlt: setKto('alt'), setNeu: setKto('neu'), setNeu2: setKto('neu2'),
+      msg: ktoS.msg || '', msgCol: ktoS.ok ? '#0E700E' : '#C50F1F', links: (s.ktoLinks || []).map(x => ({ label: x.label, email: x.email || '' })), noLinks: !(s.ktoLinks || []).length,
+      save: () => { const K = this.state.ktoPw || {}; const say = (msg, ok) => this.setState({ ktoPw: Object.assign({}, this.state.ktoPw, { msg, ok: !!ok }) });
+        if (!K.alt || !K.neu) return say('Bitte bisheriges und neues Passwort eingeben.'); if (K.neu !== K.neu2) return say('Die neuen Passwörter stimmen nicht überein.');
+        if (typeof fetch === 'undefined' || !(typeof EC_REAL !== 'undefined' && EC_REAL)) return say('Im Entwurf ohne Server nicht möglich.');
+        fetch('api/v1/auth/passwort', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alt: K.alt, neu: K.neu }) }).then(r => r.json().then(j => [r.ok, j]))
+          .then(([ok, j]) => { if (!ok) return say(j.fehler || 'Ändern nicht möglich.'); this.setState({ ktoPw: { msg: 'Passwort geändert. Du wirst gleich abgemeldet …', ok: true } }); setTimeout(() => { if (window.ecLogout) window.ecLogout(); else location.reload(); }, 1500); })
+          .catch(() => say('Server nicht erreichbar.')); } };
+    if (pcatCur === 'konto' && !this._ktoLoaded && typeof fetch !== 'undefined' && typeof EC_REAL !== 'undefined' && EC_REAL) { this._ktoLoaded = true; fetch('api/v1/auth/verknuepfungen', { credentials: 'same-origin' }).then(r => r.json()).then(l => { if (Array.isArray(l)) this.setState({ ktoLinks: l }); }).catch(() => {}); }
     const prf = { logout: () => (window.ecLogout ? window.ecLogout() : null),
       hasMsg: !!s.profMsg, msg: s.profMsg || '',
       ini: ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecMe ? (window.ecMe.name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'DU'), pic: PF.pic, photo: PF.photo, noPhoto: !PF.photo, photoUrl: PF.photoUrl || '', photoBg: PF.photoUrl ? 'center / cover no-repeat url(' + PF.photoUrl + ')' : 'linear-gradient(135deg, #8AA4C8, #3B5B85)', photoEmoji: PF.photoUrl ? '' : '👤',
@@ -4949,7 +4970,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      vnodes, vlinks,
+      pcat, kto, vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -5142,15 +5163,36 @@ function ecIsOwnV(app, key) { const u = (app.state.uprojs || []).find(x => x.key
 function ecVNodes(app, key) {
   const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return [];
   const ph = (u.tree || []).filter(n => n.type === 'phase'), n = ph.length; if (!n) return [];
-  const odd = n % 2 === 1, L = Math.floor(n / 2);
+  // Spitze unten = Umsetzung (am Namen erkannt), sonst die mittlere Phase; davor linker Ast, danach rechter Ast
+  let b = ph.findIndex(p => /umsetz|implement|realisier|codier|fertigung|bau|herstell|programmier/i.test(p.name));
+  if (b < 0) b = n % 2 === 1 ? Math.floor(n / 2) : -1;
+  const left = b >= 0 ? ph.slice(0, b) : ph.slice(0, n / 2), right = b >= 0 ? ph.slice(b + 1) : ph.slice(n / 2);
   const pos = (i, cnt) => ({ x: Math.round(13 + (cnt > 1 ? i * 24 / (cnt - 1) : 12)), y: Math.round(11 + (cnt > 1 ? i * 60 / (cnt - 1) : 40)) });
   const kidsOf = p => (p.children || []).map(c => [c.name, c.end, app.nodeStatus(c) === 'erledigt']);
   const mk = (p, side, x, y, pair) => { const k = kidsOf(p), dn = k.filter(z => z[2]).length; return { id: p.id, nodeId: p.id, name: p.name, x, y, side, pair, start: p.start, end: p.end, owner: p.owner, kids: k, cov: k.length ? Math.round(dn / k.length * 100) : 0 }; };
-  const out = [];
-  for (let i = 0; i < L; i++) { const q = pos(i, L); out.push(mk(ph[i], 'L', q.x, q.y, ph[n - 1 - i].id)); }
-  if (odd) out.push(mk(ph[L], 'B', 50, 89, null));
-  for (let j = 0; j < L; j++) { const idx = (odd ? L + 1 : L) + j, q = pos(L - 1 - j, L); out.push(mk(ph[idx], 'R', 100 - q.x, q.y, ph[n - 1 - idx].id)); }
+  const out = [], R = right.length, Lc = left.length;
+  left.forEach((p, i) => { const q = pos(i, Lc), r = right[R - 1 - i]; out.push(mk(p, 'L', q.x, q.y, r ? r.id : null)); });
+  if (b >= 0) out.push(mk(ph[b], 'B', 50, 89, null));
+  right.forEach((p, j) => { const l = left[R - 1 - j], q = l ? pos(R - 1 - j, Lc) : pos(R - 1 - j, R); out.push(mk(p, 'R', 100 - q.x, q.y, l ? l.id : null)); });
   return out;
+}
+// Scrum: Sprints = Phasen eines eigenen Projekts; Aufgaben je Sprint (verknüpft oder fällig im Sprint), Board des laufenden Sprints
+function ecScrum(app, key, t, accent) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return { none: true, sprints: [], cols: [], hasCur: false, curName: '' };
+  const iso = ecIso(TODAY), ph = (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+  const sub = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
+  const tk = TASKS.filter(x => x.proj === u.name), used = new Set();
+  const tasksOf = p => { const ids = sub(p); const a = tk.filter(x => ids.has(x.ms) || (!x.ms && x.due >= p.start && x.due <= p.end)); a.forEach(x => used.add(x.id)); return a; };
+  const cur = ph.find(p => p.start <= iso && iso <= p.end) || ph.find(p => p.start > iso) || ph[ph.length - 1];
+  const sprints = ph.map((p, i) => { const a = tasksOf(p), dn = a.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
+    return { name: p.name, range: fmt(D(p.start)) + ' – ' + fmt(D(p.end)), count: a.length + (a.length === 1 ? ' Aufgabe' : ' Aufgaben') + (a.length ? ', ' + dn + ' erledigt' : ''), pct: (a.length ? Math.round(dn / a.length * 100) : 0) + '%',
+      state: now ? 'läuft' : (past ? 'abgeschlossen' : 'geplant'), ring: now ? accent : t.border, bg: now ? t.soft : t.surface, fw: now ? '700' : '600', open: () => app.openNode(p.id, 'planung') }; });
+  const curTasks = cur ? tasksOf(cur) : [];
+  const COLS = [['Backlog', 'Offen'], ['Fokus', 'In Arbeit'], ['Warten auf', 'Wartet'], ['Erledigt', 'Erledigt']];
+  const cols = COLS.map(([b, l]) => { const it = curTasks.filter(x => (app.isDone(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog')) === b);
+    return { name: l, n: String(it.length), items: it.map(x => ({ title: x.title, who: app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x), due: x.due ? fmt(D(x.due)) : '', open: () => app.openTask(x.id, 'projekt') })), empty: !it.length }; });
+  const back = tk.filter(x => !used.has(x.id) && !app.isDone(x)).length;
+  return { none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
 }
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };

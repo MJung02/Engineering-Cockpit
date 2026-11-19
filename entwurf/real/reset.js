@@ -135,13 +135,34 @@ function ecIsOwnV(app, key) { const u = (app.state.uprojs || []).find(x => x.key
 function ecVNodes(app, key) {
   const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return [];
   const ph = (u.tree || []).filter(n => n.type === 'phase'), n = ph.length; if (!n) return [];
-  const odd = n % 2 === 1, L = Math.floor(n / 2);
+  // Spitze unten = Umsetzung (am Namen erkannt), sonst die mittlere Phase; davor linker Ast, danach rechter Ast
+  let b = ph.findIndex(p => /umsetz|implement|realisier|codier|fertigung|bau|herstell|programmier/i.test(p.name));
+  if (b < 0) b = n % 2 === 1 ? Math.floor(n / 2) : -1;
+  const left = b >= 0 ? ph.slice(0, b) : ph.slice(0, n / 2), right = b >= 0 ? ph.slice(b + 1) : ph.slice(n / 2);
   const pos = (i, cnt) => ({ x: Math.round(13 + (cnt > 1 ? i * 24 / (cnt - 1) : 12)), y: Math.round(11 + (cnt > 1 ? i * 60 / (cnt - 1) : 40)) });
   const kidsOf = p => (p.children || []).map(c => [c.name, c.end, app.nodeStatus(c) === 'erledigt']);
   const mk = (p, side, x, y, pair) => { const k = kidsOf(p), dn = k.filter(z => z[2]).length; return { id: p.id, nodeId: p.id, name: p.name, x, y, side, pair, start: p.start, end: p.end, owner: p.owner, kids: k, cov: k.length ? Math.round(dn / k.length * 100) : 0 }; };
-  const out = [];
-  for (let i = 0; i < L; i++) { const q = pos(i, L); out.push(mk(ph[i], 'L', q.x, q.y, ph[n - 1 - i].id)); }
-  if (odd) out.push(mk(ph[L], 'B', 50, 89, null));
-  for (let j = 0; j < L; j++) { const idx = (odd ? L + 1 : L) + j, q = pos(L - 1 - j, L); out.push(mk(ph[idx], 'R', 100 - q.x, q.y, ph[n - 1 - idx].id)); }
+  const out = [], R = right.length, Lc = left.length;
+  left.forEach((p, i) => { const q = pos(i, Lc), r = right[R - 1 - i]; out.push(mk(p, 'L', q.x, q.y, r ? r.id : null)); });
+  if (b >= 0) out.push(mk(ph[b], 'B', 50, 89, null));
+  right.forEach((p, j) => { const l = left[R - 1 - j], q = l ? pos(R - 1 - j, Lc) : pos(R - 1 - j, R); out.push(mk(p, 'R', 100 - q.x, q.y, l ? l.id : null)); });
   return out;
+}
+// Scrum: Sprints = Phasen eines eigenen Projekts; Aufgaben je Sprint (verknüpft oder fällig im Sprint), Board des laufenden Sprints
+function ecScrum(app, key, t, accent) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return { none: true, sprints: [], cols: [], hasCur: false, curName: '' };
+  const iso = ecIso(TODAY), ph = (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+  const sub = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
+  const tk = TASKS.filter(x => x.proj === u.name), used = new Set();
+  const tasksOf = p => { const ids = sub(p); const a = tk.filter(x => ids.has(x.ms) || (!x.ms && x.due >= p.start && x.due <= p.end)); a.forEach(x => used.add(x.id)); return a; };
+  const cur = ph.find(p => p.start <= iso && iso <= p.end) || ph.find(p => p.start > iso) || ph[ph.length - 1];
+  const sprints = ph.map((p, i) => { const a = tasksOf(p), dn = a.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
+    return { name: p.name, range: fmt(D(p.start)) + ' – ' + fmt(D(p.end)), count: a.length + (a.length === 1 ? ' Aufgabe' : ' Aufgaben') + (a.length ? ', ' + dn + ' erledigt' : ''), pct: (a.length ? Math.round(dn / a.length * 100) : 0) + '%',
+      state: now ? 'läuft' : (past ? 'abgeschlossen' : 'geplant'), ring: now ? accent : t.border, bg: now ? t.soft : t.surface, fw: now ? '700' : '600', open: () => app.openNode(p.id, 'planung') }; });
+  const curTasks = cur ? tasksOf(cur) : [];
+  const COLS = [['Backlog', 'Offen'], ['Fokus', 'In Arbeit'], ['Warten auf', 'Wartet'], ['Erledigt', 'Erledigt']];
+  const cols = COLS.map(([b, l]) => { const it = curTasks.filter(x => (app.isDone(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog')) === b);
+    return { name: l, n: String(it.length), items: it.map(x => ({ title: x.title, who: app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x), due: x.due ? fmt(D(x.due)) : '', open: () => app.openTask(x.id, 'projekt') })), empty: !it.length }; });
+  const back = tk.filter(x => !used.has(x.id) && !app.isDone(x)).length;
+  return { none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
 }

@@ -314,6 +314,7 @@ code = sub(code, "  invBase() { try { return location.origin + location.pathname
 
 # --- Hinweise des Entwurfs ---
 tpl = tpl.replace('Farben, Dunkelmodus und Dichte über „Tweaks“. ', '')
+tpl = tpl.replace('Klickbarer Entwurf mit Beispieldaten. Sprache, Hell/Dunkel und Profil: oben rechts auf dein Profilbild klicken.', 'Profil, Sprache und Darstellung: oben rechts auf dein Profilbild klicken.')
 code = code.replace("'https://cockpit.ejot.local/' + this.kenn(x)", "(typeof location !== 'undefined' ? location.origin + location.pathname : '') + '#' + this.kenn(x)")
 
 stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')

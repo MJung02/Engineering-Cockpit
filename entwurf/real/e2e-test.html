@@ -74,6 +74,26 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'shot') {
+      // für Bildschirmfotos: ?p=Projektname&tab=…&scr=Bildschirm – Seite einstellen und stehen lassen
+      const q = new URLSearchParams(location.search);
+      await load('./'); await login('x@test.de'); await wait(3000);
+      const app = F().dcApp, u = (app.state.uprojs || []).find(x => x.name === q.get('p'));
+      if (q.get('scr')) app.setState(Object.assign({ screen: q.get('scr'), panel: null }, q.get('cat') ? { prfCat: q.get('cat') } : {}));
+      else if (u) { app.openProject(u.key); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht' }); }
+      await wait(500); document.getElementById('e2e').style.display = 'none'; fr.style.width = '1400px'; fr.style.height = (q.get('h') || '1000') + 'px';
+      log.push('ok');
+    } else if (step === 'look') {
+      // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, U = app.state.uprojs || [], main = () => { const m = D().querySelector('main') || D().getElementById('app'); return m.innerText.replace(/\n{2,}/g, '\n').slice(0, 1800); };
+      for (const nm of ['test2', 'test3']) {
+        const u = U.find(x => x.name === nm); if (!u) { log.push('— ' + nm + ' fehlt'); continue; }
+        app.openProject(u.key); await wait(200); app.setState({ ptab: 'planung' }); await wait(300);
+        log.push('=== ' + nm + ' / Planung (' + u.model + '):\n' + main());
+        app.setState({ ptab: 'team' }); await wait(300);
+        log.push('=== ' + nm + ' / Team:\n' + main());
+      }
     } else if (step === 'fix1' || step === 'fix2') {
       // Rückmeldungen 19.11.: V-Modell, Dokumente, Finanzen, AKV, Reiter aus „Mehr“, Profilbild
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
