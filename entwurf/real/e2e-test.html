@@ -280,6 +280,21 @@
       D().getElementById('lg-who-edit').click(); await wait(50);
       ok('Login Admin (Aufräumen)', await login('admin@test.de'));
       await fetch('api/v1/admin/firmen/' + f.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domains: '' }) });
+    } else if (step === 'mkmodels') {
+      // je Vorgehensmodell ein Projekt anlegen (für Bildschirmfotos der Planungsansichten)
+      await load('./'); ok('Login', await login('x@test.de')); await wait(2500);
+      const app = F().dcApp;
+      for (const [re, nm] of [[/Liste/, 'Modell Liste'], [/Kanban/, 'Modell Kanban'], [/Wasserfall/, 'Modell Wasserfall'], [/V-Modell/, 'Modell V-Modell'], [/Scrum/, 'Modell Scrum-Projekt']]) {
+        if ((app.state.uprojs || []).some(u => u.name === nm)) { log.push('INFO ' + nm + ' gibt es schon'); continue; }
+        app.setState({ screen: 'projekte' }); await wait(100);
+        let v = V(); v.pnw.open(); await wait(80); v = V(); const fi = v.pnw.fams.findIndex(f => re.test(f.label || f.name || f.title || '')); v.pnw.fams[fi < 0 ? 0 : fi].go(); await wait(80); v = V(); v.pnw.setName({ target: { value: nm } }); await wait(80); v = V(); v.pnw.create(); await wait(400);
+        const u = (app.state.uprojs || []).find(x => x.name === nm);
+        ok(nm + ' angelegt (' + (u && u.model) + ')', !!u);
+        ['Anforderungen klären', 'Konzept erstellen', 'Bauteile bestellen', 'Inbetriebnahme planen'].forEach((tt, k) => app.quickTask({ title: tt, proj: nm, owner: 'Du', due: F().ecPlus ? F().ecPlus(3 + k * 6) : undefined }));
+        await wait(200);
+      }
+      ok('Gespeichert', await saved()); await wait(3000);
+      log.push('INFO ' + (app.state.uprojs || []).map(u => u.name + '=' + u.model + '/' + u.key).join(' | '));
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

@@ -141,7 +141,8 @@ function ecVNodes(app, key) {
   let b = ph.findIndex(p => /umsetz|implement|realisier|codier|fertigung|bau|herstell|programmier/i.test(p.name));
   if (b < 0) b = n % 2 === 1 ? Math.floor(n / 2) : -1;
   const left = b >= 0 ? ph.slice(0, b) : ph.slice(0, n / 2), right = b >= 0 ? ph.slice(b + 1) : ph.slice(n / 2);
-  const pos = (i, cnt) => ({ x: Math.round(13 + (cnt > 1 ? i * 24 / (cnt - 1) : 12)), y: Math.round(11 + (cnt > 1 ? i * 60 / (cnt - 1) : 40)) });
+  // Äste weiter außen, damit auch die unterste Ebene Platz für „verifiziert“ zwischen den Kästen hat
+  const pos = (i, cnt) => ({ x: Math.round(11 + (cnt > 1 ? i * 23 / (cnt - 1) : 12)), y: Math.round(11 + (cnt > 1 ? i * 60 / (cnt - 1) : 40)) });
   const kidsOf = p => (p.children || []).map(c => [c.name, c.end, app.nodeStatus(c) === 'erledigt']);
   const mk = (p, side, x, y, pair) => { const k = kidsOf(p), dn = k.filter(z => z[2]).length; return { id: p.id, nodeId: p.id, name: p.name, x, y, side, pair, start: p.start, end: p.end, owner: p.owner, kids: k, cov: k.length ? Math.round(dn / k.length * 100) : 0 }; };
   const out = [], R = right.length, Lc = left.length;
@@ -183,7 +184,8 @@ function ecScrum(app, key, t, accent) {
   const ring = { time: Math.round(597 * (cur ? day / days : 0)) + ' 597', sp: Math.round(490 * (curTasks.length ? curDone / curTasks.length : 0)) + ' 490' };
   const strip = ph.map(p => { const a2 = tasksOf(p), d2 = a2.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
     return { label: p.name, sub: past ? '✓ ' + d2 + ' von ' + a2.length + ' erledigt' : (now ? 'läuft · bis ' + fmt(D(p.end)) : 'geplant · ab ' + fmt(D(p.start))), bg: past ? GR : (now ? accent : t.surface), fg: past || now ? '#FFFFFF' : t.text, bd: past ? GR : (now ? accent : t.border), go: openNode(p) }; });
-  return { zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
+  const lastP = ph[ph.length - 1], nStart = lastP ? ecIsoPlus(lastP.end, 1) : ecIso(TODAY);
+  return { next: () => ecNextSprint(app, key), nextTitle: 'Sprint ' + (ph.length + 1) + ' anlegen: ' + fmt(D(nStart)) + ' – ' + fmt(D(ecIsoPlus(nStart, 13))) + ' (2 Wochen, mit Review am Ende)', zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
 }
 
 // Feiertags-Regionen: bei Firmen nur die vom Firmen-Admin freigegebenen
@@ -346,4 +348,38 @@ function ecAsk(app, tx) {
     .then(r => r.json().then(j => [r.ok, j]))
     .then(([ok, j]) => setA(ok ? j.text + '\n\n(KI auf dem Cockpit-Server, bitte prüfen)' : (j.fehler || 'Die KI ist gerade nicht erreichbar.') + (u ? '\n\nDie Fakten:\n' + ecProjFakten(app, u) : ''), btns))
     .catch(() => setA('Server nicht erreichbar.' + (u ? '\n\nDie Fakten:\n' + ecProjFakten(app, u) : ''), btns));
+}
+
+// ---------- Vorgehensmodelle ----------
+function ecIsoPlus(iso, n) { const d = new Date(String(iso).slice(0, 10) + 'T00:00:00'); d.setDate(d.getDate() + n); return ecIso(d); }
+// Kanban-Projekte: Fluss mit WIP-Limits (gleiche Schlüssel wie die Standard-Buckets, damit Fokus/Erledigt weiter stimmen)
+function ecKanbanDef(app, pk) {
+  const u = (app.state.uprojs || []).find(x => x.key === pk);
+  if (!u || !/Kanban/.test(u.model || '')) return null;
+  return [{ key: 'Backlog', name: 'Backlog', cat: 'offen', color: '#5C5C5C' }, { key: 'Fokus', name: 'In Arbeit', cat: 'aktiv', color: '#0F6CBD', lim: 3 },
+    { key: 'Warten auf', name: 'Prüfung / Warten', cat: 'wartet', color: '#A33F06', lim: 2 }, { key: 'Erledigt', name: 'Erledigt', cat: 'fertig', color: '#107C10' }];
+}
+// Scrum: nächsten Sprint (2 Wochen, Review am Ende) hinter den letzten hängen
+function ecNextSprint(app, key) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return;
+  u.tree = u.tree || [];
+  const ph = u.tree.filter(n => n.type === 'phase').sort((a, b) => (a.start < b.start ? -1 : 1)), last = ph[ph.length - 1];
+  const nr = ph.length + 1, start = last ? ecIsoPlus(last.end, 1) : ecIso(TODAY), end = ecIsoPlus(start, 13), id = key + 'x' + Object.keys(NODE).length + 's';
+  const rv = { id: id + 'r', name: 'Review Sprint ' + nr, type: 'gate', start: end, end, owner: 'Du', tasks: [], msPoint: false, kindLabel: 'Quality Gate', checks: ['Inkrement vorgestellt', 'Feedback aufgenommen', 'Backlog aktualisiert'], children: [] };
+  const n = { id, name: 'Sprint ' + nr, type: 'phase', start, end, children: [rv], owner: 'Du', tasks: [], kindLabel: 'Phase' };
+  u.tree.push(n); NODE[id] = n; PARENT[id] = null; NODE[rv.id] = rv; PARENT[rv.id] = id;
+  u.tree.sort((a, b) => (a.start < b.start ? -1 : 1));
+  app.setState({ rev: (app.state.rev || 0) + 1, uprojs: (app.state.uprojs || []).slice(), pnMsg: 'Sprint ' + nr + ' angelegt: ' + fmt(D(start)) + ' – ' + fmt(D(end)) + '. Sprintziel im Detail des Sprints eintragen.' });
+}
+// Abwesenheiten: je Person an- und abwählbar (Firmen-Admins können sie zusätzlich für alle ausschalten)
+function ecAbsCls(app) {
+  const firmaAus = !!(window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false), aus = firmaAus || !!app.state.absOff;
+  if (document.body.classList.contains('ec-no-abs') !== aus) document.body.classList.toggle('ec-no-abs', aus);
+  return '';
+}
+function ecAbsSw(app, t, accent) {
+  const firmaAus = !!(window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false), on = !app.state.absOff;
+  return { show: !firmaAus, checked: on ? 'true' : 'false', track: on ? '#107C10' : t.strong, justify: on ? 'flex-end' : 'flex-start',
+    sub: on ? 'Urlaub, Krankheit, Schulung und Dienstreisen eintragen; die Tage sind in der Planung gesperrt.' : 'Aus: Reiter „Abwesenheit“ und alle Abwesenheits-Bereiche sind ausgeblendet.',
+    toggle: () => app.setState({ absOff: !app.state.absOff }), hide: () => app.setState({ absOff: true }) };
 }

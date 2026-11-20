@@ -170,7 +170,7 @@ code = sub(code, "    const [PTREE, PNAME, PCOLOR, PR0, PR1] = PINFO[mvPk];", " 
 code = sub(code, "open: () => this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null })", "open: () => (" + REAL + " ? this.openProject(u.key) : this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null }))", count=2)
 code = sub(code, "screen: 'pn', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung',", "screen: " + REAL + " ? 'projekt' : 'pn', proj: key, ptab: 'uebersicht', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung',")
 
-code = after_stmt(code, "const MV_BY = {", "(this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = ['liste', 'board', 'kalender', 'personen']; MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });")
+code = after_stmt(code, "const MV_BY = {", "(this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = /Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : ['liste', 'board', 'kalender', 'personen']; MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });")
 code = sub(code, "invBy = ER ? (ER.name || 'Du') : 'Manuel Jung'", "invBy = ER ? (ER.name || 'Du') : (" + REAL + " && window.ecMe ? window.ecMe.name : 'Manuel Jung')")
 code = sub(code, "openAdmin: () => this.setState({ screen: 'admin', panel: null, adMsg: '' })", "openAdmin: () => (" + REAL + " ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' }))", count=2)
 # Verwaltung direkt im Cockpit (eingebettet), Farbschema wie die App
@@ -360,6 +360,53 @@ code = sub(code, "sub: 'Lokales Modell auf dem Cockpit-Server · im Entwurf mit 
 # Assistent: „übermorgen“ erkennen (\b kennt kein ü – sonst greift „morgen“)
 code = sub(code, "if (!due && /\\bübermorgen\\b/i.test(tl))", "if (!due && /(^|[^a-zäöüß])übermorgen([^a-zäöüß]|$)/i.test(tl))")
 
+
+# --- Vorgehensmodelle: Kanban mit WIP-Limits, Liste ohne Meilensteine nach Status, Fälligkeit ab heute, Projektkopf ---
+code = sub(code, "  bucketsOf(pk) { return (this.state.bucketsBy && this.state.bucketsBy[pk]) || DEF_BUCKETS; }",
+           "  bucketsOf(pk) { return (this.state.bucketsBy && this.state.bucketsBy[pk]) || (" + REAL + " && ecKanbanDef(this, pk)) || DEF_BUCKETS; }")
+code = sub(code, "      else hint = h.toLocaleString('de-DE') + ' h Aufwand';",
+           "      else { const bk0 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === cn) : null; if (bk0 && bk0.lim) { hint = 'WIP-Limit ' + items.length + ' / ' + bk0.lim; if (items.length >= bk0.lim) hc = RED; } else hint = h.toLocaleString('de-DE') + ' h Aufwand'; }")
+code = sub(code, ".map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => this.bucketTo(id, c) };",
+           ".map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => { const bk1 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === c) : null; if (bk1 && bk1.lim && TASKS.filter(x => x.proj === PNAME_OF[mvPk] && this.bucketOf(x) === c).length >= bk1.lim) return this.setState({ boardMsg: 'WIP-Limit „' + bk1.name + '“ erreicht (' + bk1.lim + '). Erst eine Karte weiterziehen oder abschließen, dann eine neue beginnen.' }); this.bucketTo(id, c); } };")
+# Liste ohne Meilensteine: nach Status gruppieren
+code = sub(code, "const GBDEF = mvProj ? (mvPk === 'rl2' ? 'sprint' : 'ms') : 'status'", "const GBDEF = mvProj ? (mvPk === 'rl2' ? 'sprint' : ((" + REAL + ") && !ctxMs.length ? 'status' : 'ms')) : 'status'")
+code = sub(code, "const GBOPT = [[GBDEF, mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Status'],", "const GBOPT = [[GBDEF, GBDEF === 'status' ? 'Status' : (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein')],")
+code = sub(code, "    if (!mvProj) {\n      const stA = ctxTasks", "    if (!mvProj || ((" + REAL + ") && mvPk !== 'rl2' && !ctxMs.length)) {\n      const stA = ctxTasks")
+# Gruppierung „Fälligkeit“ ab heute (statt fester Entwurfsdaten)
+code = sub(code, "x.due > TODAY_ISO && x.due <= '2026-11-15']", "x.due > TODAY_ISO && x.due <= ecPlus((7 - TODAY.getDay()) % 7)]")
+code = sub(code, "x.due >= '2026-11-16' && x.due <= '2026-11-22']", "x.due > ecPlus((7 - TODAY.getDay()) % 7) && x.due <= ecPlus((7 - TODAY.getDay()) % 7 + 7)]", count=2)
+code = sub(code, "x.due >= '2026-11-09' && x.due <= '2026-11-15']", "x.due >= ecPlus((7 - TODAY.getDay()) % 7 - 6) && x.due <= ecPlus((7 - TODAY.getDay()) % 7)]")
+code = sub(code, "x.due > '2026-11-22']", "(!x.due || x.due > ecPlus((7 - TODAY.getDay()) % 7 + 7))]", count=2)
+# Projektkopf: ohne Ende „seit …“
+code = sub(code, "(d0 ? ' · ' + fmt(D(d0)) + D(d0).getFullYear() + ' – ' + fmt(D(d1)) + D(d1).getFullYear() : '')",
+           "(d0 ? (d1 && d1 > d0 ? ' · ' + fmt(D(d0)) + D(d0).getFullYear() + ' – ' + fmt(D(d1)) + D(d1).getFullYear() : ' · seit ' + fmt(D(d0)) + D(d0).getFullYear()) : '')")
+code = sub(code, "' · ' + fmt(D(p0)) + D(p0).getFullYear() + ' – ' + fmt(D(p1)) + D(p1).getFullYear() + (u.v2status",
+           "(p1 && p1 > p0 ? ' · ' + fmt(D(p0)) + D(p0).getFullYear() + ' – ' + fmt(D(p1)) + D(p1).getFullYear() : ' · seit ' + fmt(D(p0)) + D(p0).getFullYear()) + (u.v2status")
+# Scrum: nächster Sprint
+tpl = sub(tpl, """                          <sc-for list="{{scr.strip}}" as="sp" hint-placeholder-count="8">
+                            <button onClick="{{sp.go}}" style="flex: 1; min-height: 64px; padding: 8px 10px; border-radius: 10px; border: 2px solid {{sp.bd}}; background: {{sp.bg}}; color: {{sp.fg}}; cursor: pointer; text-align: left">
+                              <span style="display: block; font-weight: 700; font-size: 13px">{{sp.label}}</span>
+                              <span style="display: block; font-size: 12px; opacity: 0.92">{{sp.sub}}</span>
+                            </button>
+                          </sc-for>""", """                          <sc-for list="{{scr.strip}}" as="sp" hint-placeholder-count="8">
+                            <button onClick="{{sp.go}}" style="flex: 1; min-height: 64px; padding: 8px 10px; border-radius: 10px; border: 2px solid {{sp.bd}}; background: {{sp.bg}}; color: {{sp.fg}}; cursor: pointer; text-align: left">
+                              <span style="display: block; font-weight: 700; font-size: 13px">{{sp.label}}</span>
+                              <span style="display: block; font-size: 12px; opacity: 0.92">{{sp.sub}}</span>
+                            </button>
+                          </sc-for>
+                          <button onClick="{{scr.next}}" title="{{scr.nextTitle}}" style="flex: 0 0 auto; min-height: 64px; padding: 8px 14px; border-radius: 10px; border: 2px dashed {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; font-size: 13px; cursor: pointer">+ Nächster Sprint</button>""")
+
+# --- Abwesenheit: für jede Person an- und abwählbar ---
+code = sub(code, "(x[0] === 'abwesenheit' && (typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false))",
+           "(x[0] === 'abwesenheit' && ((typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false) || !!s.absOff))", count=2)
+code = sub(code, "      pcat, kto, apiK:", "      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK:")
+tpl = sub(tpl, '<sc-if value="{{pn.tl.abwesend.show}}" hint-placeholder-val="{{true}}"><section onDragOver="{{pn.tl.abwesend.over}}"',
+          '<sc-if value="{{pn.tl.abwesend.show}}" hint-placeholder-val="{{true}}"><section class="ec-abs" onDragOver="{{pn.tl.abwesend.over}}"')
+tpl = sub(tpl, '<h2 style="margin: 0; font-size: 16px; flex: 1">Abwesenheiten</h2>',
+          '<h2 style="margin: 0; font-size: 16px; flex: 1">Abwesenheiten</h2><sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}"><button onClick="{{absSw.hide}}" title="Abwesenheiten im Cockpit ausblenden. Wieder einschalten: Einstellungen › Arbeitszeit und Abwesenheit" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">Ausblenden</button></sc-if>', count=2)
+tpl = sub(tpl, '                <h2 style="margin: 0; font-size: 16px">Arbeitszeit und Abwesenheit</h2>',
+          """                <h2 style="margin: 0; font-size: 16px">Arbeitszeit und Abwesenheit</h2>
+                <sc-if value="{{absSw.show}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}"><button onClick="{{absSw.toggle}}" role="switch" aria-checked="{{absSw.checked}}" aria-label="Abwesenheiten im Cockpit nutzen" style="width: 44px; height: 24px; flex-shrink: 0; padding: 2px; border-radius: 999px; border: 0; background: {{absSw.track}}; display: flex; justify-content: {{absSw.justify}}; cursor: pointer"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button><span style="flex: 1"><b style="font-size: 14px">Abwesenheiten im Cockpit nutzen</b><br><span style="font-size: 12px; color: {{t.muted}}">{{absSw.sub}}</span></span></div></sc-if>""")
 
 # --- Excel-Import: .xlsx liest der Server ---
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
