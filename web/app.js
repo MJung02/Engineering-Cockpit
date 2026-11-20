@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-20 07:33 */
+/* Engineering Cockpit – App, Stand 2026-11-20 07:50 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1341,7 +1341,7 @@ class Component extends DCLogic {
     delete NODE[id]; delete PARENT[id];
     const kind = n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? (n.msPoint ? 'Meilenstein' : 'Quality Gate') : (n.kindLabel || 'Arbeitspaket'));
     this.setState({ deps, trash: (this.state.trash || []).concat([{ id, node: copy, kind, proj: u.key, pname: u.name, par: pid, idx: i, kids: kids.map(c => c.id), tasks: linked.map(x => x.id), preds: myDeps, when: '' + TODAY_DE + '', by: 'Du' }]), panel: null, nDelAsk: null, rev: (this.state.rev || 0) + 1,
-      pnMsg: kind + ' „' + n.name + '“ liegt im Papierkorb' + (kids.length ? '; ' + kids.length + (kids.length === 1 ? ' Unterpunkt bleibt' : ' Unterpunkte bleiben') + ' erhalten' : '') + (linked.length ? '; ' + linked.length + (linked.length === 1 ? ' Aufgabe bleibt' : ' Aufgaben bleiben') + ' bestehen' : '') + '. Wiederherstellen unter Projekte › Papierkorb.',
+      pnMsg: kind + ' „' + n.name + '“ liegt im Papierkorb' + (kids.length ? '; ' + kids.length + (kids.length === 1 ? ' Unterpunkt bleibt' : ' Unterpunkte bleiben') + ' erhalten' : '') + (linked.length ? '; ' + linked.length + (linked.length === 1 ? ' Aufgabe bleibt' : ' Aufgaben bleiben') + ' bestehen' : '') + '. Wiederherstellen unter Papierkorb (oben neben der Glocke).',
       akMsg: '' }); }
   restoreNode(id) { const e = (this.state.trash || []).find(z => z.id === id && z.node); if (!e) return; const u = (this.state.uprojs || []).find(x => x.key === e.proj); if (!u) return this.setState({ trMsg: 'Das Projekt „' + e.pname + '“ gibt es nicht mehr. Erst das Projekt wiederherstellen.' });
     const n = Object.assign({}, e.node), par = e.par && NODE[e.par] ? NODE[e.par] : null, list = par ? (par.children = par.children || []) : (u.tree = u.tree || []);
@@ -1393,7 +1393,7 @@ class Component extends DCLogic {
   blockersOf(id) { const L = this.state.lnk || LNK_SEED, out = []; (L[id] || []).forEach(([ty, o]) => { if (ty === 'blockiert durch' && TASK[o] && TASKS.includes(TASK[o]) && !this.isDone(TASK[o])) out.push(o); });
     Object.keys(L).forEach(k => (L[k] || []).forEach(([ty, o]) => { if (o === id && ty === 'blockiert' && TASK[k] && TASKS.includes(TASK[k]) && !this.isDone(TASK[k])) out.push(k); })); return out; }
   trashTask(id) { const x = TASK[id], i = TASKS.indexOf(x); if (i < 0) return; TASKS.splice(i, 1); let ms = null; Object.values(NODE).forEach(n => { if (n.tasks && n.tasks.includes(id)) { ms = n.id; n.tasks = n.tasks.filter(z => z !== id); } });
-    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '' + TODAY_DE + '', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Projekte › Papierkorb, 30 Tage lang.' }); }
+    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '' + TODAY_DE + '', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Papierkorb (oben neben der Glocke), 30 Tage lang.' }); }
   restoreTask(id) { const e = (this.state.trash || []).find(z => z.id === id), x = TASK[id] || (e && e.t); if (!e || !x) return; TASK[id] = x; TASKS.push(x); if (e.ms && NODE[e.ms]) NODE[e.ms].tasks = (NODE[e.ms].tasks || []).concat([id]);
     this.logH('t:' + id, 'Wiederhergestellt', 'Papierkorb', 'aktiv'); this.setState({ trash: this.state.trash.filter(z => z.id !== id), rev: (this.state.rev || 0) + 1, trMsg: '„' + x.title + '“ ist wieder da, mit Verknüpfungen, Dateien und Verlauf.' }); }
   polishMail(raw, tone, ctx) { ctx = ctx || {}; tone = tone || 'freundlich';
@@ -1677,7 +1677,7 @@ class Component extends DCLogic {
       const on = navScreen === k;
       nav[k] = { bg: on ? t.soft : 'transparent', fw: on ? 700 : 500, ic: on ? accent : t.muted, go: () => this.setState({ screen: k, panel: null, navOpen: false }) };
     });
-    const is = { start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams' && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
+    const is = { papierkorb: s.screen === 'papierkorb', start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams' && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
     is.other = !Object.values(is).some(Boolean);
     if (s.erst && s.erst.stage === 'app') { Object.keys(is).forEach(k => { if (k !== 'pnew' && k !== 'pn') is[k] = false; }); }
     const OTHER = {
@@ -4408,7 +4408,7 @@ class Component extends DCLogic {
       [/wiederkehr|wartung.*(regel|jede|plan)|serie/i, 'Wiederkehrende Aufgaben: Teams › „6 Monate grob“ › „+ Wiederkehrende Aufgabe“, oder beim Anlegen unter „Weitere Optionen“ › Wiederholen.', 'Zu Teams', { screen: 'teams', tpH: 'monate' }],
       [/bucket|spalte|board/i, 'Spalten (Buckets) änderst du direkt im Board eines Projekts: Name in der Überschrift, ◀ ▶ verschieben, 🗑 löschen, „+ Spalte (Bucket)“ oben.', 'Zum Board SM42', { screen: 'projekt', proj: 'sm42', ptab: 'aufgaben', mview: Object.assign({}, s.mview, { sm42: 'board' }) }],
       [/etikett|label|tag\b/i, 'Etiketten setzt du im Aufgaben-Detail unter „Etiketten“. Umbenennen: Projekteinstellungen (Zahnrad im Projekt) › Etiketten.', 'Zu SM42', { screen: 'projekt', proj: 'sm42', ptab: 'aufgaben' }],
-      [/papierkorb|gelöscht|wiederherstell/i, 'Gelöschtes liegt 30 Tage unter Projekte › „🗑 Papierkorb“ und lässt sich dort wiederherstellen.', 'Zum Papierkorb', { screen: 'projekte', trashOpen: true }],
+      [/papierkorb|gelöscht|wiederherstell/i, 'Gelöschtes liegt 30 Tage unter Papierkorb (Symbol oben neben der Glocke) und lässt sich dort wiederherstellen.', 'Zum Papierkorb', { screen: 'projekte', trashOpen: true }],
       [/dashboard|kachel|startseite/i, 'Die Startseite passt du mit „Anpassen“ oben rechts an: Kacheln ziehen, Breite/Höhe, Zusatzkacheln, fertige Layouts.', 'Zur Startseite', { screen: 'start', editDash: true }],
       [/posteingang.*(anpass|anordn|größe|layout)|ansicht anpassen/i, 'Im Posteingang oben rechts „⚙ Ansicht anpassen“: KI-Entwürfe oben/unten, Liste links/rechts, Breite, Dichte.', 'Zum Posteingang', { screen: 'eingang', iblOpen: true }],
       [/besprechung|protokoll|meeting/i, 'Besprechungen und Protokolle: Meine Arbeit › „Besprechungen“. Mitschrift tippen, „✨ Protokoll aus Mitschrift“, Maßnahmen als Aufgaben.', 'Zu Besprechungen', { screen: 'arbeit', arbTab: 'besprechung' }],
@@ -4956,7 +4956,8 @@ class Component extends DCLogic {
           opts: ARB_T.filter(x => x[3] && !(x[0] === 'abwesenheit' && (typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false))).map(([k, ic, l]) => { const on = !hid[k]; return { label: (on ? '✓ ' : '+ ') + l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ arbHide: Object.assign({}, this.state.arbHide, { [k]: on }) }) }; }) }; })(), mt, ntf,
       arbTabs: ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(([k, icon, label]) => { const vis2 = ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(x => x[0]), cur2 = vis2.includes(s.arbTab) ? s.arbTab : 'aufgaben', on = cur2 === k, n2 = k === 'fokus' ? TASKS.filter(x => x.mine && this.bucketOf(x) === 'Fokus' && !this.isDone(x)).length : 0;
         return { icon, label, sel: on ? 'true' : 'false', bg: on ? t.surface : 'transparent', fg: on ? t.text : t.muted, sh: on ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', hasBadge: n2 > 0, badge: String(n2), go: () => this.setState({ arbTab: k }) }; }),
-      imp, crx, crd1, chat, trs: (tl => ({ count: tl.length + (s.pTrash || []).length ? '(' + (tl.length + (s.pTrash || []).length) + ')' : '', open: !!s.trashOpen, openA: s.trashOpen ? 'true' : 'false', bg: s.trashOpen ? t.soft : t.surface, toggle: () => this.setState({ trashOpen: !s.trashOpen, trMsg: '' }),
+      imp, crx, crd1, chat, trs: (tl => ({ n: String(tl.length + (s.pTrash || []).length), has: tl.length + (s.pTrash || []).length > 0, go: () => this.setState({ screen: 'papierkorb', panel: null, trMsg: '' }), hdBg: s.screen === 'papierkorb' ? t.soft : t.surface,
+        count: tl.length + (s.pTrash || []).length ? '(' + (tl.length + (s.pTrash || []).length) + ')' : '', open: !!s.trashOpen, openA: s.trashOpen ? 'true' : 'false', bg: s.trashOpen ? t.soft : t.surface, toggle: () => this.setState({ trashOpen: !s.trashOpen, trMsg: '' }),
         hasMsg: !!s.trMsg, msg: s.trMsg || '', empty: tl.length === 0 && !(s.pTrash || []).length,
         items: (s.pTrash || []).map(pe => ({ kid: 'Projekt', title: pe.u.name, sub: pe.tasks.length + ' Aufgaben · gelöscht ' + pe.when + ' von ' + (pe.by === 'Du' ? 'dir' : pe.by) + ' · noch 30 Tage',
           restore: () => { pe.tasks.forEach(x => { if (!TASK[x.id]) { TASKS.push(x); TASK[x.id] = x; } }); this.setState({ uprojs: (this.state.uprojs || []).concat([pe.u]), pTrash: (this.state.pTrash || []).filter(z => z !== pe), trMsg: '„' + pe.u.name + '“ ist wiederhergestellt.', rev: (this.state.rev || 0) + 1 }); },

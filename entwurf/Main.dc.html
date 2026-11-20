@@ -148,6 +148,10 @@ input,textarea,select{font-size:16px!important}
           </div>
         </sc-if>
       </div>
+      <button onClick="{{trs.go}}" aria-label="Papierkorb, {{trs.n}} Einträge" title="Papierkorb" style="position: relative; width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid {{t.border}}; background: {{trs.hdBg}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>
+        <sc-if value="{{trs.has}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: {{t.strong}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{trs.n}}</span></sc-if>
+      </button>
       <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
         <span class="ec-neu-t">{{tr.neu}}</span>
@@ -814,17 +818,8 @@ input,textarea,select{font-size:16px!important}
               </div>
               <button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Projekt einreichen</button>
               <button onClick="{{imp.open}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">⇪ Import aus Excel</button>
-              <button onClick="{{trs.toggle}}" aria-expanded="{{trs.openA}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{trs.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer">🗑 Papierkorb {{trs.count}}</button>
               <button onClick="{{pnw.open}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">+ Neues Projekt</button>
             </div>
-            <sc-if value="{{trs.open}}" hint-placeholder-val="{{false}}">
-              <section style="padding: 14px 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
-                <div style="display: flex; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Papierkorb</h2><span style="font-size: 12px; color: {{t.muted}}">30 Tage wiederherstellbar · endgültig löschen dürfen Owner und Admins</span></div>
-                <sc-if value="{{trs.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 6px 10px; border-radius: 8px; background: {{t.soft}}; font-size: 13px; font-weight: 600">{{trs.msg}}</div></sc-if>
-                <sc-for list="{{trs.items}}" as="tri" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid {{t.border}}; font-size: 13px"><span style="font-family: Consolas, monospace; color: {{t.muted}}">{{tri.kid}}</span><span style="flex: 1 1 200px"><b>{{tri.title}}</b><br><span style="font-size: 12px; color: {{t.muted}}">{{tri.sub}}</span></span><button onClick="{{tri.restore}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Wiederherstellen</button><button data-confirm="Endgültig löschen? Das lässt sich nicht rückgängig machen." onClick="{{tri.purge}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer; color: #C50F1F">Endgültig löschen</button></div></sc-for>
-                <sc-if value="{{trs.empty}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Leer.</div></sc-if>
-              </section>
-            </sc-if>
             <div style="overflow-x: auto; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}">
               <div style="min-width: 860px">
                 <div style="display: grid; grid-template-columns: minmax(240px, 1fr) 120px 90px 150px 200px 220px; align-items: center; padding: 0 16px; height: 40px; font-size: 12px; font-weight: 600; color: {{t.muted}}; background: {{t.surface2}}">
@@ -5298,6 +5293,19 @@ input,textarea,select{font-size:16px!important}
         </sc-if>
 
         <!-- ═════ Wissen ═════ -->
+        <!-- ═════ Papierkorb ═════ -->
+        <sc-if value="{{is.papierkorb}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 16px; max-width: 1000px">
+            <div><h1 style="margin: 0; font-size: 28px; font-weight: 700">Papierkorb</h1><div style="color: {{t.muted}}; margin-top: 4px">Gelöschte Projekte, Aufgaben, Phasen, Meilensteine und Gates. 30 Tage wiederherstellbar, danach endgültig weg.</div></div>
+            <section style="max-width: 1000px; padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Papierkorb</h2><span style="font-size: 12px; color: {{t.muted}}">30 Tage wiederherstellbar · endgültig löschen dürfen Owner und Admins</span></div>
+                <sc-if value="{{trs.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 6px 10px; border-radius: 8px; background: {{t.soft}}; font-size: 13px; font-weight: 600">{{trs.msg}}</div></sc-if>
+                <sc-for list="{{trs.items}}" as="tri" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid {{t.border}}; font-size: 13px"><span style="font-family: Consolas, monospace; color: {{t.muted}}">{{tri.kid}}</span><span style="flex: 1 1 200px"><b>{{tri.title}}</b><br><span style="font-size: 12px; color: {{t.muted}}">{{tri.sub}}</span></span><button onClick="{{tri.restore}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Wiederherstellen</button><button data-confirm="Endgültig löschen? Das lässt sich nicht rückgängig machen." onClick="{{tri.purge}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer; color: #C50F1F">Endgültig löschen</button></div></sc-for>
+                <sc-if value="{{trs.empty}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Leer.</div></sc-if>
+              </section>
+          </div>
+        </sc-if>
+
         <sc-if value="{{is.wissen}}" hint-placeholder-val="{{false}}">
           <div style="display: flex; flex-direction: column; gap: 16px">
             <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
@@ -8347,7 +8355,7 @@ class Component extends DCLogic {
     delete NODE[id]; delete PARENT[id];
     const kind = n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? (n.msPoint ? 'Meilenstein' : 'Quality Gate') : (n.kindLabel || 'Arbeitspaket'));
     this.setState({ deps, trash: (this.state.trash || []).concat([{ id, node: copy, kind, proj: u.key, pname: u.name, par: pid, idx: i, kids: kids.map(c => c.id), tasks: linked.map(x => x.id), preds: myDeps, when: '13.11.2026', by: 'Du' }]), panel: null, nDelAsk: null, rev: (this.state.rev || 0) + 1,
-      pnMsg: kind + ' „' + n.name + '“ liegt im Papierkorb' + (kids.length ? '; ' + kids.length + (kids.length === 1 ? ' Unterpunkt bleibt' : ' Unterpunkte bleiben') + ' erhalten' : '') + (linked.length ? '; ' + linked.length + (linked.length === 1 ? ' Aufgabe bleibt' : ' Aufgaben bleiben') + ' bestehen' : '') + '. Wiederherstellen unter Projekte › Papierkorb.',
+      pnMsg: kind + ' „' + n.name + '“ liegt im Papierkorb' + (kids.length ? '; ' + kids.length + (kids.length === 1 ? ' Unterpunkt bleibt' : ' Unterpunkte bleiben') + ' erhalten' : '') + (linked.length ? '; ' + linked.length + (linked.length === 1 ? ' Aufgabe bleibt' : ' Aufgaben bleiben') + ' bestehen' : '') + '. Wiederherstellen unter Papierkorb (oben neben der Glocke).',
       akMsg: '' }); }
   restoreNode(id) { const e = (this.state.trash || []).find(z => z.id === id && z.node); if (!e) return; const u = (this.state.uprojs || []).find(x => x.key === e.proj); if (!u) return this.setState({ trMsg: 'Das Projekt „' + e.pname + '“ gibt es nicht mehr. Erst das Projekt wiederherstellen.' });
     const n = Object.assign({}, e.node), par = e.par && NODE[e.par] ? NODE[e.par] : null, list = par ? (par.children = par.children || []) : (u.tree = u.tree || []);
@@ -8399,7 +8407,7 @@ class Component extends DCLogic {
   blockersOf(id) { const L = this.state.lnk || LNK_SEED, out = []; (L[id] || []).forEach(([ty, o]) => { if (ty === 'blockiert durch' && TASK[o] && TASKS.includes(TASK[o]) && !this.isDone(TASK[o])) out.push(o); });
     Object.keys(L).forEach(k => (L[k] || []).forEach(([ty, o]) => { if (o === id && ty === 'blockiert' && TASK[k] && TASKS.includes(TASK[k]) && !this.isDone(TASK[k])) out.push(k); })); return out; }
   trashTask(id) { const x = TASK[id], i = TASKS.indexOf(x); if (i < 0) return; TASKS.splice(i, 1); let ms = null; Object.values(NODE).forEach(n => { if (n.tasks && n.tasks.includes(id)) { ms = n.id; n.tasks = n.tasks.filter(z => z !== id); } });
-    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '13.11.2026', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Projekte › Papierkorb, 30 Tage lang.' }); }
+    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '13.11.2026', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Papierkorb (oben neben der Glocke), 30 Tage lang.' }); }
   restoreTask(id) { const e = (this.state.trash || []).find(z => z.id === id), x = TASK[id] || (e && e.t); if (!e || !x) return; TASK[id] = x; TASKS.push(x); if (e.ms && NODE[e.ms]) NODE[e.ms].tasks = (NODE[e.ms].tasks || []).concat([id]);
     this.logH('t:' + id, 'Wiederhergestellt', 'Papierkorb', 'aktiv'); this.setState({ trash: this.state.trash.filter(z => z.id !== id), rev: (this.state.rev || 0) + 1, trMsg: '„' + x.title + '“ ist wieder da, mit Verknüpfungen, Dateien und Verlauf.' }); }
   polishMail(raw, tone, ctx) { ctx = ctx || {}; tone = tone || 'freundlich';
@@ -8683,7 +8691,7 @@ class Component extends DCLogic {
       const on = navScreen === k;
       nav[k] = { bg: on ? t.soft : 'transparent', fw: on ? 700 : 500, ic: on ? accent : t.muted, go: () => this.setState({ screen: k, panel: null, navOpen: false }) };
     });
-    const is = { start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams', eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
+    const is = { papierkorb: s.screen === 'papierkorb', start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams', eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
     is.other = !Object.values(is).some(Boolean);
     if (s.erst && s.erst.stage === 'app') { Object.keys(is).forEach(k => { if (k !== 'pnew' && k !== 'pn') is[k] = false; }); }
     const OTHER = {
@@ -11410,7 +11418,7 @@ class Component extends DCLogic {
       [/wiederkehr|wartung.*(regel|jede|plan)|serie/i, 'Wiederkehrende Aufgaben: Teams › „6 Monate grob“ › „+ Wiederkehrende Aufgabe“, oder beim Anlegen unter „Weitere Optionen“ › Wiederholen.', 'Zu Teams', { screen: 'teams', tpH: 'monate' }],
       [/bucket|spalte|board/i, 'Spalten (Buckets) änderst du direkt im Board eines Projekts: Name in der Überschrift, ◀ ▶ verschieben, 🗑 löschen, „+ Spalte (Bucket)“ oben.', 'Zum Board SM42', { screen: 'projekt', proj: 'sm42', ptab: 'aufgaben', mview: Object.assign({}, s.mview, { sm42: 'board' }) }],
       [/etikett|label|tag\b/i, 'Etiketten setzt du im Aufgaben-Detail unter „Etiketten“. Umbenennen: Projekteinstellungen (Zahnrad im Projekt) › Etiketten.', 'Zu SM42', { screen: 'projekt', proj: 'sm42', ptab: 'aufgaben' }],
-      [/papierkorb|gelöscht|wiederherstell/i, 'Gelöschtes liegt 30 Tage unter Projekte › „🗑 Papierkorb“ und lässt sich dort wiederherstellen.', 'Zum Papierkorb', { screen: 'projekte', trashOpen: true }],
+      [/papierkorb|gelöscht|wiederherstell/i, 'Gelöschtes liegt 30 Tage unter Papierkorb (Symbol oben neben der Glocke) und lässt sich dort wiederherstellen.', 'Zum Papierkorb', { screen: 'projekte', trashOpen: true }],
       [/dashboard|kachel|startseite/i, 'Die Startseite passt du mit „Anpassen“ oben rechts an: Kacheln ziehen, Breite/Höhe, Zusatzkacheln, fertige Layouts.', 'Zur Startseite', { screen: 'start', editDash: true }],
       [/posteingang.*(anpass|anordn|größe|layout)|ansicht anpassen/i, 'Im Posteingang oben rechts „⚙ Ansicht anpassen“: KI-Entwürfe oben/unten, Liste links/rechts, Breite, Dichte.', 'Zum Posteingang', { screen: 'eingang', iblOpen: true }],
       [/besprechung|protokoll|meeting/i, 'Besprechungen und Protokolle: Meine Arbeit › „Besprechungen“. Mitschrift tippen, „✨ Protokoll aus Mitschrift“, Maßnahmen als Aufgaben.', 'Zu Besprechungen', { screen: 'arbeit', arbTab: 'besprechung' }],
@@ -11957,7 +11965,8 @@ class Component extends DCLogic {
           opts: ARB_T.filter(x => x[3] && !(x[0] === 'abwesenheit' && (typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false))).map(([k, ic, l]) => { const on = !hid[k]; return { label: (on ? '✓ ' : '+ ') + l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ arbHide: Object.assign({}, this.state.arbHide, { [k]: on }) }) }; }) }; })(), mt, ntf,
       arbTabs: ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(([k, icon, label]) => { const vis2 = ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(x => x[0]), cur2 = vis2.includes(s.arbTab) ? s.arbTab : 'aufgaben', on = cur2 === k, n2 = k === 'fokus' ? TASKS.filter(x => x.mine && this.bucketOf(x) === 'Fokus' && !this.isDone(x)).length : 0;
         return { icon, label, sel: on ? 'true' : 'false', bg: on ? t.surface : 'transparent', fg: on ? t.text : t.muted, sh: on ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', hasBadge: n2 > 0, badge: String(n2), go: () => this.setState({ arbTab: k }) }; }),
-      imp, crx, crd1, chat, trs: (tl => ({ count: tl.length + (s.pTrash || []).length ? '(' + (tl.length + (s.pTrash || []).length) + ')' : '', open: !!s.trashOpen, openA: s.trashOpen ? 'true' : 'false', bg: s.trashOpen ? t.soft : t.surface, toggle: () => this.setState({ trashOpen: !s.trashOpen, trMsg: '' }),
+      imp, crx, crd1, chat, trs: (tl => ({ n: String(tl.length + (s.pTrash || []).length), has: tl.length + (s.pTrash || []).length > 0, go: () => this.setState({ screen: 'papierkorb', panel: null, trMsg: '' }), hdBg: s.screen === 'papierkorb' ? t.soft : t.surface,
+        count: tl.length + (s.pTrash || []).length ? '(' + (tl.length + (s.pTrash || []).length) + ')' : '', open: !!s.trashOpen, openA: s.trashOpen ? 'true' : 'false', bg: s.trashOpen ? t.soft : t.surface, toggle: () => this.setState({ trashOpen: !s.trashOpen, trMsg: '' }),
         hasMsg: !!s.trMsg, msg: s.trMsg || '', empty: tl.length === 0 && !(s.pTrash || []).length,
         items: (s.pTrash || []).map(pe => ({ kid: 'Projekt', title: pe.u.name, sub: pe.tasks.length + ' Aufgaben · gelöscht ' + pe.when + ' von ' + (pe.by === 'Du' ? 'dir' : pe.by) + ' · noch 30 Tage',
           restore: () => { pe.tasks.forEach(x => { if (!TASK[x.id]) { TASKS.push(x); TASK[x.id] = x; } }); this.setState({ uprojs: (this.state.uprojs || []).concat([pe.u]), pTrash: (this.state.pTrash || []).filter(z => z !== pe), trMsg: '„' + pe.u.name + '“ ist wiederhergestellt.', rev: (this.state.rev || 0) + 1 }); },

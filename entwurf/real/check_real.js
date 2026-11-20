@@ -30,7 +30,7 @@ const R = l => { try { const v = c.renderVals(); walk(v, l); return v; } catch (
 const go = (patch, l) => { c.setState(patch); return R(l); };
 let v = go({ screen: 'start', team: 'alle', inSel: null, proj: null, porder: [], akSup: '', nodeCo: {}, coOv: {} }, 'start');
 ['tag', 'aufgaben', 'besprechung', 'abwesenheit'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit/' + t));
-['projekte', 'teams', 'eingang', 'berichte', 'wissen', 'profil', 'antrag', 'import', 'mobil', 'kickoff'].forEach(s => go({ screen: s }, s));
+['projekte', 'teams', 'eingang', 'berichte', 'wissen', 'profil', 'antrag', 'import', 'mobil', 'kickoff', 'papierkorb'].forEach(s => go({ screen: s }, s));
 ['msg', 'anf', 'ent'].forEach(k => go({ screen: 'eingang', inTab: k }, 'eingang/' + k));
 // Besprechung anlegen
 v = go({ screen: 'arbeit', arbTab: 'besprechung' }, 'mt0');

@@ -374,6 +374,9 @@
           const im = items.find(x => x.title === m.name), it = items.find(x => x.title === 'Falsche Aufgabe');
           ok('Papierkorb: Meilenstein', !!im, JSON.stringify(items.map(x => x.kid + ' ' + x.title)));
           ok('Papierkorb: Aufgabe mit Titel', !!it);
+          const tb = D().querySelector('button[aria-label^="Papierkorb"]'); ok('Papierkorb-Symbol in der Kopfzeile mit Anzahl', !!tb && /2 Einträge/.test(tb.getAttribute('aria-label')), tb && tb.getAttribute('aria-label'));
+          if (tb) { tb.click(); await wait(300); }
+          ok('Papierkorb-Seite zeigt beide Einträge', /Papierkorb/.test(txt()) && txt().includes(m.name) && /Falsche Aufgabe/.test(txt()) && /Wiederherstellen/.test(txt()), txt().slice(0, 200));
           if (im) { im.restore(); await wait(200); } const it2 = (V().trs.items || []).find(x => x.title === 'Falsche Aufgabe'); if (it2) { it2.restore(); await wait(200); }
           ok('Meilenstein zurück', flat(u).some(n => n.id === m.id) && !!E.NODE[m.id], app.state.trMsg);
           ok('Aufgabe zurück', E.TASKS.some(x => x.title === 'Falsche Aufgabe'));
