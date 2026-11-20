@@ -203,3 +203,40 @@ function ecKiSum(app, key, fakten) {
     })
     .catch(() => app.setState({ kiBusy: null, kiErr: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
 }
+
+// KI auf dem Server: Besprechungsprotokoll. Regeln (ausdrückliche „Beschluss:“-Zeilen) + KI zusammengeführt.
+function ecKiProt(app, m, notizen, regel, alt, setProt, dueDef) {
+  if (app.state.kiBusy) return;
+  const leute = (m.who || []).map(n => String(n).replace(' (extern)', ''));
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, '').trim();
+  const wer = w => { const n = norm(w); if (!n) return 'Du';
+    const hit = leute.find(p => { const q = norm(p), last = q.split(' ').pop(), first = q.split(' ')[0]; return q === n || (last.length > 2 && n.split(' ').includes(last)) || (first.length > 2 && n.split(' ')[0] === first); });
+    return hit || 'Du'; };
+  const dazu = (liste, neu) => { neu.forEach(x => { const k = norm(x); if (k && !liste.some(y => norm(y).includes(k) || k.includes(norm(y)))) liste.push(x); }); return liste; };
+  app.setState({ kiBusy: 'prot', mtMsg: '✨ Die KI schreibt das Protokoll … das dauert etwa 20 Sekunden.' });
+  fetch('api/v1/ki/protokoll', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notizen, teilnehmer: leute, datum: m.day }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => {
+      app.setState({ kiBusy: null });
+      const keep = alt ? alt.acts.filter(a => a.task) : [];
+      if (!ok) { const pr = regel; setProt(Object.assign(pr, { acts: keep.concat(pr.acts.filter(a => !keep.some(k => k.text === a.text))) }), 'Die KI war nicht erreichbar (' + (j.fehler || j.detail || 'Fehler') + '). Protokoll nach festen Regeln erstellt.'); return; }
+      const dec = dazu(regel.dec.slice(), j.dec || []), info = dazu((j.info || []).slice(), []);
+      const acts = (j.acts || []).filter(a => a && a.text).map(a => ({ text: a.text.charAt(0).toUpperCase() + a.text.slice(1), who: wer(a.who), due: a.due || dueDef, task: null }));
+      regel.acts.forEach(a => { if (!acts.some(b => norm(b.text).includes(norm(a.text).slice(0, 18)))) acts.push(a); });
+      const pr = { dec, info: info.filter(x => !dec.some(d => norm(d) === norm(x))), acts: keep.concat(acts.filter(a => !keep.some(k => k.text === a.text))), sent: alt ? !!alt.sent : false, ki: true };
+      setProt(pr, '✨ Protokoll von der KI (' + String(j.dauer).replace('.', ',') + ' s): ' + pr.dec.length + ' Beschlüsse, ' + pr.acts.length + ' Maßnahmen, ' + pr.info.length + ' Informationen. Bitte prüfen, vor allem Wer und Bis.');
+    })
+    .catch(() => { app.setState({ kiBusy: null }); setProt(regel, 'Server nicht erreichbar. Protokoll nach festen Regeln erstellt.'); });
+}
+
+// KI auf dem Server: Risiken für ein Projekt vorschlagen (Vorschläge nur in der Sitzung)
+function ecKiRisk(app, pk, text, vorhanden) {
+  if (app.state.kiBusy) return;
+  const setErr = m => app.setState({ kiBusy: null, rkErr: Object.assign({}, app.state.rkErr, { [pk]: m }) });
+  app.setState({ kiBusy: 'risk:' + pk, rkErr: Object.assign({}, app.state.rkErr, { [pk]: '' }) });
+  fetch('api/v1/ki/risiken', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projekt: text, vorhanden }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { if (!ok) return setErr(j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.');
+      app.setState({ kiBusy: null, rkSug: Object.assign({}, app.state.rkSug, { [pk]: j.risiken || [] }) }); })
+    .catch(() => setErr('Server nicht erreichbar, bitte später erneut versuchen.'));
+}

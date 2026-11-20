@@ -501,6 +501,23 @@ def ki_status(u=Depends(current_user)):
     return ki.status()
 
 
+@app.post('/api/v1/ki/protokoll')
+def ki_protokoll(body: dict = Body(...), u=Depends(current_user)):
+    """Besprechungs-Mitschrift → Beschlüsse, Informationen, Maßnahmen (wer, bis wann)."""
+    try:
+        return ki.protokoll(str(body.get('notizen') or ''), body.get('teilnehmer') or [], str(body.get('datum') or ''))
+    except ki.KiFehler as e:
+        return JSONResponse({'fehler': str(e)}, status_code=503)
+
+
+@app.post('/api/v1/ki/risiken')
+def ki_risiken(body: dict = Body(...), u=Depends(current_user)):
+    try:
+        return ki.risiken(str(body.get('projekt') or ''), body.get('vorhanden') or [])
+    except ki.KiFehler as e:
+        return JSONResponse({'fehler': str(e)}, status_code=503)
+
+
 @app.post('/api/v1/ki/text')
 def ki_text(body: dict = Body(...), u=Depends(current_user)):
     """KI-Auftrag: aufgabe = zusammenfassung | antwort | glaetten | protokoll | risiken | test."""

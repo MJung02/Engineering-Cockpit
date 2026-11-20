@@ -286,6 +286,26 @@ tpl = sub(tpl, '<div style="font-size: 11px; color: {{t.muted}}; margin-top: 6px
 
 code = sub(code, "hidden: { mine: true, budget: true, log: true, themen: true, ki: true }", "hidden: Object.assign({ mine: true, budget: true, log: true, themen: true }, " + REAL + " ? {} : { ki: true })", count=2)  # echte KI: Kachel standardmäßig sichtbar
 
+# --- Besprechungen: Protokoll aus Mitschrift mit der KI auf dem Server (Regeln als Grundlage) ---
+code = sub(code, "ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); const pr = parseProt(mtCur);",
+           "ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); if (" + REAL + ") return ecKiProt(this, mtCur, notesOf(mtCur), parseProt(mtCur), prot, (pr, msg) => setProt(mtCur.id, pr, msg), addDaysIso(mtCur.day, 7)); const pr = parseProt(mtCur);")
+
+# --- Risiken (Projekt-Modul „Risiken“): Vorschläge der KI, einzeln übernehmen ---
+code = sub(code, "'W' + r.w + '×A' + r.a]); } };\n    for (let a = 5; a >= 1; a--)",
+           "'W' + r.w + '×A' + r.a]); },\n"
+           "      kiGo: () => { const up = (this.state.uprojs || []).find(x => x.key === pk); ecKiRisk(this, pk, 'Projekt: ' + (PNAME_OF[pk] || (up && up.name) || pk) + (up ? '\\nVorgehen: ' + (up.model || '') + (up.desc ? '\\nBeschreibung: ' + up.desc : '') + ((up.nodes || []).length ? '\\nPhasen und Meilensteine: ' + up.nodes.map(n => n && (n.name || n.t)).filter(Boolean).slice(0, 15).join(', ') : '') : ''), R.map(r => r.t)); },\n"
+           "      kiBusy: s.kiBusy === 'risk:' + pk, kiErr: (s.rkErr || {})[pk] || '', hasKiErr: !!(s.rkErr || {})[pk] && s.kiBusy !== 'risk:' + pk, hasSug: ((s.rkSug || {})[pk] || []).length > 0,\n"
+           "      sug: ((s.rkSug || {})[pk] || []).map((r, i) => { const v = r.w * r.a, drop = () => this.setState({ rkSug: Object.assign({}, this.state.rkSug, { [pk]: ((this.state.rkSug || {})[pk] || []).filter((z, k) => k !== i) }) });\n"
+           "        return { title: r.t, sub: (r.m ? 'Maßnahme: ' + r.m + ' · ' : '') + 'Wahrscheinlichkeit ' + r.w + ' × Auswirkung ' + r.a, score: String(v), bg: rc(v), drop,\n"
+           "          take: () => { const R2 = this.risksOf(pk), nr = { id: 'r' + Date.now(), t: r.t, w: r.w, a: r.a, m: r.m || '', o: 'Du', st: 'offen' }; save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R2.concat([nr]) }) }, 'Risiko übernommen, Bewertung ' + v + '.', ['Risiko „' + r.t + '“', 'angelegt (KI-Vorschlag)', '', 'W' + r.w + '×A' + r.a]); drop(); } }; }) };\n"
+           "    for (let a = 5; a >= 1; a--)")
+tpl = sub(tpl, '''<button onClick="{{mx.risk.add}}" style="align-self: flex-start; height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Risiko erfassen</button></div>''',
+          '''<div style="display: flex; flex-wrap: wrap; gap: 6px"><button onClick="{{mx.risk.add}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Risiko erfassen</button><sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}"><button onClick="{{mx.risk.kiGo}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #5B2D90; color: #FFFFFF; font-weight: 700; cursor: pointer">✨ Risiken vorschlagen</button></sc-if></div></div>
+                  <sc-if value="{{mx.risk.kiBusy}}" hint-placeholder-val="{{false}}"><div role="status" style="font-size: 13px; color: {{t.muted}}">Die KI sucht typische Risiken für dieses Projekt … das dauert etwa 20 Sekunden.</div></sc-if>
+                  <sc-if value="{{mx.risk.hasKiErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 12px; color: #B42318">{{mx.risk.kiErr}}</div></sc-if>
+                  <sc-if value="{{mx.risk.hasSug}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 12px; border-radius: 10px; border: 1px dashed #5B2D90; background: {{t.surface2}}"><div style="font-size: 12px; font-weight: 700; color: #5B2D90; margin-bottom: 4px">Vorschläge der KI · bitte prüfen</div>
+                    <sc-for list="{{mx.risk.sug}}" as="mrk" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid {{t.border}}"><span style="width: 30px; height: 30px; border-radius: 8px; background: {{mrk.bg}}; color: #FFFFFF; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center">{{mrk.score}}</span><span style="flex: 1 1 200px"><b style="font-size: 13px">{{mrk.title}}</b><br><span style="font-size: 12px; color: {{t.muted}}">{{mrk.sub}}</span></span><button onClick="{{mrk.take}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Übernehmen</button><button onClick="{{mrk.drop}}" aria-label="Vorschlag verwerfen" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">Verwerfen</button></div></sc-for></div></sc-if>''', count=2)
+
 # --- Excel-Import: .xlsx liest der Server ---
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
 tpl = sub(tpl, 'accept=".csv,.txt,.tsv" onInput="{{imp.pickFile}}"', 'accept=".xlsx,.csv,.txt,.tsv" onInput="{{imp.pickFile}}"')
@@ -424,3 +444,10 @@ import subprocess  # noqa: E402
 import sys  # noqa: E402
 _chk = subprocess.run([sys.executable, os.path.join(E, 'real', 'check_sync.py')], capture_output=True, text=True, encoding='utf-8')
 print(('WARNUNG – ' if _chk.returncode else '') + 'Speicher-Prüfung: ' + (_chk.stdout or _chk.stderr).strip())
+# Syntax-Prüfung von app.js (Node aus VS Code, falls vorhanden)
+_code_exe = os.path.join(os.environ.get('LOCALAPPDATA', ''), 'Programs', 'Microsoft VS Code', 'Code.exe')
+if os.path.exists(_code_exe):
+    _syn = subprocess.run([_code_exe, '--check', os.path.join(OUT, 'app.js')], capture_output=True, text=True, encoding='utf-8', errors='replace', env=dict(os.environ, ELECTRON_RUN_AS_NODE='1'))
+    print('Syntax-Prüfung app.js: ' + ('ok' if _syn.returncode == 0 else 'FEHLER\n' + (_syn.stderr or _syn.stdout)[:800]))
+    if _syn.returncode:
+        sys.exit(1)

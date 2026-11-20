@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-20 08:27 */
+/* Engineering Cockpit – App, Stand 2026-11-20 08:46 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1043,7 +1043,12 @@ class Component extends DCLogic {
       owners: mem.slice(0, 8).map(n => chip((F.ro || 'Du') === n, n, () => setFv('ro', n))),
       add: () => { const F2 = this.state.mxF || {}, tt = (F2.rt || '').trim(); if (!tt) return this.setState({ mxMsg: 'Erst beschreiben, was schiefgehen kann.' });
         const r = { id: 'r' + Date.now(), t: tt, w: F2.rw || 3, a: F2.ra || 3, m: (F2.rm || '').trim(), o: F2.ro || 'Du', st: 'offen' };
-        save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R.concat([r]) }), mxF: Object.assign({}, F2, { rt: '', rm: '' }) }, 'Risiko erfasst, Bewertung ' + (r.w * r.a) + (r.w * r.a >= 12 ? ' (hoch). Bitte eine Maßnahme festlegen.' : '.'), ['Risiko „' + r.t + '“', 'angelegt', '', 'W' + r.w + '×A' + r.a]); } };
+        save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R.concat([r]) }), mxF: Object.assign({}, F2, { rt: '', rm: '' }) }, 'Risiko erfasst, Bewertung ' + (r.w * r.a) + (r.w * r.a >= 12 ? ' (hoch). Bitte eine Maßnahme festlegen.' : '.'), ['Risiko „' + r.t + '“', 'angelegt', '', 'W' + r.w + '×A' + r.a]); },
+      kiGo: () => { const up = (this.state.uprojs || []).find(x => x.key === pk); ecKiRisk(this, pk, 'Projekt: ' + (PNAME_OF[pk] || (up && up.name) || pk) + (up ? '\nVorgehen: ' + (up.model || '') + (up.desc ? '\nBeschreibung: ' + up.desc : '') + ((up.nodes || []).length ? '\nPhasen und Meilensteine: ' + up.nodes.map(n => n && (n.name || n.t)).filter(Boolean).slice(0, 15).join(', ') : '') : ''), R.map(r => r.t)); },
+      kiBusy: s.kiBusy === 'risk:' + pk, kiErr: (s.rkErr || {})[pk] || '', hasKiErr: !!(s.rkErr || {})[pk] && s.kiBusy !== 'risk:' + pk, hasSug: ((s.rkSug || {})[pk] || []).length > 0,
+      sug: ((s.rkSug || {})[pk] || []).map((r, i) => { const v = r.w * r.a, drop = () => this.setState({ rkSug: Object.assign({}, this.state.rkSug, { [pk]: ((this.state.rkSug || {})[pk] || []).filter((z, k) => k !== i) }) });
+        return { title: r.t, sub: (r.m ? 'Maßnahme: ' + r.m + ' · ' : '') + 'Wahrscheinlichkeit ' + r.w + ' × Auswirkung ' + r.a, score: String(v), bg: rc(v), drop,
+          take: () => { const R2 = this.risksOf(pk), nr = { id: 'r' + Date.now(), t: r.t, w: r.w, a: r.a, m: r.m || '', o: 'Du', st: 'offen' }; save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R2.concat([nr]) }) }, 'Risiko übernommen, Bewertung ' + v + '.', ['Risiko „' + r.t + '“', 'angelegt (KI-Vorschlag)', '', 'W' + r.w + '×A' + r.a]); drop(); } }; }) };
     for (let a = 5; a >= 1; a--) for (let w = 1; w <= 5; w++) { const n = R.filter(r => r.st !== 'geschlossen' && r.w === w && r.a === a).length; risk.grid.push({ n: n ? String(n) : '', bg: rc(w * a), op: n ? '1' : '0.22', aria: 'Wahrscheinlichkeit ' + w + ', Auswirkung ' + a + ': ' + n + ' Risiken' }); }
     // Zeiten
     const tk = x => 't:' + x.id, timesOf = x => (((AKTE_SEED[tk(x)] || {}).times) || []).concat((((s.akte || {})[tk(x)] || {}).times) || []);
@@ -1390,8 +1395,8 @@ class Component extends DCLogic {
   lblName(pk, k) { const o = ((this.state.lblNames || {})[pk] || {})[k]; return o || (this.labelsOf(pk).find(l => l[0] === k) || LABELS.find(l => l[0] === k) || ['', k])[1]; }
   kenn(x) { if (!x) return ''; if (!x.kid) { const u = (this.state.uprojs || []).find(u2 => u2.name === x.proj), c = PCODE[x.proj] || (u ? u.code : 'ICH'); KCNT[c] = (KCNT[c] || 100) + 1; x.kid = c + '-' + KCNT[c]; } return x.kid; }
   logH(key, field, a, b) { if (a === b) return; const h = Object.assign({}, this.state.hist), l = (h[key] || HIST_SEED[key] || []).concat([['' + TODAY_DM + ' ' + ['09:12', '09:40', '10:05', '11:18', '13:30', '14:02', '15:25'][(h[key] || []).length % 7], 'Du', field, String(a), String(b)]]); h[key] = l; this.setState({ hist: h }); }
-  blockersOf(id) { const L = this.state.lnk || LNK_SEED, out = []; (L[id] || []).forEach(([ty, o]) => { if (ty === 'blockiert durch' && TASK[o] && TASKS.includes(TASK[o]) && !this.isDone(TASK[o])) out.push(o); });
-    Object.keys(L).forEach(k => (L[k] || []).forEach(([ty, o]) => { if (o === id && ty === 'blockiert' && TASK[k] && TASKS.includes(TASK[k]) && !this.isDone(TASK[k])) out.push(k); })); return out; }
+  blockersOf(id) { const L = this.state.lnk || LNK_SEED, out = [], arr = v => (Array.isArray(v) ? v.filter(Array.isArray) : []); arr(L[id]).forEach(([ty, o]) => { if (ty === 'blockiert durch' && TASK[o] && TASKS.includes(TASK[o]) && !this.isDone(TASK[o])) out.push(o); });
+    Object.keys(L).forEach(k => arr(L[k]).forEach(([ty, o]) => { if (o === id && ty === 'blockiert' && TASK[k] && TASKS.includes(TASK[k]) && !this.isDone(TASK[k])) out.push(k); })); return out; }
   trashTask(id) { const x = TASK[id], i = TASKS.indexOf(x); if (i < 0) return; TASKS.splice(i, 1); let ms = null; Object.values(NODE).forEach(n => { if (n.tasks && n.tasks.includes(id)) { ms = n.id; n.tasks = n.tasks.filter(z => z !== id); } });
     this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '' + TODAY_DE + '', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Papierkorb (oben neben der Glocke), 30 Tage lang.' }); }
   restoreTask(id) { const e = (this.state.trash || []).find(z => z.id === id), x = TASK[id] || (e && e.t); if (!e || !x) return; TASK[id] = x; TASKS.push(x); if (e.ms && NODE[e.ms]) NODE[e.ms].tasks = (NODE[e.ms].tasks || []).concat([id]);
@@ -3729,7 +3734,7 @@ class Component extends DCLogic {
       cur: { title: mtCur.title, when: fmt(D(mtCur.day)) + ' ' + mtCur.time, proj: mtCur.proj, people: mtCur.who.map(n => ({ name: n, ini: ini(n.replace(' (extern)', '')), av: AV[n] || '#5C5C5C' })),
         hasAgenda: mtCur.agenda.length > 0, agenda: mtCur.agenda, notes: notesOf(mtCur), ph: 'z. B. „Beschluss: …“, „Max prüft den Greifer bis Freitag“',
         setNotes: e => this.setState({ mtNotes: Object.assign({}, this.state.mtNotes, { [mtCur.id]: e && e.target ? e.target.value : '' }) }),
-        ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); const pr = parseProt(mtCur); const keep = prot ? prot.acts.filter(a => a.task) : [];
+        ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecKiProt(this, mtCur, notesOf(mtCur), parseProt(mtCur), prot, (pr, msg) => setProt(mtCur.id, pr, msg), addDaysIso(mtCur.day, 7)); const pr = parseProt(mtCur); const keep = prot ? prot.acts.filter(a => a.task) : [];
           setProt(mtCur.id, Object.assign(pr, { acts: keep.concat(pr.acts.filter(a => !keep.some(k => k.text === a.text))) }), '✨ Protokoll erstellt: ' + pr.dec.length + ' Beschlüsse, ' + pr.acts.length + ' Maßnahmen, ' + pr.info.length + ' Informationen. Prüfe Wer und Bis, dann als Aufgaben anlegen.'); },
         addAct: () => { const p0 = prot || { dec: [], info: [], acts: [], sent: false }; setProt(mtCur.id, Object.assign({}, p0, { acts: p0.acts.concat([{ text: '', who: 'Du', due: addDaysIso(mtCur.day, 7), task: null }]) }), ''); },
         hasProt: !!prot, hasDec: !!prot && prot.dec.length > 0, dec: prot ? prot.dec : [], hasInfo: !!prot && prot.info.length > 0, info: prot ? prot.info : [],
@@ -4718,8 +4723,8 @@ class Component extends DCLogic {
             toggle: () => (opts ? this.setState({ propOpen: op ? null : k }) : null), opts: opts || [] }; };
           const L = s.lnk || LNK_SEED, LT = [['blockiert durch', 'blockiert'], ['blockiert', 'blockiert durch'], ['ist Vorgänger von', 'ist Nachfolger von'], ['ist Nachfolger von', 'ist Vorgänger von'], ['verwandt mit', 'verwandt mit'], ['Duplikat von', 'hat Duplikat']];
           const inv = ty => (LT.find(z => z[0] === ty) || [ty, ty])[1], lnkType = s.lnkType || 'blockiert durch', setL2 = obj => this.setState({ lnk: obj });
-          const mine = (L[x.id] || []).map(([ty, o], i) => ({ ty, o, del: () => setL2(Object.assign({}, L, { [x.id]: (L[x.id] || []).filter((z, k) => k !== i) })) }));
-          const theirs = []; Object.keys(L).forEach(k => (L[k] || []).forEach(([ty, o], i) => { if (o === x.id) theirs.push({ ty: inv(ty), o: k, del: () => setL2(Object.assign({}, L, { [k]: L[k].filter((z, j) => j !== i) })) }); }));
+          const mine = (Array.isArray(L[x.id]) ? L[x.id] : []).map(([ty, o], i) => ({ ty, o, del: () => setL2(Object.assign({}, L, { [x.id]: (L[x.id] || []).filter((z, k) => k !== i) })) }));
+          const theirs = []; Object.keys(L).forEach(k => (Array.isArray(L[k]) ? L[k] : []).forEach(([ty, o], i) => { if (o === x.id) theirs.push({ ty: inv(ty), o: k, del: () => setL2(Object.assign({}, L, { [k]: L[k].filter((z, j) => j !== i) })) }); }));
           const allL = mine.concat(theirs).filter(l => TASK[l.o]), blk = this.blockersOf(x.id), lq = (s.lnkQ || '').toLowerCase();
           const hits = lq.length >= 2 ? TASKS.filter(z => z.id !== x.id && !allL.some(l => l.o === z.id) && ((z.title || '').toLowerCase().indexOf(lq) >= 0 || this.kenn(z).toLowerCase().indexOf(lq) >= 0)).slice(0, 6) : [];
           const delAsk = s.delAsk === x.id;
@@ -5235,6 +5240,43 @@ function ecKiSum(app, key, fakten) {
       app.setState({ kiBusy: null, kiSum: Object.assign({}, app.state.kiSum, { [key]: { text: j.text, am, dauer: j.dauer } }) });
     })
     .catch(() => app.setState({ kiBusy: null, kiErr: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+}
+
+// KI auf dem Server: Besprechungsprotokoll. Regeln (ausdrückliche „Beschluss:“-Zeilen) + KI zusammengeführt.
+function ecKiProt(app, m, notizen, regel, alt, setProt, dueDef) {
+  if (app.state.kiBusy) return;
+  const leute = (m.who || []).map(n => String(n).replace(' (extern)', ''));
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, '').trim();
+  const wer = w => { const n = norm(w); if (!n) return 'Du';
+    const hit = leute.find(p => { const q = norm(p), last = q.split(' ').pop(), first = q.split(' ')[0]; return q === n || (last.length > 2 && n.split(' ').includes(last)) || (first.length > 2 && n.split(' ')[0] === first); });
+    return hit || 'Du'; };
+  const dazu = (liste, neu) => { neu.forEach(x => { const k = norm(x); if (k && !liste.some(y => norm(y).includes(k) || k.includes(norm(y)))) liste.push(x); }); return liste; };
+  app.setState({ kiBusy: 'prot', mtMsg: '✨ Die KI schreibt das Protokoll … das dauert etwa 20 Sekunden.' });
+  fetch('api/v1/ki/protokoll', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notizen, teilnehmer: leute, datum: m.day }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => {
+      app.setState({ kiBusy: null });
+      const keep = alt ? alt.acts.filter(a => a.task) : [];
+      if (!ok) { const pr = regel; setProt(Object.assign(pr, { acts: keep.concat(pr.acts.filter(a => !keep.some(k => k.text === a.text))) }), 'Die KI war nicht erreichbar (' + (j.fehler || j.detail || 'Fehler') + '). Protokoll nach festen Regeln erstellt.'); return; }
+      const dec = dazu(regel.dec.slice(), j.dec || []), info = dazu((j.info || []).slice(), []);
+      const acts = (j.acts || []).filter(a => a && a.text).map(a => ({ text: a.text.charAt(0).toUpperCase() + a.text.slice(1), who: wer(a.who), due: a.due || dueDef, task: null }));
+      regel.acts.forEach(a => { if (!acts.some(b => norm(b.text).includes(norm(a.text).slice(0, 18)))) acts.push(a); });
+      const pr = { dec, info: info.filter(x => !dec.some(d => norm(d) === norm(x))), acts: keep.concat(acts.filter(a => !keep.some(k => k.text === a.text))), sent: alt ? !!alt.sent : false, ki: true };
+      setProt(pr, '✨ Protokoll von der KI (' + String(j.dauer).replace('.', ',') + ' s): ' + pr.dec.length + ' Beschlüsse, ' + pr.acts.length + ' Maßnahmen, ' + pr.info.length + ' Informationen. Bitte prüfen, vor allem Wer und Bis.');
+    })
+    .catch(() => { app.setState({ kiBusy: null }); setProt(regel, 'Server nicht erreichbar. Protokoll nach festen Regeln erstellt.'); });
+}
+
+// KI auf dem Server: Risiken für ein Projekt vorschlagen (Vorschläge nur in der Sitzung)
+function ecKiRisk(app, pk, text, vorhanden) {
+  if (app.state.kiBusy) return;
+  const setErr = m => app.setState({ kiBusy: null, rkErr: Object.assign({}, app.state.rkErr, { [pk]: m }) });
+  app.setState({ kiBusy: 'risk:' + pk, rkErr: Object.assign({}, app.state.rkErr, { [pk]: '' }) });
+  fetch('api/v1/ki/risiken', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projekt: text, vorhanden }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { if (!ok) return setErr(j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.');
+      app.setState({ kiBusy: null, rkSug: Object.assign({}, app.state.rkSug, { [pk]: j.risiken || [] }) }); })
+    .catch(() => setErr('Server nicht erreichbar, bitte später erneut versuchen.'));
 }
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };

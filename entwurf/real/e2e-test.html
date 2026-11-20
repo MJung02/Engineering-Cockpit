@@ -136,6 +136,47 @@
         ok('Zusammenfassung nach Neuladen noch da', !!(r && r.text));
         ok('„Neu zusammenfassen“ sichtbar', !!btn(/Neu zusammenfassen/));
       }
+    } else if (step === 'kiprot') {
+      // Besprechung: Protokoll aus Mitschrift mit der KI (Beschluss aus Regeln + Maßnahmen der KI)
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, id = 'mtki' + Date.now().toString(36);
+      app.setState({ screen: 'arbeit', arbTab: 'besprechung', arbHide: Object.assign({}, app.state.arbHide, { besprechung: false }), mtSel: id, mtMsg: '', mtgBy: Object.assign({}, app.state.mtgBy, { [id]: { id, day: '2026-11-20', time: '10:00', title: 'KI-Test Abstimmung', proj: 'Ohne Projekt', who: ['Du', 'Carla Test'], agenda: [], notes: '' } }), mtNotes: Object.assign({}, app.state.mtNotes, { [id]: 'Beschluss: Gate 3 bleibt am 28.11.\nVentilinsel kommt eine Woche später.\nCarla klärt bis 24.11. einen Ersatzlieferanten.\nPlan aktualisieren bis Freitag.' }) });
+      await wait(400);
+      const b = Array.from(D().querySelectorAll('button')).find(x => /Protokoll aus Mitschrift/.test(x.textContent));
+      if (!b) log.push('INFO arbHide=' + JSON.stringify(app.state.arbHide) + ' tab=' + app.state.arbTab + ' scr=' + app.state.screen + ' ERR: ' + ((D().body.innerText.match(/Fehler.{0,300}/) || [''])[0]) + ' | ' + (function () { try { F().dcApp.renderVals(); return 'render ok'; } catch (e) { return 'render: ' + e.message + ' ' + String(e.stack).slice(0, 300); } })().replace(/\n+/g, ' | '));
+      ok('Knopf „Protokoll aus Mitschrift“ sichtbar', !!b && b.offsetParent !== null);
+      b.click(); let seen = false; for (let i = 0; i < 20 && !seen; i++) { await wait(0); seen = /Die KI schreibt das Protokoll/.test(D().body.innerText); }
+      ok('Hinweis „KI schreibt“ sichtbar', seen);
+      for (let i = 0; i < 160 && app.state.kiBusy; i++) await wait(500);
+      const p = (app.state.mtProt || {})[id];
+      ok('Protokoll erstellt (KI)', !!p && p.ki === true);
+      ok('Beschluss aus der Mitschrift enthalten', !!p && p.dec.some(d => /Gate 3/.test(d)));
+      ok('Maßnahme für Carla erkannt', !!p && p.acts.some(a => a.who === 'Carla Test' && /lieferant/i.test(a.text)));
+      ok('Fälligkeiten als Datum', !!p && p.acts.every(a => /^\d{4}-\d\d-\d\d$/.test(a.due)));
+      ok('Meldung „Protokoll von der KI“', /Protokoll von der KI/.test(D().body.innerText));
+      log.push('INFO ' + JSON.stringify(p).slice(0, 400));
+      await wait(2500);
+    } else if (step === 'kirisk') {
+      // Projekt › Risiken: Vorschläge der KI, einen übernehmen
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, u = (app.state.uprojs || [])[0];
+      app.openProject(u.key); await wait(200); app.setState({ ptab: 'risiken', rkSug: {} }); await wait(400);
+      const b = Array.from(D().querySelectorAll('button')).find(x => /Risiken vorschlagen/.test(x.textContent));
+      ok('Knopf „Risiken vorschlagen“ sichtbar', !!b && b.offsetParent !== null);
+      const vorher = app.risksOf(u.key).length;
+      b.click(); for (let i = 0; i < 20 && !app.state.kiBusy; i++) await wait(0);
+      for (let i = 0; i < 160 && app.state.kiBusy; i++) await wait(500);
+      const sg = (app.state.rkSug || {})[u.key] || [];
+      ok('Vorschläge erhalten', sg.length > 0);
+      ok('kein Fehler', !((app.state.rkErr || {})[u.key]));
+      await wait(300);
+      const tk = Array.from(D().querySelectorAll('button')).find(x => x.textContent.trim() === 'Übernehmen');
+      ok('„Übernehmen“ sichtbar', !!tk && tk.offsetParent !== null);
+      if (tk) tk.click(); await wait(400);
+      ok('Risiko übernommen', app.risksOf(u.key).length === vorher + 1);
+      ok('Vorschlag aus der Liste entfernt', ((app.state.rkSug || {})[u.key] || []).length === sg.length - 1);
+      log.push('INFO ' + JSON.stringify(sg).slice(0, 300));
+      await wait(2500);
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
