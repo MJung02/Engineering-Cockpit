@@ -98,6 +98,10 @@ AUFGABEN = {
     'risiken': ('Nenne zu folgendem Projekt bis zu fünf typische Risiken, je eine Zeile im Format '
                 '"- Risiko: Gegenmaßnahme". Nur die Liste ausgeben.', 400),
     'test': ('Antworte mit genau einem kurzen Satz: Die KI im Cockpit ist bereit.', 40),
+    'frage': ('Beantworte die Frage der Person kurz, in höchstens fünf Sätzen, und nur mit den Angaben im Kontext. '
+              'Bei einer Frage nach dem Projektstatus: zuerst eine Einschätzung (im Plan, kritisch oder in Verzug) mit Begründung, '
+              'dann das Wichtigste (Überfälliges, nächster Termin, Risiken). Rede die Person mit „du“ an. '
+              'Steht die Antwort nicht im Kontext, sag das ehrlich. Keine erfundenen Zahlen, keine Überschriften.', 320),
 }
 
 
@@ -108,6 +112,9 @@ def _aufraeumen(aufgabe, text):
     m = re.search(r'\n\s*(Du bist|Anweisung|Aufgabe:|System:|User:|Benutzer:)', text)
     if m:
         text = text[:m.start()].strip()
+    m2 = re.search(r'\n\s*(Frage:|Kontext)', text)
+    if aufgabe == 'frage' and m2:
+        text = text[:m2.start()].strip()
     if aufgabe in ('zusammenfassung', 'test'):
         text = re.split(r'\n\s*\n', text)[0].strip()
         text = re.sub(r'^(Wichtigste[^:]{0,30}|Zusammenfassung):\s*', '', text)

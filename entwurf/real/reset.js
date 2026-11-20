@@ -276,3 +276,74 @@ function ecApiVals(app, t, accent) {
     rest: 'GET  ' + base + 'api/v1/ext/projekte\nGET  ' + base + 'api/v1/ext/aufgaben?projekt=…&nur_offen=true&nur_meine=false&suche=…\nPOST ' + base + 'api/v1/ext/aufgaben   {"titel": "…", "projekt": "…", "faellig": "2026-12-01", "prioritaet": "Hoch"}\nPOST ' + base + 'api/v1/ext/aufgaben/{id}/erledigt   {"erledigt": true}\n\nBeispiel (PowerShell):\nInvoke-RestMethod ' + base + 'api/v1/ext/aufgaben -Headers @{ Authorization = "Bearer ' + tok + '" }'
   };
 }
+
+// ---------- Assistent: Datum relativ zu heute ----------
+function ecPlus(n) { const d = new Date(TODAY); d.setDate(d.getDate() + n); return ecIso(d); }
+function ecWD() { const N = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'], o = {}; for (let i = 1; i <= 7; i++) { const d = new Date(TODAY); d.setDate(d.getDate() + i); o[N[d.getDay()]] = ecIso(d); } return o; }
+function ecNextMonday() { const d = new Date(TODAY); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return ecIso(d); }
+function ecMonthEnd() { return ecIso(new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0)); }
+function ecDmIso(t, m, j) { let y = j ? +j : TODAY.getFullYear(); if (y < 100) y += 2000; let d = new Date(y, m - 1, t); if (!j && d < new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - 60)) d = new Date(y + 1, m - 1, t); return ecIso(d); }
+// „Lege eine Aufgabe Test123 an, die fällig ist“ → „Test123“
+function ecTitleClean(t) {
+  return String(t || '')
+    .replace(/^(bitte\s+)?(leg(e)?|erstell(e)?|mach(e)?|notier(e)?|schreib(e)?|trag(e)?)\s+(mir\s+|uns\s+)?(eine?n?\s+)?(neue\s+)?(aufgabe|to-?do|erinnerung|notiz)\s*(an\s*)?[:,-]?\s*/i, '')
+    .replace(/^(eine?n?\s+)?(neue\s+)?(aufgabe|to-?do)\s*[:,-]?\s*/i, '')
+    .replace(/[\s,]+an(\s*[,.]?\s*(die|das|der|welche)\b.*)?$/i, '')
+    .replace(/[\s,]+(die|das|welche)\s+(ist\s+)?fällig(\s+ist|\s+wird|\s+sein soll)?\s*$/i, '')
+    .replace(/[\s,]+(ist\s+)?fällig(\s+ist|\s+am|\s+bis)?\s*$/i, '')
+    .replace(/(^|\s)(übermorgen|morgen|heute)(?=\s|$)/gi, ' ')
+    .replace(/^\s*(an|daran,?|dass)\s+/i, '')
+    .replace(/\s+/g, ' ').replace(/^[\s,:.-]+|[\s,:.-]+$/g, '');
+}
+
+// ---------- Assistent: Fragen an die KI mit echten Daten ----------
+function ecFindProj(app, tx) {
+  const U = (app.state.uprojs || []).filter(u => u && u.name), q = ' ' + String(tx).toLowerCase() + ' ';
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return U.find(u => q.includes(u.name.toLowerCase())) || U.find(u => u.code && new RegExp('[^a-z0-9äöü]' + esc(u.code.toLowerCase()) + '[^a-z0-9äöü]').test(q))
+    || U.find(u => u.name.toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w => w.length >= 4).some(w => new RegExp('[^a-z0-9äöüß]' + esc(w) + '[^a-z0-9äöüß]').test(q)));
+}
+function ecProjFakten(app, u) {
+  const T = TASKS.filter(x => x.proj === u.name), heute = TODAY_ISO, offen = T.filter(x => !app.isDone(x)), dmy = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : 'ohne Termin');
+  const ueber = offen.filter(x => x.due && x.due < heute).sort((a, b) => (a.due < b.due ? -1 : 1));
+  const naechste = offen.filter(x => !x.due || x.due >= heute).sort((a, b) => ((a.due || '9') < (b.due || '9') ? -1 : 1)).slice(0, 5);
+  const nodes = []; (function walk(l) { (l || []).forEach(n => { if (n) { nodes.push(n); walk(n.children); } }); })(u.tree || u.nodes || []);
+  const st = n => { try { return NODE[n.id] ? app.nodeStatus(NODE[n.id]) : ''; } catch (e) { return ''; } };
+  const ms = nodes.filter(n => n.type !== 'phase'), msNext = ms.filter(n => (n.end || n.start || '') >= heute && st(n) !== 'erledigt').sort((a, b) => ((a.end || a.start) < (b.end || b.start) ? -1 : 1)).slice(0, 3);
+  const msUeber = ms.filter(n => (n.end || n.start) && (n.end || n.start) < heute && st(n) !== 'erledigt');
+  const phase = nodes.find(n => n.type === 'phase' && n.start <= heute && (n.end || '9') >= heute);
+  let R = []; try { R = app.risksOf(u.key) || []; } catch (e) { R = u.risks || []; }
+  const Rh = R.filter(r => r.st !== 'geschlossen' && (r.w || 0) * (r.a || 0) >= 12);
+  const pl = (typeof PL_OF !== 'undefined' && PL_OF[u.key]) || (u.members || [])[0] || '';
+  const L = ['Projekt: ' + u.name + (u.code ? ' (' + u.code + ')' : '') + ', Vorgehen ' + (u.model || '–') + (pl ? ', Projektleitung ' + (pl === 'Du' ? 'die fragende Person' : pl) : '') + (u.archived ? ', archiviert' : ''),
+    'Heute ist der ' + dmy(heute) + '.' + (phase ? ' Aktuelle Phase: ' + phase.name + ' (bis ' + dmy(phase.end) + ').' : ''),
+    'Aufgaben: ' + T.length + ' insgesamt, ' + (T.length - offen.length) + ' erledigt, ' + offen.length + ' offen, davon ' + ueber.length + ' überfällig.'];
+  if (ueber.length) L.push('Überfällige Aufgaben: ' + ueber.slice(0, 6).map(x => '„' + x.title + '“ (fällig ' + dmy(x.due) + ', ' + (app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x)) + ')').join('; ') + '.');
+  if (naechste.length) L.push('Nächste offene Aufgaben: ' + naechste.map(x => '„' + x.title + '“ (' + dmy(x.due) + ')').join('; ') + '.');
+  if (msUeber.length) L.push('Überfällige Meilensteine/Gates: ' + msUeber.slice(0, 4).map(n => '„' + n.name + '“ (' + dmy(n.end || n.start) + ')').join('; ') + '.');
+  if (msNext.length) L.push('Nächste Meilensteine/Gates: ' + msNext.map(n => '„' + n.name + '“ am ' + dmy(n.end || n.start)).join('; ') + '.'); else if (!ms.length) L.push('Es sind keine Meilensteine geplant.');
+  L.push('Risiken: ' + R.filter(r => r.st !== 'geschlossen').length + ' offen' + (Rh.length ? ', hoch bewertet: ' + Rh.map(r => '„' + r.t + '“').join(', ') : ', keines hoch bewertet') + '.');
+  if (u.budget) L.push('Budget: ' + Math.round(u.budget).toLocaleString('de-DE') + ' €.');
+  return L.join('\n');
+}
+function ecMeineFakten(app) {
+  const heute = TODAY_ISO, mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x)), dmy = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
+  const U = (app.state.uprojs || []).filter(u => !u.archived);
+  return ['Heute ist der ' + heute.slice(8, 10) + '.' + heute.slice(5, 7) + '.' + heute.slice(0, 4) + '.',
+    'Offene Aufgaben der Person: ' + mine.length + ', überfällig ' + mine.filter(x => x.due && x.due < heute).length + ', heute fällig ' + mine.filter(x => x.due === heute).length + '.',
+    'Die nächsten: ' + mine.slice().sort((a, b) => ((a.due || '9') < (b.due || '9') ? -1 : 1)).slice(0, 8).map(x => '„' + x.title + '“ (' + dmy(x.due) + (x.proj ? ', ' + x.proj : '') + ')').join('; ') + '.',
+    'Projekte: ' + U.slice(0, 20).map(u => u.name + ' (' + TASKS.filter(x => x.proj === u.name && !app.isDone(x)).length + ' offene Aufgaben)').join(', ') + '.',
+    'Hilfe zur Bedienung: Aufgaben unter „Meine Arbeit“, Projekte unter „Projekte“, Gelöschtes im Papierkorb (Symbol neben der Glocke), Einstellungen über das eigene Bild oben rechts, Verwaltung nur für Admins.'].join('\n');
+}
+function ecAsk(app, tx) {
+  const id = 'q' + Date.now().toString(36), u = ecFindProj(app, tx);
+  const btns = u ? [{ label: 'Zum Projekt ' + u.name + ' ›', patch: { screen: 'projekt', proj: u.key, ptab: 'uebersicht' } }] : [];
+  const chat0 = app.state.chat || [];
+  app.setState({ chatIn: '', chat: chat0.concat([{ who: 'me', kind: 'text', text: tx }, { who: 'bot', kind: 'text', text: '… die KI denkt nach (einige Sekunden)', ecQ: id }]) });
+  const setA = (text, b) => app.setState({ chat: (app.state.chat || []).map(m => (m && m.ecQ === id ? { who: 'bot', kind: b && b.length ? 'help' : 'text', text, btns: b || [] } : m)) });
+  const eingabe = 'Frage: ' + tx + '\n\nKontext aus dem Cockpit:\n' + (u ? ecProjFakten(app, u) : ecMeineFakten(app));
+  fetch('api/v1/ki/text', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aufgabe: 'frage', eingabe }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => setA(ok ? j.text + '\n\n(KI auf dem Cockpit-Server, bitte prüfen)' : (j.fehler || 'Die KI ist gerade nicht erreichbar.') + (u ? '\n\nDie Fakten:\n' + ecProjFakten(app, u) : ''), btns))
+    .catch(() => setA('Server nicht erreichbar.' + (u ? '\n\nDie Fakten:\n' + ecProjFakten(app, u) : ''), btns));
+}

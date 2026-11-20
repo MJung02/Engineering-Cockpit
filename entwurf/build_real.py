@@ -343,6 +343,23 @@ code = sub(code, "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und 
 code = sub(code, "      pcat, kto, vnodes,", "      pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes,")
 tpl = sub(tpl, '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">', API_SEC + '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">')
 
+# --- Assistent (Chat): echte Datumsangaben, sauberer Aufgabentitel, freie Fragen an die KI auf dem Server ---
+code = sub(code, "const WD = { montag: '2026-11-16'", "const WD = " + REAL + " ? ecWD() : { montag: '2026-11-16'")
+code = sub(code, "if (dm) due = ((+dm[2] >= 11) ? '2026' : '2027')", "if (dm) due = " + REAL + " ? ecDmIso(+dm[1], +dm[2], dm[3]) : ((+dm[2] >= 11) ? '2026' : '2027')")
+code = sub(code, "due = '2026-11-17';", "due = " + REAL + " ? ecPlus(2) : '2026-11-17';")
+code = sub(code, "due = '2026-11-16';", "due = " + REAL + " ? ecPlus(1) : '2026-11-16';")
+code = sub(code, "due = '2026-11-20'; if (!due && /ende", "due = " + REAL + " ? ecNextMonday() : '2026-11-20'; if (!due && /ende")
+code = sub(code, "due = '2026-11-30';", "due = " + REAL + " ? ecMonthEnd() : '2026-11-30';")
+code = sub(code, "due: due || '2026-11-20', h }; };", "due: due || (" + REAL + " ? TODAY_ISO : '2026-11-20'), h }; };")
+code = sub(code, "      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';", "      if (" + REAL + ") title = ecTitleClean(title);\n      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';")
+code = sub(code, "      if (isQuestion(tx) && !/^(to-?do", "      if (" + REAL + " && /\\b(status|stand|wie läuft|wie steht|was ist los)\\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx);\n      if (isQuestion(tx) && !/^(to-?do")
+code = sub(code, "        return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf", "        if (" + REAL + ") return ecAsk(this, tx);\n        return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf")
+
+code = sub(code, "sub: 'Lokales Modell auf dem Cockpit-Server · im Entwurf mit Regeln nachgebildet',", "sub: " + REAL + " ? 'KI auf dem Cockpit-Server · Daten bleiben auf dem Server' : 'Lokales Modell auf dem Cockpit-Server · im Entwurf mit Regeln nachgebildet',")
+
+# Assistent: „übermorgen“ erkennen (\b kennt kein ü – sonst greift „morgen“)
+code = sub(code, "if (!due && /\\bübermorgen\\b/i.test(tl))", "if (!due && /(^|[^a-zäöüß])übermorgen([^a-zäöüß]|$)/i.test(tl))")
+
 # --- Excel-Import: .xlsx liest der Server ---
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
 tpl = sub(tpl, 'accept=".csv,.txt,.tsv" onInput="{{imp.pickFile}}"', 'accept=".xlsx,.csv,.txt,.tsv" onInput="{{imp.pickFile}}"')

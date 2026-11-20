@@ -239,6 +239,31 @@
       ok('Rubriken geladen', !!idoc.querySelector('nav [data-k]'));
       ok('eigene Kopfzeile ausgeblendet', idoc.querySelector('header') && getComputedStyle(idoc.querySelector('header')).display === 'none');
       ok('Kopfzeile des Cockpits bleibt', /Projekte/.test(D().body.innerText));
+    } else if (step === 'chat') {
+      // Assistent: Aufgabe mit „morgen“ sauber anlegen, Statusfrage zu einem Projekt mit echter KI beantworten
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, E = F().__ec, T0 = new Date(F().EC_TODAY + 'T00:00:00'); T0.setDate(T0.getDate() + 1);
+      const morgen = T0.getFullYear() + '-' + String(T0.getMonth() + 1).padStart(2, '0') + '-' + String(T0.getDate()).padStart(2, '0');
+      const say = async txt => { app.setState({ chatOpen: true, chatIn: txt, chatMode: 'auto' }); await wait(150); V().chat.send(); await wait(400); };
+      await say('Lege eine Aufgabe Test123 für mich an die morgen fällig ist');
+      const tk = E.TASKS.find(x => /test123/i.test(x.title));
+      ok('Aufgabe angelegt', !!tk);
+      ok('Titel genau „Test123“', !!tk && tk.title === 'Test123', tk && tk.title);
+      ok('fällig morgen', !!tk && tk.due === morgen, (tk && tk.due) + ' statt ' + morgen);
+      ok('für mich', !!tk && app.ownerOf(tk) === 'Du', tk && app.ownerOf(tk));
+      await say('Erinnere mich übermorgen an Angebot prüfen');
+      const t2 = E.TASKS.find(x => /angebot prüfen/i.test(x.title));
+      ok('zweite Formulierung: Titel', !!t2 && t2.title === 'Angebot prüfen', t2 && t2.title);
+      const T2 = new Date(F().EC_TODAY + 'T00:00:00'); T2.setDate(T2.getDate() + 2); ok('übermorgen erkannt', !!t2 && t2.due === T2.getFullYear() + '-' + String(T2.getMonth() + 1).padStart(2, '0') + '-' + String(T2.getDate()).padStart(2, '0'), t2 && t2.due);
+      const u = (app.state.uprojs || [])[0];
+      await say('Wie ist der Status im Projekt ' + u.name);
+      await until(() => !(app.state.chat || []).some(m => m && m.ecQ), 150000);
+      const last = (app.state.chat || []).slice(-1)[0] || {};
+      ok('Antwort der KI', !!last.text && last.text.length > 40 && /KI auf dem Cockpit-Server/.test(last.text), last.text);
+      ok('Knopf zum Projekt', (last.btns || []).some(b => /Zum Projekt/.test(b.label)));
+      ok('keine Entwurfs-Antwort', !(app.state.chat || []).some(m => m && /im Entwurf keine Antwort/.test(m.text || '')));
+      log.push('INFO ' + String(last.text || '').slice(0, 300).replace(/\n/g, ' '));
+      [tk, t2].forEach(x => { if (x) { E.TASKS.splice(E.TASKS.indexOf(x), 1); delete E.TASK[x.id]; } }); app.setState({ chat: null }); await wait(2500);
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
