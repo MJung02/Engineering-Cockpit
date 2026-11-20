@@ -141,7 +141,12 @@ def push(user, changes):
                 else:
                     if gel:
                         continue
-                    cur.execute('INSERT INTO objekte (typ, id, projekt, besitzer, privat, daten, geloescht, version, geaendert_von, empfaenger, ersteller) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)',
+                    # Neu anlegen; hat ein gleichzeitiger Speichervorgang (zweiter Tab) den Eintrag gerade angelegt, stattdessen aktualisieren
+                    cur.execute('''IF EXISTS (SELECT 1 FROM objekte WITH (UPDLOCK, HOLDLOCK) WHERE typ = ? AND id = ?)
+                                       UPDATE objekte SET daten = ?, geloescht = 0, privat = ?, projekt = ?, version = ?, geaendert = SYSUTCDATETIME(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ?
+                                   ELSE
+                                       INSERT INTO objekte (typ, id, projekt, besitzer, privat, daten, geloescht, version, geaendert_von, empfaenger, ersteller) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)''',
+                                typ, oid, txt, privat, projekt, ver, user['id'], an, typ, oid,
                                 typ, oid, projekt, besitzer, privat, txt, ver, user['id'], an, user['id'])
                 cur.execute('INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES (?, ?, ?, ?, ?, ?)',
                             typ, oid, ver, 'loeschen' if gel else ('neu' if not row else 'aendern'), user['id'], txt)
