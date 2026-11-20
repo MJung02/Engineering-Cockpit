@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-20 11:01 */
+/* Engineering Cockpit – App, Stand 2026-11-20 12:34 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -2080,12 +2080,15 @@ class Component extends DCLogic {
     { const own = (s.uprojs || []).some(u => u.key === s.proj); pt.uDocs = own && pt.dokumente; pt.uFin = own && pt.finanzen; pt.uAkv = own && pt.team; pt.stdAkv = !own; if (own) { pt.dokumente = false; pt.finanzen = false; } }
     // Planung eigener Projekte: Ansicht passend zum Vorgehensmodell (V-Modell, Sprints) oder Gantt
     const upv = (() => { const u = (s.uprojs || []).find(x => x.key === s.proj), m = (u && u.model) || '';
-      const V = [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']] : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);
-      const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : V[0][0];
-      return { show: V.length > 1, isV: cur === 'vmodel', isScrum: cur === 'scrum', isGantt: cur === 'gantt',
+      const scF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /Scrum/.test(m) && typeof ecScFeat === 'function' ? ecScFeat(ecTiefe(u)) : null;
+      const V = scF ? [['backlog', '☰ Product Backlog'], ['sprint', '⟳ Sprint']].concat(scF.velo ? [['velo', '📈 Velocity']] : [], scF.dod ? [['dod', '✓ Definition of Done']] : [], [['scrum', '↻ Scrum-Ablauf']])
+        : [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']] : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);
+      const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : (scF && u.scrum && (u.scrum.sprints || []).some(z => z.status === 'laufend') ? 'sprint' : V[0][0]);
+      return { show: V.length > 1, isV: cur === 'vmodel', isScrum: cur === 'scrum', isGantt: cur === 'gantt', isScrumAny: !!scF, isBacklog: cur === 'backlog', isSprint: cur === 'sprint', isVelo: cur === 'velo', isDod: cur === 'dod',
         tabs: V.map(([k, l]) => ({ label: l, sel: cur === k ? 'true' : 'false', bg: cur === k ? t.surface : 'transparent', sh: cur === k ? '0 1px 3px rgba(0,0,0,0.12)' : 'none', fg: cur === k ? t.text : t.muted, fw: cur === k ? '700' : '500', go: () => this.setState({ upPlanV: Object.assign({}, this.state.upPlanV, { [s.proj]: k }) }) })),
-        desc: cur === 'vmodel' ? 'Spezifikation links, Tests rechts. Termine und Aufgaben stehen im Gantt bzw. unter Aufgaben.' : (cur === 'scrum' ? 'Scrum-Ablauf, Sprints und Sprint-Board aus den Phasen des Projekts.' : 'Phasen, Meilensteine und Quality Gates mit Terminen.'),
+        desc: scF ? ({ backlog: 'Geordnete Liste aller Anforderungen. Oben steht, was als Nächstes kommt.', sprint: 'Fester Zeitrahmen, in dem ein nutzbares Inkrement entsteht.', velo: 'Story Points, die das Team je Sprint fertig hat: Grundlage für die nächste Planung.', dod: 'Gemeinsamer Qualitätsstandard: erst dann ist ein Eintrag fertig.', scrum: 'Der Scrum-Ablauf mit den Werten des Projekts.' })[cur] : cur === 'vmodel' ? 'Spezifikation links, Tests rechts. Termine und Aufgaben stehen im Gantt bzw. unter Aufgaben.' : (cur === 'scrum' ? 'Scrum-Ablauf, Sprints und Sprint-Board aus den Phasen des Projekts.' : 'Phasen, Meilensteine und Quality Gates mit Terminen.'),
         addLevel: () => this.setState({ upPlanV: Object.assign({}, this.state.upPlanV, { [s.proj]: 'gantt' }), upAddK: 'phase' }) }; })();
+    const sc2 = upv.isScrumAny && typeof ecScrum2 === 'function' ? ecScrum2(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, bl: {}, plan: {}, sp: { bd: {} }, velo: {}, dod: {} };
     const scr = upv.isScrum && typeof ecScrum === 'function' ? ecScrum(this, s.proj, t, accent) : { none: true, sprints: [], cols: [], hasCur: false, curName: '', backlog: '' };
     pt.placeholder = false;
     const pjPlaceholder = { title: tr.tabs[TABK.indexOf(s.ptab)] || '', main: tr.tabs[TABK.indexOf(mainTab)] };
@@ -4074,7 +4077,7 @@ class Component extends DCLogic {
       create: () => { const name = nw.name.trim(); if (!name) return this.setState({ newP: Object.assign({}, nw, { err: 'Bitte einen Namen eingeben.' }) });
         if (PK_OF[name] || UP.some(u => u.name === name)) return this.setState({ newP: Object.assign({}, nw, { err: 'Ein Projekt „' + name + '“ gibt es schon.' }) });
         const key = (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : 'u' + UP.length + '_' + (s.rev || 0), words = name.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
-        const nodes = []; TP.phases.forEach(([pn2, a, b, g], i) => { nodes.push({ id: key + 'p' + i, name: pn2, type: 'phase', start: addDays(nw.start, a), end: addDays(nw.start, b) }); if (g) nodes.push({ id: key + 'g' + i, name: g, type: 'gate', start: addDays(nw.start, b), end: addDays(nw.start, b), checks: ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }); });
+        const nodes = []; (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' ? [] : TP.phases).forEach(([pn2, a, b, g], i) => { nodes.push({ id: key + 'p' + i, name: pn2, type: 'phase', start: addDays(nw.start, a), end: addDays(nw.start, b) }); if (g) nodes.push({ id: key + 'g' + i, name: g, type: 'gate', start: addDays(nw.start, b), end: addDays(nw.start, b), checks: ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }); });
         PK_OF[name] = key; PL_OF[key] = 'Du'; PMEMBERS[key] = nw.members.map(m => [m, m === 'Du' ? 'Owner' : 'Bearbeiter']);
         TP.tasks.forEach((tt, i) => { const id = key + 't' + i, ph = TP.phases[Math.min(TP.phases.length - 1, Math.floor(i * TP.phases.length / Math.max(1, TP.tasks.length)))];
           const x = { id, title: tt, proj: name, due: addDays(nw.start, ph ? ph[2] : 7 * (i + 1)), bucket: 'Backlog', prio: 'Mittel', owner: nw.members[i % nw.members.length], mine: nw.members[i % nw.members.length] === 'Du', ms: null, desc: 'Aus Vorlage ' + TP.name, est: 4, co: [] };
@@ -4083,6 +4086,7 @@ class Component extends DCLogic {
           const x = { id, title: rec.length > 90 ? w.title : rec, proj: name, due: addDays(nw.start, 14), bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Aus Lessons Learned „' + w.title + '“ (' + w.origin + ')', est: 2, co: [] }; TASKS.push(x); TASK[id] = x; });
         const u = { key, name, code, color: nw.color, tpl: nw.tpl, model: TP.model, stufe: nwStufe, mods: nw.mods, start: nw.start, members: nw.members.slice(), nodes, risks: [], costs: [], budget: nwStufe >= 3 ? 50000 : 0, reqs: [], archived: false };
         if (s.erst && s.erst.type === 'firma') u.pending = true;
+        if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }
         this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'projekt' : 'pn', proj: key, ptab: 'uebersicht', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
 
     const upCur = UP.find(u => u.key === (s.screen === 'projekt' && UP.some(x => x.key === s.proj) ? s.proj : s.upSel)) || null;
@@ -4988,7 +4992,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), sc2, absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -5200,14 +5204,15 @@ function ecVNodes(app, key) {
 // Scrum: Sprints = Phasen eines eigenen Projekts; Aufgaben je Sprint (verknüpft oder fällig im Sprint), Board des laufenden Sprints
 function ecScrum(app, key, t, accent) {
   const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return { none: true, sprints: [], cols: [], hasCur: false, curName: '' };
-  const iso = ecIso(TODAY), ph = (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+  const iso = ecIso(TODAY), ph = ecScSprints(u);
   const sub = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
   const tk = TASKS.filter(x => x.proj === u.name), used = new Set();
-  const tasksOf = p => { const ids = sub(p); const a = tk.filter(x => ids.has(x.ms) || (!x.ms && x.due >= p.start && x.due <= p.end)); a.forEach(x => used.add(x.id)); return a; };
-  const cur = ph.find(p => p.start <= iso && iso <= p.end) || ph.find(p => p.start > iso) || ph[ph.length - 1];
+  const tasksOf = p => { const a = p.sc ? tk.filter(x => x.sprint === p.id) : (ids => tk.filter(x => ids.has(x.ms) || (!x.ms && x.due >= p.start && x.due <= p.end)))(sub(p)); a.forEach(x => used.add(x.id)); return a; };
+  const scM = ph.some(p => p.sc), cur = scM ? (ph.find(p => p.status === 'laufend') || null) : (ph.find(p => p.start <= iso && iso <= p.end) || ph.find(p => p.start > iso) || ph[ph.length - 1]);
+  const scGo = v => () => app.setState({ upPlanV: Object.assign({}, app.state.upPlanV, { [key]: v }) });
   const sprints = ph.map((p, i) => { const a = tasksOf(p), dn = a.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
     return { name: p.name, range: fmt(D(p.start)) + ' – ' + fmt(D(p.end)), count: a.length + (a.length === 1 ? ' Aufgabe' : ' Aufgaben') + (a.length ? ', ' + dn + ' erledigt' : ''), pct: (a.length ? Math.round(dn / a.length * 100) : 0) + '%',
-      state: now ? 'läuft' : (past ? 'abgeschlossen' : 'geplant'), ring: now ? accent : t.border, bg: now ? t.soft : t.surface, fw: now ? '700' : '600', open: () => app.openNode(p.id, 'planung') }; });
+      state: now ? 'läuft' : (past ? 'abgeschlossen' : 'geplant'), ring: now ? accent : t.border, bg: now ? t.soft : t.surface, fw: now ? '700' : '600', open: p.sc ? scGo(now ? 'sprint' : 'velo') : () => app.openNode(p.id, 'planung') }; });
   const curTasks = cur ? tasksOf(cur) : [];
   const COLS = [['Backlog', 'Offen'], ['Fokus', 'In Arbeit'], ['Warten auf', 'Wartet'], ['Erledigt', 'Erledigt']];
   const cols = COLS.map(([b, l]) => { const it = curTasks.filter(x => (app.isDone(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog')) === b);
@@ -5217,7 +5222,7 @@ function ecScrum(app, key, t, accent) {
   const GR = '#107C10', node = (sub, go, hot) => ({ sub, go, bd: hot ? accent : t.border, bg: hot ? t.soft : t.surface });
   const ci = cur ? ph.indexOf(cur) : -1, nxt = ci >= 0 ? ph[ci + 1] : null, curDone = curTasks.filter(x => app.isDone(x)).length;
   const days = cur ? Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1) : 1, day = cur ? Math.min(days, Math.max(1, Math.round((TODAY - D(cur.start)) / 864e5) + 1)) : 0;
-  const openNode = p => () => (p ? app.openNode(p.id, 'planung') : null), toTasks = () => app.setState({ ptab: 'aufgaben' });
+  const openNode = p => () => (p ? (p.sc ? scGo(p.status === 'laufend' ? 'sprint' : 'velo')() : app.openNode(p.id, 'planung')) : null), toTasks = scM || u.scrum ? scGo('backlog') : () => app.setState({ ptab: 'aufgaben' });
   const zy = { backlog: node((back ? back : 0) + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' ohne Sprint', toTasks),
     planning: node(nxt ? nxt.name + ' ab ' + fmt(D(nxt.start)) : 'kein weiterer Sprint geplant', openNode(nxt)),
     sprintBacklog: node(curTasks.length + (curTasks.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Sprint', openNode(cur)),
@@ -5231,7 +5236,7 @@ function ecScrum(app, key, t, accent) {
   const strip = ph.map(p => { const a2 = tasksOf(p), d2 = a2.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
     return { label: p.name, sub: past ? '✓ ' + d2 + ' von ' + a2.length + ' erledigt' : (now ? 'läuft · bis ' + fmt(D(p.end)) : 'geplant · ab ' + fmt(D(p.start))), bg: past ? GR : (now ? accent : t.surface), fg: past || now ? '#FFFFFF' : t.text, bd: past ? GR : (now ? accent : t.border), go: openNode(p) }; });
   const lastP = ph[ph.length - 1], nStart = lastP ? ecIsoPlus(lastP.end, 1) : ecIso(TODAY);
-  return { next: () => ecNextSprint(app, key), nextTitle: 'Sprint ' + (ph.length + 1) + ' anlegen: ' + fmt(D(nStart)) + ' – ' + fmt(D(ecIsoPlus(nStart, 13))) + ' (2 Wochen, mit Review am Ende)', zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
+  return { next: u.scrum ? scGo('backlog') : () => ecNextSprint(app, key), nextTitle: 'Sprint ' + (ph.length + 1) + ' anlegen: ' + fmt(D(nStart)) + ' – ' + fmt(D(ecIsoPlus(nStart, 13))) + ' (2 Wochen, mit Review am Ende)', zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
 }
 
 // Feiertags-Regionen: bei Firmen nur die vom Firmen-Admin freigegebenen
@@ -5428,6 +5433,137 @@ function ecAbsSw(app, t, accent) {
   return { show: !firmaAus, checked: on ? 'true' : 'false', track: on ? '#107C10' : t.strong, justify: on ? 'flex-end' : 'flex-start',
     sub: on ? 'Urlaub, Krankheit, Schulung und Dienstreisen eintragen; die Tage sind in der Planung gesperrt.' : 'Aus: Reiter „Abwesenheit“ und alle Abwesenheits-Bereiche sind ausgeblendet.',
     toggle: () => app.setState({ absOff: !app.state.absOff }), hide: () => app.setState({ absOff: true }) };
+}
+
+// ================= Scrum als eigenes Verfahren (ohne Meilensteine/Gates) =================
+// Daten im Projekt: u.tiefe (Methodentreue 5–100 %), u.scrum = { ziel, len, dod[], rollen{po,sm}, sprints[] }
+// Backlog-Einträge = Aufgaben des Projekts mit x.sp (Story Points), x.sprint (Sprint-ID oder null), x.rank (Reihenfolge)
+const EC_SP = [1, 2, 3, 5, 8, 13];
+function ecScDefault() {
+  return { ziel: '', len: 14, rollen: { po: 'Du', sm: '' }, sprints: [],
+    dod: ['Akzeptanzkriterien erfüllt', 'Vom Team geprüft (Review / Vier-Augen)', 'Getestet', 'Dokumentation aktualisiert', 'Vom Product Owner abgenommen'] };
+}
+function ecTiefe(u) { const v = +(u && u.tiefe); return v >= 5 && v <= 100 ? v : 50; }
+function ecScLevel(v) { return v <= 25 ? 1 : (v <= 50 ? 2 : (v <= 75 ? 3 : 4)); }
+function ecScFeat(v) { const L = ecScLevel(v); return { L, sp: L >= 2, ziel: L >= 2, velo: L >= 2, burn: L >= 3, daily: L >= 3, retro: L >= 3, pgoal: L >= 3, dod: L >= 3, dodCheck: L >= 4, usFormat: L >= 4, estReq: L >= 4, roles: L >= 4 }; }
+function ecScSprints(u) {
+  if (u.scrum) return (u.scrum.sprints || []).map(sp => ({ id: sp.id, sc: true, name: 'Sprint ' + sp.nr, start: sp.start, end: sp.end, desc: sp.ziel || '', status: sp.status }));
+  return (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+}
+function ecSaveU(app, key, fn, extra) {
+  app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { scrum: Object.assign({}, x.scrum || ecScDefault()) })) : x)) }, extra || {}));
+}
+function ecScrum2(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u) return { none: true };
+  const sc = Object.assign(ecScDefault(), u.scrum || {}), tiefe = ecTiefe(u), F = ecScFeat(tiefe), iso = ecIso(TODAY), GR = '#107C10', RED = '#C50F1F';
+  const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' : '');
+  const all = TASKS.filter(x => x.proj === u.name), done = x => app.isDone(x), spOf = x => (typeof x.sp === 'number' ? x.sp : 0);
+  const sprints = sc.sprints || [], cur = sprints.find(z => z.status === 'laufend') || null, closed = sprints.filter(z => z.status === 'abgeschlossen');
+  const msg = m => app.setState({ scMsg: m });
+  const touch = (m) => app.setState({ rev: (app.state.rev || 0) + 1, scMsg: m || '' });
+  // ---------- Methodentreue ----------
+  const LV = [[1, 'Leicht', 'Product Backlog und Sprints mit Board.'], [2, 'Mittel', '+ Sprintziel, Story Points, Velocity.'], [3, 'Fortgeschritten', '+ Produktziel, Burndown, Daily, Review und Retrospektive, Definition of Done.'], [4, 'Lehrbuch', '+ Rollen (PO, SM, Developers), User-Story-Format Pflicht, nur geschätzte Stories im Sprint, Done erst nach abgehakter DoD, feste Timebox.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '),
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); ecSaveU(app, key, x => Object.assign(x, { tiefe: v })); },
+    marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })) };
+  // ---------- Product Backlog ----------
+  const bl = all.filter(x => !x.sprint && !done(x)).sort((a, b) => ((a.rank || 1e9) - (b.rank || 1e9)) || (a.title < b.title ? -1 : 1));
+  const reorder = (x, d) => { const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
+  const pick = s.scPick || {}, picked = bl.filter(x => pick[x.id]), pickedSP = picked.reduce((a, x) => a + spOf(x), 0);
+  const veloL = closed.slice(-3).map(z => z.doneSP || 0), avg = veloL.length ? Math.round(veloL.reduce((a, b) => a + b, 0) / veloL.length) : null;
+  const NB = s.scNew || {}, setNB = k => e => app.setState({ scNew: Object.assign({}, app.state.scNew, { [k]: e && e.target ? e.target.value : '' }) });
+  const blItems = bl.map((x, i) => { const est = typeof x.sp === 'number';
+    return { title: x.title, nr: String(i + 1), desc: x.us ? (x.desc || '') : '', hasDesc: !!(x.us && x.desc), sp: est ? x.sp + ' SP' : '?', spBg: est ? t.surface2 : '#FFF4CE', unest: F.sp && !est,
+      chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { x.sp = v; touch(); } })),
+      up: () => reorder(x, -1), down: () => reorder(x, 1), open: () => app.openTask(x.id, 'projekt'),
+      picked: pick[x.id] ? 'true' : 'false', pickMark: pick[x.id] ? '✓' : '', pickBg: pick[x.id] ? t.soft : t.surface, pickRing: pick[x.id] ? accent : t.border,
+      togglePick: () => app.setState({ scPick: Object.assign({}, app.state.scPick, { [x.id]: !pick[x.id] }) }) }; });
+  const addStory = () => { const N = app.state.scNew || {}, r = (N.r || '').trim(), z = (N.z || '').trim(), n2 = (N.n || '').trim(), tt = (N.t || '').trim();
+    let title = tt, desc = '';
+    if (F.usFormat || r || z) { if (!r || !z) return msg('User Story im Format: „Als …“ und „möchte ich …“ ausfüllen' + (F.usFormat ? ' (Pflicht bei Lehrbuch-Scrum).' : '.'));
+      desc = 'Als ' + r + ' möchte ich ' + z + (n2 ? ', damit ' + n2 : '') + '.'; title = tt || (z.charAt(0).toUpperCase() + z.slice(1)); }
+    if (!title) return msg('Erst eine Story oder einen Eintrag beschreiben.');
+    const id = app.quickTask({ title, proj: u.name, owner: 'Du' }), x = TASK[id];
+    Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, us: true, desc: desc || 'Product-Backlog-Eintrag', rank: bl.length + 1, sp: N.sp ? +N.sp : null });
+    app.setState({ scNew: { sp: N.sp }, scMsg: '„' + title + '“ steht im Product Backlog (Platz ' + (bl.length + 1) + ').', rev: (app.state.rev || 0) + 1 }); };
+  // ---------- Sprint Planning ----------
+  const LENS = [[7, '1 Woche'], [14, '2 Wochen'], [21, '3 Wochen'], [28, '4 Wochen']], len = s.scLen || sc.len || 14;
+  const startSprint = () => {
+    if (cur) return msg('Es läuft schon ' + 'Sprint ' + cur.nr + '. Erst abschließen, dann den nächsten planen.');
+    if (!picked.length) return msg('Im Product Backlog die Einträge für den Sprint anhaken (Sprint Planning).');
+    if (F.estReq && picked.some(x => typeof x.sp !== 'number')) return msg('Lehrbuch-Scrum: Alle Einträge im Sprint brauchen Story Points (Refinement).');
+    const ziel = (s.scZiel || '').trim(); if (F.ziel && !ziel) return msg('Bitte ein Sprintziel formulieren: Was soll am Ende des Sprints nutzbar sein?');
+    const nr = sprints.length + 1, last = sprints[sprints.length - 1], start = iso, end = ecIsoPlus(start, len - 1), id = 'sp' + Date.now().toString(36);
+    picked.forEach(x => { x.sprint = id; x.due = end; if (x.owner === 'Team') { x.owner = 'Team'; } });
+    ecSaveU(app, key, x => { x.scrum.len = len; x.scrum.sprints = (x.scrum.sprints || []).concat([{ id, nr, start, end, ziel, status: 'laufend', commit: pickedSP, daily: [] }]); return x; },
+      { scPick: {}, scZiel: '', rev: (app.state.rev || 0) + 1, upPlanV: Object.assign({}, app.state.upPlanV, { [key]: 'sprint' }), scMsg: 'Sprint ' + nr + ' gestartet: ' + dm(start) + ' – ' + dm(end) + ', ' + picked.length + ' Einträge' + (F.sp ? ', ' + pickedSP + ' Story Points' : '') + '.' }); };
+  // ---------- laufender Sprint ----------
+  const inS = cur ? all.filter(x => x.sprint === cur.id) : [];
+  const COLS = [['Backlog', 'Offen'], ['Fokus', 'In Arbeit'], ['Warten auf', 'Review'], ['Erledigt', 'Done']];
+  const colOf = x => (done(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog'));
+  const moveTo = (x, b) => { if (b === 'Erledigt' && F.dodCheck && !done(x)) return app.setState({ scDod: { id: x.id, ok: {} } }); app.bucketTo(x.id, b); };
+  const cols = COLS.map(([b, l], ci) => { const it = inS.filter(x => colOf(x) === b);
+    return { name: l, n: String(it.length), sp: F.sp ? it.reduce((a, x) => a + spOf(x), 0) + ' SP' : '', empty: !it.length,
+      items: it.map(x => ({ title: x.title, sp: F.sp && typeof x.sp === 'number' ? x.sp + ' SP' : '', hasSp: F.sp && typeof x.sp === 'number', who: x.owner === 'Team' ? 'noch niemand' : (x.owner === 'Du' ? 'du' : x.owner),
+        mine: x.owner === 'Team' && !done(x), take: () => { x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
+        canL: ci > 0, canR: ci < COLS.length - 1, left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt') })) }; });
+  const totalSP = inS.reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0), doneNow = inS.filter(done).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0);
+  // Burndown: Ideal (gerade Linie) und Ist (Rest am Tagesende, bis heute)
+  let bd = { has: false };
+  if (cur && F.burn) {
+    const days = Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1), W = 560, H = 180, X0 = 40, Y0 = 10, max = Math.max(1, totalSP);
+    const px = i => X0 + Math.round(i * W / Math.max(1, days - 1)), py = v => Y0 + Math.round(H - v / max * H);
+    const pts = []; for (let i = 0; i < days; i++) { const d = ecIsoPlus(cur.start, i); if (d > iso) break; const rest = totalSP - inS.filter(x => done(x) && x.doneAt && x.doneAt <= d).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0); pts.push(px(i) + ',' + py(rest)); }
+    const ti = Math.min(days - 1, Math.max(0, Math.round((TODAY - D(cur.start)) / 864e5)));
+    bd = { has: true, ideal: px(0) + ',' + py(max) + ' ' + px(days - 1) + ',' + py(0), actual: pts.join(' '), todayX: String(px(ti)), y0: String(Y0), y1: String(Y0 + H), x0: String(X0), x1: String(X0 + W), yb: String(Y0 + H),
+      maxL: String(totalSP), unit: F.sp ? 'Story Points' : 'Einträge', startL: dm(cur.start), endL: dm(cur.end), lx: String(X0 + W), ly: String(Y0 + H + 16),
+      state: (() => { const rest = totalSP - doneNow, ideal = max - max * ti / Math.max(1, days - 1); return rest <= ideal + 0.01 ? 'Im Plan: ' + rest + ' von ' + totalSP + ' offen.' : 'Hinter dem Plan: ' + rest + ' offen, ideal wären ' + Math.round(ideal) + '.'; })() };
+  }
+  const days = cur ? Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1) : 0, day = cur ? Math.min(days, Math.max(1, Math.round((TODAY - D(cur.start)) / 864e5) + 1)) : 0;
+  const daily = cur ? (cur.daily || []).slice().reverse().map(d0 => ({ d: dm(d0.d), text: d0.text, hind: !!d0.h, bg: d0.h ? '#FDF3F4' : t.surface2 })) : [];
+  const addDaily = h => () => { const v = (app.state.scDaily || '').trim(); if (!v) return msg('Kurz notieren: Was hat sich seit gestern bewegt, was blockiert?');
+    ecSaveU(app, key, x => { x.scrum.sprints = x.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { daily: (z.daily || []).concat([{ d: iso, text: v, h: !!h }]) }) : z)); return x; }, { scDaily: '', scMsg: h ? 'Hindernis festgehalten. Der Scrum Master kümmert sich darum.' : 'Daily-Notiz gespeichert.' }); };
+  const E = s.scEnd || null, setE = k => e => app.setState({ scEnd: Object.assign({}, app.state.scEnd, { [k]: e && e.target ? e.target.value : '' }) });
+  const endSprint = () => { const E2 = app.state.scEnd || {};
+    if (F.retro && !(E2.gut || E2.besser)) return msg('Retrospektive: Was lief gut, was verbessern wir? Mindestens eins ausfüllen.');
+    const open = inS.filter(x => !done(x)), dSP = inS.filter(done).reduce((a, x) => a + spOf(x), 0);
+    open.forEach((x, i) => { x.sprint = null; x.rank = i + 1; }); bl.forEach((x, i) => { x.rank = open.length + i + 1; });
+    if (E2.mass) { const id = app.quickTask({ title: 'Retro-Maßnahme: ' + E2.mass, proj: u.name, owner: 'Du' }); Object.assign(TASK[id], { rank: 0, desc: 'Aus der Retrospektive von Sprint ' + cur.nr }); }
+    ecSaveU(app, key, x => { x.scrum.sprints = x.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { status: 'abgeschlossen', end: z.end > iso ? iso : z.end, doneSP: F.sp ? dSP : inS.filter(done).length, doneN: inS.filter(done).length, review: E2.review || '', retro: { gut: E2.gut || '', besser: E2.besser || '', mass: E2.mass || '' } }) : z)); return x; },
+      { scEnd: null, rev: (app.state.rev || 0) + 1, upPlanV: Object.assign({}, app.state.upPlanV, { [key]: 'backlog' }), scMsg: 'Sprint ' + cur.nr + ' abgeschlossen' + (F.sp ? ': ' + dSP + ' Story Points erledigt' : '') + '.' + (open.length ? ' ' + open.length + ' unfertige Einträge sind zurück im Product Backlog (oben).' : '') + ' Jetzt den nächsten Sprint planen.' }); };
+  // DoD-Prüfung (Lehrbuch)
+  const DQ = s.scDod || null, dqx = DQ ? TASK[DQ.id] : null;
+  const dodQ = dqx ? { title: dqx.title, items: sc.dod.map((d0, i) => ({ text: d0, checked: DQ.ok[i] ? 'true' : 'false', mark: DQ.ok[i] ? '✓' : '', bd: DQ.ok[i] ? GR : t.strong,
+      go: () => app.setState({ scDod: Object.assign({}, app.state.scDod, { ok: Object.assign({}, app.state.scDod.ok, { [i]: !DQ.ok[i] }) }) }) })),
+    allOk: sc.dod.every((d0, i) => DQ.ok[i]), confirm: () => { if (!sc.dod.every((d0, i) => DQ.ok[i])) return msg('Erst alle Punkte der Definition of Done abhaken.'); app.bucketTo(dqx.id, 'Erledigt'); app.setState({ scDod: null, scMsg: '„' + dqx.title + '“ ist Done.' }); },
+    cancel: () => app.setState({ scDod: null }) } : null;
+  // ---------- Velocity ----------
+  const vmax = Math.max(1, ...closed.map(z => Math.max(z.commit || 0, z.doneSP || 0)));
+  const velo = { none: !closed.length, avg: avg === null ? '–' : avg + (F.sp ? ' SP' : ''), bars: closed.map(z => ({ label: 'Sprint ' + z.nr, commit: String(z.commit || 0), done: String(z.doneSP || 0),
+      h1: Math.round((z.commit || 0) / vmax * 140) + 'px', h2: Math.round((z.doneSP || 0) / vmax * 140) + 'px', ziel: z.ziel || '', retro: z.retro && (z.retro.gut || z.retro.besser) ? 'Retro: ' + [z.retro.gut && '+ ' + z.retro.gut, z.retro.besser && '△ ' + z.retro.besser].filter(Boolean).join(' · ') : '' })) };
+  // ---------- Definition of Done / Rollen ----------
+  const dod = { items: sc.dod.map((d0, i) => ({ text: d0, del: () => ecSaveU(app, key, x => { x.scrum.dod = x.scrum.dod.filter((z, k) => k !== i); return x; }) })), newT: s.scDodNew || '',
+    setNew: e => app.setState({ scDodNew: e && e.target ? e.target.value : '' }), add: () => { const v = (app.state.scDodNew || '').trim(); if (!v) return; ecSaveU(app, key, x => { x.scrum.dod = (x.scrum.dod || []).concat([v]); return x; }, { scDodNew: '' }); } };
+  const mem = (u.members || ['Du']).slice(0, 12), rolle = (k, lbl) => ({ label: lbl, opts: [''].concat(mem).map(m => ({ label: m || '–', pressed: (sc.rollen || {})[k] === m ? 'true' : 'false', ring: (sc.rollen || {})[k] === m ? accent : t.border, bg: (sc.rollen || {})[k] === m ? t.soft : t.surface,
+    go: () => ecSaveU(app, key, x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
+  return {
+    none: false, F, tie, msg: s.scMsg || '', hasMsg: !!s.scMsg,
+    roles: [rolle('po', 'Product Owner (ordnet das Backlog, nimmt ab)'), rolle('sm', 'Scrum Master (Prozess, beseitigt Hindernisse)')], devs: 'Developers: ' + (mem.filter(m => m !== (sc.rollen || {}).po && m !== (sc.rollen || {}).sm).join(', ') || mem.join(', ') + ' (im kleinen Team übernimmt eine Person auch eine zweite Rolle)'),
+    pgoal: sc.ziel || '', setPgoal: e => ecSaveU(app, key, x => { x.scrum.ziel = e && e.target ? e.target.value : ''; return x; }),
+    bl: { items: blItems, none: !blItems.length, count: blItems.length + (blItems.length === 1 ? ' Eintrag' : ' Einträge'), spSum: F.sp ? blItems.length ? bl.reduce((a, x) => a + spOf(x), 0) + ' SP gesamt' + (bl.some(x => typeof x.sp !== 'number') ? ' · ' + bl.filter(x => typeof x.sp !== 'number').length + ' noch nicht geschätzt (Refinement)' : '') : '' : '',
+      t: NB.t || '', r: NB.r || '', z: NB.z || '', n: NB.n || '', setT: setNB('t'), setR: setNB('r'), setZ: setNB('z'), setN: setNB('n'), add: addStory,
+      spNew: EC_SP.map(v => ({ label: String(v), pressed: String(NB.sp) === String(v) ? 'true' : 'false', ring: String(NB.sp) === String(v) ? accent : t.border, bg: String(NB.sp) === String(v) ? t.soft : t.surface, go: () => app.setState({ scNew: Object.assign({}, app.state.scNew, { sp: String(NB.sp) === String(v) ? null : v }) }) })) },
+    plan: { can: !cur, running: !!cur, runTxt: cur ? 'Sprint ' + cur.nr + ' läuft bis ' + dm(cur.end) + '. Die nächste Planung startet nach dem Abschluss.' : '',
+      picked: picked.length + (picked.length === 1 ? ' Eintrag' : ' Einträge') + (F.sp ? ', ' + pickedSP + ' SP' : ''), cap: F.velo && avg !== null ? 'Velocity der letzten Sprints: Ø ' + avg + ' SP' + (pickedSP > avg ? ' – das ist mehr, als das Team bisher geschafft hat.' : '') : (F.velo ? 'Noch keine Velocity: Der erste Sprint zeigt, was das Team schafft.' : ''), capWarn: F.velo && avg !== null && pickedSP > avg,
+      ziel: s.scZiel || '', setZiel: e => app.setState({ scZiel: e && e.target ? e.target.value : '' }), start: startSprint, nr: String(sprints.length + 1),
+      lens: LENS.map(([v, l]) => ({ label: l, pressed: len === v ? 'true' : 'false', ring: len === v ? accent : t.border, bg: len === v ? t.soft : t.surface, go: () => app.setState({ scLen: v }) })) },
+    sp: { has: !!cur, none: !cur, name: cur ? 'Sprint ' + cur.nr : '', range: cur ? dm(cur.start) + ' – ' + dm(cur.end) + ' · Tag ' + day + ' von ' + days : '', ziel: cur && cur.ziel ? cur.ziel : '', hasZiel: !!(cur && cur.ziel),
+      prog: totalSP ? Math.round(doneNow / totalSP * 100) + '%' : '0%', progTxt: doneNow + ' von ' + totalSP + (F.sp ? ' Story Points' : ' Einträgen') + ' erledigt', cols, bd,
+      dodTxt: F.dod ? 'Done heißt: ' + sc.dod.join(' · ') : '', daily, noDaily: !daily.length, dailyIn: s.scDaily || '', setDaily: e => app.setState({ scDaily: e && e.target ? e.target.value : '' }), addDaily: addDaily(false), addHind: addDaily(true),
+      endOpen: !!E, endBtn: () => app.setState({ scEnd: E ? null : {} }), review: (E || {}).review || '', gut: (E || {}).gut || '', besser: (E || {}).besser || '', mass: (E || {}).mass || '',
+      setReview: setE('review'), setGut: setE('gut'), setBesser: setE('besser'), setMass: setE('mass'), end: endSprint, openN: String(inS.filter(x => !done(x)).length) },
+    dodQ, hasDodQ: !!dodQ, velo, dod
+  };
 }
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };

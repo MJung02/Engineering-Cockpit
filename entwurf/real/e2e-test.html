@@ -295,6 +295,81 @@
       }
       ok('Gespeichert', await saved()); await wait(3000);
       log.push('INFO ' + (app.state.uprojs || []).map(u => u.name + '=' + u.model + '/' + u.key).join(' | '));
+    } else if (step === 'scrum') {
+      // Scrum als eigenes Verfahren: Backlog → Sprint Planning → Sprint (Board, Burndown, Daily) → Abschluss (Review/Retro) → Velocity; Lehrbuch: DoD-Pflicht
+      await load('./'); ok('Login', await login('x@test.de')); await wait(2500);
+      const app = F().dcApp, E = F().__ec, nm = 'Scrum E2E ' + Date.now().toString(36).slice(-4);
+      app.setState({ screen: 'projekte' }); await wait(100);
+      let v = V(); v.pnw.open(); await wait(80); v = V(); const fi = v.pnw.fams.findIndex(f => /Scrum/.test(f.name)); v.pnw.fams[fi].go(); await wait(80); v = V(); v.pnw.setName({ target: { value: nm } }); await wait(80); V().pnw.create(); await wait(400);
+      const U = () => (app.state.uprojs || []).find(x => x.name === nm), u = U();
+      ok('Scrum-Projekt ohne Phasen und Gates', !!u && !(u.tree || u.nodes || []).length && !!u.scrum, JSON.stringify(u && (u.tree || u.nodes)));
+      app.openProject(u.key); await wait(150); app.setState({ ptab: 'planung' }); await wait(300);
+      const txt2 = () => (D().querySelector('main') || D().body).innerText;
+      ok('Ansichten: Product Backlog, Sprint, Velocity, Scrum-Ablauf; kein Gantt', /Product Backlog/.test(txt2()) && /Velocity/.test(txt2()) && !/▬ Gantt/.test(txt2()));
+      ok('Methodentreue 50 % · Mittel', /50 % · Mittel/.test(txt2()));
+      const add = async (r, z, n, sp) => { app.setState({ scNew: { r, z, n, sp } }); await wait(60); V().sc2.bl.add(); await wait(120); };
+      await add('Werker', 'die Station per Knopf quittieren', 'ich schneller weiterarbeite', 3);
+      await add('Instandhalter', 'Störungen im Verlauf sehen', 'ich Ursachen finde', 5);
+      await add('Schichtleiter', 'eine Tagesübersicht', '', null);
+      const T = () => E.TASKS.filter(x => x.proj === nm);
+      ok('3 User Stories im Backlog', T().length === 3 && T().every(x => x.us && !x.sprint));
+      ok('Story im Format „Als … möchte ich … damit …“', T().some(x => /^Als Werker möchte ich die Station per Knopf quittieren, damit/.test(x.desc)));
+      ok('nicht im eigenen Aufgabenkorb (Team)', T().every(x => x.owner === 'Team' && !x.mine));
+      ok('ungeschätzte Story markiert', /noch nicht geschätzt/.test(txt2()));
+      V().sc2.bl.items[2].chips[1].go(); await wait(80);
+      ok('Refinement: Story Points gesetzt', T().find(x => /Tagesübersicht/i.test(x.title)).sp === 2);
+      V().sc2.bl.items[0].togglePick(); V().sc2.bl.items[1].togglePick(); await wait(80);
+      V().sc2.plan.start(); await wait(80);
+      ok('Sprint nicht ohne Sprintziel', /Sprintziel formulieren/.test(app.state.scMsg || ''), app.state.scMsg);
+      app.setState({ scZiel: 'Quittieren und Störungsverlauf nutzbar' }); await wait(60); V().sc2.plan.start(); await wait(300);
+      const sp1 = (U().scrum.sprints || [])[0];
+      ok('Sprint 1 läuft mit Commitment 8 SP', !!sp1 && sp1.status === 'laufend' && sp1.commit === 8, JSON.stringify(sp1));
+      ok('Sprint-Ansicht mit Board', /Sprintziel:/.test(txt2()) && /In Arbeit/.test(txt2()) && /Review/.test(txt2()));
+      app.setState({ scMsg: '' }); ecSet(75); await wait(200);
+      function ecSet(vv) { V().sc2.tie.set({ target: { value: vv } }); }
+      ok('75 %: Burndown sichtbar', /Sprint-Burndown/.test(txt2()) && !!D().querySelector('svg polyline'));
+      ok('75 %: Daily Scrum sichtbar', /Daily Scrum/.test(txt2()));
+      const c0 = () => V().sc2.sp.cols; c0()[0].items[0].take(); await wait(60);
+      const mv = async (title, n) => { for (let i = 0; i < n; i++) { const col = c0().find(c => c.items.some(it => it.title === title)); if (!col || col.name === 'Done') break; col.items.find(it => it.title === title).right(); await wait(80); } };
+      const card1 = T().find(x => x.sprint && x.sp === 3).title; await mv(card1, 3);
+      ok('Eine Story Done', c0()[3].items.length === 1);
+      app.setState({ scDaily: 'Quittierung fertig, Schaltplan fehlt' }); await wait(50); V().sc2.sp.addHind(); await wait(150);
+      ok('Hindernis im Daily', (U().scrum.sprints[0].daily || []).some(d => d.h));
+      V().sc2.sp.endBtn(); await wait(80); V().sc2.sp.end(); await wait(80);
+      ok('Abschluss verlangt Retro', /Retrospektive/.test(app.state.scMsg || ''));
+      app.setState({ scEnd: { review: 'Quittieren gezeigt', gut: 'Gute Abstimmung', besser: 'Schätzungen genauer', mass: 'Refinement jeden Mittwoch' } }); await wait(50); V().sc2.sp.end(); await wait(300);
+      const s1 = U().scrum.sprints[0];
+      ok('Sprint abgeschlossen, Velocity 3 SP', s1.status === 'abgeschlossen' && s1.doneSP === 3, JSON.stringify(s1));
+      ok('Unfertiges zurück im Backlog', T().filter(x => !x.sprint && !app.isDone(x)).length >= 2);
+      ok('Retro-Maßnahme als Eintrag', T().some(x => /Retro-Maßnahme: Refinement/.test(x.title)));
+      app.setState({ upPlanV: Object.assign({}, app.state.upPlanV, { [u.key]: 'velo' }) }); await wait(200);
+      ok('Velocity-Ansicht: Sprint 1 · 3 / 8', /Sprint 1/.test(txt2()) && /3 \/ 8/.test(txt2()), txt2().slice(0, 300));
+      ecSet(100); await wait(150); app.setState({ upPlanV: Object.assign({}, app.state.upPlanV, { [u.key]: 'backlog' }), scMsg: '' }); await wait(200);
+      ok('100 %: Lehrbuch, Scrum Team mit Rollen', /100 % · Lehrbuch/.test(txt2()) && /Product Owner/.test(txt2()) && /Scrum Master/.test(txt2()));
+      app.setState({ scNew: { t: 'Ohne Format' } }); await wait(50); V().sc2.bl.add(); await wait(80);
+      ok('100 %: User-Story-Format Pflicht', /Pflicht bei Lehrbuch/.test(app.state.scMsg || ''), app.state.scMsg);
+      const unest = V().sc2.bl.items.find(b => b.unest);
+      V().sc2.bl.items.forEach(b => { if (b.picked !== 'true') b.togglePick(); }); await wait(60);
+      if (unest) { app.setState({ scZiel: 'Rest fertig' }); await wait(40); V().sc2.plan.start(); await wait(80); ok('100 %: nur geschätzte Stories in den Sprint', /Story Points \(Refinement\)/.test(app.state.scMsg || ''), app.state.scMsg); }
+      V().sc2.bl.items.forEach(b => { if (b.unest) b.chips[0].go(); }); await wait(60);
+      app.setState({ scZiel: 'Rest fertig' }); await wait(40); V().sc2.plan.start(); await wait(300);
+      ok('Sprint 2 läuft', (U().scrum.sprints || []).some(z => z.nr === 2 && z.status === 'laufend'));
+      const doneCol = c0(); const first = doneCol.find(c => c.name === 'Review' && c.items.length) || doneCol.find(c => c.items.length && c.name !== 'Done');
+      const card2 = c0().find(cc => cc.items.length && cc.name !== 'Done').items[0].title; for (let i = 0; i < 3 && !app.state.scDod; i++) { const col = c0().find(c => c.items.some(it => it.title === card2)); col.items.find(it => it.title === card2).right(); await wait(80); }
+      ok('100 %: Done erst nach DoD-Prüfung', !!app.state.scDod && /Definition of Done für/.test(txt2()));
+      V().sc2.dodQ.confirm(); await wait(60);
+      ok('DoD nicht vollständig: abgewiesen', !!app.state.scDod);
+      V().sc2.dodQ.items.forEach(i => i.go()); await wait(60); V().sc2.dodQ.confirm(); await wait(150);
+      ok('nach abgehakter DoD: Done', !app.state.scDod && c0()[3].items.length === 1);
+      ok('Gespeichert', await saved()); await wait(2500);
+    } else if (step === 'scrum2') {
+      // nach Neuladen: Scrum-Daten noch da
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, u = (app.state.uprojs || []).filter(x => /^Scrum E2E/.test(x.name)).pop();
+      ok('Projekt und Sprints nach Neuladen', !!u && u.scrum && u.scrum.sprints.length === 2 && u.scrum.sprints[0].retro && /Gute Abstimmung/.test(u.scrum.sprints[0].retro.gut), JSON.stringify(u && u.scrum).slice(0, 200));
+      ok('Methodentreue gespeichert (100 %)', u && u.tiefe === 100);
+      const T = F().__ec.TASKS.filter(x => x.proj === u.name);
+      ok('Story Points und Sprintzuordnung gespeichert', T.some(x => x.sp === 5) && T.some(x => x.sprint === u.scrum.sprints[1].id));
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

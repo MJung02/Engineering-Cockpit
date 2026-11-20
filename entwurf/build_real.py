@@ -408,6 +408,28 @@ tpl = sub(tpl, '                <h2 style="margin: 0; font-size: 16px">Arbeitsze
           """                <h2 style="margin: 0; font-size: 16px">Arbeitszeit und Abwesenheit</h2>
                 <sc-if value="{{absSw.show}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}"><button onClick="{{absSw.toggle}}" role="switch" aria-checked="{{absSw.checked}}" aria-label="Abwesenheiten im Cockpit nutzen" style="width: 44px; height: 24px; flex-shrink: 0; padding: 2px; border-radius: 999px; border: 0; background: {{absSw.track}}; display: flex; justify-content: {{absSw.justify}}; cursor: pointer"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button><span style="flex: 1"><b style="font-size: 14px">Abwesenheiten im Cockpit nutzen</b><br><span style="font-size: 12px; color: {{t.muted}}">{{absSw.sub}}</span></span></div></sc-if>""")
 
+# --- Scrum als eigenes Verfahren (Product Backlog, Sprint, Velocity, DoD) mit Methodentreue 5–100 % ---
+SCRUM_HTML = io.open(os.path.join(E, 'real', 'scrum.html'), encoding='utf-8').read()
+tpl = sub(tpl, '              <sc-if value="{{upv.isGantt}}" hint-placeholder-val="{{true}}">', SCRUM_HTML + '              <sc-if value="{{upv.isGantt}}" hint-placeholder-val="{{true}}">')
+code = sub(code, "      const V = [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']] : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);",
+           "      const scF = " + REAL + " && /Scrum/.test(m) && typeof ecScFeat === 'function' ? ecScFeat(ecTiefe(u)) : null;\n"
+           "      const V = scF ? [['backlog', '☰ Product Backlog'], ['sprint', '⟳ Sprint']].concat(scF.velo ? [['velo', '📈 Velocity']] : [], scF.dod ? [['dod', '✓ Definition of Done']] : [], [['scrum', '↻ Scrum-Ablauf']])\n"
+           "        : [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']] : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);")
+code = sub(code, "      const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : V[0][0];",
+           "      const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : (scF && u.scrum && (u.scrum.sprints || []).some(z => z.status === 'laufend') ? 'sprint' : V[0][0]);")
+code = sub(code, "      return { show: V.length > 1, isV: cur === 'vmodel', isScrum: cur === 'scrum', isGantt: cur === 'gantt',",
+           "      return { show: V.length > 1, isV: cur === 'vmodel', isScrum: cur === 'scrum', isGantt: cur === 'gantt', isScrumAny: !!scF, isBacklog: cur === 'backlog', isSprint: cur === 'sprint', isVelo: cur === 'velo', isDod: cur === 'dod',")
+code = sub(code, "        desc: cur === 'vmodel' ?",
+           "        desc: scF ? ({ backlog: 'Geordnete Liste aller Anforderungen. Oben steht, was als Nächstes kommt.', sprint: 'Fester Zeitrahmen, in dem ein nutzbares Inkrement entsteht.', velo: 'Story Points, die das Team je Sprint fertig hat: Grundlage für die nächste Planung.', dod: 'Gemeinsamer Qualitätsstandard: erst dann ist ein Eintrag fertig.', scrum: 'Der Scrum-Ablauf mit den Werten des Projekts.' })[cur] : cur === 'vmodel' ?")
+code = sub(code, "    const scr = upv.isScrum && typeof ecScrum === 'function'",
+           "    const sc2 = upv.isScrumAny && typeof ecScrum2 === 'function' ? ecScrum2(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, bl: {}, plan: {}, sp: { bd: {} }, velo: {}, dod: {} };\n    const scr = upv.isScrum && typeof ecScrum === 'function'")
+code = sub(code, "absSw: (typeof ecAbsSw", "sc2, absSw: (typeof ecAbsSw")
+# neue Scrum-Projekte: keine Phasen/Gates, sondern Sprints; Vorlagen-Aufgaben landen im Product Backlog
+code = sub(code, "const nodes = []; TP.phases.forEach(([pn2, a, b, g], i) => {", "const nodes = []; ((" + REAL + ") && TP.fam === 'scrum' ? [] : TP.phases).forEach(([pn2, a, b, g], i) => {")
+code = sub(code, "        if (s.erst && s.erst.type === 'firma') u.pending = true;\n",
+           "        if (s.erst && s.erst.type === 'firma') u.pending = true;\n"
+           "        if ((" + REAL + ") && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }\n")
+
 # --- Excel-Import: .xlsx liest der Server ---
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
 tpl = sub(tpl, 'accept=".csv,.txt,.tsv" onInput="{{imp.pickFile}}"', 'accept=".xlsx,.csv,.txt,.tsv" onInput="{{imp.pickFile}}"')
