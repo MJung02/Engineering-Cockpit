@@ -1,0 +1,21 @@
+                  <sc-if value="{{lst.show}}" hint-placeholder-val="{{false}}"><section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                    <label for="ls-tiefe" style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</label>
+                    <input id="ls-tiefe" type="range" min="5" max="100" step="5" value="{{lst.tie.val}}" onInput="{{lst.tie.set}}" aria-valuetext="{{lst.tie.pct}} {{lst.tie.level}}" style="flex: 1 1 200px; max-width: 420px; accent-color: {{accent}}">
+                    <b style="font-size: 13px; white-space: nowrap">{{lst.tie.pct}} · {{lst.tie.level}}</b>
+                    <button onClick="{{lst.tie.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">{{lst.tie.btn}}</button>
+                    <sc-if value="{{lst.review}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">{{lst.reviewTxt}}</span><button onClick="{{lst.reviewDo}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✓ Durchsicht erledigt</button></sc-if>
+                    <sc-if value="{{lst.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (Liste). Aktiv: {{lst.tie.desc}} {{lst.pflichtTxt}}</div></sc-if>
+                    <sc-if value="{{lst.reviewDue}}" hint-placeholder-val="{{false}}"><div role="status" style="flex: 1 1 100%; padding: 6px 10px; border-radius: 8px; background: #FFF4CE; color: #3B2E00; font-size: 12px; font-weight: 600">Wöchentliche Durchsicht fällig: Liste durchgehen, Erledigtes abhaken, Termine und Prioritäten prüfen, dann „Durchsicht erledigt“.</div></sc-if>
+                  </section></sc-if>
+                  <sc-if value="{{mv.is.eisen}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+                    <sc-for list="{{lst.Q}}" as="eq" hint-placeholder-count="4"><section style="padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; border: 2px solid {{eq.col}}; display: flex; flex-direction: column; gap: 6px; min-height: 160px">
+                      <div style="display: flex; align-items: baseline; gap: 8px"><b style="font-size: 15px; color: {{eq.col}}">{{eq.name}}</b><span style="font-size: 12px; color: {{t.muted}}; flex: 1">{{eq.sub}}</span><span style="font-size: 12px; font-weight: 700">{{eq.n}}</span></div>
+                      <sc-if value="{{eq.empty}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">–</span></sc-if>
+                      <sc-for list="{{eq.items}}" as="ei" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: {{t.surface2}}">
+                        <button onClick="{{ei.done}}" aria-label="Erledigt: {{ei.title}}" style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid {{t.strong}}; background: {{t.surface}}; cursor: pointer"></button>
+                        <button onClick="{{ei.open}}" style="flex: 1; padding: 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer">{{ei.title}}</button>
+                        <span style="font-size: 11px; color: {{t.muted}}">{{ei.due}} · {{ei.who}}</span>
+                        <button onClick="{{ei.toggle}}" style="height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{ei.starFg}}; font-size: 11px; font-weight: 700; cursor: pointer">{{ei.star}}</button>
+                      </div></sc-for>
+                    </section></sc-for>
+                  </div></sc-if>

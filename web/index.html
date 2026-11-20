@@ -1764,6 +1764,27 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             <!-- Aufgaben (Board) -->
             <sc-if value="{{pt.aufgaben}}" hint-placeholder-val="{{false}}">
                 <div style="display: flex; flex-direction: column; gap: 14px">
+                  <sc-if value="{{lst.show}}" hint-placeholder-val="{{false}}"><section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                    <label for="ls-tiefe" style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</label>
+                    <input id="ls-tiefe" type="range" min="5" max="100" step="5" value="{{lst.tie.val}}" onInput="{{lst.tie.set}}" aria-valuetext="{{lst.tie.pct}} {{lst.tie.level}}" style="flex: 1 1 200px; max-width: 420px; accent-color: {{accent}}">
+                    <b style="font-size: 13px; white-space: nowrap">{{lst.tie.pct}} · {{lst.tie.level}}</b>
+                    <button onClick="{{lst.tie.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">{{lst.tie.btn}}</button>
+                    <sc-if value="{{lst.review}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">{{lst.reviewTxt}}</span><button onClick="{{lst.reviewDo}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✓ Durchsicht erledigt</button></sc-if>
+                    <sc-if value="{{lst.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (Liste). Aktiv: {{lst.tie.desc}} {{lst.pflichtTxt}}</div></sc-if>
+                    <sc-if value="{{lst.reviewDue}}" hint-placeholder-val="{{false}}"><div role="status" style="flex: 1 1 100%; padding: 6px 10px; border-radius: 8px; background: #FFF4CE; color: #3B2E00; font-size: 12px; font-weight: 600">Wöchentliche Durchsicht fällig: Liste durchgehen, Erledigtes abhaken, Termine und Prioritäten prüfen, dann „Durchsicht erledigt“.</div></sc-if>
+                  </section></sc-if>
+                  <sc-if value="{{mv.is.eisen}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
+                    <sc-for list="{{lst.Q}}" as="eq" hint-placeholder-count="4"><section style="padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; border: 2px solid {{eq.col}}; display: flex; flex-direction: column; gap: 6px; min-height: 160px">
+                      <div style="display: flex; align-items: baseline; gap: 8px"><b style="font-size: 15px; color: {{eq.col}}">{{eq.name}}</b><span style="font-size: 12px; color: {{t.muted}}; flex: 1">{{eq.sub}}</span><span style="font-size: 12px; font-weight: 700">{{eq.n}}</span></div>
+                      <sc-if value="{{eq.empty}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">–</span></sc-if>
+                      <sc-for list="{{eq.items}}" as="ei" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: {{t.surface2}}">
+                        <button onClick="{{ei.done}}" aria-label="Erledigt: {{ei.title}}" style="width: 22px; height: 22px; border-radius: 50%; border: 2px solid {{t.strong}}; background: {{t.surface}}; cursor: pointer"></button>
+                        <button onClick="{{ei.open}}" style="flex: 1; padding: 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 600; text-align: left; cursor: pointer">{{ei.title}}</button>
+                        <span style="font-size: 11px; color: {{t.muted}}">{{ei.due}} · {{ei.who}}</span>
+                        <button onClick="{{ei.toggle}}" style="height: 24px; padding: 0 8px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{ei.starFg}}; font-size: 11px; font-weight: 700; cursor: pointer">{{ei.star}}</button>
+                      </div></sc-for>
+                    </section></sc-for>
+                  </div></sc-if>
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
                     <div role="tablist" aria-label="Ansicht" style="display: flex; flex-wrap: wrap; padding: 3px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
                       <sc-for list="{{mv.tabs}}" as="vt" hint-placeholder-count="7">
@@ -4342,6 +4363,57 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             </sc-if>
             <sc-if value="{{pt.uPlan}}" hint-placeholder-val="{{false}}">
               <sc-if value="{{upv.show}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px"><div role="tablist" aria-label="Ansicht der Planung" style="display: flex; flex-wrap: wrap; padding: 3px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}"><sc-for list="{{upv.tabs}}" as="uvt" hint-placeholder-count="2"><button role="tab" aria-selected="{{uvt.sel}}" onClick="{{uvt.go}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{uvt.bg}}; color: {{uvt.fg}}; font-weight: {{uvt.fw}}; font-size: 14px; cursor: pointer; box-shadow: {{uvt.sh}}">{{uvt.label}}</button></sc-for></div><span style="font-size: 13px; color: {{t.muted}}">{{upv.desc}}</span></div></sc-if>
+              <!-- ═════ Wasserfall (eigene Projekte): Methodentreue, Phasen & Abnahmen, Lasten-/Pflichtenheft, Baseline ═════ -->
+              <sc-if value="{{upv.isWfAny}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px">
+                <section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                  <label for="wf-tiefe" style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</label>
+                  <input id="wf-tiefe" type="range" min="5" max="100" step="5" value="{{wfx.tie.val}}" onInput="{{wfx.tie.set}}" aria-valuetext="{{wfx.tie.pct}} {{wfx.tie.level}}" style="flex: 1 1 200px; max-width: 420px; accent-color: {{accent}}">
+                  <b style="font-size: 13px; white-space: nowrap">{{wfx.tie.pct}} · {{wfx.tie.level}}</b>
+                  <button onClick="{{wfx.tie.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">{{wfx.tie.btn}}</button>
+                  <sc-if value="{{wfx.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (Wasserfall). Aktiv: {{wfx.tie.desc}}</div></sc-if>
+                </section>
+                <sc-if value="{{wfx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{wfx.msg}}</div></sc-if>
+
+                <!-- Phasen & Abnahmen -->
+                <sc-if value="{{upv.isWfPh}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Phasen und Abnahmen</h2><span style="font-size: 12px; color: {{t.muted}}">{{wfx.phSum}}</span></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Im Wasserfall folgt Phase auf Phase. Eine Phase endet mit der Abnahme ihrer Ergebnisse; erst dann beginnt die nächste.</div>
+                  <sc-if value="{{wfx.noPh}}" hint-placeholder-val="{{false}}"><div style="padding: 12px; border-radius: 10px; border: 1px dashed {{t.strong}}; font-size: 13px">Noch keine Phasen. In der Ansicht „Gantt“ die Phasen anlegen.</div></sc-if>
+                  <sc-for list="{{wfx.phases}}" as="wp" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; border: 2px solid {{wp.col}}">
+                    <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><button onClick="{{wp.open}}" style="padding: 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer">{{wp.nr}}. {{wp.name}}</button><span style="font-size: 12px; color: {{t.muted}}">{{wp.range}}</span><span style="margin-left: auto; padding: 2px 10px; border-radius: 999px; background: {{wp.col}}; color: #FFFFFF; font-size: 12px; font-weight: 700">{{wp.status}}</span></div>
+                    <div style="height: 6px; border-radius: 999px; background: {{t.track}}; overflow: hidden"><div style="width: {{wp.prog}}; height: 100%; background: {{wp.col}}"></div></div>
+                    <div style="font-size: 12px; color: {{t.muted}}">{{wp.sub}}</div>
+                    <sc-if value="{{wp.hasBlock}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; font-weight: 600; color: #C50F1F">{{wp.block}}</div></sc-if>
+                    <sc-if value="{{wp.abg}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 8px"><span style="flex: 1; font-size: 13px; color: #107C10; font-weight: 600">✓ {{wp.abTxt}}</span><button onClick="{{wp.undo}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">Zurücknehmen</button></div></sc-if>
+                    <sc-if value="{{wp.offen}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; gap: 6px"><input type="text" aria-label="Abnahmeprotokoll" value="{{wp.erg}}" onInput="{{wp.setErg}}" placeholder="Abnahmeprotokoll: Ergebnis, Mängel, Auflagen" style="flex: 1 1 260px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"><button onClick="{{wp.abnehmen}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Phase abnehmen</button></div></sc-if>
+                  </div></sc-for>
+                </section></sc-if>
+
+                <!-- Lasten- und Pflichtenheft -->
+                <sc-if value="{{upv.isWfDok}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                  <h2 style="margin: 0; font-size: 16px">Lasten- und Pflichtenheft</h2>
+                  <div style="font-size: 12px; color: {{t.muted}}">Die Inhalte liegen als Dateien unter „Dokumente“. Hier steht ihr Stand: Entwurf → in Prüfung → freigegeben, mit Versionsnummer. Change Requests: {{wfx.crTxt}}.</div>
+                  <sc-for list="{{wfx.doks}}" as="wd" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 2px solid {{wd.col}}">
+                    <span style="flex: 1 1 320px"><b style="font-size: 15px">{{wd.name}}</b> <span style="padding: 1px 8px; border-radius: 999px; background: {{wd.col}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{wd.st}}</span><br><span style="font-size: 12px; color: {{t.muted}}">{{wd.sub}}</span><br><span style="font-size: 12px">{{wd.ver}}</span></span>
+                    <sc-if value="{{wd.nichtFrei}}" hint-placeholder-val="{{true}}"><button onClick="{{wd.next}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{wd.nextL}}</button></sc-if>
+                    <sc-if value="{{wd.frei}}" hint-placeholder-val="{{false}}"><button onClick="{{wd.change}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Überarbeiten (neue Version)</button></sc-if>
+                  </div></sc-for>
+                  <button onClick="{{wfx.toCR}}" style="align-self: flex-start; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; cursor: pointer">Zu den Change Requests ›</button>
+                </section></sc-if>
+
+                <!-- Baseline & Änderungen -->
+                <sc-if value="{{upv.isWfBl}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Baseline und Änderungen</h2><button onClick="{{wfx.bl.save}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Baseline jetzt speichern</button><button onClick="{{wfx.toCR}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">Change Requests ›</button></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Die Baseline ist der freigegebene Plan. Jede Abweichung wird sichtbar; Änderungen am Plan laufen über Change Requests ({{wfx.crTxt}}).</div>
+                  <sc-if value="{{wfx.bl.none}}" hint-placeholder-val="{{false}}"><div style="padding: 12px; border-radius: 10px; border: 1px dashed {{t.strong}}; font-size: 13px">Noch keine Baseline. Wenn der Plan steht und freigegeben ist: „Baseline jetzt speichern“.</div></sc-if>
+                  <sc-if value="{{wfx.bl.warn}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 10px 12px; border-radius: 8px; background: #FDF3F4; border: 1px solid #C50F1F; color: #8A1520; font-size: 13px; font-weight: 600">{{wfx.bl.warnTxt}}</div></sc-if>
+                  <sc-if value="{{wfx.bl.has}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px">Baseline vom <b>{{wfx.bl.date}}</b> · {{wfx.bl.late}} Termine später als geplant</div>
+                    <div style="display: grid; grid-template-columns: 1fr 110px 110px 110px 90px; gap: 0; font-size: 13px"><span style="padding: 6px 0; font-weight: 700; color: {{t.muted}}">Element</span><span style="padding: 6px 0; font-weight: 700; color: {{t.muted}}">Art</span><span style="padding: 6px 0; font-weight: 700; color: {{t.muted}}">Baseline</span><span style="padding: 6px 0; font-weight: 700; color: {{t.muted}}">jetzt</span><span style="padding: 6px 0; font-weight: 700; color: {{t.muted}}">Abweichung</span>
+                      <sc-for list="{{wfx.bl.rows}}" as="wb" hint-placeholder-count="3"><span style="padding: 5px 0; border-top: 1px solid {{t.border}}">{{wb.name}}</span><span style="padding: 5px 0; border-top: 1px solid {{t.border}}; color: {{t.muted}}">{{wb.kind}}</span><span style="padding: 5px 0; border-top: 1px solid {{t.border}}">{{wb.bl}}</span><span style="padding: 5px 0; border-top: 1px solid {{t.border}}">{{wb.now}}</span><span style="padding: 5px 0; border-top: 1px solid {{t.border}}; font-weight: 700; color: {{wb.col}}">{{wb.d}}</span></sc-for></div>
+                  </sc-if>
+                </section></sc-if>
+              </div></sc-if>
+
               <!-- ═════ V-Modell XT (eigene Projekte): Methodentreue, Produkte, Entscheidungspunkte, Rollen, Tailoring ═════ -->
               <sc-if value="{{upv.isVxAny}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px">
                 <section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
@@ -7309,9 +7381,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-20_1315"></script>
-<script src="app.js?v=2026-11-20_1315"></script>
-<script src="sync.js?v=2026-11-20_1315"></script>
-<script src="boot.js?v=2026-11-20_1315"></script>
+<script src="dc-runtime.js?v=2026-11-20_1401"></script>
+<script src="app.js?v=2026-11-20_1401"></script>
+<script src="sync.js?v=2026-11-20_1401"></script>
+<script src="boot.js?v=2026-11-20_1401"></script>
 </body>
 </html>

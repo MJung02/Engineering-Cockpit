@@ -612,3 +612,91 @@ function ecVxt(app, key, t, accent) {
     dp: { rows: dpRows, sum: nD + ' von ' + dps.length + ' Entscheidungspunkten freigegeben' + (nextDp ? ' · nächster: „' + nextDp.name + '“' : ' · alle durchlaufen') },
     rollen: { rows, sum: rows.filter(r => !r.none).length + ' von ' + rows.length + ' Rollen besetzt' }, tail };
 }
+
+// ================= Wasserfall / Gantt als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten: u.tiefe, u.wf = { abn{phaseId:{am,von,erg}}, doks{lh,ph:{st,ver,am}}, crUsed }
+function ecWfLevel(v) { const L = ecScLevel(v); return { L, abn: L >= 2, doks: L >= 3, base: L >= 3, seq: L >= 3, strict: L >= 4 }; }
+function ecWf(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u) return { none: true };
+  const wf = Object.assign({ abn: {}, doks: {}, crUsed: 0 }, u.wf || {}), tiefe = ecTiefe(u), F = ecWfLevel(tiefe), iso = ecIso(TODAY), GR = '#107C10', RED = '#C50F1F', AMB = '#A33F06';
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { wf: Object.assign({ abn: {}, doks: {}, crUsed: 0 }, x.wf || {}) })) : x)) }, extra || {}));
+  const msg = m => app.setState({ wfMsg: m });
+  const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '–');
+  const LV = [[1, 'Leicht', 'Gantt mit Phasen.'], [2, 'Mittel', '+ Phasen mit Status und förmlicher Abnahme.'], [3, 'Fortgeschritten', '+ Lasten- und Pflichtenheft mit Freigabe, Baseline-Vergleich; Abnahme erst mit erledigten Aufgaben und Gates, Phasen der Reihe nach.'], [4, 'Lehrbuch', '+ Pflichtenheft erst nach freigegebenem Lastenheft, Abnahme ab Phase 2 nur mit beiden Dokumenten und Abnahmeprotokoll, Änderungen an freigegebenen Dokumenten und Terminen nur mit genehmigtem Change Request.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.wfTie, toggle: () => app.setState({ wfTie: !app.state.wfTie }), btn: s.wfTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  // Change Requests des Projekts (Modul „Change Requests“)
+  const CR = ((s.crBy || {})[key]) || [], crOk = CR.filter(c => c.st === 'genehmigt').length, crOpen = CR.filter(c => c.st === 'eingereicht').length, crFree = Math.max(0, crOk - (wf.crUsed || 0));
+  const toCR = () => app.setState({ ptab: 'aenderungen' });
+  // ---------- Dokumente ----------
+  const DOKS = [['lh', 'Lastenheft', 'Was soll erreicht werden? (Auftraggeber: Anforderungen, Rahmenbedingungen, Abnahmekriterien)'], ['ph', 'Pflichtenheft', 'Wie wird es umgesetzt? (Auftragnehmer: Lösung, Technik, Prüfplan)']];
+  const DST = [['entwurf', 'Entwurf', '#8A8886'], ['pruef', 'in Prüfung', AMB], ['frei', 'freigegeben', GR]];
+  const dOf = k => Object.assign({ st: 'entwurf', ver: 0 }, (wf.doks || {})[k]), freiD = k => dOf(k).st === 'frei';
+  const setD = (k, patch, m, extra) => save(x => { x.wf.doks = Object.assign({}, x.wf.doks, { [k]: Object.assign({}, dOf(k), patch) }); if (extra) extra(x); return x; }, { wfMsg: m || '' });
+  const doks = DOKS.map(([k, n, sub]) => { const d = dOf(k), z = DST.find(q => q[0] === d.st);
+    return { name: n, sub, st: z[1], col: z[2], ver: d.ver ? 'Version ' + d.ver + (d.am ? ' · freigegeben ' + dm(d.am) : '') : 'noch keine freigegebene Version', frei: d.st === 'frei', nichtFrei: d.st !== 'frei',
+      nextL: d.st === 'entwurf' ? 'Zur Prüfung geben' : 'Freigeben',
+      next: () => { if (F.strict && k === 'ph' && !freiD('lh')) return msg('Lehrbuch: Das Pflichtenheft baut auf dem freigegebenen Lastenheft auf.');
+        if (d.st === 'entwurf') return setD(k, { st: 'pruef' }, n + ' liegt zur Prüfung vor.');
+        setD(k, { st: 'frei', ver: (d.ver || 0) + 1, am: iso }, n + ' freigegeben (Version ' + ((d.ver || 0) + 1) + ').'); },
+      change: () => { if (F.strict && crFree < 1) return msg('Lehrbuch: Ein freigegebenes ' + n + ' ändert sich nur über einen genehmigten Change Request (Reiter „Change Requests“).');
+        setD(k, { st: 'entwurf' }, n + ' wird überarbeitet' + (F.strict ? ' (genehmigter Change Request verbraucht)' : '') + '.', F.strict ? x => { x.wf.crUsed = (x.wf.crUsed || 0) + 1; } : null); } }; });
+  // ---------- Phasen ----------
+  const ph = (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+  const T = TASKS.filter(x => x.proj === u.name);
+  const sub = p => { const ids = new Set([p.id]), gates = []; (function w(l) { (l || []).forEach(c => { ids.add(c.id); if (c.type === 'gate') gates.push(c); w(c.children); }); })(p.children); return { ids, gates }; };
+  const stN = n => { try { return NODE[n.id] ? app.nodeStatus(NODE[n.id]) : ''; } catch (e) { return ''; } };
+  const E = s.wfErg || {};
+  const phases = ph.map((p, i) => { const sb = sub(p), tk = T.filter(x => sb.ids.has(x.ms) || (!x.ms && x.due && x.due >= p.start && x.due <= p.end)), tkD = tk.filter(x => app.isDone(x)).length, gD = sb.gates.filter(g => stN(g) === 'erledigt').length;
+    const a = (wf.abn || {})[p.id], prev = ph[i - 1], prevOk = !prev || !!(wf.abn || {})[prev.id], allDone = tkD === tk.length && gD === sb.gates.length;
+    const status = a ? 'abgenommen' : (p.start > iso ? 'geplant' : (allDone && (tk.length || sb.gates.length) ? 'bereit zur Abnahme' : (p.end < iso ? 'überfällig' : 'läuft')));
+    const col = { abgenommen: GR, geplant: '#8A8886', 'bereit zur Abnahme': accent, 'überfällig': RED, 'läuft': AMB }[status];
+    const block = !a && F.seq && !prevOk && p.start <= iso ? 'Vorige Phase „' + prev.name + '“ ist noch nicht abgenommen.' : '';
+    const why = () => { if (F.seq && !allDone) return 'Erst alle Aufgaben (' + tkD + '/' + tk.length + ') und Gates (' + gD + '/' + sb.gates.length + ') erledigen.';
+      if (F.seq && !prevOk) return 'Erst „' + prev.name + '“ abnehmen (Reihenfolge).';
+      if (F.strict && i > 0 && !(freiD('lh') && freiD('ph'))) return 'Lehrbuch: Ab Phase 2 müssen Lasten- und Pflichtenheft freigegeben sein.';
+      if (F.strict && !(E[p.id] || '').trim()) return 'Lehrbuch: Abnahmeprotokoll (Ergebnis der Abnahme) eintragen.'; return ''; };
+    return { id: p.id, nr: String(i + 1), name: p.name, range: dm(p.start) + ' – ' + dm(p.end), status, col, prog: tk.length ? Math.round(tkD / tk.length * 100) + '%' : (a ? '100%' : '0%'),
+      sub: tkD + ' von ' + tk.length + ' Aufgaben · ' + gD + ' von ' + sb.gates.length + ' Gates', abg: !!a, offen: !a, abTxt: a ? 'abgenommen am ' + dm(a.am) + ' von ' + (a.von === 'Du' ? 'dir' : a.von) + (a.erg ? ': „' + a.erg + '“' : '') : '',
+      block, hasBlock: !!block, erg: E[p.id] || '', setErg: e => app.setState({ wfErg: Object.assign({}, app.state.wfErg, { [p.id]: e && e.target ? e.target.value : '' }) }),
+      abnehmen: () => { const w = why(); if (w) return msg(w); save(x => { x.wf.abn = Object.assign({}, x.wf.abn, { [p.id]: { am: iso, von: 'Du', erg: (E[p.id] || '').trim() } }); return x; }, { wfMsg: 'Phase „' + p.name + '“ abgenommen.' }); },
+      undo: () => save(x => { const o = Object.assign({}, x.wf.abn); delete o[p.id]; x.wf.abn = o; return x; }, { wfMsg: 'Abnahme von „' + p.name + '“ zurückgenommen.' }),
+      open: () => app.openNode(p.id, 'planung') }; });
+  // ---------- Baseline ----------
+  const bl = (s.blBy || {})[key], flat = []; (function w(l) { (l || []).forEach(n => { flat.push(n); w(n.children); }); })(u.tree || []);
+  const dd = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+  const blRows = bl ? flat.filter(n => bl.map && bl.map[n.id]).map(n => { const d = dd(bl.map[n.id][1], n.end); return { name: n.name, kind: n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? 'Gate' : 'Meilenstein'), bl: dm(bl.map[n.id][1]), now: dm(n.end), d: d === 0 ? '±0' : (d > 0 ? '+' + d : String(d)) + ' Tage', col: d > 0 ? RED : (d < 0 ? GR : t.muted), late: d > 0 }; }) : [];
+  const late = blRows.filter(r => r.late).length;
+  const saveBl = () => { const map = {}; flat.forEach(n => { map[n.id] = [n.start, n.end]; }); app.setState({ blBy: Object.assign({}, app.state.blBy, { [key]: { date: dm(iso), iso, map } }), wfMsg: 'Baseline gespeichert. Ab jetzt zeigt das Cockpit jede Terminabweichung.' }); };
+  return { none: false, F, tie, msg: s.wfMsg || '', hasMsg: !!s.wfMsg,
+    phases, noPh: !phases.length, phSum: phases.filter(p => p.abg).length + ' von ' + phases.length + ' Phasen abgenommen',
+    doks, crTxt: CR.length ? crOk + ' genehmigte, ' + crOpen + ' offene Change Requests' + (F.strict ? ' · ' + crFree + ' noch nicht für eine Änderung verwendet' : '') : 'noch keine Change Requests', toCR,
+    bl: { has: !!bl, none: !bl, date: bl ? bl.date : '', rows: blRows, late: String(late), save: saveBl, warn: F.strict && late > 0 && crOk === 0, warnTxt: late + ' Termine liegen hinter der Baseline, aber es gibt keinen genehmigten Change Request. Lehrbuch: Planänderungen nur über Change Requests.' } };
+}
+
+// ================= Liste als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten: u.tiefe, u.lst = { review: 'JJJJ-MM-TT' }; Aufgaben: x.wichtig (Eisenhower)
+function ecLstLevel(v) { const L = ecScLevel(v); return { L, termine: L >= 2, board: L >= 3, eisen: L >= 4, pflicht: L >= 4, review: L >= 4 }; }
+function ecLstViews(u) { const F = ecLstLevel(ecTiefe(u)); return ['liste'].concat(F.eisen ? ['eisen'] : [], F.board ? ['board'] : [], F.termine ? ['kalender'] : [], F.board ? ['personen'] : []); }
+function ecLstReq(app, pk, due) {
+  const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u || !/Liste/.test(u.model || '')) return '';
+  return ecLstLevel(ecTiefe(u)).pflicht && !due ? 'Lehrbuch: Jede Aufgabe braucht eine Fälligkeit (Datum neben dem Titel) und eine verantwortliche Person.' : '';
+}
+function ecLst(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u || !/Liste/.test(u.model || '')) return { show: false, Q: [] };
+  const tiefe = ecTiefe(u), F = ecLstLevel(tiefe), iso = ecIso(TODAY), lst = Object.assign({ review: '' }, u.lst || {});
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { lst: Object.assign({ review: '' }, x.lst || {}) })) : x)) }, extra || {}));
+  const LV = [[1, 'Leicht', 'Liste zum Abhaken.'], [2, 'Mittel', '+ Kalender, Termine und Verantwortliche.'], [3, 'Fortgeschritten', '+ Board, Personen-Ansicht, Etiketten und Filter.'], [4, 'Lehrbuch', '+ Eisenhower-Matrix (wichtig/dringend), Fälligkeit und Verantwortliche Pflicht, wöchentliche Durchsicht.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.lsTie, toggle: () => app.setState({ lsTie: !app.state.lsTie }), btn: s.lsTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  const days = lst.review ? Math.round((TODAY - D(lst.review)) / 864e5) : null, due = F.review && (days === null || days >= 7);
+  const T = TASKS.filter(x => x.proj === u.name && !app.isDone(x)), dringend = x => !!x.due && Math.round((D(x.due) - TODAY) / 864e5) <= 3, wichtig = x => x.wichtig === true || (x.wichtig === undefined && x.prio === 'Hoch');
+  const card = x => ({ title: x.title, due: x.due ? fmt(D(x.due)) : 'ohne Termin', who: app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x), star: wichtig(x) ? '★ wichtig' : '☆ wichtig', starFg: wichtig(x) ? '#A33F06' : t.muted,
+    toggle: () => { x.wichtig = !wichtig(x); app.setState({ rev: (app.state.rev || 0) + 1 }); }, open: () => app.openTask(x.id, 'aufgaben'), done: () => app.toggleDone(x.id) });
+  const Q = [['Sofort erledigen', 'wichtig und dringend', '#C50F1F', x => wichtig(x) && dringend(x)], ['Einplanen', 'wichtig, nicht dringend', '#0F6CBD', x => wichtig(x) && !dringend(x)],
+    ['Delegieren', 'dringend, nicht wichtig', '#A33F06', x => !wichtig(x) && dringend(x)], ['Weglassen oder später', 'weder wichtig noch dringend', '#8A8886', x => !wichtig(x) && !dringend(x)]]
+    .map(([n, sub, col, f]) => { const it = T.filter(f).map(card); return { name: n, sub, col, items: it, n: String(it.length), empty: !it.length }; });
+  return { show: true, F, tie, Q, review: F.review, reviewDue: due, reviewTxt: lst.review ? 'Letzte Durchsicht ' + fmt(D(lst.review)) + (days ? ' (vor ' + days + ' Tagen)' : ' (heute)') : 'Noch keine Durchsicht',
+    reviewDo: () => save(x => { x.lst.review = iso; return x; }, { boardMsg: 'Durchsicht erledigt: Liste geprüft, Prioritäten und Termine aktuell.' }),
+    pflichtTxt: F.pflicht ? 'Lehrbuch: Beim Anlegen sind Fälligkeit und Verantwortliche Pflicht. Dringend = fällig in höchstens 3 Tagen.' : '' };
+}

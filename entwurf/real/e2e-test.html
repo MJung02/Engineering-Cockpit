@@ -471,6 +471,91 @@
         for (const b of tabs) { b.click(); await wait(300); const e2 = bar() || stack(); if (e2) { ok('Reiter „' + b.textContent.trim() + '“', false, e2); D().body.click(); } }
         ok(scr + ': ' + tabs.length + ' Reiter angeklickt', true);
       }
+    } else if (step === 'wf' || step === 'wf2') {
+      // Wasserfall: Phasen & Abnahmen, Lasten-/Pflichtenheft, Baseline, Change Requests je Methodentreue
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, txt2 = () => (D().querySelector('main') || D().body).innerText;
+      const wfName = 'WF E2E ' + Date.now().toString(36).slice(-4); let u = step === 'wf2' ? (app.state.uprojs || []).filter(x => /^WF E2E /.test(x.name)).pop() : null;
+      if (step === 'wf2') {
+        ok('nach Neuladen: Abnahme, Dokumente, Baseline gespeichert', !!u && u.wf && Object.keys(u.wf.abn || {}).length === 1 && u.wf.doks.lh.st === 'frei' && u.wf.doks.ph.ver === 1 && !!(app.state.blBy || {})[u.key] && u.tiefe === 100, JSON.stringify(u && u.wf).slice(0, 300));
+      } else {
+        if (!u) { app.setState({ screen: 'projekte' }); await wait(100); let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[v.pnw.fams.findIndex(f => /Wasserfall/.test(f.name))].go(); await wait(80); app.setState({ newP: Object.assign({}, app.state.newP, { tpl: 'sm' }) }); await wait(60); V().pnw.setName({ target: { value: wfName } }); await wait(80); V().pnw.create(); await wait(400); u = (app.state.uprojs || []).find(x => x.name === wfName); }
+        ok('Wasserfall-Projekt mit Phasen', !!u && /Wasserfall/.test(u.model) && (u.tree || []).some(n => n.type === 'phase'));
+        const go = async pv => { app.openProject(u.key); await wait(100); app.setState({ ptab: 'planung', upPlanV: Object.assign({}, app.state.upPlanV, { [u.key]: pv }) }); await wait(250); };
+        await go('gantt');
+        ok('50 %: Gantt + Phasen und Abnahmen, ohne Lasten-/Pflichtenheft', /50 % · Mittel/.test(txt2()) && /Phasen und Abnahmen/.test(txt2()) && !/Lasten-\/Pflichtenheft/.test(txt2()));
+        await go('wfph');
+        const P = () => V().wfx.phases;
+        ok('Phasen mit Status', P().length >= 2 && /Phase abnehmen/.test(txt2()));
+        P()[0].abnehmen(); await wait(150);
+        ok('50 %: Abnahme ohne Vorbedingungen möglich', P()[0].abg);
+        P()[0].undo(); await wait(120);
+        V().wfx.tie.set({ target: { value: 75 } }); await wait(150); await go('wfph');
+        P()[0].abnehmen(); await wait(100);
+        const hasTasks = /Aufgaben/.test(P()[0].sub) && !/^0 von 0/.test(P()[0].sub);
+        ok('75 %: Abnahme erst mit erledigten Aufgaben/Gates', P()[0].abg === false || !hasTasks, app.state.wfMsg);
+        // Aufgaben und Gates der ersten Phase erledigen
+        const E = F().__ec, ph0 = u.tree.filter(n => n.type === 'phase').sort((a, b) => (a.start < b.start ? -1 : 1))[0];
+        const ids = new Set([ph0.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(ph0.children);
+        E.TASKS.filter(x => x.proj === u.name && (ids.has(x.ms) || (!x.ms && x.due >= ph0.start && x.due <= ph0.end))).forEach(x => { if (!app.isDone(x)) app.toggleDone(x.id); });
+        (function w(l) { (l || []).forEach(c => { if (c.type === 'gate') c.done = true; w(c.children); }); })(((app.state.uprojs || []).find(x => x.key === u.key).tree || []).find(n => n.id === ph0.id).children); app.setState({ rev: (app.state.rev || 0) + 1, uprojs: (app.state.uprojs || []).slice() });
+        await wait(200);
+        log.push('INFO Phase 1: ' + P()[0].sub + ' · ' + P()[0].status);
+        P()[1].abnehmen(); await wait(100);
+        ok('75 %: Phasen der Reihe nach', !P()[1].abg && /Reihenfolge|erledigen/.test(app.state.wfMsg || ''), app.state.wfMsg);
+        await go('wfdok');
+        const Dk = n => V().wfx.doks.find(d => d.name === n);
+        ok('75 %: Lasten-/Pflichtenheft sichtbar', !!Dk('Lastenheft') && !!Dk('Pflichtenheft'));
+        V().wfx.tie.set({ target: { value: 100 } }); await wait(150); await go('wfdok');
+        Dk('Pflichtenheft').next(); await wait(80);
+        ok('100 %: Pflichtenheft erst nach Lastenheft', /baut auf dem freigegebenen Lastenheft/.test(app.state.wfMsg || ''), app.state.wfMsg);
+        Dk('Lastenheft').next(); await wait(60); Dk('Lastenheft').next(); await wait(80);
+        ok('Lastenheft freigegeben (Version 1)', Dk('Lastenheft').frei && /Version 1/.test(Dk('Lastenheft').ver));
+        Dk('Pflichtenheft').next(); await wait(60); Dk('Pflichtenheft').next(); await wait(80);
+        ok('Pflichtenheft freigegeben', Dk('Pflichtenheft').frei);
+        Dk('Lastenheft').change(); await wait(80);
+        ok('100 %: Änderung nur mit genehmigtem Change Request', Dk('Lastenheft').frei && /Change Request/.test(app.state.wfMsg || ''), app.state.wfMsg);
+        await go('wfph');
+        if (P()[0].offen) { P()[0].abnehmen(); await wait(80); ok('100 %: Abnahmeprotokoll Pflicht', !P()[0].abg && /Abnahmeprotokoll/.test(app.state.wfMsg || '') || /erledigen/.test(app.state.wfMsg || ''), app.state.wfMsg); }
+        P()[0].setErg({ target: { value: 'Konzept vollständig, keine Mängel' } }); await wait(60); P()[0].abnehmen(); await wait(150);
+        log.push('INFO nach Abnahme: ' + (app.state.wfMsg || '') + ' / ' + P()[0].status);
+        await go('wfbl');
+        ok('Baseline-Ansicht', /Baseline und Änderungen/.test(txt2()));
+        V().wfx.bl.save(); await wait(150);
+        ok('Baseline gespeichert, Vergleich sichtbar', V().wfx.bl.has && V().wfx.bl.rows.length > 0);
+        ok('Gespeichert', await saved()); await wait(2500);
+      }
+    } else if (step === 'lst') {
+      // Liste: Ansichten je Methodentreue, Eisenhower, Pflichtfelder, Wochen-Durchsicht
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, E = F().__ec, txt2 = () => (D().querySelector('main') || D().body).innerText, nm = 'Liste E2E ' + Date.now().toString(36).slice(-4);
+      app.setState({ screen: 'projekte' }); await wait(100); let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[v.pnw.fams.findIndex(f => /Liste/.test(f.name))].go(); await wait(80); V().pnw.setName({ target: { value: nm } }); await wait(80); V().pnw.create(); await wait(400);
+      const u = (app.state.uprojs || []).find(x => x.name === nm);
+      ok('Listen-Projekt', !!u && /Liste/.test(u.model));
+      app.openProject(u.key); await wait(150); app.setState({ ptab: 'aufgaben' }); await wait(300);
+      const tabs = () => V().mv.tabs.map(x => x.label).join(',');
+      ok('50 %: Liste + Kalender, kein Board', /50 % · Mittel/.test(txt2()) && tabs() === 'Liste,Kalender', tabs());
+      V().lst.tie.set({ target: { value: 20 } }); await wait(150);
+      ok('20 %: nur Liste', tabs() === 'Liste', tabs());
+      V().lst.tie.set({ target: { value: 75 } }); await wait(150);
+      ok('75 %: + Board, Personen', /Board/.test(tabs()) && /Personen/.test(tabs()) && !/Eisenhower/.test(tabs()), tabs());
+      V().lst.tie.set({ target: { value: 100 } }); await wait(150);
+      ok('100 %: + Eisenhower, Wochen-Durchsicht fällig', /Eisenhower/.test(tabs()) && /Durchsicht fällig/.test(txt2()), tabs());
+      app.setState({ qaText: 'Ohne Termin', qaDue: '' }); await wait(60); V().mv.listAdd(); await wait(100);
+      ok('100 %: Fälligkeit Pflicht', /braucht eine Fälligkeit/.test(app.state.boardMsg || '') && !E.TASKS.some(x => x.title === 'Ohne Termin'), app.state.boardMsg);
+      const T0 = new Date(F().EC_TODAY + 'T00:00:00'); T0.setDate(T0.getDate() + 1); const morgen = T0.toISOString().slice(0, 10);
+      app.setState({ qaText: 'Angebot prüfen', qaDue: morgen }); await wait(60); V().mv.listAdd(); await wait(150);
+      const x = E.TASKS.find(z => z.title === 'Angebot prüfen' && z.proj === nm);
+      ok('mit Termin angelegt', !!x);
+      app.setState({ mview: Object.assign({}, app.state.mview, { [u.key]: 'eisen' }) }); await wait(200);
+      ok('Eisenhower-Matrix mit 4 Feldern', /Sofort erledigen/.test(txt2()) && /Einplanen/.test(txt2()) && /Delegieren/.test(txt2()) && /Weglassen oder später/.test(txt2()));
+      const q = n => V().lst.Q.find(z => z.name === n);
+      ok('dringend, nicht wichtig → Delegieren', q('Delegieren').items.some(i => i.title === 'Angebot prüfen'));
+      q('Delegieren').items.find(i => i.title === 'Angebot prüfen').toggle(); await wait(100);
+      ok('als wichtig markiert → Sofort erledigen', q('Sofort erledigen').items.some(i => i.title === 'Angebot prüfen'));
+      V().lst.reviewDo(); await wait(150);
+      ok('Durchsicht erledigt, Hinweis weg', !/Durchsicht fällig/.test(txt2()) && /Letzte Durchsicht/.test(txt2()));
+      ok('Gespeichert', await saved()); await wait(2500);
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
@@ -479,9 +564,9 @@
         app.openProject(k); await wait(200);
         const combos = [];
         ['uebersicht', 'aufgaben', 'planung', 'team', 'risiken', 'dokumente', 'budget', 'anf', 'zeiten', 'kapazitaet', 'status', 'opl', 'aenderungen', 'abschluss', 'verlauf', 'einst', 'risk', 'zeit', 'res', 'cr', 'audit', 'close'].forEach(tb => combos.push([tb, null, null]));
-        ['liste', 'board', 'kalender', 'personen'].forEach(mv => combos.push(['aufgaben', k, mv]));
+        ['liste', 'board', 'kalender', 'personen', 'eisen'].forEach(mv => combos.push(['aufgaben', k, mv]));
         ['gantt', 'psp', 'ms', 'trace', 'vmodel'].forEach(mv => combos.push(['planung', k + 'p', mv]));
-        ['vmodel', 'gantt', 'scrum', 'backlog', 'sprint', 'velo', 'dod', 'vxprod', 'vxdp', 'vxrollen', 'vxtail'].forEach(pv => combos.push(['planung', '#upv', pv]));
+        ['vmodel', 'gantt', 'scrum', 'backlog', 'sprint', 'velo', 'dod', 'vxprod', 'vxdp', 'vxrollen', 'vxtail', 'wfph', 'wfdok', 'wfbl'].forEach(pv => combos.push(['planung', '#upv', pv]));
         for (const [tb, mk, mv] of combos) {
           const patch = { ptab: tb }; if (mk === '#upv') patch.upPlanV = Object.assign({}, app.state.upPlanV, { [k]: mv }); else if (mk) patch.mview = Object.assign({}, app.state.mview, { [mk]: mv });
           app.setState(patch); await wait(200);

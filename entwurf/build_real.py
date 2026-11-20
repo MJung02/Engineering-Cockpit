@@ -170,7 +170,7 @@ code = sub(code, "    const [PTREE, PNAME, PCOLOR, PR0, PR1] = PINFO[mvPk];", " 
 code = sub(code, "open: () => this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null })", "open: () => (" + REAL + " ? this.openProject(u.key) : this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null }))", count=2)
 code = sub(code, "screen: 'pn', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung',", "screen: " + REAL + " ? 'projekt' : 'pn', proj: key, ptab: 'uebersicht', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung',")
 
-code = after_stmt(code, "const MV_BY = {", "(this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = /Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : ['liste', 'board', 'kalender', 'personen']; MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });")
+code = after_stmt(code, "const MV_BY = {", "(this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = /Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : (/Liste/.test(u.model || '') && typeof ecLstViews === 'function' ? ecLstViews(u) : ['liste', 'board', 'kalender', 'personen']); MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });")
 code = sub(code, "invBy = ER ? (ER.name || 'Du') : 'Manuel Jung'", "invBy = ER ? (ER.name || 'Du') : (" + REAL + " && window.ecMe ? window.ecMe.name : 'Manuel Jung')")
 code = sub(code, "openAdmin: () => this.setState({ screen: 'admin', panel: null, adMsg: '' })", "openAdmin: () => (" + REAL + " ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' }))", count=2)
 # Verwaltung direkt im Cockpit (eingebettet), Farbschema wie die App
@@ -446,6 +446,31 @@ code = sub(code, "        desc: scF ? (", "        desc: (vxF && ({ vxprod: 'Erg
 code = sub(code, "'Phasen, Meilensteine und Quality Gates mit Terminen.'),", "'Phasen, Meilensteine und Quality Gates mit Terminen.')),")
 code = sub(code, "    const sc2 = upv.isScrumAny", "    const vx = upv.isVxAny && typeof ecVxt === 'function' ? ecVxt(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, prod: {}, dp: {}, rollen: {}, tail: {} };\n    const sc2 = upv.isScrumAny")
 code = sub(code, "sc2, absSw: (typeof ecAbsSw", "sc2, vx, absSw: (typeof ecAbsSw")
+
+# --- Wasserfall als eigenes Verfahren (Phasen & Abnahmen, Lasten-/Pflichtenheft, Baseline) mit Methodentreue ---
+WF_HTML = io.open(os.path.join(E, 'real', 'wf.html'), encoding='utf-8').read()
+tpl = sub(tpl, '              <!-- ═════ V-Modell XT (eigene Projekte)', WF_HTML + '              <!-- ═════ V-Modell XT (eigene Projekte)')
+code = sub(code, "      const vxF = ", "      const wfF = " + REAL + " && /Wasserfall/.test(m) && typeof ecWfLevel === 'function' ? ecWfLevel(ecTiefe(u)) : null;\n      const vxF = ")
+code = sub(code, ": [].concat(/V-Modell/.test(m) ?", ": wfF ? [['gantt', '▬ Gantt']].concat(wfF.abn ? [['wfph', '▤ Phasen und Abnahmen']] : [], wfF.doks ? [['wfdok', '📄 Lasten-/Pflichtenheft']] : [], wfF.base ? [['wfbl', '⚖ Baseline und Änderungen']] : [])\n        : [].concat(/V-Modell/.test(m) ?")
+code = sub(code, "isVxAny: !!vxF,", "isVxAny: !!vxF, isWfAny: !!wfF, isWfPh: cur === 'wfph', isWfDok: cur === 'wfdok', isWfBl: cur === 'wfbl',")
+code = sub(code, "        desc: (vxF && ({", "        desc: (wfF && ({ gantt: 'Phasen, Meilensteine und Quality Gates mit Terminen.', wfph: 'Phase für Phase, jede endet mit der Abnahme.', wfdok: 'Was (Lastenheft) und Wie (Pflichtenheft), mit Freigabe und Version.', wfbl: 'Plan gegen Baseline, Änderungen über Change Requests.' })[cur]) || (vxF && ({")
+code = sub(code, "    const vx = upv.isVxAny", "    const wfx = upv.isWfAny && typeof ecWf === 'function' ? ecWf(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, phases: [], doks: [], bl: { rows: [] } };\n    const vx = upv.isVxAny")
+code = sub(code, "sc2, vx, absSw: (typeof ecAbsSw", "sc2, vx, wfx, absSw: (typeof ecAbsSw")
+# Wasserfall: die Planungsansicht zeigen, auch wenn nur Gantt aktiv ist (Methodentreue-Leiste)
+code = sub(code, "      return { show: V.length > 1,", "      return { show: V.length > 1 || !!wfF,")
+
+# --- Liste als eigenes Verfahren (Ansichten je Stufe, Eisenhower, Pflichtfelder, Wochen-Durchsicht) ---
+LST_HTML = io.open(os.path.join(E, 'real', 'lst.html'), encoding='utf-8').read()
+tpl = sub(tpl, """            <sc-if value="{{pt.aufgaben}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; flex-direction: column; gap: 14px">
+""", """            <sc-if value="{{pt.aufgaben}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; flex-direction: column; gap: 14px">
+""" + LST_HTML)
+code = sub(code, "const MV_ALL = { vmodel:", "const MV_ALL = { eisen: ['Eisenhower', '⊞'], vmodel:")
+code = sub(code, "is: { liste: mvView === 'liste',", "is: { eisen: mvView === 'eisen', liste: mvView === 'liste',")
+code = sub(code, "listAdd: () => { const tt = (this.state.qaText || '').trim(); if (!tt) return this.setState({ boardMsg: 'Erst einen Titel eingeben.' });",
+           "listAdd: () => { const tt = (this.state.qaText || '').trim(); if (!tt) return this.setState({ boardMsg: 'Erst einen Titel eingeben.' }); if (typeof ecLstReq === 'function' && mvProj) { const w0 = ecLstReq(this, mvPk, s.qaDue); if (w0) return this.setState({ boardMsg: w0 }); }")
+code = sub(code, "sc2, vx, wfx, absSw: (typeof ecAbsSw", "sc2, vx, wfx, lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [] }), absSw: (typeof ecAbsSw")
 
 # --- Excel-Import: .xlsx liest der Server ---
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
