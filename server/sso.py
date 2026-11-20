@@ -35,7 +35,8 @@ class SsoFehler(Exception):
 
 # ---------- Einstellungen ----------
 
-FIRMEN_ANBIETER = ['microsoft']  # je Firma: Microsoft Entra ID (Firmen-SSO)
+FIRMEN_ANBIETER = ['microsoft']  # je Firma: Microsoft Entra ID (Firmen-SSO, nur über die E-Mail-Domain)
+PLATTFORM_ANBIETER = ['google', 'apple', 'facebook']  # für alle Nutzer, richtet der Haupt-Admin ein
 
 
 def _lade(key):
@@ -56,7 +57,7 @@ def einstellungen(fid=None):
     e.setdefault('basis_url', '')
     e.setdefault('auto_anlegen', False)
     e.setdefault('domains', '')
-    for k in (FIRMEN_ANBIETER if fid else ANBIETER):
+    for k in (FIRMEN_ANBIETER if fid else PLATTFORM_ANBIETER):
         e.setdefault(k, {})
         e[k].setdefault('aktiv', False)
     return e
@@ -78,18 +79,21 @@ def fertig(k, e=None):
         return False
     if k == 'apple' and not apple_moeglich():
         return False
+    # Firmen-SSO nur mit festem Mandanten – sonst käme jedes Microsoft-Konto als Mitarbeiter herein
+    if k == 'microsoft' and (c.get('tenant') or '').strip().lower() in ('', 'common', 'organizations', 'consumers'):
+        return False
     return all((c.get(f) or '').strip() for f in ANBIETER[k]['felder'] if f != 'tenant')
 
 
 def aktive():
     e = einstellungen()
-    return [{'id': k, 'label': v['label']} for k, v in ANBIETER.items() if fertig(k, e)]
+    return [{'id': k, 'label': ANBIETER[k]['label']} for k in PLATTFORM_ANBIETER if fertig(k, e)]
 
 
 def alle():
     """Für die Anmeldeseite: alle Anbieter, mit Kennzeichen, ob eingerichtet."""
     e = einstellungen()
-    return [{'id': k, 'label': v['label'], 'bereit': fertig(k, e)} for k, v in ANBIETER.items()]
+    return [{'id': k, 'label': ANBIETER[k]['label'], 'bereit': fertig(k, e)} for k in PLATTFORM_ANBIETER]
 
 
 def fuer_admin(fid=None):
@@ -97,7 +101,7 @@ def fuer_admin(fid=None):
     e = einstellungen(fid)
     out = {'basis_url': e['basis_url'], 'auto_anlegen': bool(e['auto_anlegen']), 'domains': e['domains'], 'apple_moeglich': apple_moeglich(), 'anbieter': {}, 'firma': bool(fid)}
     for k, v in ANBIETER.items():
-        if fid and k not in FIRMEN_ANBIETER:
+        if (fid and k not in FIRMEN_ANBIETER) or (not fid and k not in PLATTFORM_ANBIETER):
             continue
         c = e.get(k) or {}
         row = {'label': v['label'], 'aktiv': bool(c.get('aktiv')), 'fertig': fertig(k, e), 'rueckruf': rueckruf_url(k, e)}
@@ -125,7 +129,7 @@ def speichern(body, fid=None):
         e['domains'] = ', '.join(x.strip().lower().lstrip('@') for x in str(body['domains'] or '').replace(';', ',').split(',') if x.strip())[:500]
     for k, v in ANBIETER.items():
         c = body.get(k)
-        if not isinstance(c, dict) or (fid and k not in FIRMEN_ANBIETER):
+        if not isinstance(c, dict) or (fid and k not in FIRMEN_ANBIETER) or (not fid and k not in PLATTFORM_ANBIETER):
             continue
         cur = e.get(k) or {}
         if 'aktiv' in c:
@@ -146,19 +150,27 @@ def speichern(body, fid=None):
     return fuer_admin(fid)
 
 
-def fuer_email(email):
-    """Firmen-SSO zur E-Mail-Domain: (firma, anbieter) oder (None, None)."""
+def firma_zur_email(email):
+    """Firma, der die Domain der Adresse gehört (aktiv), oder None – auch ohne eingerichtetes SSO."""
     import firmen
-    dom = (email or '').split('@')[-1].strip().lower()
+    dom = (email or '').split('@')[-1].strip().lower() if '@' in (email or '') else ''
     if not dom:
-        return None, None
+        return None
     for f in firmen.alle():
         doms = [x.strip() for x in (f['einstellungen'].get('domains') or '').split(',') if x.strip()]
         if f['aktiv'] and dom in doms:
-            e = einstellungen(f['id'])
-            for k in FIRMEN_ANBIETER:
-                if fertig(k, e):
-                    return f, k
+            return f
+    return None
+
+
+def fuer_email(email):
+    """Firmen-SSO zur E-Mail-Domain: (firma, anbieter) oder (None, None)."""
+    f = firma_zur_email(email)
+    if f:
+        e = einstellungen(f['id'])
+        for k in FIRMEN_ANBIETER:
+            if fertig(k, e):
+                return f, k
     return None, None
 
 
@@ -245,7 +257,9 @@ def _apple_secret(c):
 
 def start_url(k, einladung=None, fid=None):
     e = einstellungen(fid)
-    if k not in ANBIETER or not fertig(k, e):
+    if k not in (FIRMEN_ANBIETER if fid else PLATTFORM_ANBIETER):
+        raise SsoFehler('Mit Microsoft meldest du dich über das SSO deiner Firma an: E-Mail-Adresse eingeben, dann „Weiter mit Microsoft“.' if k == 'microsoft' else 'Unbekannte Anmeldeart.')
+    if not fertig(k, e):
         raise SsoFehler('Diese Anmeldeart ist nicht eingerichtet.')
     c = e[k]
     auth_url, _, scope = _endpunkte(k, c)
@@ -299,6 +313,12 @@ def rueckruf(k, params: dict, cookie: str):
         if t and t not in ('common', 'organizations', 'consumers') and str(cl.get('tid', '')).lower() != t and not iss.lower().startswith('https://login.microsoftonline.com/' + t):
             raise SsoFehler('Dieses Microsoft-Konto gehört nicht zur eingerichteten Firma.')
         email = (cl.get('email') or cl.get('preferred_username') or '').lower()
+        if st.get('f'):
+            import firmen
+            fr = firmen.hole(st['f'])
+            doms = [x.strip() for x in ((fr or {}).get('einstellungen', {}).get('domains') or '').split(',') if x.strip()]
+            if not fr or email.split('@')[-1] not in doms:
+                raise SsoFehler('Diese Adresse (' + email + ') gehört nicht zu den Domains der Firma.')
         # Firmenkonto aus dem eingerichteten Mandanten: Adresse gilt als bestätigt
         ok = bool(t and t not in ('common', 'organizations', 'consumers'))
         return {'anbieter': k, 'sub': str(cl.get('oid') or cl.get('sub')), 'email': email, 'email_ok': ok, 'name': cl.get('name') or '', 'einladung': st.get('i'), 'firma': st.get('f') or None}

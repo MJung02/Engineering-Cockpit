@@ -182,8 +182,11 @@ def anmeldewege(email: str = ''):
     """Nach Eingabe der E-Mail: gibt es für diese Domain ein Firmen-SSO?"""
     f, k = sso.fuer_email(email)
     if not f:
+        fo = sso.firma_zur_email(email)
+        if fo:  # Domain gehört einer Firma, deren Admin das Microsoft-SSO noch nicht eingerichtet hat
+            return {'firma': fo['name'], 'sso': False, 'domain': email.split('@')[-1].lower()}
         return {'firma': None}
-    return {'firma': f['name'], 'anbieter': k, 'label': sso.ANBIETER[k]['label'], 'start': 'api/v1/auth/sso/firma/start?email=' + urllib.parse.quote(email)}
+    return {'firma': f['name'], 'sso': True, 'anbieter': k, 'label': sso.ANBIETER[k]['label'], 'start': 'api/v1/auth/sso/firma/start?email=' + urllib.parse.quote(email)}
 
 
 @app.get('/api/v1/auth/sso/firma/start')
@@ -659,7 +662,9 @@ def firma_info(u=Depends(firma_admin)):
 
 @app.post('/api/v1/firma')
 def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
-    return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=body.get('einstellungen') or {})
+    ein = dict(body.get('einstellungen') or {})
+    ein.pop('domains', None)  # Domains legt nur der Haupt-Admin fest (Microsoft-SSO hängt daran)
+    return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=ein)
 
 
 @app.get('/api/v1/firma/sso')
@@ -711,7 +716,10 @@ def admin_firma_neu(body: dict = Body(...), u=Depends(admin_user)):
     name = (body.get('name') or '').strip()
     if len(name) < 2:
         raise HTTPException(400, 'Bitte einen Firmennamen eingeben.')
-    f = firmen.anlegen(name, body.get('domains') or '')
+    try:
+        f = firmen.anlegen(name, body.get('domains') or '')
+    except firmen.DomainFehler as e:
+        raise HTTPException(400, str(e))
     if body.get('admin'):
         a = auth.find_user(email=body['admin']) or auth.find_user(uid=body['admin'])
         if not a:
@@ -722,7 +730,13 @@ def admin_firma_neu(body: dict = Body(...), u=Depends(admin_user)):
 
 @app.post('/api/v1/admin/firmen/{fid}')
 def admin_firma_aendern(fid: str, body: dict = Body(...), u=Depends(admin_user)):
-    f = firmen.aendern(fid, name=body.get('name') or None, aktiv=body.get('aktiv'), einstellungen=body.get('einstellungen') or {})
+    ein = dict(body.get('einstellungen') or {})
+    if 'domains' in body:
+        ein['domains'] = body['domains']
+    try:
+        f = firmen.aendern(fid, name=body.get('name') or None, aktiv=body.get('aktiv'), einstellungen=ein)
+    except firmen.DomainFehler as e:
+        raise HTTPException(400, str(e))
     if not f:
         raise HTTPException(404, 'Firma nicht gefunden.')
     return f

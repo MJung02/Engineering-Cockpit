@@ -51,10 +51,44 @@ def hole(fid):
 
 
 def anlegen(name, domains=''):
+    dom = domains_pruefen(domains or '')
     fid = uuid.uuid4().hex[:16]
     with db.tx() as cur:
-        cur.execute('INSERT INTO firma (id, name, einstellungen) VALUES (?, ?, ?)', fid, name.strip()[:120], json.dumps(dict(STANDARD, domains=domains or ''), ensure_ascii=False))
+        cur.execute('INSERT INTO firma (id, name, einstellungen) VALUES (?, ?, ?)', fid, name.strip()[:120], json.dumps(dict(STANDARD, domains=dom), ensure_ascii=False))
     return hole(fid)
+
+
+OEFFENTLICH = {'gmail.com', 'googlemail.com', 'outlook.com', 'outlook.de', 'hotmail.com', 'hotmail.de', 'live.com', 'live.de', 'msn.com',
+               'yahoo.com', 'yahoo.de', 'icloud.com', 'me.com', 'mac.com', 'gmx.de', 'gmx.net', 'gmx.at', 'gmx.ch', 'web.de', 't-online.de',
+               'freenet.de', 'aol.com', 'aol.de', 'posteo.de', 'mail.de', 'proton.me', 'protonmail.com', 'yandex.com', 'mail.ru', 'online.de', 'arcor.de'}
+
+
+class DomainFehler(ValueError):
+    pass
+
+
+def domains_pruefen(txt, fid=None):
+    """„ejot.com; @ejot.de“ → „ejot.com, ejot.de“. Öffentliche Mail-Anbieter und Domains anderer Firmen werden abgelehnt."""
+    import re
+    ds = []
+    for x in str(txt or '').replace(';', ',').replace(' ', ',').split(','):
+        x = x.strip().lower().lstrip('@')
+        if not x:
+            continue
+        if not re.fullmatch(r'[a-z0-9-]+(\.[a-z0-9-]+)+', x):
+            raise DomainFehler('„' + x + '“ ist keine gültige Domain (Beispiel: ejot.com).')
+        if x in OEFFENTLICH:
+            raise DomainFehler('„' + x + '“ ist ein öffentlicher Mail-Anbieter und kann keiner Firma gehören.')
+        if x not in ds:
+            ds.append(x)
+    for f in alle():
+        if f['id'] == fid:
+            continue
+        frei = {y.strip() for y in (f['einstellungen'].get('domains') or '').split(',') if y.strip()}
+        doppelt = [x for x in ds if x in frei]
+        if doppelt:
+            raise DomainFehler('Die Domain ' + ', '.join(doppelt) + ' gehört schon zur Firma „' + f['name'] + '“.')
+    return ', '.join(ds)[:500]
 
 
 def aendern(fid, name=None, aktiv=None, einstellungen=None):
@@ -71,7 +105,7 @@ def aendern(fid, name=None, aktiv=None, einstellungen=None):
             ok = {k for k, _ in REGIONEN}
             cfg['feiertage'] = [x for x in einstellungen['feiertage'] if x in ok]
         if 'domains' in einstellungen:
-            cfg['domains'] = ', '.join(x.strip().lower().lstrip('@') for x in str(einstellungen['domains'] or '').replace(';', ',').split(',') if x.strip())[:500]
+            cfg['domains'] = domains_pruefen(einstellungen['domains'], fid)
     with db.tx() as cur:
         cur.execute('UPDATE firma SET name = COALESCE(?, name), aktiv = COALESCE(?, aktiv), einstellungen = ? WHERE id = ?',
                     name.strip()[:120] if name else None, None if aktiv is None else (1 if aktiv else 0), json.dumps(cfg, ensure_ascii=False), fid)

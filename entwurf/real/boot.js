@@ -20,7 +20,7 @@
     apple: '<svg width="18" height="20" viewBox="0 0 384 512" aria-hidden="true"><path class="lg-apple" fill="#000" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/></svg>',
     facebook: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.43c0-3 1.79-4.67 4.53-4.67 1.31 0 2.69.24 2.69.24v2.95h-1.51c-1.49 0-1.96.93-1.96 1.87v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.09 24 18.1 24 12.07z"/></svg>'
   };
-  var NAME = { google: 'Google', microsoft: 'Microsoft-Konto', apple: 'Apple', facebook: 'Facebook' }, ORDER = ['google', 'microsoft', 'apple', 'facebook'];
+  var NAME = { google: 'Google', microsoft: 'Microsoft-Konto', apple: 'Apple', facebook: 'Facebook' }, ORDER = ['google', 'apple', 'facebook'];  // Microsoft nur als Firmen-SSO über die E-Mail-Domain
 
   // Ansichten: login (Schritt E-Mail, dann Passwort), reg, forgot (Passwort vergessen), reset (neues Passwort über Link)
   var pwStep = false;
@@ -39,7 +39,8 @@
     $('lg-email-row').hidden = reset || (login && pwStep);
     $('lg-who').hidden = !(login && pwStep); $('lg-who-mail').textContent = $('lg-email').value;
     var fs = window.__ecFirmSso; $('lg-firmsso').hidden = !(login && pwStep && fs);
-    $('lg-firmsso').innerHTML = fs ? '<a class="lg-sso-btn lg-firm" href="' + fs.start + (inviteFromUrl() ? '&einladung=' + encodeURIComponent(inviteFromUrl().code) : '') + '"><span class="lg-ic">' + LOGO.microsoft + '</span><span>Weiter mit Microsoft · ' + fs.firma.replace(/</g, '&lt;') + '</span></a><div class="lg-or">oder mit Passwort</div>' : '';
+    $('lg-firmsso').innerHTML = fs && !fs.sso ? '<div class="lg-firm-hint" role="note">Deine Adresse gehört zu <b>' + fs.firma.replace(/</g, '&lt;') + '</b>. Die Anmeldung mit Microsoft ist für @' + String(fs.domain || '').replace(/</g, '&lt;') + ' noch nicht eingerichtet – das macht der Admin deiner Firma unter Verwaltung › „Anmeldung (Microsoft)“. Bis dahin meldest du dich mit Passwort an.</div>'
+      : fs ? '<a class="lg-sso-btn lg-firm" href="' + fs.start + (inviteFromUrl() ? '&einladung=' + encodeURIComponent(inviteFromUrl().code) : '') + '"><span class="lg-ic">' + LOGO.microsoft + '</span><span>Weiter mit Microsoft · ' + fs.firma.replace(/</g, '&lt;') + '</span></a><div class="lg-or">oder mit Passwort</div>' : '';
     $('lg-pw-row').hidden = !showPw; $('lg-pw2-row').hidden = !(reg || reset);
     $('lg-pw').autocomplete = reg || reset ? 'new-password' : 'current-password'; $('lg-pw').placeholder = reset ? 'Neues Passwort' : 'Passwort';
     $('lg-forgot').hidden = !(login && pwStep);

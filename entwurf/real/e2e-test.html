@@ -264,6 +264,22 @@
       ok('keine Entwurfs-Antwort', !(app.state.chat || []).some(m => m && /im Entwurf keine Antwort/.test(m.text || '')));
       log.push('INFO ' + String(last.text || '').slice(0, 300).replace(/\n/g, ' '));
       [tk, t2].forEach(x => { if (x) { E.TASKS.splice(E.TASKS.indexOf(x), 1); delete E.TASK[x.id]; } }); app.setState({ chat: null }); await wait(2500);
+    } else if (step === 'firmhint') {
+      // Adresse einer Firma ohne Microsoft-SSO: Hinweis auf der Anmeldeseite, Passwort bleibt möglich
+      await load('./'); ok('Login Admin', await login('admin@test.de')); await wait(1500);
+      const fs = await (await fetch('api/v1/admin/firmen')).json(), f = fs[0];
+      const r = await fetch('api/v1/admin/firmen/' + f.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domains: 'testfirma.de' }) });
+      ok('Domain gesetzt', r.ok);
+      F().ecLogout(); await wait(1500); await until(() => !D().getElementById('login').hidden, 8000);
+      D().getElementById('lg-email').value = 'max@testfirma.de'; D().getElementById('lg-go').click();
+      await until(() => !D().getElementById('lg-pw-row').hidden, 6000); await wait(200);
+      const box = D().getElementById('lg-firmsso');
+      ok('Hinweis: Firma erkannt, SSO fehlt', !box.hidden && /noch nicht eingerichtet/.test(box.textContent) && box.textContent.includes(f.name) && /@testfirma\.de/.test(box.textContent), box.textContent);
+      ok('kein Microsoft-Knopf', !box.querySelector('a.lg-sso-btn'));
+      ok('Passwortfeld bleibt', !D().getElementById('lg-pw-row').hidden);
+      D().getElementById('lg-who-edit').click(); await wait(50);
+      ok('Login Admin (Aufräumen)', await login('admin@test.de'));
+      await fetch('api/v1/admin/firmen/' + f.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ domains: '' }) });
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
@@ -326,7 +342,8 @@
       await load('./'); await until(() => !D().getElementById('login').hidden, 8000);
       const vis = id => !D().getElementById(id).hidden, go = () => D().getElementById('lg-go').click(), msg = () => D().getElementById('lg-msg').textContent;
       ok('Schritt 1: nur E-Mail', vis('lg-email-row') && !vis('lg-pw-row') && D().getElementById('lg-go').textContent === 'Weiter' && /noch kein Konto/.test(D().getElementById('lg-switch-row').textContent));
-      ok('Anbieter mit Logo', D().querySelectorAll('.lg-sso-btn svg').length === 4, D().querySelectorAll('.lg-sso-btn').length);
+      ok('Anbieter mit Logo: Google, Apple, Facebook', D().querySelectorAll('.lg-sso-btn svg').length === 3 && /Google/.test(D().getElementById('lg-sso').textContent) && /Apple/.test(D().getElementById('lg-sso').textContent) && /Facebook/.test(D().getElementById('lg-sso').textContent), D().querySelectorAll('.lg-sso-btn').length);
+      ok('kein allgemeiner Microsoft-Knopf', !/Microsoft/.test(D().getElementById('lg-sso').textContent));
       D().getElementById('lg-email').value = 'kein-at-zeichen'; go(); await wait(50);
       ok('ungültige E-Mail abgefangen', /gültige E-Mail/.test(msg()));
       D().getElementById('lg-email').value = 'admin@test.de'; go(); await wait(80);
