@@ -409,6 +409,50 @@
         let err = ''; try { V(); } catch (e) { err = e.message; } ok('ohne Fehler', !err, err);
       } else log.push('INFO test3 nicht im Testsystem');
       ok('Gespeichert', await saved()); await wait(2500);
+    } else if (step === 'vxt' || step === 'vxt2') {
+      // V-Modell XT: Produkte (Zustand), Entscheidungspunkte, Rollen, Tailoring je Methodentreue
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, txt2 = () => (D().querySelector('main') || D().body).innerText;
+      let u = (app.state.uprojs || []).find(x => x.name === 'V-XT E2E');
+      if (step === 'vxt2') {
+        ok('nach Neuladen: Produkte, Entscheidungen, Rollen, Tailoring gespeichert', !!u && u.vxt && u.vxt.prod.p_phb.st === 'fertig' && !!u.vxt.dp.dp2 && u.vxt.rollen.r_qs === 'Du' && u.vxt.merk.sich === true && u.tiefe === 100, JSON.stringify(u && u.vxt).slice(0, 300));
+      } else {
+        if (!u) { app.setState({ screen: 'projekte' }); await wait(100); let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[v.pnw.fams.findIndex(f => /V-Modell/.test(f.name))].go(); await wait(80); V().pnw.setName({ target: { value: 'V-XT E2E' } }); await wait(80); V().pnw.create(); await wait(400); u = (app.state.uprojs || []).find(x => x.name === 'V-XT E2E'); }
+        ok('V-Modell-Projekt', !!u && /V-Modell/.test(u.model));
+        const go = async pv => { app.openProject(u.key); await wait(100); app.setState({ ptab: 'planung', upPlanV: Object.assign({}, app.state.upPlanV, { [u.key]: pv }) }); await wait(250); };
+        await go('vmodel');
+        ok('50 %: Reiter V-Modell, Produkte; noch keine Entscheidungspunkte', /50 % · Mittel/.test(txt2()) && /📄 Produkte/.test(txt2()) && !/◆ Entscheidungspunkte/.test(txt2()));
+        await go('vxprod');
+        ok('Produkte nach Bausteinen (Kern + Systemerstellung)', /Projekthandbuch/.test(txt2()) && /Gesamtsystemspezifikation/.test(txt2()) && !/Hardwarearchitektur/.test(txt2()));
+        const row = n => V().vx.prod.groups.flatMap(g => g.rows).find(r => r.name === n);
+        const fin = async n => { for (let i = 0; i < 4 && row(n).canUp; i++) { row(n).up(); await wait(60); } };
+        await fin('Projekthandbuch');
+        ok('Zustandsmodell bis fertiggestellt', row('Projekthandbuch').st === 'fertiggestellt');
+        V().vx.tie.set({ target: { value: 75 } }); await wait(150); await go('vxdp');
+        ok('75 %: Entscheidungspunkte sichtbar', /Entscheidungspunkte/.test(txt2()) && /Projekt definiert/.test(txt2()));
+        const dp = n => V().vx.dp.rows.find(r => r.name === n);
+        dp('Projekt definiert').go(); await wait(80);
+        ok('„Projekt definiert“ ohne fertige Produkte abgewiesen', !dp('Projekt definiert').frei && /Erst alle Produkte/.test(app.state.vxMsg || ''));
+        for (const n of ['Projektplan', 'QS-Handbuch', 'KM-Handbuch']) await fin(n);
+        dp('Projekt genehmigt').go(); await wait(80); dp('Projekt definiert').go(); await wait(120);
+        ok('„Projekt definiert“ freigegeben', dp('Projekt definiert').frei);
+        await go('vxrollen');
+        const rr = n => V().vx.rollen.rows.find(r => r.name === n);
+        ok('Rollen aus Bausteinen', !!rr('QS-Verantwortlicher') && !!rr('Systemarchitekt'));
+        rr('QS-Verantwortlicher').opts[0].go(); await wait(80);
+        ok('Rolle besetzt', rr('QS-Verantwortlicher').wer === 'Du');
+        V().vx.tie.set({ target: { value: 100 } }); await wait(150); await go('vxtail');
+        ok('100 %: Tailoring', /Tailoring/.test(txt2()) && /Projektmerkmale/.test(txt2()));
+        V().vx.tail.merk.find(m => /Sicherheits/.test(m.label)).go(); await wait(100);
+        ok('Merkmal „Sicherheitsrelevant“ → Baustein Sicherheit', V().vx.tail.vbs.some(b => b.name === 'Sicherheit'));
+        await go('vxprod');
+        ok('Produkte jetzt mit Hardware und Sicherheit', /Hardwarearchitektur/.test(txt2()) && /Sicherheitsanalyse/.test(txt2()));
+        await go('vxdp');
+        for (const n of ['Gesamtsystemspezifikation (Pflichtenheft)', 'Sicherheitskonzept']) await fin(n);
+        dp('System spezifiziert').go(); await wait(80);
+        ok('Lehrbuch: Entscheidungspunkte nur der Reihe nach', !dp('System spezifiziert').frei && /Reihe nach/.test(app.state.vxMsg || ''), app.state.vxMsg);
+        ok('Gespeichert', await saved()); await wait(2500);
+      }
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

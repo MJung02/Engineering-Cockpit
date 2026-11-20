@@ -530,3 +530,85 @@ function ecScrum2(app, key, t, accent) {
     dodQ, hasDodQ: !!dodQ, velo, dod
   };
 }
+
+// ================= V-Modell XT als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten im Projekt: u.tiefe, u.vxt = { typ, merk{hw,sw,sich,fp}, extra[], prod{pid:{st,wer}}, rollen{rid:name}, dp{dpid:{am,von}} }
+const VXT_VB = [
+  { id: 'pm', name: 'Projektmanagement', kern: true, prod: [['p_phb', 'Projekthandbuch'], ['p_plan', 'Projektplan'], ['p_risk', 'Risikoliste'], ['p_stat', 'Projektstatusbericht'], ['p_absch', 'Projektabschlussbericht']], rollen: [['r_pl', 'Projektleiter'], ['r_la', 'Lenkungsausschuss']] },
+  { id: 'qs', name: 'Qualitätssicherung', kern: true, prod: [['p_qsh', 'QS-Handbuch'], ['p_pspd', 'Prüfspezifikation Dokument'], ['p_pprd', 'Prüfprotokoll Dokument']], rollen: [['r_qs', 'QS-Verantwortlicher'], ['r_pr', 'Prüfer']] },
+  { id: 'km', name: 'Konfigurationsmanagement', kern: true, prod: [['p_kmh', 'KM-Handbuch'], ['p_konf', 'Produktkonfiguration']], rollen: [['r_km', 'KM-Verantwortlicher']] },
+  { id: 'pam', name: 'Problem- und Änderungsmanagement', kern: true, prod: [['p_aea', 'Änderungsantrag / Problemmeldung'], ['p_aesl', 'Änderungsstatusliste']], rollen: [['r_ccb', 'Änderungssteuerungsgruppe']] },
+  { id: 'af', name: 'Anforderungsfestlegung', ag: true, prod: [['p_anf', 'Anforderungen (Lastenheft)'], ['p_abn', 'Abnahmeerklärung']], rollen: [['r_ana', 'Anforderungsanalytiker (AG)']] },
+  { id: 'se', name: 'Systemerstellung', an: true, prod: [['p_gss', 'Gesamtsystemspezifikation (Pflichtenheft)'], ['p_sarch', 'Systemarchitektur'], ['p_sspez', 'Systemspezifikation'], ['p_psps', 'Prüfspezifikation System'], ['p_sys', 'System (integriert)'], ['p_pprs', 'Prüfprotokoll System'], ['p_lief', 'Lieferung']], rollen: [['r_sa', 'Systemarchitekt'], ['r_si', 'Systemintegrator']] },
+  { id: 'hw', name: 'Hardwareentwicklung', merk: 'hw', prod: [['p_hwa', 'Hardwarearchitektur'], ['p_hws', 'Hardwarespezifikation'], ['p_hwe', 'Hardwareelement'], ['p_pphw', 'Prüfprotokoll Hardware']], rollen: [['r_hwa', 'HW-Architekt'], ['r_hwe', 'HW-Entwickler']] },
+  { id: 'sw', name: 'Softwareentwicklung', merk: 'sw', prod: [['p_swa', 'Softwarearchitektur'], ['p_sws', 'Softwarespezifikation'], ['p_swe', 'Softwareelement'], ['p_ppsw', 'Prüfprotokoll Software']], rollen: [['r_swa', 'SW-Architekt'], ['r_swe', 'SW-Entwickler']] },
+  { id: 'sich', name: 'Sicherheit', merk: 'sich', prod: [['p_sana', 'Sicherheitsanalyse'], ['p_skon', 'Sicherheitskonzept']], rollen: [['r_sb', 'Sicherheitsbeauftragter']] },
+  { id: 'fp', name: 'Evaluierung von Fertigprodukten', merk: 'fp', prod: [['p_mfp', 'Marktsichtung Fertigprodukte'], ['p_bfp', 'Bewertung Fertigprodukte']], rollen: [] },
+  { id: 'ma', name: 'Messung und Analyse', opt: true, prod: [['p_mak', 'Messkonzept'], ['p_mdat', 'Messdaten und Auswertung']], rollen: [] },
+  { id: 'kpm', name: 'Kaufmännisches Projektmanagement', opt: true, prod: [['p_kalk', 'Kalkulation'], ['p_nkalk', 'Nachkalkulation']], rollen: [] }
+];
+const VXT_DP = [
+  ['dp1', 'Projekt genehmigt', []], ['dp2', 'Projekt definiert', ['p_phb', 'p_plan', 'p_qsh', 'p_kmh']], ['dp3', 'Anforderungen festgelegt', ['p_anf', 'p_sana', 'p_mfp']],
+  ['dp4', 'System spezifiziert', ['p_gss', 'p_skon']], ['dp5', 'System entworfen', ['p_sarch', 'p_sspez', 'p_psps', 'p_bfp']], ['dp6', 'Feinentwurf abgeschlossen', ['p_hwa', 'p_hws', 'p_swa', 'p_sws']],
+  ['dp7', 'Systemelemente realisiert', ['p_hwe', 'p_pphw', 'p_swe', 'p_ppsw']], ['dp8', 'System integriert', ['p_sys', 'p_pprs', 'p_konf']], ['dp9', 'Lieferung durchgeführt', ['p_lief']],
+  ['dp10', 'Abnahme erfolgt', ['p_abn']], ['dp11', 'Projekt abgeschlossen', ['p_absch']]
+];
+const VXT_ST = [['offen', 'nicht begonnen', '#8A8886'], ['bearb', 'in Bearbeitung', '#0F6CBD'], ['vorg', 'vorgelegt (QS)', '#A33F06'], ['fertig', 'fertiggestellt', '#107C10']];
+function ecVxtDefault() { return { typ: 'an', merk: { hw: true, sw: true, sich: false, fp: false }, extra: [], prod: {}, rollen: { r_pl: 'Du' }, dp: {} }; }
+function ecVxtLevel(v) { const L = ecScLevel(v); return { L, prod: L >= 2, dp: L >= 3, rollen: L >= 3, tail: L >= 4, strict: L >= 4 }; }
+function ecVxtVB(vx, F) {
+  if (!F.tail) return VXT_VB.filter(b => b.kern || ['af', 'se'].includes(b.id));
+  return VXT_VB.filter(b => b.kern || (b.ag && vx.typ !== 'an') || (b.an && vx.typ !== 'ag') || (b.merk && vx.merk[b.merk]) || (b.opt && (vx.extra || []).includes(b.id)));
+}
+function ecVxt(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u) return { none: true };
+  const vx = Object.assign(ecVxtDefault(), u.vxt || {}), tiefe = ecTiefe(u), F = ecVxtLevel(tiefe), iso = ecIso(TODAY), GR = '#107C10';
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { vxt: Object.assign(ecVxtDefault(), x.vxt || {}) })) : x)) }, extra || {}));
+  const msg = m => app.setState({ vxMsg: m });
+  const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '');
+  const LV = [[1, 'Leicht', 'V-Darstellung mit Ebenen und Zeitplan.'], [2, 'Mittel', '+ Produkte (Ergebnisse) mit Zustand und Verantwortlichen.'], [3, 'Fortgeschritten', '+ Entscheidungspunkte (Freigabe erst mit fertigen Produkten), Rollen.'], [4, 'Lehrbuch', '+ Tailoring (Projektmerkmale → Vorgehensbausteine → Produkte und Rollen), Kernbausteine Pflicht, Entscheidungspunkte der Reihe nach, fertiggestellt nur über „vorgelegt“ (QS).']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.vxTie, toggle: () => app.setState({ vxTie: !app.state.vxTie }), btn: s.vxTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  const vbs = ecVxtVB(vx, F), active = {}; vbs.forEach(b => b.prod.forEach(([pid, n]) => { active[pid] = { n, vb: b.name }; }));
+  const stOf = pid => ((vx.prod || {})[pid] || {}).st || 'offen', isF = pid => stOf(pid) === 'fertig';
+  const mem = (u.members || ['Du']).slice(0, 12);
+  // ---------- Produkte ----------
+  const setProd = (pid, patch, m) => save(x => { x.vxt.prod = Object.assign({}, x.vxt.prod, { [pid]: Object.assign({}, (x.vxt.prod || {})[pid], patch) }); return x; }, { vxMsg: m || '' });
+  const stepSt = (pid, d) => { const i = VXT_ST.findIndex(z => z[0] === stOf(pid)), j = Math.max(0, Math.min(VXT_ST.length - 1, i + d));
+    if (F.strict && d > 0 && VXT_ST[j][0] === 'fertig' && stOf(pid) !== 'vorg') return msg('Lehrbuch: „' + active[pid].n + '“ erst vorlegen, die QS prüft und stellt dann fertig.');
+    setProd(pid, { st: VXT_ST[j][0], am: iso }, '„' + active[pid].n + '“: ' + VXT_ST[j][1] + '.'); };
+  const groups = vbs.map(b => ({ name: b.name, tag: b.kern ? 'Kern' : (b.opt ? 'optional' : ''), hasTag: !!(b.kern || b.opt),
+    rows: b.prod.map(([pid, n]) => { const st = stOf(pid), z = VXT_ST.find(q => q[0] === st), p = (vx.prod || {})[pid] || {};
+      return { name: n, st: z[1], col: z[2], am: p.am ? 'seit ' + dm(p.am) : '', wer: p.wer || '–', canUp: st !== 'fertig', canDown: st !== 'offen', up: () => stepSt(pid, 1), down: () => stepSt(pid, -1),
+        upL: st === 'vorg' ? 'Fertigstellen' : (st === 'bearb' ? 'Vorlegen' : (st === 'offen' ? 'Beginnen' : '')),
+        who: mem.map(m => ({ label: m, pressed: p.wer === m ? 'true' : 'false', ring: p.wer === m ? accent : t.border, go: () => setProd(pid, { wer: p.wer === m ? '' : m }) })) }; }) }));
+  const nP = Object.keys(active).length, nF = Object.keys(active).filter(isF).length;
+  // ---------- Entscheidungspunkte ----------
+  const dps = VXT_DP.map(([id, name, req], i) => ({ id, name, req: req.filter(p => active[p]), i })).filter(d => d.req.length || d.id === 'dp1');
+  const dpRows = dps.map((d, k) => { const ok = d.req.every(isF), fr = (vx.dp || {})[d.id], prevOk = k === 0 || !!(vx.dp || {})[dps[k - 1].id];
+    return { name: d.name, nr: String(k + 1), frei: !!fr, offen: !fr, frTxt: fr ? 'freigegeben ' + dm(fr.am) + (fr.von ? ' · ' + fr.von : '') : '', bd: fr ? GR : (ok ? accent : t.border), dot: fr ? GR : t.surface,
+      req: d.req.map(p => ({ n: active[p].n, st: VXT_ST.find(q => q[0] === stOf(p))[1], col: VXT_ST.find(q => q[0] === stOf(p))[2] })), noReq: !d.req.length,
+      can: !fr && ok && (!F.strict || prevOk), dis: !fr && ok && (!F.strict || prevOk) ? 'false' : 'true', op: !fr && ok && (!F.strict || prevOk) ? '1' : '0.45', why: fr ? '' : (!ok ? 'Fehlt: ' + d.req.filter(p => !isF(p)).map(p => active[p].n).join(', ') : (F.strict && !prevOk ? 'Erst „' + dps[k - 1].name + '“ freigeben (Reihenfolge).' : 'Bereit zur Entscheidung.')),
+      go: () => { if (!(d.req.every(isF))) return msg('„' + d.name + '“: Erst alle Produkte fertigstellen.'); if (F.strict && !prevOk) return msg('Lehrbuch: Entscheidungspunkte der Reihe nach.');
+        save(x => { x.vxt.dp = Object.assign({}, x.vxt.dp, { [d.id]: { am: iso, von: (x.vxt.rollen || {}).r_la || (x.vxt.rollen || {}).r_pl || 'Du' } }); return x; }, { vxMsg: 'Entscheidungspunkt „' + d.name + '“ freigegeben.' }); },
+      undo: () => save(x => { const o = Object.assign({}, x.vxt.dp); delete o[d.id]; x.vxt.dp = o; return x; }, { vxMsg: '„' + d.name + '“ wieder offen.' }) }; });
+  const nD = dps.filter(d => (vx.dp || {})[d.id]).length, nextDp = dpRows.find(d => d.offen);
+  // ---------- Rollen ----------
+  const rollen = []; vbs.forEach(b => b.rollen.forEach(([rid, n]) => { if (!rollen.some(r => r.rid === rid)) rollen.push({ rid, n, vb: b.name }); }));
+  const rows = rollen.map(r => ({ name: r.n, vb: r.vb, wer: (vx.rollen || {})[r.rid] || '', none: !(vx.rollen || {})[r.rid],
+    opts: mem.map(m => ({ label: m, pressed: (vx.rollen || {})[r.rid] === m ? 'true' : 'false', ring: (vx.rollen || {})[r.rid] === m ? accent : t.border, bg: (vx.rollen || {})[r.rid] === m ? t.soft : t.surface,
+      go: () => save(x => { x.vxt.rollen = Object.assign({}, x.vxt.rollen, { [r.rid]: (x.vxt.rollen || {})[r.rid] === m ? '' : m }); return x; }) })) }));
+  // ---------- Tailoring ----------
+  const chip = (on, label, go, sub) => ({ label, sub: sub || '', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
+  const tail = {
+    typ: [['an', 'Auftragnehmer (wir entwickeln)'], ['ag', 'Auftraggeber (wir beauftragen)'], ['agan', 'beides (interne Entwicklung)']].map(([k, l]) => chip(vx.typ === k, l, () => save(x => { x.vxt.typ = k; return x; }))),
+    merk: [['hw', 'Hardware wird entwickelt'], ['sw', 'Software wird entwickelt'], ['sich', 'Sicherheitsrelevant'], ['fp', 'Fertigprodukte (Zukauf) einsetzen']].map(([k, l]) => chip(!!vx.merk[k], l, () => save(x => { x.vxt.merk = Object.assign({}, x.vxt.merk, { [k]: !x.vxt.merk[k] }); return x; }))),
+    extra: VXT_VB.filter(b => b.opt).map(b => chip((vx.extra || []).includes(b.id), b.name, () => save(x => { const e = x.vxt.extra || []; x.vxt.extra = e.includes(b.id) ? e.filter(z => z !== b.id) : e.concat([b.id]); return x; }))),
+    vbs: vbs.map(b => ({ name: b.name, why: b.kern ? 'Kern, Pflicht' : (b.opt ? 'zusätzlich gewählt' : (b.merk ? 'aus Projektmerkmal' : 'aus Projekttyp')), n: b.prod.length + ' Produkte' + (b.rollen.length ? ', ' + b.rollen.length + ' Rollen' : '') })),
+    sum: vbs.length + ' Vorgehensbausteine · ' + nP + ' Produkte · ' + rollen.length + ' Rollen · ' + dps.length + ' Entscheidungspunkte'
+  };
+  return { none: false, F, tie, msg: s.vxMsg || '', hasMsg: !!s.vxMsg,
+    prod: { groups, sum: nF + ' von ' + nP + ' Produkten fertiggestellt', pct: (nP ? Math.round(nF / nP * 100) : 0) + '%', strictTxt: F.strict ? 'Lehrbuch: fertiggestellt nur über „vorgelegt“ (QS-Prüfung).' : '' },
+    dp: { rows: dpRows, sum: nD + ' von ' + dps.length + ' Entscheidungspunkten freigegeben' + (nextDp ? ' · nächster: „' + nextDp.name + '“' : ' · alle durchlaufen') },
+    rollen: { rows, sum: rows.filter(r => !r.none).length + ' von ' + rows.length + ' Rollen besetzt' }, tail };
+}

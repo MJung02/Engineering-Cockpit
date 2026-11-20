@@ -1,0 +1,72 @@
+              <!-- ═════ V-Modell XT (eigene Projekte): Methodentreue, Produkte, Entscheidungspunkte, Rollen, Tailoring ═════ -->
+              <sc-if value="{{upv.isVxAny}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px">
+                <section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                  <label for="vx-tiefe" style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</label>
+                  <input id="vx-tiefe" type="range" min="5" max="100" step="5" value="{{vx.tie.val}}" onInput="{{vx.tie.set}}" aria-valuetext="{{vx.tie.pct}} {{vx.tie.level}}" style="flex: 1 1 200px; max-width: 420px; accent-color: {{accent}}">
+                  <b style="font-size: 13px; white-space: nowrap">{{vx.tie.pct}} · {{vx.tie.level}}</b>
+                  <button onClick="{{vx.tie.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">{{vx.tie.btn}}</button>
+                  <sc-if value="{{vx.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (V-Modell XT). Aktiv: {{vx.tie.desc}}</div></sc-if>
+                </section>
+                <sc-if value="{{vx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{vx.msg}}</div></sc-if>
+
+                <!-- Produkte -->
+                <sc-if value="{{upv.isVxProd}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Produkte (Ergebnisse)</h2><span style="font-size: 12px; color: {{t.muted}}">{{vx.prod.sum}}</span></div>
+                  <div style="height: 8px; border-radius: 999px; background: {{t.track}}; overflow: hidden"><div style="width: {{vx.prod.pct}}; height: 100%; background: #107C10"></div></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Jedes Produkt durchläuft: nicht begonnen → in Bearbeitung → vorgelegt (QS) → fertiggestellt. Entscheidungspunkte brauchen fertiggestellte Produkte. {{vx.prod.strictTxt}}</div>
+                  <sc-for list="{{vx.prod.groups}}" as="vg" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px">
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700">{{vg.name}}<sc-if value="{{vg.hasTag}}" hint-placeholder-val="{{false}}"><span style="padding: 1px 8px; border-radius: 999px; background: {{t.surface2}}; font-size: 11px; font-weight: 600; color: {{t.muted}}">{{vg.tag}}</span></sc-if></div>
+                    <sc-for list="{{vg.rows}}" as="vp" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid {{t.border}}">
+                      <span style="width: 10px; height: 10px; border-radius: 50%; background: {{vp.col}}"></span>
+                      <span style="flex: 1 1 220px; font-size: 13px">{{vp.name}}</span>
+                      <span style="min-width: 120px; font-size: 12px; font-weight: 700; color: {{vp.col}}">{{vp.st}}</span><span style="min-width: 80px; font-size: 11px; color: {{t.muted}}">{{vp.am}}</span>
+                      <div role="group" aria-label="Verantwortlich" style="display: flex; gap: 3px"><sc-for list="{{vp.who}}" as="vw" hint-placeholder-count="2"><button onClick="{{vw.go}}" aria-pressed="{{vw.pressed}}" style="padding: 2px 8px; border-radius: 999px; border: 2px solid {{vw.ring}}; background: {{t.surface}}; color: {{t.text}}; font-size: 11px; cursor: pointer">{{vw.label}}</button></sc-for></div>
+                      <sc-if value="{{vp.canDown}}" hint-placeholder-val="{{false}}"><button onClick="{{vp.down}}" aria-label="Zustand zurück" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">←</button></sc-if>
+                      <sc-if value="{{vp.canUp}}" hint-placeholder-val="{{true}}"><button onClick="{{vp.up}}" style="min-width: 104px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vp.upL}} →</button></sc-if>
+                    </div></sc-for>
+                  </div></sc-for>
+                </section></sc-if>
+
+                <!-- Entscheidungspunkte -->
+                <sc-if value="{{upv.isVxDp}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 8px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Entscheidungspunkte</h2><span style="font-size: 12px; color: {{t.muted}}">{{vx.dp.sum}}</span></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Ein Entscheidungspunkt ist erreicht, wenn die zugehörigen Produkte fertiggestellt sind. Dann entscheidet der Lenkungsausschuss bzw. die Projektleitung über das Weitermachen.</div>
+                  <sc-for list="{{vx.dp.rows}}" as="vd" hint-placeholder-count="4"><div style="display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 2px solid {{vd.bd}}">
+                    <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 6px; transform: rotate(45deg) scale(0.75); border: 2px solid {{vd.bd}}; background: {{vd.dot}}"></span>
+                    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                      <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><b style="font-size: 14px">{{vd.nr}}. {{vd.name}}</b><sc-if value="{{vd.frei}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; font-weight: 700; color: #107C10">✓ {{vd.frTxt}}</span></sc-if></div>
+                      <sc-if value="{{vd.noReq}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">Projektvorschlag und Genehmigung durch den Auftraggeber.</span></sc-if>
+                      <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vd.req}}" as="vq" hint-placeholder-count="2"><span style="padding: 2px 8px; border-radius: 999px; border: 1px solid {{vq.col}}; color: {{vq.col}}; font-size: 11px; font-weight: 600">{{vq.n}} · {{vq.st}}</span></sc-for></div>
+                      <sc-if value="{{vd.offen}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; color: {{t.muted}}">{{vd.why}}</span></sc-if>
+                    </div>
+                    <sc-if value="{{vd.offen}}" hint-placeholder-val="{{true}}"><button onClick="{{vd.go}}" aria-disabled="{{vd.dis}}" title="{{vd.why}}" style="align-self: center; height: 34px; padding: 0 12px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer; opacity: {{vd.op}}">Freigeben</button></sc-if>
+                    <sc-if value="{{vd.frei}}" hint-placeholder-val="{{false}}"><button onClick="{{vd.undo}}" style="align-self: center; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">Zurücknehmen</button></sc-if>
+                  </div></sc-for>
+                </section></sc-if>
+
+                <!-- Rollen -->
+                <sc-if value="{{upv.isVxRollen}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Rollen</h2><span style="font-size: 12px; color: {{t.muted}}">{{vx.rollen.sum}}</span></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Die Rollen ergeben sich aus den Vorgehensbausteinen. Eine Person kann mehrere Rollen haben, QS und Entwicklung sollten getrennt sein.</div>
+                  <sc-for list="{{vx.rollen.rows}}" as="vr" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid {{t.border}}">
+                    <span style="flex: 1 1 240px"><b style="font-size: 13px">{{vr.name}}</b><br><span style="font-size: 11px; color: {{t.muted}}">{{vr.vb}}</span></span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{vr.opts}}" as="vo" hint-placeholder-count="2"><button onClick="{{vo.go}}" aria-pressed="{{vo.pressed}}" style="padding: 3px 10px; border-radius: 999px; border: 2px solid {{vo.ring}}; background: {{vo.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vo.label}}</button></sc-for></div>
+                    <sc-if value="{{vr.none}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; color: #8A6100">unbesetzt</span></sc-if>
+                  </div></sc-for>
+                </section></sc-if>
+
+                <!-- Tailoring -->
+                <sc-if value="{{upv.isVxTail}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+                  <section style="flex: 1 1 360px; min-width: 0; padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                    <h2 style="margin: 0; font-size: 16px">Tailoring</h2><div style="font-size: 12px; color: {{t.muted}}">Projektmerkmale bestimmen, welche Vorgehensbausteine gelten, und damit Produkte, Rollen und Entscheidungspunkte.</div>
+                    <b style="font-size: 13px">Projekttyp</b><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vx.tail.typ}}" as="vt" hint-placeholder-count="3"><button onClick="{{vt.go}}" aria-pressed="{{vt.pressed}}" style="padding: 5px 12px; border-radius: 999px; border: 2px solid {{vt.ring}}; background: {{vt.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vt.label}}</button></sc-for></div>
+                    <b style="font-size: 13px">Projektmerkmale</b><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vx.tail.merk}}" as="vm" hint-placeholder-count="4"><button onClick="{{vm.go}}" aria-pressed="{{vm.pressed}}" style="padding: 5px 12px; border-radius: 999px; border: 2px solid {{vm.ring}}; background: {{vm.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vm.label}}</button></sc-for></div>
+                    <b style="font-size: 13px">Zusätzliche Bausteine</b><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vx.tail.extra}}" as="ve" hint-placeholder-count="2"><button onClick="{{ve.go}}" aria-pressed="{{ve.pressed}}" style="padding: 5px 12px; border-radius: 999px; border: 2px solid {{ve.ring}}; background: {{ve.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{ve.label}}</button></sc-for></div>
+                  </section>
+                  <section style="flex: 1 1 360px; min-width: 0; padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
+                    <h2 style="margin: 0; font-size: 16px">Ergebnis</h2><div style="font-size: 13px; font-weight: 600">{{vx.tail.sum}}</div>
+                    <sc-for list="{{vx.tail.vbs}}" as="vb2" hint-placeholder-count="5"><div style="display: flex; align-items: baseline; gap: 8px; padding: 5px 0; border-top: 1px solid {{t.border}}; font-size: 13px"><span style="flex: 1"><b>{{vb2.name}}</b><br><span style="font-size: 11px; color: {{t.muted}}">{{vb2.why}}</span></span><span style="font-size: 12px; color: {{t.muted}}">{{vb2.n}}</span></div></sc-for>
+                  </section>
+                </div></sc-if>
+              </div></sc-if>
+
