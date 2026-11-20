@@ -170,8 +170,12 @@
   function applyAll(list) {
     if (!list.length) return false;
     var s = app.state, patch = {}, maps = {}, lists = {}, projs = null, todos = null, er = s.erst || {};
+    // Lokale, noch nicht gesendete Änderungen gewinnen: sonst überschreibt das Echo eines älteren Stands
+    // (z. B. die eigene vorige Speicherung) eine Änderung, die gerade erst gemacht wurde.
+    var snap0 = loaded ? snapshot() : {}, skip = {};
     list.forEach(function (o) {
       var k = o.typ + '|' + o.id, gel = !!o.geloescht, d = gel ? null : o.daten;
+      if (snap0[k] && sent[k] !== undefined && sent[k] !== ser(snap0[k])) { skip[k] = true; return; }
       // interne Beispieldaten nie überschreiben (gleiche IDs wie Server-Objekte wären ein Zufall)
       if ((o.typ === 'task' && ec.demoTasks[o.id]) || ((o.typ === 'proj' || o.typ === 'pmem') && ec.demoProj[o.id])) return;
       if (o.typ === 'task') {
@@ -208,7 +212,7 @@
     Object.assign(app.state, patch);
     // nach dem Übernehmen: aktuellen Stand als „gesendet“ merken
     var snap = snapshot();
-    list.forEach(function (o) { var k = o.typ + '|' + o.id; if (snap[k]) sent[k] = ser(snap[k]); });
+    list.forEach(function (o) { var k = o.typ + '|' + o.id; if (snap[k] && !skip[k]) sent[k] = ser(snap[k]); });
     return true;
   }
 

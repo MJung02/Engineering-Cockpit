@@ -415,7 +415,7 @@ function ecScrum2(app, key, t, accent) {
   const LV = [[1, 'Leicht', 'Product Backlog und Sprints mit Board.'], [2, 'Mittel', '+ Sprintziel, Story Points, Velocity.'], [3, 'Fortgeschritten', '+ Produktziel, Burndown, Daily, Review und Retrospektive, Definition of Done.'], [4, 'Lehrbuch', '+ Rollen (PO, SM, Developers), User-Story-Format Pflicht, nur geschätzte Stories im Sprint, Done erst nach abgehakter DoD, feste Timebox.']];
   const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '),
     set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); ecSaveU(app, key, x => Object.assign(x, { tiefe: v })); },
-    marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })) };
+    marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })), open: !!s.scTie, toggle: () => app.setState({ scTie: !app.state.scTie }), btn: s.scTie ? 'Weniger' : 'Was ist aktiv?' };
   // ---------- Product Backlog ----------
   const bl = all.filter(x => !x.sprint && !done(x)).sort((a, b) => ((a.rank || 1e9) - (b.rank || 1e9)) || (a.title < b.title ? -1 : 1));
   const reorder = (x, d) => { const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
@@ -425,6 +425,9 @@ function ecScrum2(app, key, t, accent) {
   const blItems = bl.map((x, i) => { const est = typeof x.sp === 'number';
     return { title: x.title, nr: String(i + 1), desc: x.us ? (x.desc || '') : '', hasDesc: !!(x.us && x.desc), sp: est ? x.sp + ' SP' : '?', spBg: est ? t.surface2 : '#FFF4CE', unest: F.sp && !est,
       chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { x.sp = v; touch(); } })),
+      spBtn: est ? x.sp + ' SP' : '? SP', spRing: est ? t.border : '#C19C00', spNext: () => { const i = EC_SP.indexOf(x.sp); x.sp = i < 0 ? EC_SP[0] : (i === EC_SP.length - 1 ? null : EC_SP[i + 1]); touch(); },
+      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); x.sprint = cur.id; x.due = cur.end;
+        ecSaveU(app, key, y => { y.scrum.sprints = y.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { added: (z.added || 0) + spOf(x) }) : z)); return y; }, { rev: (app.state.rev || 0) + 1, scMsg: '„' + x.title + '“ ist jetzt in Sprint ' + cur.nr + '.' + (F.L >= 3 ? ' Achtung: Nachträgliche Einträge dürfen das Sprintziel nicht gefährden.' : '') }); },
       up: () => reorder(x, -1), down: () => reorder(x, 1), open: () => app.openTask(x.id, 'projekt'),
       picked: pick[x.id] ? 'true' : 'false', pickMark: pick[x.id] ? '✓' : '', pickBg: pick[x.id] ? t.soft : t.surface, pickRing: pick[x.id] ? accent : t.border,
       togglePick: () => app.setState({ scPick: Object.assign({}, app.state.scPick, { [x.id]: !pick[x.id] }) }) }; });
@@ -456,7 +459,9 @@ function ecScrum2(app, key, t, accent) {
     return { name: l, n: String(it.length), sp: F.sp ? it.reduce((a, x) => a + spOf(x), 0) + ' SP' : '', empty: !it.length,
       items: it.map(x => ({ title: x.title, sp: F.sp && typeof x.sp === 'number' ? x.sp + ' SP' : '', hasSp: F.sp && typeof x.sp === 'number', who: x.owner === 'Team' ? 'noch niemand' : (x.owner === 'Du' ? 'du' : x.owner),
         mine: x.owner === 'Team' && !done(x), take: () => { x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
-        canL: ci > 0, canR: ci < COLS.length - 1, left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt') })) }; });
+        canL: ci > 0, canR: ci < COLS.length - 1, left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt'),
+        drag: app.dragStart('sc:' + x.id), back: () => { x.sprint = null; x.rank = 0; touch('„' + x.title + '“ ist zurück im Product Backlog (oben).'); }, canBack: !done(x) })),
+      over: app.dragOver('sc|' + b), drop: app.dropOn('sc|' + b, id => { const x = typeof id === 'string' && id.indexOf('sc:') === 0 ? TASK[id.slice(3)] : null; if (x && colOf(x) !== b) moveTo(x, b); }), hot: s.dragOver === 'sc|' + b ? accent : t.border }; });
   const totalSP = inS.reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0), doneNow = inS.filter(done).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0);
   // Burndown: Ideal (gerade Linie) und Ist (Rest am Tagesende, bis heute)
   let bd = { has: false };
@@ -496,14 +501,24 @@ function ecScrum2(app, key, t, accent) {
     setNew: e => app.setState({ scDodNew: e && e.target ? e.target.value : '' }), add: () => { const v = (app.state.scDodNew || '').trim(); if (!v) return; ecSaveU(app, key, x => { x.scrum.dod = (x.scrum.dod || []).concat([v]); return x; }, { scDodNew: '' }); } };
   const mem = (u.members || ['Du']).slice(0, 12), rolle = (k, lbl) => ({ label: lbl, opts: [''].concat(mem).map(m => ({ label: m || '–', pressed: (sc.rollen || {})[k] === m ? 'true' : 'false', ring: (sc.rollen || {})[k] === m ? accent : t.border, bg: (sc.rollen || {})[k] === m ? t.soft : t.surface,
     go: () => ecSaveU(app, key, x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
+  const legacy = !u.scrum ? (u.tree || []).filter(n => n.type === 'phase') : [];
+  const migrate = () => { const ph = legacy.slice().sort((a, b) => (a.start < b.start ? -1 : 1)), sub2 = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
+    const out = []; let nr = 0;
+    ph.forEach(p => { const ids = sub2(p), tk = all.filter(x => ids.has(x.ms) || (!x.ms && x.due >= p.start && x.due <= p.end));
+      if (p.start > iso) { tk.forEach(x => { x.sprint = null; x.ms = null; }); return; }
+      nr++; const id = 'sp' + Date.now().toString(36) + nr, run = p.end >= iso && !out.some(z => z.status === 'laufend');
+      tk.forEach(x => { x.sprint = id; x.ms = null; });
+      out.push({ id, nr, start: p.start, end: p.end, ziel: p.desc || '', status: run ? 'laufend' : 'abgeschlossen', commit: tk.length, doneSP: tk.filter(done).length, doneN: tk.filter(done).length, daily: [] }); });
+    all.filter(x => !x.sprint).forEach((x, i) => { x.rank = i + 1; x.ms = null; });
+    ecSaveU(app, key, y => { y.scrum = Object.assign(ecScDefault(), { sprints: out }); y.tree = []; y.tiefe = y.tiefe || 50; return y; }, { rev: (app.state.rev || 0) + 1, scMsg: 'Umgestellt: ' + out.length + ' Sprint(s) übernommen, Phasen entfernt. Story Points bitte im Backlog schätzen.' }); };
   return {
-    none: false, F, tie, msg: s.scMsg || '', hasMsg: !!s.scMsg,
+    none: false, F, tie, legacy: legacy.length > 0, legacyTxt: legacy.length + (legacy.length === 1 ? ' Phase' : ' Phasen') + ' („' + legacy.map(p => p.name).slice(0, 3).join('“, „') + '“)', migrate, msg: s.scMsg || '', hasMsg: !!s.scMsg,
     roles: [rolle('po', 'Product Owner (ordnet das Backlog, nimmt ab)'), rolle('sm', 'Scrum Master (Prozess, beseitigt Hindernisse)')], devs: 'Developers: ' + (mem.filter(m => m !== (sc.rollen || {}).po && m !== (sc.rollen || {}).sm).join(', ') || mem.join(', ') + ' (im kleinen Team übernimmt eine Person auch eine zweite Rolle)'),
     pgoal: sc.ziel || '', setPgoal: e => ecSaveU(app, key, x => { x.scrum.ziel = e && e.target ? e.target.value : ''; return x; }),
     bl: { items: blItems, none: !blItems.length, count: blItems.length + (blItems.length === 1 ? ' Eintrag' : ' Einträge'), spSum: F.sp ? blItems.length ? bl.reduce((a, x) => a + spOf(x), 0) + ' SP gesamt' + (bl.some(x => typeof x.sp !== 'number') ? ' · ' + bl.filter(x => typeof x.sp !== 'number').length + ' noch nicht geschätzt (Refinement)' : '') : '' : '',
       t: NB.t || '', r: NB.r || '', z: NB.z || '', n: NB.n || '', setT: setNB('t'), setR: setNB('r'), setZ: setNB('z'), setN: setNB('n'), add: addStory,
       spNew: EC_SP.map(v => ({ label: String(v), pressed: String(NB.sp) === String(v) ? 'true' : 'false', ring: String(NB.sp) === String(v) ? accent : t.border, bg: String(NB.sp) === String(v) ? t.soft : t.surface, go: () => app.setState({ scNew: Object.assign({}, app.state.scNew, { sp: String(NB.sp) === String(v) ? null : v }) }) })) },
-    plan: { can: !cur, running: !!cur, runTxt: cur ? 'Sprint ' + cur.nr + ' läuft bis ' + dm(cur.end) + '. Die nächste Planung startet nach dem Abschluss.' : '',
+    plan: { can: !cur, running: !!cur, runTxt: cur ? 'Sprint ' + cur.nr + ' läuft bis ' + dm(cur.end) + ' Die nächste Planung startet nach dem Abschluss. Einzelne Einträge holst du links mit „→ In Sprint“ dazu.' : '',
       picked: picked.length + (picked.length === 1 ? ' Eintrag' : ' Einträge') + (F.sp ? ', ' + pickedSP + ' SP' : ''), cap: F.velo && avg !== null ? 'Velocity der letzten Sprints: Ø ' + avg + ' SP' + (pickedSP > avg ? ' – das ist mehr, als das Team bisher geschafft hat.' : '') : (F.velo ? 'Noch keine Velocity: Der erste Sprint zeigt, was das Team schafft.' : ''), capWarn: F.velo && avg !== null && pickedSP > avg,
       ziel: s.scZiel || '', setZiel: e => app.setState({ scZiel: e && e.target ? e.target.value : '' }), start: startSprint, nr: String(sprints.length + 1),
       lens: LENS.map(([v, l]) => ({ label: l, pressed: len === v ? 'true' : 'false', ring: len === v ? accent : t.border, bg: len === v ? t.soft : t.surface, go: () => app.setState({ scLen: v }) })) },

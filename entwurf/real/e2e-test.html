@@ -110,7 +110,7 @@
       await load('./'); await login('x@test.de'); await wait(3000);
       const app = F().dcApp, u = (app.state.uprojs || []).find(x => x.name === q.get('p'));
       if (q.get('scr')) app.setState(Object.assign({ screen: q.get('scr'), panel: null }, q.get('cat') ? { prfCat: q.get('cat') } : {}));
-      else if (q.get('key')) { app.openProject(q.get('key')); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht', mview: Object.assign({}, app.state.mview, q.get('mv') ? { [q.get('key') + 'p']: q.get('mv') } : {}) }); }
+      else if (q.get('key')) { app.openProject(q.get('key')); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht', upPlanV: Object.assign({}, app.state.upPlanV, q.get('pv') ? { [q.get('key')]: q.get('pv') } : {}), mview: Object.assign({}, app.state.mview, q.get('mv') ? { [q.get('key') + 'p']: q.get('mv') } : {}) }); }
       else if (u) { app.openProject(u.key); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht' }); }
       await wait(500); document.getElementById('e2e').style.display = 'none'; fr.style.width = '1400px'; fr.style.height = (q.get('h') || '1000') + 'px';
       log.push('ok');
@@ -370,6 +370,66 @@
       ok('Methodentreue gespeichert (100 %)', u && u.tiefe === 100);
       const T = F().__ec.TASKS.filter(x => x.proj === u.name);
       ok('Story Points und Sprintzuordnung gespeichert', T.some(x => x.sp === 5) && T.some(x => x.sprint === u.scrum.sprints[1].id));
+    } else if (step === 'scrum3') {
+      // laufender Sprint: Story nachträglich holen, zurücklegen, Karte ziehen; SP per Klick; Altprojekt umstellen
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, E = F().__ec, u = (app.state.uprojs || []).filter(x => /^Scrum E2E/.test(x.name)).pop();
+      app.openProject(u.key); await wait(150); app.setState({ ptab: 'planung', upPlanV: Object.assign({}, app.state.upPlanV, { [u.key]: 'backlog' }) }); await wait(250);
+      const T = () => E.TASKS.filter(x => x.proj === u.name), U = () => (app.state.uprojs || []).find(x => x.key === u.key), cur = () => U().scrum.sprints.find(z => z.status === 'laufend');
+      const txt2 = () => (D().querySelector('main') || D().body).innerText;
+      ok('Anleitung im Backlog', /④ anhaken/.test(txt2()));
+      app.setState({ scNew: { r: 'Prüfer', z: 'Messwerte exportieren', n: 'ich auswerten kann', sp: 3 } }); await wait(50); V().sc2.bl.add(); await wait(150);
+      const it = V().sc2.bl.items.find(b => /Messwerte exportieren/i.test(b.title));
+      ok('„→ In Sprint 2“ am Backlog-Eintrag', !!it && it.hasCur && it.toCur === 'In Sprint 2');
+      it.pull(); await wait(200);
+      const x1 = T().find(x => /Messwerte exportieren/i.test(x.title));
+      ok('nachträglich im laufenden Sprint', x1.sprint === cur().id && cur().added >= 3, JSON.stringify(cur()));
+      app.setState({ scNew: { r: 'Werker', z: 'Etiketten drucken', n: '' } }); await wait(50); V().sc2.bl.add(); await wait(150);
+      const b2 = () => V().sc2.bl.items.find(b => /Etiketten drucken/i.test(b.title)); const sp0 = b2().spBtn; b2().spNext(); await wait(80);
+      ok('Story Points per Klick weiterschalten (? → 1)', sp0 === '? SP' && b2().spBtn === '1 SP', sp0 + ' → ' + b2().spBtn);
+      app.setState({ upPlanV: Object.assign({}, app.state.upPlanV, { [u.key]: 'sprint' }) }); await wait(250);
+      const card = () => V().sc2.sp.cols.flatMap((c, i) => c.items.map(k => [i, k])).find(([i, k]) => /Messwerte/.test(k.title));
+      ok('Karte ist ziehbar', !!D().querySelector('[draggable="true"][title^="Ziehen"]'));
+      card()[1].drag({ dataTransfer: { setData() {}, effectAllowed: '' } }); V().sc2.sp.cols[1].drop({ preventDefault() {} }); await wait(150);
+      ok('per Ziehen nach „In Arbeit“', card()[0] === 1, card()[0]);
+      card()[1].back(); await wait(150);
+      ok('↩ zurück ins Product Backlog', !T().find(x => /Messwerte/.test(x.title)).sprint);
+      await wait(6000);
+      ok('bleibt nach Abgleich mit dem Server zurück im Backlog', !T().find(x => /Messwerte/.test(x.title)).sprint);
+      // Altprojekt test3 (Phasen als Sprints) umstellen
+      const L = (app.state.uprojs || []).find(x => x.key === 'umwnkzaltt2tsh');
+      if (L) {
+        app.openProject(L.key); await wait(150); app.setState({ ptab: 'planung', upPlanV: Object.assign({}, app.state.upPlanV, { [L.key]: 'backlog' }) }); await wait(250);
+        ok('Altprojekt: Hinweis „Auf Scrum-Sprints umstellen“', /Auf Scrum-Sprints umstellen/.test(txt2()));
+        V().sc2.migrate(); await wait(300);
+        const L2 = (app.state.uprojs || []).find(x => x.key === L.key);
+        ok('umgestellt: Sprints statt Phasen', !!L2.scrum && L2.scrum.sprints.length >= 1 && !(L2.tree || []).length, JSON.stringify(L2.scrum && L2.scrum.sprints));
+        app.setState({ upPlanV: Object.assign({}, app.state.upPlanV, { [L.key]: 'sprint' }) }); await wait(250);
+        ok('Sprint-Ansicht nach Umstellung', /Sprint 1/.test(txt2()) && !/Auf Scrum-Sprints umstellen/.test(txt2()));
+        let err = ''; try { V(); } catch (e) { err = e.message; } ok('ohne Fehler', !err, err);
+      } else log.push('INFO test3 nicht im Testsystem');
+      ok('Gespeichert', await saved()); await wait(2500);
+    } else if (step === 'openerr') {
+      // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, kq = new URLSearchParams(location.search).get('keys') || '', keys = kq === 'alle' ? (app.state.uprojs || []).map(u => u.key) : kq.split(',').filter(Boolean);
+      for (const k of keys) {
+        app.openProject(k); await wait(200);
+        const combos = [];
+        ['uebersicht', 'aufgaben', 'planung', 'team', 'risiken', 'dokumente', 'budget', 'anf', 'zeiten', 'kapazitaet', 'status', 'opl', 'aenderungen', 'abschluss', 'verlauf', 'einst', 'risk', 'zeit', 'res', 'cr', 'audit', 'close'].forEach(tb => combos.push([tb, null, null]));
+        ['liste', 'board', 'kalender', 'personen'].forEach(mv => combos.push(['aufgaben', k, mv]));
+        ['gantt', 'psp', 'ms', 'trace', 'vmodel'].forEach(mv => combos.push(['planung', k + 'p', mv]));
+        ['vmodel', 'gantt', 'scrum', 'backlog', 'sprint', 'velo', 'dod'].forEach(pv => combos.push(['planung', '#upv', pv]));
+        for (const [tb, mk, mv] of combos) {
+          const patch = { ptab: tb }; if (mk === '#upv') patch.upPlanV = Object.assign({}, app.state.upPlanV, { [k]: mv }); else if (mk) patch.mview = Object.assign({}, app.state.mview, { [mk]: mv });
+          app.setState(patch); await wait(200);
+          let err = ''; try { V(); } catch (e) { err = e.message + ' | ' + String(e.stack).split('\n').slice(0, 4).join(' | '); }
+          const bar = (D().body.innerText.match(/Fehler im Entwurf[^\n]{0,160}/) || [''])[0];
+          if (err || bar) ok(k + ' / ' + tb + ' ' + (mv || '') + ' ohne Fehler', false, err || bar);
+          if (bar) { D().body.click(); await wait(50); }
+        }
+        ok(k + ': ' + combos.length + ' Ansichten geprüft', true);
+      }
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
