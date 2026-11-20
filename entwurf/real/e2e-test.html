@@ -16,7 +16,8 @@
   const saved = () => until(() => /● gespeichert/.test(D().body.innerText), 8000);
   const appUp = () => until(() => F().dcApp && /Projekte/.test(txt()) && /Wissen/.test(txt()), 12000);
   const login = async (email) => {
-    await until(() => D().getElementById('lg-form') && !D().getElementById('login').hidden);
+    // noch jemand angemeldet (z. B. aus dem vorigen Schritt)? Dann erst abmelden – sonst läuft der Test als falsche Person
+    if (!await until(() => D().getElementById('lg-form') && !D().getElementById('login').hidden, 4000) && F().ecLogout) { F().ecLogout(); await wait(1500); await until(() => D() && D().getElementById('login') && !D().getElementById('login').hidden, 8000); }
     D().getElementById('lg-email').value = email; D().getElementById('lg-pw').value = 'Geheim12345';
     D().getElementById('lg-go').click();
     return appUp();
@@ -74,12 +75,25 @@
       const fd2 = new FormData(); fd2.append('datei', blob, 'export.xlsx');
       const d = await (await fetch('api/v1/dateien', { method: 'POST', body: fd2, credentials: 'same-origin' })).json();
       log.push('DATEI ' + d.id);
+    } else if (step === 'dbgpo') {
+      await load('./'); await login('x@test.de'); await wait(3000);
+      const app = F().dcApp, po = (app.state.uprojs || []).map(u => u.key).reverse();
+      log.push('DBG vorher state=' + JSON.stringify(app.state.porder) + ' sync=' + JSON.stringify(F().ecSync.debug(/porder/)));
+      app.setState({ porder: po }); await wait(300);
+      log.push('DBG nach setState state=' + JSON.stringify(app.state.porder));
+      await wait(4000);
+      log.push('DBG nach 4 s sync=' + JSON.stringify(F().ecSync.debug(/porder/)));
+    } else if (step === 'dbg') {
+      await load('./'); const lg = await login('x@test.de'); await wait(2000);
+      const r = await (await fetch('api/v1/auth/ich', { credentials: 'same-origin' })).json();
+      log.push('DBG login=' + lg + ' EC_FIRMA=' + JSON.stringify(F().EC_FIRMA) + ' ich.firma=' + JSON.stringify(r.benutzer && r.benutzer.firma) + ' body=' + F().document.body.className + ' loginSichtbar=' + !D().getElementById('login').hidden);
     } else if (step === 'shot') {
       // für Bildschirmfotos: ?p=Projektname&tab=…&scr=Bildschirm – Seite einstellen und stehen lassen
       const q = new URLSearchParams(location.search);
       await load('./'); await login('x@test.de'); await wait(3000);
       const app = F().dcApp, u = (app.state.uprojs || []).find(x => x.name === q.get('p'));
       if (q.get('scr')) app.setState(Object.assign({ screen: q.get('scr'), panel: null }, q.get('cat') ? { prfCat: q.get('cat') } : {}));
+      else if (q.get('key')) { app.openProject(q.get('key')); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht', mview: Object.assign({}, app.state.mview, q.get('mv') ? { [q.get('key') + 'p']: q.get('mv') } : {}) }); }
       else if (u) { app.openProject(u.key); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht' }); }
       await wait(500); document.getElementById('e2e').style.display = 'none'; fr.style.width = '1400px'; fr.style.height = (q.get('h') || '1000') + 'px';
       log.push('ok');
@@ -204,7 +218,7 @@
       const firm = /firma=1/.test(location.search);
       await load('./'); ok('Login', await login('x@test.de')); await wait(2000);
       const app = F().dcApp, navTxt = () => (D().querySelector('nav') || D().body).innerText;
-      ok(firm ? 'Teams im Menü' : 'kein Teams im Menü', /\bTeams\b/.test(navTxt()) === firm, navTxt().slice(0, 160));
+      ok(firm ? 'Teams im Menü' : 'kein Teams im Menü', /\bTeams\b/.test(navTxt()) === firm, 'EC_FIRMA=' + JSON.stringify(F().EC_FIRMA) + ' body=' + F().document.body.className + ' erst=' + JSON.stringify(app.state.erst && app.state.erst.stage) + ' nav: ' + navTxt().replace(/\s+/g, ' ').slice(0, 160));
       app.setState({ screen: 'teams' }); await wait(150);
       ok(firm ? 'Teams-Seite erreichbar' : 'Teams-Seite nicht erreichbar', !!V().is.teams === firm);
       app.setState({ screen: 'start', panel: { kind: 'new' } }); await wait(150);
@@ -377,13 +391,14 @@
       const app = F().dcApp, M = F().ecSync.maps;
       if (step === 'maps') {
         const patch = {}; M.forEach(k => { const cur = app.state[k]; patch[k] = Object.assign({}, cur && typeof cur === 'object' && !Array.isArray(cur) ? cur : {}, { e2e_probe: { probe: k } }); });
-        Object.assign(patch, { porder: ['e2e_p1', 'e2e_p2'], thOrder: ['e2e_t'], planOv: { e2e_x: '2026-12-01' }, prioC: { Hoch: '#123456' }, wHelp: { e2e_w: true } });
+        const po = (app.state.uprojs || []).map(u => u.key).reverse(); localStorage.setItem('e2ePo', JSON.stringify(po));
+        Object.assign(patch, { porder: po, thOrder: ['e2e_t'], planOv: { e2e_x: '2026-12-01' }, prioC: { Hoch: '#123456' }, wHelp: { e2e_w: true } });
         app.setState(patch); await wait(200);
         ok('Gespeichert', await saved()); await wait(5000);
       } else {
         const miss = M.filter(k => !((app.state[k] || {}).e2e_probe && app.state[k].e2e_probe.probe === k));
         ok('alle ' + M.length + ' Ablagen nach Neuladen da', !miss.length, 'fehlen: ' + miss.join(', '));
-        ok('Listen (Portfolio-Reihenfolge, Themen)', JSON.stringify(app.state.porder) === '["e2e_p1","e2e_p2"]' && JSON.stringify(app.state.thOrder) === '["e2e_t"]', JSON.stringify([app.state.porder, app.state.thOrder]));
+        ok('Listen (Portfolio-Reihenfolge, Themen)', JSON.stringify(app.state.porder) === localStorage.getItem('e2ePo') && JSON.stringify(app.state.thOrder) === '["e2e_t"]', JSON.stringify([app.state.porder, localStorage.getItem('e2ePo'), app.state.thOrder]));
         ok('persönlich (Tagesplanung, Farben, Hilfreich)', (app.state.planOv || {}).e2e_x === '2026-12-01' && (app.state.prioC || {}).Hoch === '#123456' && (app.state.wHelp || {}).e2e_w === true, JSON.stringify([app.state.planOv, app.state.prioC, app.state.wHelp]));
       }
     } else if (step === 'pst' || step === 'pst2') {

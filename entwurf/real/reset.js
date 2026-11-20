@@ -120,6 +120,8 @@ function ecPortSync(app) { const s = app.state;
       stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',
       progress: (tk.length ? Math.round((tk.length - open.length) / tk.length * 100) : 0) + '%' };
     PORT.push(x); PORTK[k] = x; PROJ_OPEN[k] = true; });
+  // gespeicherte Portfolio-Reihenfolge bereinigen: unbekannte Kennungen raus, neue Projekte hinten dran
+  const po = Array.isArray(s.porder) ? s.porder : []; if (po.some(k => !PORTK[k]) || PORT.some(x => !po.includes(x.key))) s.porder = po.filter(k => PORTK[k]).concat(PORT.map(x => x.key).filter(k => !po.includes(k)));
 }
 // Roadmap-Zeitraum aus den Projekten: vom frühesten Start bis zum spätesten Ende (mindestens 6 Monate)
 function ecRoadRange() { const ds = PORT.map(x => [x.start, x.end]).flat().filter(Boolean).sort(), t0 = ecIso(TODAY);
@@ -164,5 +166,26 @@ function ecScrum(app, key, t, accent) {
   const cols = COLS.map(([b, l]) => { const it = curTasks.filter(x => (app.isDone(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog')) === b);
     return { name: l, n: String(it.length), items: it.map(x => ({ title: x.title, who: app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x), due: x.due ? fmt(D(x.due)) : '', open: () => app.openTask(x.id, 'projekt') })), empty: !it.length }; });
   const back = tk.filter(x => !used.has(x.id) && !app.isDone(x)).length;
-  return { none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
+  // Werte für den Scrum-Zyklus der Vorlage
+  const GR = '#107C10', node = (sub, go, hot) => ({ sub, go, bd: hot ? accent : t.border, bg: hot ? t.soft : t.surface });
+  const ci = cur ? ph.indexOf(cur) : -1, nxt = ci >= 0 ? ph[ci + 1] : null, curDone = curTasks.filter(x => app.isDone(x)).length;
+  const days = cur ? Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1) : 1, day = cur ? Math.min(days, Math.max(1, Math.round((TODAY - D(cur.start)) / 864e5) + 1)) : 0;
+  const openNode = p => () => (p ? app.openNode(p.id, 'planung') : null), toTasks = () => app.setState({ ptab: 'aufgaben' });
+  const zy = { backlog: node((back ? back : 0) + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' ohne Sprint', toTasks),
+    planning: node(nxt ? nxt.name + ' ab ' + fmt(D(nxt.start)) : 'kein weiterer Sprint geplant', openNode(nxt)),
+    sprintBacklog: node(curTasks.length + (curTasks.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Sprint', openNode(cur)),
+    sprint: { go: openNode(cur), day: 'Tag ' + day + ' / ' + days, sp: curDone + ' von ' + curTasks.length + ' erledigt', aria: (cur ? cur.name : '') + ', Tag ' + day + ' von ' + days + ', ' + curDone + ' von ' + curTasks.length + ' Aufgaben erledigt.' },
+    increment: node(curDone + (curDone === 1 ? ' Aufgabe fertig' : ' Aufgaben fertig'), openNode(cur)),
+    review: node(cur && cur.end === iso ? 'heute: Ergebnisse vorstellen' : (cur ? 'am ' + fmt(D(cur.end)) : '–'), openNode(cur), !!(cur && cur.end === iso)),
+    retro: node('Verbesserungen im Wissen festhalten', () => app.setState({ screen: 'wissen' })),
+    range: cur ? fmt(D(cur.start)) + '–' + fmt(D(cur.end)) : '', label: cur ? cur.name.toUpperCase() : '', ziel: cur && cur.desc ? 'Ziel: ' + cur.desc : (cur ? 'Sprintziel in der Phase eintragen' : ''),
+    end: u.end ? 'Ende ' + fmt(D(u.end)) : 'Projektende', reviewTag: cur && cur.end === iso ? 'heute' : 'Sprintende' };
+  const ring = { time: Math.round(597 * (cur ? day / days : 0)) + ' 597', sp: Math.round(490 * (curTasks.length ? curDone / curTasks.length : 0)) + ' 490' };
+  const strip = ph.map(p => { const a2 = tasksOf(p), d2 = a2.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
+    return { label: p.name, sub: past ? '✓ ' + d2 + ' von ' + a2.length + ' erledigt' : (now ? 'läuft · bis ' + fmt(D(p.end)) : 'geplant · ab ' + fmt(D(p.start))), bg: past ? GR : (now ? accent : t.surface), fg: past || now ? '#FFFFFF' : t.text, bd: past ? GR : (now ? accent : t.border), go: openNode(p) }; });
+  return { zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
 }
+
+// Feiertags-Regionen: bei Firmen nur die vom Firmen-Admin freigegebenen
+const EC_REGIONEN = [['NW', 'Nordrhein-Westfalen'], ['HE', 'Hessen'], ['BW', 'Baden-Württemberg'], ['BY', 'Bayern'], ['TH', 'Thüringen'], ['SN', 'Sachsen'], ['NI', 'Niedersachsen'], ['RP', 'Rheinland-Pfalz'], ['BE', 'Berlin'], ['HH', 'Hamburg'], ['ST', 'Sachsen-Anhalt'], ['BB', 'Brandenburg'], ['MV', 'Mecklenburg-Vorpommern'], ['SH', 'Schleswig-Holstein'], ['SL', 'Saarland'], ['HB', 'Bremen'], ['AT', 'Österreich'], ['CZ', 'Tschechien'], ['CH', 'Schweiz']];
+function ecSites(def) { const f = window.EC_FIRMA_CFG; if (!f || !Array.isArray(f.feiertage) || !f.feiertage.length) return def; return EC_REGIONEN.filter(r => f.feiertage.includes(r[0])); }

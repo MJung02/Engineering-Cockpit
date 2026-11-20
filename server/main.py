@@ -23,6 +23,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 import auth  # noqa: E402
 import db  # noqa: E402
+import firmen  # noqa: E402
 import sso  # noqa: E402
 import store  # noqa: E402
 from config import BACKUP_DIR, CFG, FILES_DIR, ROOT  # noqa: E402
@@ -49,6 +50,16 @@ def admin_user(u=Depends(current_user)):
     return u
 
 
+def hauptadmin_pruefen(u):
+    """Die in der Datenbank hinterlegte Haupt-Admin-Adresse (Einstellung „hauptadmin“) ist immer Admin der Plattform."""
+    h = (db.get_setting('hauptadmin', '') or '').strip().lower()
+    if u and h and (u.get('email') or '').strip().lower() == h and u.get('rolle') != 'admin':
+        with db.tx() as cur:
+            cur.execute("UPDATE benutzer SET rolle = 'admin' WHERE id = ?", u['id'])
+        return auth.find_user(uid=u['id'])
+    return u
+
+
 def _set_cookie(resp: Response, tok, days):
     resp.set_cookie(auth.COOKIE, tok, max_age=days * 86400, httponly=True, samesite='lax', path='/')
 
@@ -60,11 +71,18 @@ def status():
     return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber(), 'sso': sso.aktive(), 'ssoAlle': sso.alle()}
 
 
-def freigeber():
+def freigeber(u=None):
+    """Freigeber (Chef) für Anträge: je Firma eingestellt, sonst der erste Firmen-Admin; ohne Firma: Instanz-Einstellung bzw. erster Admin."""
+    f = firmen.hole(u.get('firma_id')) if u else None
+    if f:
+        if f['einstellungen']['freigeber']:
+            return f['einstellungen']['freigeber']
+        ad = [m for m in firmen.mitglieder(f['id']) if m['firma_rolle'] == 'admin' and m['aktiv']]
+        return ad[0]['kuerzel'] if ad else ''
     k = db.get_setting('freigeber', '') or ''
     if k:
         return k
-    admins = [u for u in auth.all_users() if u['rolle'] == 'admin' and u['aktiv']]
+    admins = [x for x in auth.all_users() if x['rolle'] == 'admin' and x['aktiv']]
     return admins[0]['kuerzel'] if admins else ''
 
 
@@ -96,8 +114,12 @@ def registrieren(resp: Response, body: dict = Body(...)):
     u = auth.create_user(email, name, pw, 'admin' if first else (inv['rolle'] if inv and inv['rolle'] in ('admin', 'nutzer', 'gast') else 'nutzer'))
     if inv:
         auth.use_invite(inv['code'])
+        if inv.get('firma_id'):
+            firmen.zuordnen(u['id'], inv['firma_id'], 'mitglied')
+            u = auth.find_user(uid=u['id'])
         if inv['projekt']:
             store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter')
+    u = hauptadmin_pruefen(u)
     tok, days = auth.new_session(u['id'])
     _set_cookie(resp, tok, days)
     out = {'benutzer': auth.user_public(u), 'erster': first}
@@ -112,6 +134,7 @@ def anmelden(resp: Response, body: dict = Body(...)):
     if not u or not u['aktiv'] or not auth.check_pw(body.get('passwort') or '', u['pw_hash']):
         time.sleep(0.6)
         raise HTTPException(401, 'E-Mail oder Passwort stimmt nicht.')
+    u = hauptadmin_pruefen(u)
     tok, days = auth.new_session(u['id'])
     _set_cookie(resp, tok, days)
     return {'benutzer': auth.user_public(u)}
@@ -126,7 +149,7 @@ def abmelden(request: Request, resp: Response):
 
 @app.get('/api/v1/auth/ich')
 def ich(u=Depends(current_user)):
-    return {'benutzer': auth.user_public(u)}
+    return {'benutzer': auth.user_public(u), 'freigeber': freigeber(u)}
 
 
 @app.post('/api/v1/auth/passwort')
@@ -202,6 +225,8 @@ async def sso_rueckruf(k: str, request: Request):
                 auth.sso_link(k, info['sub'], u['id'], email)
                 if inv:
                     auth.use_invite(inv['code'])
+                    if inv.get('firma_id'):
+                        firmen.zuordnen(u['id'], inv['firma_id'], 'mitglied')
                     if inv['projekt']:
                         store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter')
                         projekt = inv['projekt'] + ':' + (inv['projekt_rolle'] or 'Bearbeiter')
@@ -209,6 +234,7 @@ async def sso_rueckruf(k: str, request: Request):
             raise sso.SsoFehler('Dieses Konto ist gesperrt. Bitte einen Admin fragen.')
     except sso.SsoFehler as e:
         return _sso_fehler_redirect(e)
+    u = hauptadmin_pruefen(u)
     tok, days = auth.new_session(u['id'])
     r = RedirectResponse('/#sso-ok' + ('=' + urllib.parse.quote(projekt) if projekt else ''), status_code=303)
     _set_cookie(r, tok, days)
@@ -312,6 +338,11 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
         raise HTTPException(403, 'Admins einladen dürfen nur Admins.')
     if u['rolle'] == 'gast':
         raise HTTPException(403, 'Gäste können niemanden einladen.')
+    fid = None
+    if body.get('firma'):
+        if not u.get('firma_id') or u.get('firma_rolle') != 'admin':
+            raise HTTPException(403, 'In die Firma einladen dürfen nur Firmen-Admins.')
+        fid = u['firma_id']
     if body.get('projekt'):
         with db.tx() as cur:
             if body['projekt'] not in store.projekte_von(cur, u['id']):
@@ -322,7 +353,7 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
     want = body.get('code')
     if want and (not isinstance(want, str) or not 6 <= len(want) <= 64 or not all(c.isalnum() or c in '-_' for c in want) or auth.get_invite(want)):
         want = None
-    code = auth.create_invite(u['id'], rolle, body.get('projekt'), body.get('projektRolle'), body.get('tage', 7), body.get('max', 1), body.get('domain'), code=want)
+    code = auth.create_invite(u['id'], rolle, body.get('projekt'), body.get('projektRolle'), body.get('tage', 7), body.get('max', 1), body.get('domain'), code=want, firma_id=fid)
     return {'code': code}
 
 
@@ -334,6 +365,13 @@ def einladung_annehmen(code: str, u=Depends(current_user)):
     prob = auth.invite_problem(inv, u['email'])
     if prob:
         raise HTTPException(403, prob)
+    if inv.get('firma_id'):
+        if u.get('firma_id') and u['firma_id'] != inv['firma_id']:
+            raise HTTPException(409, 'Du gehörst schon zu einer anderen Firma. Bitte dort austreten oder einen Admin fragen.')
+        if u.get('firma_id') != inv['firma_id']:
+            firmen.zuordnen(u['id'], inv['firma_id'], 'mitglied'); auth.use_invite(inv['code'])
+        f = firmen.hole(inv['firma_id'])
+        return {'ok': True, 'firma': f['name'] if f else ''}
     if not inv['projekt']:
         return {'ok': True}
     if store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter'):
@@ -440,6 +478,80 @@ def datei_holen(fid: str, u=Depends(current_user)):
 
 # ---------- Verwaltung ----------
 
+def firma_admin(u=Depends(current_user)):
+    if not u.get('firma_id') or u.get('firma_rolle') != 'admin':
+        raise HTTPException(403, 'Nur für Firmen-Admins.')
+    return u
+
+
+@app.get('/api/v1/firma')
+def firma_info(u=Depends(firma_admin)):
+    f = firmen.hole(u['firma_id'])
+    return {'firma': f, 'mitglieder': firmen.mitglieder(f['id']), 'regionen': firmen.REGIONEN,
+            'einladungen': [dict(r, ablauf=r['ablauf'].isoformat(), erstellt=r['erstellt'].isoformat()) for r in auth.list_invites() if r.get('firma_id') == f['id']]}
+
+
+@app.post('/api/v1/firma')
+def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
+    return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=body.get('einstellungen') or {})
+
+
+@app.post('/api/v1/firma/mitglieder/{uid}')
+def firma_mitglied(uid: str, body: dict = Body(...), u=Depends(firma_admin)):
+    m = auth.find_user(uid=uid)
+    if not m or m.get('firma_id') != u['firma_id']:
+        raise HTTPException(404, 'Diese Person gehört nicht zu deiner Firma.')
+    admins = [x for x in firmen.mitglieder(u['firma_id']) if x['firma_rolle'] == 'admin' and x['aktiv']]
+    letzter = len(admins) == 1 and admins[0]['id'] == uid
+    if body.get('entfernen'):
+        if letzter:
+            raise HTTPException(400, 'Die Firma braucht mindestens einen Admin. Bitte vorher jemand anderen zum Admin machen.')
+        firmen.zuordnen(uid, None)
+        return {'ok': True, 'hinweis': m['name'] + ' ist jetzt Privatperson; eigene Projekte bleiben erhalten.'}
+    if body.get('firma_rolle') in ('admin', 'mitglied'):
+        if letzter and body['firma_rolle'] != 'admin':
+            raise HTTPException(400, 'Die Firma braucht mindestens einen Admin.')
+        firmen.zuordnen(uid, u['firma_id'], body['firma_rolle'])
+    return {'ok': True}
+
+
+@app.get('/api/v1/admin/uebersicht')
+def admin_uebersicht(u=Depends(admin_user)):
+    us = auth.all_users()
+    with db.tx() as cur:
+        np_ = cur.execute("SELECT COUNT(*) FROM objekte WHERE typ = 'proj' AND geloescht = 0").fetchone()[0]
+        nt = cur.execute("SELECT COUNT(*) FROM objekte WHERE typ = 'task' AND geloescht = 0").fetchone()[0]
+    return {'nutzer': len(us), 'privat': len([x for x in us if not x.get('firma_id')]), 'firmennutzer': len([x for x in us if x.get('firma_id')]),
+            'firmen': len(firmen.alle()), 'aktiv': len([x for x in us if x['aktiv']]), 'projekte': np_, 'aufgaben': nt}
+
+
+@app.get('/api/v1/admin/firmen')
+def admin_firmen(u=Depends(admin_user)):
+    return firmen.alle()
+
+
+@app.post('/api/v1/admin/firmen')
+def admin_firma_neu(body: dict = Body(...), u=Depends(admin_user)):
+    name = (body.get('name') or '').strip()
+    if len(name) < 2:
+        raise HTTPException(400, 'Bitte einen Firmennamen eingeben.')
+    f = firmen.anlegen(name, body.get('domains') or '')
+    if body.get('admin'):
+        a = auth.find_user(email=body['admin']) or auth.find_user(uid=body['admin'])
+        if not a:
+            raise HTTPException(404, 'Für den Firmen-Admin gibt es kein Konto. Bitte erst registrieren lassen oder per Einladungslink einladen.')
+        firmen.zuordnen(a['id'], f['id'], 'admin')
+    return f
+
+
+@app.post('/api/v1/admin/firmen/{fid}')
+def admin_firma_aendern(fid: str, body: dict = Body(...), u=Depends(admin_user)):
+    f = firmen.aendern(fid, name=body.get('name') or None, aktiv=body.get('aktiv'), einstellungen=body.get('einstellungen') or {})
+    if not f:
+        raise HTTPException(404, 'Firma nicht gefunden.')
+    return f
+
+
 @app.get('/api/v1/admin/einstellungen')
 def admin_settings(u=Depends(admin_user)):
     return {'offeneRegistrierung': db.get_setting('offene_registrierung', '1') == '1', 'v2Import': db.get_setting('v2_import', ''), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber()}
@@ -465,6 +577,10 @@ def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
             cur.execute('UPDATE benutzer SET aktiv = ? WHERE id = ?', 1 if body['aktiv'] else 0, uid)
             if not body['aktiv']:
                 cur.execute('DELETE FROM sitzungen WHERE benutzer_id = ?', uid)
+    if 'firma_id' in body:
+        if body['firma_id'] and not firmen.hole(body['firma_id']):
+            raise HTTPException(404, 'Firma nicht gefunden.')
+        firmen.zuordnen(uid, body['firma_id'] or None, body.get('firma_rolle') or 'mitglied')
     if body.get('passwortZuruecksetzen'):
         tmp = 'Start-' + uuid.uuid4().hex[:8] + '1'
         auth.set_password(uid, tmp)
@@ -570,8 +686,9 @@ def index():
 async def kein_altes_programm(request: Request, call_next):
     """Oberfläche nach jedem Update sofort neu: der Browser fragt nach (ETag), lädt aber nur Geändertes."""
     resp = await call_next(request)
-    if not request.url.path.startswith('/api/') and 'cache-control' not in resp.headers:
-        resp.headers['Cache-Control'] = 'no-cache'
+    if 'cache-control' not in resp.headers:
+        # API-Antworten (persönliche Daten) nie zwischenspeichern; Oberfläche nach jedem Update neu prüfen
+        resp.headers['Cache-Control'] = 'no-store' if request.url.path.startswith('/api/') else 'no-cache'
     return resp
 
 
@@ -586,6 +703,7 @@ def main():
         log = open(os.path.join(DATA_DIR, 'server.log'), 'a', encoding='utf-8', buffering=1)
         sys.stdout = sys.stderr = log
     db.ensure_database()
+    firmen.migrieren()
     store.migrieren()
     store.projekt_zuordnen()
     threading.Thread(target=_backup_loop, daemon=True).start()

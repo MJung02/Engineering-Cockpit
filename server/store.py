@@ -38,15 +38,15 @@ def mitglieder(cur, projekt):
 
 
 def kreis(cur, uid):
-    """Alle, die mit uid mindestens ein Projekt teilen (inkl. uid).
-    Ist die Instanz eine Firma (Einstellung „firma“), gehört die ganze Firma zum Kreis (Freigaben, Anträge, Teams)."""
-    cur.execute("SELECT wert FROM einstellungen WHERE schluessel = 'firma'")
+    """Alle, die mit uid mindestens ein Projekt teilen, dazu die ganze eigene Firma (Freigaben, Anträge, Teams); inkl. uid."""
+    out = {uid}
+    cur.execute('SELECT firma_id FROM benutzer WHERE id = ?', uid)
     f = cur.fetchone()
-    if f and (f[0] or '').strip():
-        cur.execute('SELECT id FROM benutzer WHERE aktiv = 1')
-        return {r[0] for r in cur.fetchall()} | {uid}
+    if f and f[0]:
+        cur.execute('SELECT id FROM benutzer WHERE firma_id = ? AND aktiv = 1', f[0])
+        out |= {r[0] for r in cur.fetchall()}
     cur.execute('SELECT DISTINCT b.benutzer_id FROM projekt_mitglied a JOIN projekt_mitglied b ON a.projekt = b.projekt WHERE a.benutzer_id = ?', uid)
-    return {r[0] for r in cur.fetchall()} | {uid}
+    return {r[0] for r in cur.fetchall()} | out
 
 
 def mitglied_dazu(cur, projekt, uid, rolle=None):

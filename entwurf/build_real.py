@@ -375,6 +375,7 @@ body{background:#FFFFFF}
 .lg-sso-btn:hover{background:#F5F5F5}.lg-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .lg-foot{margin:18px 0 0;color:#9E9E9E;font-size:12px;text-align:center}
 .ec-priv .ec-firm-only{display:none!important}
+.ec-no-abs .ec-abs{display:none!important}
 @media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>'''
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)

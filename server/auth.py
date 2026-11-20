@@ -53,7 +53,14 @@ def pw_problem(pw: str):
 
 
 def user_public(u):
-    return {'id': u['id'], 'email': u['email'], 'name': u['name'], 'kuerzel': u['kuerzel'], 'rolle': u['rolle']}
+    out = {'id': u['id'], 'email': u['email'], 'name': u['name'], 'kuerzel': u['kuerzel'], 'rolle': u['rolle'], 'firma': None}
+    if u.get('firma_id'):
+        import firmen
+        f = firmen.hole(u['firma_id'])
+        if f and f['aktiv']:
+            c = f['einstellungen']
+            out['firma'] = {'id': f['id'], 'name': f['name'], 'rolle': u.get('firma_rolle') or 'mitglied', 'freigeber': c['freigeber'], 'urlaub': c['urlaub'], 'feiertage': c['feiertage']}
+    return out
 
 
 def user_count():
@@ -73,7 +80,7 @@ def find_user(email=None, uid=None):
 
 def all_users():
     with db.tx() as cur:
-        cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login FROM benutzer ORDER BY name')
+        cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login, firma_id, firma_rolle FROM benutzer ORDER BY name')
         return db.rows(cur)
 
 
@@ -198,11 +205,11 @@ def reset_use(tok, pw):
     return u
 
 
-def create_invite(by, rolle='nutzer', projekt=None, projekt_rolle=None, tage=7, max_nutzung=1, domain=None, code=None):
+def create_invite(by, rolle='nutzer', projekt=None, projekt_rolle=None, tage=7, max_nutzung=1, domain=None, code=None, firma_id=None):
     code = code or secrets.token_urlsafe(12)
     with db.tx() as cur:
-        cur.execute('INSERT INTO einladungen (code, erstellt_von, rolle, projekt, projekt_rolle, domain, max_nutzung, ablauf) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-                    code, by, rolle, projekt, projekt_rolle, (domain or '').lstrip('@').lower() or None, max(0, int(max_nutzung)), _now() + dt.timedelta(days=max(1, int(tage))))
+        cur.execute('INSERT INTO einladungen (code, erstellt_von, rolle, projekt, projekt_rolle, domain, max_nutzung, ablauf, firma_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    code, by, rolle, projekt, projekt_rolle, (domain or '').lstrip('@').lower() or None, max(0, int(max_nutzung)), _now() + dt.timedelta(days=max(1, int(tage))), firma_id)
     return code
 
 
@@ -234,7 +241,7 @@ def use_invite(code):
 
 def list_invites():
     with db.tx() as cur:
-        cur.execute('SELECT e.code, e.rolle, e.projekt, e.projekt_rolle, e.domain, e.max_nutzung, e.genutzt, e.ablauf, e.widerrufen, e.erstellt, e.erstellt_von, b.name AS von FROM einladungen e LEFT JOIN benutzer b ON b.id = e.erstellt_von ORDER BY e.erstellt DESC')
+        cur.execute('SELECT e.code, e.rolle, e.projekt, e.projekt_rolle, e.domain, e.max_nutzung, e.genutzt, e.ablauf, e.widerrufen, e.erstellt, e.erstellt_von, e.firma_id, b.name AS von FROM einladungen e LEFT JOIN benutzer b ON b.id = e.erstellt_von ORDER BY e.erstellt DESC')
         return db.rows(cur)
 
 

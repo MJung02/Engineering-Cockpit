@@ -95,7 +95,16 @@
     ecSync.req('POST', 'einladungen/' + encodeURIComponent(inv.code) + '/annehmen').then(function (r) { start(me, inv, r && r.projekt ? { projekt: r.projekt } : null); },
       function (er) { start(me, null, null); setTimeout(function () { alert('Einladung: ' + er.message); }, 600); });
   }
+  // Kontoart je Person: Firma, Freigeber, Urlaub und Feiertage kommen aus dem eigenen Konto
+  function applyAccount(me, chef) {
+    var f = me && me.firma;
+    window.EC_FIRMA = f ? f.name : ''; window.EC_CHEF = chef || (f && f.freigeber) || ''; window.EC_FIRMA_CFG = f || null;
+    document.body.classList.toggle('ec-priv', !f); document.body.classList.toggle('ec-no-abs', !!(f && f.urlaub === false));
+  }
   function start(me, inv, regResult) {
+    ecSync.req('GET', 'auth/ich').then(function (r) { applyAccount(r.benutzer, r.freigeber); start2(r.benutzer, inv, regResult); }, function () { applyAccount(me, ''); start2(me, inv, regResult); });
+  }
+  function start2(me, inv, regResult) {
     $('login').hidden = true; $('app').hidden = false; $('app').innerHTML = '<div id="dc-loading">Daten werden geladen …</div>';
     ecSync.req('GET', 'benutzer').then(function (users) {
       window.EC_USERS = users.map(function (u, i) { return { id: u.id, name: u.name, kuerzel: u.kuerzel, email: u.email, rolle: u.rolle, ich: u.id === me.id }; });
@@ -137,7 +146,7 @@
     ecSync.req('GET', 'status').then(function (st) {
       var rt = resetTokenFromUrl();
       if (rt) return ecSync.req('GET', 'auth/passwort-link?token=' + encodeURIComponent(rt)).then(function (info) { show('reset', st, info); }, function (er) { try { history.replaceState(null, '', location.pathname); } catch (e2) { /* egal */ } show('login', st); $('lg-msg').textContent = er.message; });
-      window.EC_FIRMA = st.firma || ''; window.EC_CHEF = st.freigeber || ''; document.body.classList.toggle('ec-priv', !st.firma);
+
       var ssoErr = hashVal('anmeldefehler'), ssoOk = hashVal('sso-ok');
       if (ssoErr !== null) { clearHash(); show('login', st); $('lg-msg').textContent = ssoErr; return; }
       return ecSync.req('GET', 'auth/ich').then(function (r) {

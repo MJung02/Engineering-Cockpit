@@ -59,6 +59,15 @@ SCHEMA = [
     # Release 1.1: Nachrichten an einzelne Personen (Posteingang) – sichtbar nur für Empfänger und Ersteller
     """IF COL_LENGTH('objekte', 'empfaenger') IS NULL ALTER TABLE objekte ADD empfaenger NVARCHAR(40) NULL""",
     """IF COL_LENGTH('objekte', 'ersteller') IS NULL ALTER TABLE objekte ADD ersteller NVARCHAR(40) NULL""",
+    """IF OBJECT_ID('firma') IS NULL CREATE TABLE firma (
+        id NVARCHAR(40) NOT NULL PRIMARY KEY,
+        name NVARCHAR(120) NOT NULL,
+        aktiv BIT NOT NULL DEFAULT 1,
+        einstellungen NVARCHAR(MAX) NULL,
+        erstellt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME())""",
+    """IF COL_LENGTH('benutzer', 'firma_id') IS NULL ALTER TABLE benutzer ADD firma_id NVARCHAR(40) NULL""",
+    """IF COL_LENGTH('benutzer', 'firma_rolle') IS NULL ALTER TABLE benutzer ADD firma_rolle NVARCHAR(20) NULL""",
+    """IF COL_LENGTH('einladungen', 'firma_id') IS NULL ALTER TABLE einladungen ADD firma_id NVARCHAR(40) NULL""",
     """IF OBJECT_ID('verlauf') IS NULL CREATE TABLE verlauf (
         nr BIGINT IDENTITY(1,1) PRIMARY KEY,
         typ NVARCHAR(40) NOT NULL,
