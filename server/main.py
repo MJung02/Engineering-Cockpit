@@ -28,7 +28,7 @@ import ki  # noqa: E402
 import schnittstelle as sst  # noqa: E402
 import sso  # noqa: E402
 import store  # noqa: E402
-from config import BACKUP_DIR, CFG, FILES_DIR, ROOT  # noqa: E402
+from config import BACKUP_DIR, CFG, DATA_DIR, FILES_DIR, ROOT  # noqa: E402
 
 VERSION = '1.0.0'
 WEB = os.path.join(ROOT, 'web')
@@ -460,6 +460,17 @@ def einladung_widerrufen(code: str, u=Depends(current_user)):
 @app.get('/api/v1/sync')
 def sync_pull(seit: int = 0, u=Depends(current_user)):
     return store.pull(u, seit)
+
+
+@app.post('/api/v1/clientfehler')
+def clientfehler(body: dict = Body(...), request: Request = None):
+    """Fehler aus der Oberfläche protokollieren (zum Nachstellen), höchstens 6 KB je Meldung."""
+    u = auth.user_by_token(request.cookies.get(auth.COOKIE)) if request else None
+    rec = {'zeit': dt.datetime.now().isoformat(timespec='seconds'), 'wer': (u or {}).get('email')}
+    rec.update({k: str(v)[:2500] for k, v in (body or {}).items() if k in ('msg', 'stack', 'screen', 'proj', 'ptab', 'upTab', 'planV', 'mview', 'panel', 'url')})
+    with open(os.path.join(DATA_DIR, 'clientfehler.log'), 'a', encoding='utf-8') as f:
+        f.write(json.dumps(rec, ensure_ascii=False)[:6000] + '\n')
+    return {'ok': True}
 
 
 @app.post('/api/v1/sync')

@@ -102,6 +102,7 @@
   var bar = null;
   function report(er) {
     if (window.console) console.error(er);
+    try { window.__ecErrN = (window.__ecErrN || 0) + 1; var k0 = String(er && er.message || er); window.__ecErrSeen = window.__ecErrSeen || {}; if (window.__ecErrN <= 5 && !window.__ecErrSeen[k0]) { window.__ecErrSeen[k0] = 1; var a0 = window.dcApp, s0 = a0 && a0.state || {}; var p0 = s0.proj || s0.upSel || ''; fetch('api/v1/clientfehler', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg: k0.slice(0, 500), stack: String(er && er.stack || '').slice(0, 2500), screen: s0.screen, proj: p0, ptab: s0.ptab, upTab: s0.upTab, planV: (s0.upPlanV || {})[p0], mview: JSON.stringify(s0.mview || {}).slice(0, 400), panel: JSON.stringify(s0.panel || null).slice(0, 200), url: location.hash }) }).catch(function () {}); } } catch (e2) { /* Meldung ist nur Hilfe */ }
     if (!bar) { bar = document.createElement('div'); bar.setAttribute('role', 'alert'); bar.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:99999;max-width:560px;padding:10px 14px;border-radius:8px;background:#C50F1F;color:#fff;font:13px Segoe UI,system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer'; bar.onclick = function () { bar.style.display = 'none'; }; document.body.appendChild(bar); }
     bar.style.display = 'block'; bar.textContent = 'Fehler im Entwurf (bitte melden): ' + (er && er.message ? er.message : String(er)) + ' – Klick blendet aus.';
   }

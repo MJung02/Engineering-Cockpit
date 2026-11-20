@@ -453,6 +453,24 @@
         ok('Lehrbuch: Entscheidungspunkte nur der Reihe nach', !dp('System spezifiziert').frei && /Reihe nach/.test(app.state.vxMsg || ''), app.state.vxMsg);
         ok('Gespeichert', await saved()); await wait(2500);
       }
+    } else if (step === 'clickopen') {
+      // wie ein Mensch: Projekte › Klick auf den Namen, dann jeden sichtbaren Reiter anklicken
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, nm = new URLSearchParams(location.search).get('p') || 'test2';
+      const bar = () => (D().body.innerText.match(/Fehler im Entwurf[^\n]{0,200}/) || [''])[0];
+      const stack = () => { try { V(); return ''; } catch (e) { return e.message + ' | ' + String(e.stack).split('\n').slice(0, 5).join(' | '); } };
+      for (const scr of ['projekte', 'start']) {
+        app.setState({ screen: scr, panel: null }); await wait(400);
+        const el = Array.from(D().querySelectorAll('button, a, [role="link"], [role="button"], h3, span, div')).filter(e => e.children.length === 0 && e.textContent.trim() === nm && e.offsetParent)[0];
+        log.push('INFO ' + scr + ': Element ' + (el ? el.tagName : 'nicht gefunden'));
+        if (!el) continue;
+        (el.closest('button, a, [role="button"], [onclick]') || el).click(); await wait(600);
+        ok(scr + ' › Klick „' + nm + '“ öffnet ohne Fehler', !bar() && !stack(), bar() + ' ' + stack() + ' screen=' + app.state.screen + ' upSel=' + app.state.upSel + ' proj=' + app.state.proj);
+        log.push('INFO screen=' + app.state.screen + ' proj=' + app.state.proj + ' upSel=' + app.state.upSel + ' ptab=' + app.state.ptab + ' upTab=' + app.state.upTab);
+        const tabs = Array.from(D().querySelectorAll('[role="tab"], nav button, button')).filter(b => /^(Übersicht|Aufgaben|Planung|Team|Risiken|Dokumente|Finanzen|Anforderungen|Zeiten|Statusbericht)$/.test(b.textContent.trim()) && b.offsetParent);
+        for (const b of tabs) { b.click(); await wait(300); const e2 = bar() || stack(); if (e2) { ok('Reiter „' + b.textContent.trim() + '“', false, e2); D().body.click(); } }
+        ok(scr + ': ' + tabs.length + ' Reiter angeklickt', true);
+      }
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
@@ -463,7 +481,7 @@
         ['uebersicht', 'aufgaben', 'planung', 'team', 'risiken', 'dokumente', 'budget', 'anf', 'zeiten', 'kapazitaet', 'status', 'opl', 'aenderungen', 'abschluss', 'verlauf', 'einst', 'risk', 'zeit', 'res', 'cr', 'audit', 'close'].forEach(tb => combos.push([tb, null, null]));
         ['liste', 'board', 'kalender', 'personen'].forEach(mv => combos.push(['aufgaben', k, mv]));
         ['gantt', 'psp', 'ms', 'trace', 'vmodel'].forEach(mv => combos.push(['planung', k + 'p', mv]));
-        ['vmodel', 'gantt', 'scrum', 'backlog', 'sprint', 'velo', 'dod'].forEach(pv => combos.push(['planung', '#upv', pv]));
+        ['vmodel', 'gantt', 'scrum', 'backlog', 'sprint', 'velo', 'dod', 'vxprod', 'vxdp', 'vxrollen', 'vxtail'].forEach(pv => combos.push(['planung', '#upv', pv]));
         for (const [tb, mk, mv] of combos) {
           const patch = { ptab: tb }; if (mk === '#upv') patch.upPlanV = Object.assign({}, app.state.upPlanV, { [k]: mv }); else if (mk) patch.mview = Object.assign({}, app.state.mview, { [mk]: mv });
           app.setState(patch); await wait(200);

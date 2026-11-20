@@ -500,6 +500,12 @@ io.open(os.path.join(OUT, 'app.js'), 'w', encoding='utf-8', newline='\n').write(
     '/* Engineering Cockpit – App, Stand ' + stamp + ' */\nwindow.__dcComponent = (function () {\n' + code + '\n' + RESET + '\n' + EXPORT + '\nreturn Component;\n})();\n')
 for f in ('dc-runtime.js',):
     shutil.copy(os.path.join(E, f), os.path.join(OUT, f))
+# Fehler in der Oberfläche an den Server melden (Meldung, Stack, Ansicht), höchstens 5 je Seitenaufruf
+_rt = io.open(os.path.join(OUT, 'dc-runtime.js'), encoding='utf-8').read()
+_old = "    if (window.console) console.error(er);\n"
+assert _rt.count(_old) == 1
+_rt = _rt.replace(_old, _old + "    try { window.__ecErrN = (window.__ecErrN || 0) + 1; var k0 = String(er && er.message || er); window.__ecErrSeen = window.__ecErrSeen || {}; if (window.__ecErrN <= 5 && !window.__ecErrSeen[k0]) { window.__ecErrSeen[k0] = 1; var a0 = window.dcApp, s0 = a0 && a0.state || {}; var p0 = s0.proj || s0.upSel || ''; fetch('api/v1/clientfehler', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg: k0.slice(0, 500), stack: String(er && er.stack || '').slice(0, 2500), screen: s0.screen, proj: p0, ptab: s0.ptab, upTab: s0.upTab, planV: (s0.upPlanV || {})[p0], mview: JSON.stringify(s0.mview || {}).slice(0, 400), panel: JSON.stringify(s0.panel || null).slice(0, 200), url: location.hash }) }).catch(function () {}); } } catch (e2) { /* Meldung ist nur Hilfe */ }\n")
+io.open(os.path.join(OUT, 'dc-runtime.js'), 'w', encoding='utf-8', newline='\n').write(_rt)
 for f in ('sync.js', 'boot.js', 'admin.html'):
     shutil.copy(os.path.join(E, 'real', f), os.path.join(OUT, f))
 vend = os.path.join(ROOT, 'vendor')
