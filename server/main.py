@@ -25,6 +25,7 @@ import auth  # noqa: E402
 import db  # noqa: E402
 import firmen  # noqa: E402
 import ki  # noqa: E402
+import schnittstelle as sst  # noqa: E402
 import sso  # noqa: E402
 import store  # noqa: E402
 from config import BACKUP_DIR, CFG, FILES_DIR, ROOT  # noqa: E402
@@ -496,6 +497,93 @@ async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends
     return {'id': fid, 'name': name, 'groesse': len(data), 'url': '/api/v1/dateien/' + fid}
 
 
+# ---------- Schnittstellen: API-Schlüssel, REST für andere Programme, MCP ----------
+
+def _sst(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except sst.SchnittstellenFehler as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.get('/api/v1/schluessel')
+def schluessel_liste(u=Depends(current_user)):
+    return sst.liste(u['id'])
+
+
+@app.post('/api/v1/schluessel')
+def schluessel_neu(body: dict = Body(...), u=Depends(current_user)):
+    return _sst(sst.erzeugen, u['id'], body.get('name'), body.get('rechte') or 'lesen')
+
+
+@app.delete('/api/v1/schluessel/{kid}')
+def schluessel_weg(kid: str, u=Depends(current_user)):
+    _sst(sst.widerrufen, u['id'], kid)
+    return {'ok': True}
+
+
+def ext_user(request: Request):
+    try:
+        return sst.nutzer_zum_schluessel(request.headers.get('authorization'))
+    except sst.SchnittstellenFehler as e:
+        raise HTTPException(e.status, str(e), headers={'WWW-Authenticate': 'Bearer'})
+
+
+def _schreiben(ur):
+    if ur[1] != 'schreiben':
+        raise HTTPException(403, 'Dieser Schlüssel darf nur lesen.')
+    return ur[0]
+
+
+@app.get('/api/v1/ext/ich')
+def ext_ich(ur=Depends(ext_user)):
+    u, r = ur
+    return {'id': u['id'], 'name': u['name'], 'kuerzel': u['kuerzel'], 'email': u['email'], 'rechte': r}
+
+
+@app.get('/api/v1/ext/projekte')
+def ext_projekte(archivierte: bool = False, ur=Depends(ext_user)):
+    return sst.projekte(ur[0], archivierte)
+
+
+@app.get('/api/v1/ext/aufgaben')
+def ext_aufgaben(projekt: str = None, nur_offen: bool = True, nur_meine: bool = False, suche: str = None, limit: int = 200, ur=Depends(ext_user)):
+    return sst.aufgaben(ur[0], projekt, nur_offen, nur_meine, suche, limit)
+
+
+@app.post('/api/v1/ext/aufgaben')
+def ext_aufgabe_neu(body: dict = Body(...), ur=Depends(ext_user)):
+    return _sst(sst.aufgabe_anlegen, _schreiben(ur), body.get('titel'), body.get('projekt'), body.get('faellig'), body.get('prioritaet'), body.get('beschreibung'))
+
+
+@app.post('/api/v1/ext/aufgaben/{tid}/erledigt')
+def ext_aufgabe_erledigt(tid: str, body: dict = Body(default={}), ur=Depends(ext_user)):
+    return _sst(sst.aufgabe_erledigen, _schreiben(ur), tid, (body or {}).get('erledigt', True) is not False)
+
+
+@app.post('/mcp')
+async def mcp_post(request: Request):
+    try:
+        u, r = sst.nutzer_zum_schluessel(request.headers.get('authorization'))
+    except sst.SchnittstellenFehler as e:
+        return JSONResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32001, 'message': str(e)}}, status_code=e.status, headers={'WWW-Authenticate': 'Bearer'})
+    try:
+        msg = await request.json()
+    except Exception:
+        return JSONResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32700, 'message': 'Kein gültiges JSON'}}, status_code=400)
+    import starlette.concurrency as _sc
+    if isinstance(msg, list):
+        res = [x for x in [await _sc.run_in_threadpool(sst.mcp, u, r, m1) for m1 in msg] if x is not None]
+        return JSONResponse(res) if res else Response(status_code=202)
+    res = await _sc.run_in_threadpool(sst.mcp, u, r, msg)
+    return JSONResponse(res) if res is not None else Response(status_code=202)
+
+
+@app.get('/mcp')
+def mcp_get():
+    return Response(status_code=405, headers={'Allow': 'POST'})
+
+
 @app.get('/api/v1/ki/status')
 def ki_status(u=Depends(current_user)):
     return ki.status()
@@ -792,6 +880,7 @@ def main():
         sys.stdout = sys.stderr = log
     db.ensure_database()
     firmen.migrieren()
+    sst.migrieren()
     store.migrieren()
     store.projekt_zuordnen()
     threading.Thread(target=_backup_loop, daemon=True).start()

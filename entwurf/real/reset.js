@@ -240,3 +240,39 @@ function ecKiRisk(app, pk, text, vorhanden) {
       app.setState({ kiBusy: null, rkSug: Object.assign({}, app.state.rkSug, { [pk]: j.risiken || [] }) }); })
     .catch(() => setErr('Server nicht erreichbar, bitte später erneut versuchen.'));
 }
+
+// Einstellungen › API und MCP: Schlüssel laden, erzeugen, widerrufen (nur Anzeige-Zustand, Daten liegen auf dem Server)
+let ecApiLaedt = false;
+function ecApiLoad(app) {
+  if (ecApiLaedt) return; ecApiLaedt = true;
+  fetch('api/v1/schluessel', { credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { ecApiLaedt = false; app.setState(ok ? { apiKeys: j } : { apiKeys: [], apiMsg: j.detail || 'Schlüssel konnten nicht geladen werden.' }); })
+    .catch(() => { ecApiLaedt = false; app.setState({ apiKeys: [], apiMsg: 'Server nicht erreichbar.' }); });
+}
+function ecApiVals(app, t, accent) {
+  const s = app.state, base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  if (s.prfCat === 'api' && s.screen === 'profil' && s.apiKeys === undefined) setTimeout(() => ecApiLoad(app), 0);
+  const dm = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '');
+  const recht = s.apiRecht || 'lesen', keys = s.apiKeys || [];
+  const call = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().then(j => [r.ok, j]));
+  const neu = s.apiNeu || null, tok = neu ? neu.schluessel : 'ec_DEIN_SCHLUESSEL';
+  return {
+    name: s.apiName || '', setName: e => app.setState({ apiName: e && e.target ? e.target.value : '' }),
+    rechte: [['lesen', 'nur lesen'], ['schreiben', 'lesen und schreiben']].map(([k, l]) => ({ label: l, pressed: recht === k ? 'true' : 'false', ring: recht === k ? accent : t.border, bg: recht === k ? t.soft : t.surface, go: () => app.setState({ apiRecht: k }) })),
+    create: () => { const n = (app.state.apiName || '').trim(); if (!n) return app.setState({ apiMsg: 'Erst einen Namen eingeben, z. B. „Claude Desktop“.' });
+      call('POST', 'schluessel', { name: n, rechte: app.state.apiRecht || 'lesen' }).then(([ok, j]) => { if (!ok) return app.setState({ apiMsg: j.detail || 'Fehler beim Erzeugen.' }); app.setState({ apiNeu: j, apiName: '', apiMsg: '', apiCopied: false, apiKeys: undefined }); })
+        .catch(() => app.setState({ apiMsg: 'Server nicht erreichbar.' })); },
+    hasNeu: !!neu, neuTok: neu ? neu.schluessel : '', neuName: neu ? neu.name : '', copyLabel: s.apiCopied ? '✓ kopiert' : 'Kopieren',
+    copy: () => { try { navigator.clipboard.writeText(neu.schluessel).then(() => app.setState({ apiCopied: true })).catch(() => app.setState({ apiMsg: 'Kopieren nicht erlaubt – bitte markieren und mit Strg+C kopieren.' })); } catch (e) { app.setState({ apiMsg: 'Bitte markieren und mit Strg+C kopieren.' }); } },
+    hideNeu: () => app.setState({ apiNeu: null, apiCopied: false }),
+    hasMsg: !!s.apiMsg, msg: s.apiMsg || '',
+    none: keys.length === 0, noneText: s.apiKeys === undefined ? 'Lädt …' : 'Noch keine Schlüssel.',
+    list: keys.map(k => ({ name: k.name, rechte: k.rechte === 'schreiben' ? 'lesen und schreiben' : 'nur lesen', chipBg: k.rechte === 'schreiben' ? '#A33F06' : '#107C10',
+      sub: k.anfang + '… · erstellt ' + dm(k.erstellt) + ' · ' + (k.zuletzt ? 'zuletzt genutzt ' + dm(k.zuletzt) : 'noch nie genutzt'),
+      del: () => call('DELETE', 'schluessel/' + k.id).then(([ok, j]) => app.setState(ok ? { apiKeys: undefined, apiMsg: 'Schlüssel „' + k.name + '“ widerrufen.' } : { apiMsg: j.detail || 'Fehler.' })) })),
+    mcpUrl: base + 'mcp',
+    cc: 'claude mcp add --transport http engineering-cockpit ' + base + 'mcp --header "Authorization: Bearer ' + tok + '"',
+    cd: JSON.stringify({ mcpServers: { 'engineering-cockpit': { command: 'npx', args: ['mcp-remote', base + 'mcp', '--header', 'Authorization: Bearer ${EC_KEY}'], env: { EC_KEY: tok } } } }, null, 2),
+    rest: 'GET  ' + base + 'api/v1/ext/projekte\nGET  ' + base + 'api/v1/ext/aufgaben?projekt=…&nur_offen=true&nur_meine=false&suche=…\nPOST ' + base + 'api/v1/ext/aufgaben   {"titel": "…", "projekt": "…", "faellig": "2026-12-01", "prioritaet": "Hoch"}\nPOST ' + base + 'api/v1/ext/aufgaben/{id}/erledigt   {"erledigt": true}\n\nBeispiel (PowerShell):\nInvoke-RestMethod ' + base + 'api/v1/ext/aufgaben -Headers @{ Authorization = "Bearer ' + tok + '" }'
+  };
+}

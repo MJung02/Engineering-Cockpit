@@ -155,7 +155,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
     <div style="flex: 1"></div>
     <div style="padding: 12px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font-size: 12px; color: {{t.muted}}">
       Profil, Sprache und Darstellung: oben rechts auf dein Profilbild klicken.
-      <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><button onClick="{{fb.open}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer">💬 Feedback geben</button><button onClick="{{wn.open}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✨ Was ist neu?</button><sc-if value="{{er.app}}" hint-placeholder-val="{{false}}"><a href="admin.html" target="_blank" rel="noopener" title="Benutzer, Einladungen, v2.0-Übernahme, Sicherung (nur Admins)" style="height: 30px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; text-decoration: none">⚙ Verwaltung</a><button onClick="{{er.exit}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">⏻ Abmelden</button></sc-if></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><button onClick="{{fb.open}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer">💬 Feedback geben</button><button onClick="{{wn.open}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✨ Was ist neu?</button><sc-if value="{{er.app}}" hint-placeholder-val="{{false}}"><button class="ec-admin-only" onClick="{{prf.openAdmin}}" class="ec-admin-only" title="Benutzer, Einladungen, Firma, Sicherung (nur Admins)" style="height: 30px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">⚙ Verwaltung</button><button onClick="{{er.exit}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">⏻ Abmelden</button></sc-if></div>
     </div>
   </nav>
 
@@ -531,6 +531,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -1043,6 +1044,29 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 <sc-for list="{{prf.notif}}" as="pno" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; min-height: 36px"><button onClick="{{pno.go}}" role="switch" aria-checked="{{pno.checked}}" aria-label="{{pno.label}}" style="flex-shrink: 0; width: 42px; height: 24px; padding: 2px; border-radius: 999px; border: 0; background: {{pno.track}}; cursor: pointer; display: flex; justify-content: {{pno.justify}}"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button><span style="font-size: 13px">{{pno.label}}</span></div></sc-for>
               </section></sc-if>
 
+              <sc-if value="{{pcat.is.api}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 14px">
+                <h2 style="margin: 0; font-size: 16px">API und MCP</h2>
+                <div style="font-size: 13px; color: {{t.muted}}">Mit einem Schlüssel können andere Programme (Excel, Power Automate, eigene Skripte) und KI-Assistenten (Claude, Copilot …) deine Projekte und Aufgaben lesen und, wenn du es erlaubst, Aufgaben anlegen und erledigen. Ein Schlüssel sieht genau das, was du im Cockpit siehst. Gib ihn nicht weiter.</div>
+                <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                  <b style="font-size: 14px">Neuer Schlüssel</b>
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><input type="text" aria-label="Name des Schlüssels" value="{{apiK.name}}" onInput="{{apiK.setName}}" placeholder="Wofür? z. B. Claude Desktop, Excel-Auswertung" style="flex: 1 1 240px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box">
+                    <div role="group" aria-label="Rechte" style="display: flex; gap: 4px"><sc-for list="{{apiK.rechte}}" as="akr" hint-placeholder-count="2"><button onClick="{{akr.go}}" aria-pressed="{{akr.pressed}}" style="padding: 6px 12px; border-radius: 999px; border: 2px solid {{akr.ring}}; background: {{akr.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{akr.label}}</button></sc-for></div>
+                    <button onClick="{{apiK.create}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Schlüssel erzeugen</button></div>
+                </div>
+                <sc-if value="{{apiK.hasNeu}}" hint-placeholder-val="{{false}}"><div role="status" style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: 2px solid #107C10; background: {{t.soft}}"><b style="font-size: 13px">Dein neuer Schlüssel „{{apiK.neuName}}“ – jetzt kopieren, er wird nur dieses eine Mal angezeigt:</b><div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><code style="flex: 1 1 300px; padding: 8px 10px; border-radius: 6px; background: {{t.surface}}; border: 1px solid {{t.border}}; font-size: 12px; word-break: break-all">{{apiK.neuTok}}</code><button onClick="{{apiK.copy}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{apiK.copyLabel}}</button><button onClick="{{apiK.hideNeu}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">Fertig</button></div></div></sc-if>
+                <sc-if value="{{apiK.hasMsg}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; font-weight: 600">{{apiK.msg}}</div></sc-if>
+                <div><b style="font-size: 14px">Deine Schlüssel</b>
+                  <sc-if value="{{apiK.none}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}; padding: 6px 0">{{apiK.noneText}}</div></sc-if>
+                  <sc-for list="{{apiK.list}}" as="akl" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid {{t.border}}"><span style="flex: 1 1 220px"><b style="font-size: 13px">{{akl.name}}</b> <span style="padding: 1px 8px; border-radius: 999px; background: {{akl.chipBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{akl.rechte}}</span><br><span style="font-size: 12px; color: {{t.muted}}">{{akl.sub}}</span></span><button data-confirm="Schlüssel „{{akl.name}}“ widerrufen? Programme, die ihn nutzen, verlieren sofort den Zugriff." onClick="{{akl.del}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #B42318; background: {{t.surface}}; color: #B42318; font-size: 12px; font-weight: 600; cursor: pointer">Widerrufen</button></div></sc-for></div>
+                <details style="font-size: 13px"><summary style="cursor: pointer; font-weight: 700">So verbindest du einen KI-Assistenten (MCP)</summary>
+                  <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px"><span>Adresse des MCP-Servers (Streamable HTTP):</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface2}}; word-break: break-all">{{apiK.mcpUrl}}</code>
+                    <span><b>Claude Code:</b></span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface2}}; word-break: break-all; white-space: pre-wrap">{{apiK.cc}}</code>
+                    <span><b>Claude Desktop</b> (claude_desktop_config.json, braucht Node.js für mcp-remote):</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface2}}; word-break: break-all; white-space: pre-wrap">{{apiK.cd}}</code>
+                    <span style="color: {{t.muted}}">Werkzeuge: projekte_auflisten, aufgaben_auflisten, mit Schreibrecht zusätzlich aufgabe_anlegen und aufgabe_erledigen.</span></div></details>
+                <details style="font-size: 13px"><summary style="cursor: pointer; font-weight: 700">REST-Schnittstelle für eigene Programme</summary>
+                  <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px"><span>Jede Anfrage mit dem Header <code>Authorization: Bearer ec_…</code>. Antworten als JSON.</span>
+                    <code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface2}}; white-space: pre-wrap; word-break: break-all">{{apiK.rest}}</code></div></details>
+              </section></sc-if>
               <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
                 <h2 style="margin: 0; font-size: 16px">Kalender und KI-Assistent</h2>
                 <sc-for list="{{prf.cal}}" as="pca" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; min-height: 36px"><button onClick="{{pca.go}}" role="switch" aria-checked="{{pca.checked}}" aria-label="{{pca.label}}" style="flex-shrink: 0; width: 42px; height: 24px; padding: 2px; border-radius: 999px; border: 0; background: {{pca.track}}; cursor: pointer; display: flex; justify-content: {{pca.justify}}"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button><span style="font-size: 13px">{{pca.label}}</span></div></sc-for>
@@ -1097,7 +1121,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
         </sc-if>
 
         <!-- ═════ Verwaltung ═════ -->
-        <sc-if value="{{is.admin}}" hint-placeholder-val="{{false}}"><sc-if value="{{ecReal}}" hint-placeholder-val="{{true}}"><section style="max-width: 640px; padding: 24px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}"><h1 style="margin: 0 0 8px; font-size: 24px">Verwaltung</h1><p style="margin: 0 0 14px; color: {{t.muted}}">Benutzer, Rollen, Einladungslinks, Firma und Freigabe, Übernahme aus v2.0 und Sicherungen findest du auf der Verwaltungsseite (nur für Admins).</p><a href="admin.html" target="_blank" rel="noopener" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; text-decoration: none">⚙ Verwaltung öffnen</a></section></sc-if><sc-if value="{{ecDemo}}" hint-placeholder-val="{{false}}">
+        <sc-if value="{{is.admin}}" hint-placeholder-val="{{false}}"><sc-if value="{{ecReal}}" hint-placeholder-val="{{true}}"><iframe title="Verwaltung" src="{{is.ecAdmSrc}}" style="display: block; width: 100%; height: calc(100vh - 120px); min-height: 520px; border: 1px solid {{t.border}}; border-radius: 12px; background: {{t.surface}}"></iframe></sc-if><sc-if value="{{ecDemo}}" hint-placeholder-val="{{false}}">
           <div style="display: flex; flex-direction: column; gap: 16px">
             <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
               <div style="flex: 1 1 320px">
@@ -1788,6 +1812,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -2085,6 +2110,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -2987,6 +3013,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -3640,6 +3667,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -4066,6 +4094,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -5354,6 +5383,11 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
         </sc-if>
 
         <!-- ═════ Wissen ═════ -->
+        <!-- ═════ Verwaltung (eingebettet) ═════ -->
+        <sc-if value="{{is.ecadmin}}" hint-placeholder-val="{{false}}">
+          <iframe title="Verwaltung" src="{{is.ecAdmSrc}}" style="display: block; width: 100%; height: calc(100vh - 120px); min-height: 520px; border: 1px solid {{t.border}}; border-radius: 12px; background: {{t.surface}}"></iframe>
+        </sc-if>
+
         <!-- ═════ Papierkorb ═════ -->
         <sc-if value="{{is.papierkorb}}" hint-placeholder-val="{{false}}">
           <div style="display: flex; flex-direction: column; gap: 16px; max-width: 1000px">
@@ -7079,9 +7113,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-20_0846"></script>
-<script src="app.js?v=2026-11-20_0846"></script>
-<script src="sync.js?v=2026-11-20_0846"></script>
-<script src="boot.js?v=2026-11-20_0846"></script>
+<script src="dc-runtime.js?v=2026-11-20_1003"></script>
+<script src="app.js?v=2026-11-20_1003"></script>
+<script src="sync.js?v=2026-11-20_1003"></script>
+<script src="boot.js?v=2026-11-20_1003"></script>
 </body>
 </html>

@@ -35,10 +35,14 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
 code{background:var(--sf2);padding:2px 6px;border-radius:6px;word-break:break-all;font-size:12px}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:var(--tx);color:var(--bg);font-weight:600;display:none;z-index:9;max-width:90vw}
 .card{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-top:10px}
+html.dk{--bg:#1F1F1F;--sf:#292929;--sf2:#242424;--tx:#F0F0F0;--mu:#ADADAD;--bd:#3D3D3D;--st:#6E6E6E;--ac:#479EF5;--soft:#1F3349;--rd:#F1707B;--gr:#54B054}
+html.lt{--bg:#F5F5F5;--sf:#FFFFFF;--sf2:#FAFAFA;--tx:#1B1B1B;--mu:#616161;--bd:#E0E0E0;--st:#8A8886;--ac:#0F6CBD;--soft:#EBF3FC;--rd:#C50F1F;--gr:#107C10}
+html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap{max-width:none;padding:16px}
 @media (max-width:700px){nav{flex:1 1 100%;position:static;flex-direction:row;overflow-x:auto}nav .grp{display:none}nav button{white-space:nowrap}}
 </style>
 </head>
 <body>
+<script>(function () { var q = new URLSearchParams(location.search), h = document.documentElement; if (q.get('eingebettet') === '1' && window.parent !== window) h.classList.add('emb'); if (q.get('thema') === 'dunkel') h.classList.add('dk'); else if (q.get('thema') === 'hell') h.classList.add('lt'); })();</script>
 <header><h1>Verwaltung</h1><span class="mu" id="who"></span><a href="./">← zum Cockpit</a></header>
 <div class="wrap"><nav id="nav" aria-label="Rubriken der Verwaltung"></nav><main id="main"><section><p class="mu">Lädt …</p></section></main></div>
 <div id="msg" role="status"></div>

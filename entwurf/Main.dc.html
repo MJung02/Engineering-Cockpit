@@ -474,6 +474,7 @@ input,textarea,select{font-size:16px!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -1731,6 +1732,7 @@ input,textarea,select{font-size:16px!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -2028,6 +2030,7 @@ input,textarea,select{font-size:16px!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -2926,6 +2929,7 @@ input,textarea,select{font-size:16px!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -3579,6 +3583,7 @@ input,textarea,select{font-size:16px!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -4005,6 +4010,7 @@ input,textarea,select{font-size:16px!important}
                         </div>
                       </section>
                     </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
                     <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
                   </sc-if>
 
@@ -8714,12 +8720,14 @@ class Component extends DCLogic {
     const counters = C.map(c => ({ label: c.label, count: c.count, dot: c.dot, dotBd: c.dotBd, numColor: c.num, pressed: s.filter === c.key ? 'true' : 'false', ring: s.filter === c.key ? accent : t.border,
       pick: () => this.setState({ filter: s.filter === c.key ? 'alle' : c.key }),
       goArbeit: () => this.setState({ screen: 'arbeit', arbTab: 'aufgaben', filter: c.key, panel: null }) }));
+    const bisSo = (7 - TODAY.getDay()) % 7;
     const groupOf = a => {
       if (a.s === 'erledigt' || a.s === 'ueberfaellig' || a.s === 'heute') return a.s;
-      return dd(TODAY, D(a.x.due)) <= 7 ? 'woche' : 'spaeter';
+      const d = a.x.due ? dd(TODAY, D(a.x.due)) : NaN;
+      return d <= bisSo ? 'woche' : (d <= bisSo + 7 ? 'naechste' : 'spaeter');
     };
     const pass = a => s.filter === 'alle' || (s.filter === 'plan' ? (a.s === 'plan' || a.s === 'heute') : a.s === s.filter);
-    const G = [['ueberfaellig', 'Überfällig', RED], ['heute', 'Heute', accentText], ['woche', 'Nächste 7 Tage', t.text], ['spaeter', 'Später', t.muted], ['erledigt', 'Erledigt', GREEN]];
+    const G = [['ueberfaellig', 'Überfällig', RED], ['heute', 'Heute', accentText], ['woche', 'Diese Woche', t.text], ['naechste', 'Nächste Woche', t.text], ['spaeter', 'Später', t.muted], ['erledigt', 'Erledigt', GREEN]];
     const groups = G.map(([key, title, color]) => {
       const items = st.filter(a => groupOf(a) === key && pass(a));
       const rows = items.map(a => {
@@ -10087,10 +10095,13 @@ class Component extends DCLogic {
     const byDue = (a, b) => D(a.due) - D(b.due);
 
     // Liste
-    let mvGroups;
+    let mvGroups, mvMore = { has: false, label: '', go: () => {} };
     if (!mvProj) {
       const stA = ctxTasks.map(x => ({ x, s: this.taskStatus(x) })).filter(pass);
-      mvGroups = G.map(([key, title, color]) => { const rows = stA.filter(a => groupOf(a) === key).sort((a, b) => byDue(a.x, b.x)).map(a => mvRow(a.x)); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0);
+      const zu = s.arbMore || s.filter === 'erledigt' ? [] : ['spaeter', 'erledigt'];
+      mvGroups = G.filter(([key]) => !zu.includes(key)).map(([key, title, color]) => { const rows = stA.filter(a => groupOf(a) === key).sort((a, b) => byDue(a.x, b.x)).map(a => mvRow(a.x)); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0);
+      const nSp = stA.filter(a => groupOf(a) === 'spaeter').length, nEr = stA.filter(a => groupOf(a) === 'erledigt').length;
+      mvMore = { has: s.filter !== 'erledigt' && (nSp + nEr > 0), label: s.arbMore ? 'Nur diese und nächste Woche zeigen' : 'Später (' + nSp + ') und Erledigt (' + nEr + ') anzeigen', go: () => this.setState({ arbMore: !this.state.arbMore }) };
     } else {
       const grpNodes = PTREE.length === 1 ? PTREE[0].children : PTREE;
       mvGroups = grpNodes.map(gn => {
@@ -10370,7 +10381,7 @@ class Component extends DCLogic {
       is: { liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
         gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace' },
       hint: HINT[mvCtx] || '', hasMsg: !!mvMsg, msg: mvMsg || '',
-      col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, listEmpty: mvGroups.length === 0,
+      col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has,
       cols: mvCols, lanes: mvLanes, laneBtns: laneBtnsMv, laneHint: laneMode === 'person' ? 'Auf eine andere Person ziehen weist die Aufgabe neu zu.' : '',
       boardGrid: 'repeat(' + mvCols.length + ', minmax(230px, 1fr))', boardMinW: (mvCols.length * 245) + 'px',
       cal: mvCal, calPeople, pe, psp,

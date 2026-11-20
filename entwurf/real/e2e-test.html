@@ -177,6 +177,68 @@
       ok('Vorschlag aus der Liste entfernt', ((app.state.rkSug || {})[u.key] || []).length === sg.length - 1);
       log.push('INFO ' + JSON.stringify(sg).slice(0, 300));
       await wait(2500);
+    } else if (step === 'api') {
+      // Einstellungen › API und MCP: Schlüssel erzeugen, damit eine Aufgabe anlegen, sie erscheint in der App, Schlüssel widerrufen
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, btns = () => Array.from(D().querySelectorAll('button'));
+      app.setState({ screen: 'profil', panel: null, prfCat: 'api' }); await wait(800);
+      ok('Rubrik „API und MCP“ sichtbar', /Deine Schlüssel/.test(D().body.innerText) && btns().some(b => /API und MCP/.test(b.textContent)));
+      const inp = D().querySelector('input[aria-label="Name des Schlüssels"]');
+      inp.value = 'E2E Schreiben'; inp.dispatchEvent(new (F().Event)('input', { bubbles: true })); await wait(100);
+      btns().find(b => b.textContent.trim() === 'lesen und schreiben').click(); await wait(100);
+      btns().find(b => b.textContent.trim() === 'Schlüssel erzeugen').click();
+      await until(() => app.state.apiNeu, 8000); await wait(500);
+      const tok = app.state.apiNeu && app.state.apiNeu.schluessel;
+      ok('Schlüssel einmal angezeigt', !!tok && D().body.innerText.includes(tok));
+      ok('Schlüssel in der Liste', await until(() => (app.state.apiKeys || []).some(k => k.name === 'E2E Schreiben'), 6000));
+      ok('MCP-Anleitung mit Adresse', D().body.textContent.includes(location.origin + '/mcp'));
+      const r = await fetch('api/v1/ext/aufgaben', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({ titel: 'Von der API angelegt', faellig: '2026-12-03' }) });
+      const j = await r.json(); ok('Aufgabe über die API angelegt', r.ok && j.titel === 'Von der API angelegt', JSON.stringify(j));
+      ok('Aufgabe erscheint in der App', await until(() => F().__ec.TASKS.some(x => x.id === j.id), 15000));
+      app.setState({ screen: 'profil', prfCat: 'api' }); await wait(300);
+      const del = btns().find(b => /E2E Schreiben/.test(b.getAttribute('data-confirm') || ''));
+      ok('„Widerrufen“ sichtbar', !!del);
+      if (del) { del.click(); await wait(300); const yes = btns().find(b => /^Ja/.test(b.textContent.trim())); if (yes) yes.click(); }
+      ok('Schlüssel widerrufen', await until(() => app.state.apiKeys && !app.state.apiKeys.some(k => k.name === 'E2E Schreiben'), 8000));
+      const r2 = await fetch('api/v1/ext/ich', { headers: { Authorization: 'Bearer ' + tok } });
+      ok('widerrufener Schlüssel abgewiesen', r2.status === 401, r2.status);
+    } else if (step === 'woche') {
+      // Meine Arbeit › Meine Aufgaben: Diese Woche / Nächste Woche, Später und Erledigt eingeklappt
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, E = F().__ec, T0 = new Date(F().EC_TODAY + 'T00:00:00'), iso = n => { const d = new Date(T0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      const bisSo = (7 - T0.getDay()) % 7, mk = (id, title, due) => { const x = { id, title, proj: '', due, bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, desc: '', est: 1, co: [] }; E.TASKS.push(x); E.TASK[id] = x; };
+      if (bisSo > 0) mk('wk1', 'WK diese Woche', iso(bisSo));
+      mk('wk2', 'WK nächste Woche', iso(bisSo + 3)); mk('wk3', 'WK später', iso(bisSo + 12));
+      app.setState({ screen: 'arbeit', arbTab: 'aufgaben', filter: 'alle', arbMore: false, mvg: {} }); await wait(500);
+      const tx = () => (D().querySelector('main') || D().body).innerText;
+      ok('Gruppe „Nächste Woche“ mit Aufgabe', /Nächste Woche/.test(tx()) && tx().includes('WK nächste Woche'));
+      if (bisSo > 0) ok('Gruppe „Diese Woche“ mit Aufgabe', /Diese Woche/.test(tx()) && tx().includes('WK diese Woche'));
+      ok('Später ausgeblendet', !tx().includes('WK später'));
+      const more = Array.from(D().querySelectorAll('button')).find(b => /Später \(\d+\)/.test(b.textContent));
+      ok('Knopf „Später … anzeigen“', !!more && more.offsetParent !== null);
+      if (more) { more.click(); await wait(400); }
+      ok('nach Klick sichtbar', tx().includes('WK später'));
+      ok('Einstellung gemerkt', app.state.arbMore === true);
+      const less = Array.from(D().querySelectorAll('button')).find(b => /Nur diese und nächste Woche/.test(b.textContent));
+      if (less) { less.click(); await wait(300); }
+      ok('wieder eingeklappt', !tx().includes('WK später'));
+      ['wk1', 'wk2', 'wk3', 'wk4'].forEach(id => { const x = E.TASK[id]; if (x) { E.TASKS.splice(E.TASKS.indexOf(x), 1); delete E.TASK[id]; } });
+      app.setState({}); await wait(2500);
+    } else if (step === 'admemb') {
+      // Verwaltung öffnet im Cockpit (eingebettet), nicht in einem neuen Tab
+      await load('./'); ok('Login', await login('admin@test.de')); await wait(3000);
+      const app = F().dcApp; let neu = 0; F().open = () => { neu++; return null; };
+      app.setState({ screen: 'profil', panel: null, prfCat: 'profil' }); await wait(300);
+      const b = Array.from(D().querySelectorAll('button')).find(x => /Verwaltung öffnen/.test(x.textContent));
+      ok('Knopf „Verwaltung öffnen“', !!b); if (b) b.click(); await wait(300);
+      ok('kein neuer Tab', neu === 0, neu);
+      const ifr = D().querySelector('iframe[title="Verwaltung"]');
+      ok('Verwaltung eingebettet', !!ifr && ifr.offsetParent !== null);
+      await until(() => ifr.contentDocument && ifr.contentDocument.querySelector('nav [data-k]'), 8000);
+      const idoc = ifr.contentDocument;
+      ok('Rubriken geladen', !!idoc.querySelector('nav [data-k]'));
+      ok('eigene Kopfzeile ausgeblendet', idoc.querySelector('header') && getComputedStyle(idoc.querySelector('header')).display === 'none');
+      ok('Kopfzeile des Cockpits bleibt', /Projekte/.test(D().body.innerText));
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

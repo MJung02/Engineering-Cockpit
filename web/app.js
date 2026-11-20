@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-20 08:46 */
+/* Engineering Cockpit – App, Stand 2026-11-20 10:03 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1682,7 +1682,7 @@ class Component extends DCLogic {
       const on = navScreen === k;
       nav[k] = { bg: on ? t.soft : 'transparent', fw: on ? 700 : 500, ic: on ? accent : t.muted, go: () => this.setState({ screen: k, panel: null, navOpen: false }) };
     });
-    const is = { papierkorb: s.screen === 'papierkorb', start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams' && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
+    const is = { ecadmin: s.screen === 'ecadmin', ecAdmSrc: 'admin.html?eingebettet=1&thema=' + ((typeof dark !== 'undefined' && dark) ? 'dunkel' : 'hell'), papierkorb: s.screen === 'papierkorb', start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams' && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
     is.other = !Object.values(is).some(Boolean);
     if (s.erst && s.erst.stage === 'app') { Object.keys(is).forEach(k => { if (k !== 'pnew' && k !== 'pn') is[k] = false; }); }
     const OTHER = {
@@ -1705,12 +1705,14 @@ class Component extends DCLogic {
     const counters = C.map(c => ({ label: c.label, count: c.count, dot: c.dot, dotBd: c.dotBd, numColor: c.num, pressed: s.filter === c.key ? 'true' : 'false', ring: s.filter === c.key ? accent : t.border,
       pick: () => this.setState({ filter: s.filter === c.key ? 'alle' : c.key }),
       goArbeit: () => this.setState({ screen: 'arbeit', arbTab: 'aufgaben', filter: c.key, panel: null }) }));
+    const bisSo = (7 - TODAY.getDay()) % 7;
     const groupOf = a => {
       if (a.s === 'erledigt' || a.s === 'ueberfaellig' || a.s === 'heute') return a.s;
-      return dd(TODAY, D(a.x.due)) <= 7 ? 'woche' : 'spaeter';
+      const d = a.x.due ? dd(TODAY, D(a.x.due)) : NaN;
+      return d <= bisSo ? 'woche' : (d <= bisSo + 7 ? 'naechste' : 'spaeter');
     };
     const pass = a => s.filter === 'alle' || (s.filter === 'plan' ? (a.s === 'plan' || a.s === 'heute') : a.s === s.filter);
-    const G = [['ueberfaellig', 'Überfällig', RED], ['heute', 'Heute', accentText], ['woche', 'Nächste 7 Tage', t.text], ['spaeter', 'Später', t.muted], ['erledigt', 'Erledigt', GREEN]];
+    const G = [['ueberfaellig', 'Überfällig', RED], ['heute', 'Heute', accentText], ['woche', 'Diese Woche', t.text], ['naechste', 'Nächste Woche', t.text], ['spaeter', 'Später', t.muted], ['erledigt', 'Erledigt', GREEN]];
     const groups = G.map(([key, title, color]) => {
       const items = st.filter(a => groupOf(a) === key && pass(a));
       const rows = items.map(a => {
@@ -3082,10 +3084,13 @@ class Component extends DCLogic {
     const byDue = (a, b) => D(a.due) - D(b.due);
 
     // Liste
-    let mvGroups;
+    let mvGroups, mvMore = { has: false, label: '', go: () => {} };
     if (!mvProj) {
       const stA = ctxTasks.map(x => ({ x, s: this.taskStatus(x) })).filter(pass);
-      mvGroups = G.map(([key, title, color]) => { const rows = stA.filter(a => groupOf(a) === key).sort((a, b) => byDue(a.x, b.x)).map(a => mvRow(a.x)); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0);
+      const zu = s.arbMore || s.filter === 'erledigt' ? [] : ['spaeter', 'erledigt'];
+      mvGroups = G.filter(([key]) => !zu.includes(key)).map(([key, title, color]) => { const rows = stA.filter(a => groupOf(a) === key).sort((a, b) => byDue(a.x, b.x)).map(a => mvRow(a.x)); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0);
+      const nSp = stA.filter(a => groupOf(a) === 'spaeter').length, nEr = stA.filter(a => groupOf(a) === 'erledigt').length;
+      mvMore = { has: s.filter !== 'erledigt' && (nSp + nEr > 0), label: s.arbMore ? 'Nur diese und nächste Woche zeigen' : 'Später (' + nSp + ') und Erledigt (' + nEr + ') anzeigen', go: () => this.setState({ arbMore: !this.state.arbMore }) };
     } else {
       const grpNodes = PTREE.length === 1 ? PTREE[0].children : PTREE;
       mvGroups = grpNodes.map(gn => {
@@ -3365,7 +3370,7 @@ class Component extends DCLogic {
       is: { liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
         gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace' },
       hint: HINT[mvCtx] || '', hasMsg: !!mvMsg, msg: mvMsg || '',
-      col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, listEmpty: mvGroups.length === 0,
+      col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has,
       cols: mvCols, lanes: mvLanes, laneBtns: laneBtnsMv, laneHint: laneMode === 'person' ? 'Auf eine andere Person ziehen weist die Aufgabe neu zu.' : '',
       boardGrid: 'repeat(' + mvCols.length + ', minmax(230px, 1fr))', boardMinW: (mvCols.length * 245) + 'px',
       cal: mvCal, calPeople, pe, psp,
@@ -3383,7 +3388,7 @@ class Component extends DCLogic {
     const tg = (on, label, go) => ({ label, checked: on ? 'true' : 'false', track: on ? GREEN : t.strong, justify: on ? 'flex-end' : 'flex-start', go });
     const SKILL_SUG = ['EPLAN', 'Python', 'Hydraulik', 'Siemens S7-1500', 'Risikobeurteilung (CE)', 'Englisch verhandlungssicher'].filter(k => !(k in PF.levels));
     // Einstellungen: Rubriken links, eine Rubrik rechts
-    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']];
+    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['api', 'API und MCP', '🔌']] : []);
     const pcatCur = PCATS.some(c => c[0] === s.prfCat) ? s.prfCat : 'profil';
     const pcat = { is: Object.assign({}, ...PCATS.map(([k]) => ({ [k]: pcatCur === k }))), list: PCATS.map(([k, l, ic]) => ({ label: l, icon: ic, cur: pcatCur === k ? 'page' : 'false', bg: pcatCur === k ? t.soft : 'transparent', fw: pcatCur === k ? '700' : '500', line: pcatCur === k ? accent : 'transparent', go: () => this.setState({ prfCat: k, profMsg: '' }) })) };
     const ktoS = s.ktoPw || {}, me0 = (typeof window !== 'undefined' && window.ecMe) || {}, setKto = k => e => this.setState({ ktoPw: Object.assign({}, this.state.ktoPw, { [k]: e && e.target ? e.target.value : '', msg: '' }) });
@@ -3451,7 +3456,7 @@ class Component extends DCLogic {
       cal: [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden'], ['fokusFree', 'Termine „Fokuszeit“ (Titel oder Kategorie) sind Platz für Aufgaben, kein Termin'], ['block', 'Eingeplante Aufgaben als Fokuszeit in Outlook blocken'], ['ical', 'Zusätzlich iCal-Abo für andere Kalender']].map(([k, l]) => tg(s.cal[k], l, () => this.setState({ cal: Object.assign({}, s.cal, { [k]: !s.cal[k] }) }))),
       calNote: s.cal.outlook ? 'Verbunden über den Cockpit-Server mit Microsoft Graph. Das Cockpit liest Termine und schreibt nur, was du freigibst.' : 'Nicht verbunden: Mein Tag zeigt keine Termine.',
       ki: [['outlook', 'KI-Hilfe mit Outlook: Mails lesen, Entwürfe und Termine vorbereiten (Hauptschalter)'], ['drafts', 'KI bereitet Entwürfe vor (Posteingang)'], ['replies', 'Antwortvorschläge auf eingehende Mails zu meinen Projekten'], ['wissen', 'KI pflegt Lessons Learned, Technik-Gedächtnis und Vorlagen mit'], ['team', 'KI schlägt in der Teamplanung eine Verteilung vor'], ['mails', 'Nachfass-Mails bei „Warten auf“'], ['termine', 'Terminvorschläge mit freien Zeiten aus Outlook'], ['status', 'Wöchentlicher Statusbericht als Entwurf']].map(([k, l]) => tg(s.kiPref[k], l, () => this.setState({ kiPref: Object.assign({}, s.kiPref, { [k]: !s.kiPref[k] }) }))),
-      openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? window.open('admin.html', '_blank') : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
+      openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
       save: () => this.setState({ profMsg: 'Gespeichert. Einstellungen gelten auf allen Geräten.' })
     };
 
@@ -4980,7 +4985,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      pcat, kto, vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -4990,7 +4995,7 @@ class Component extends DCLogic {
       navShow: s.erst ? { projekte: true, teams: false, wissen: false, berichte: false, eingang: false } : (h => ({ projekte: !h.projekte, teams: !h.teams && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), wissen: !h.wissen, berichte: !h.berichte, eingang: !h.eingang }))(s.navHide || {}), navCls: s.navOpen ? 'open' : '', navOpen: !!s.navOpen, navOpenA: s.navOpen ? 'true' : 'false',
       burger: () => this.setState({ navOpen: !s.navOpen }), navClose: () => this.setState({ navOpen: false }), navCfg: () => this.setState({ screen: 'profil', navOpen: false, panel: null, profMsg: 'Unter „Darstellung und Sprache“ legst du fest, welche Bereiche im Menü und welche Reiter in Meine Arbeit erscheinen.' }),
       openProfil: () => this.setState({ screen: 'profil', panel: null, profMsg: '' }), prf,
-      openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? window.open('admin.html', '_blank') : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
+      openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
       vtSave: () => this.setState({ vtSet: true, adMsg: 'Vertretung festgelegt: ' + s.vtBy + ' gibt vom 21.12.2026 bis 06.01.2027 an deiner Stelle frei. ' + s.vtBy + ' ist benachrichtigt.' }),
       aSteps, aIs, aClar, aTech, aZone, aTeams, aEff, aStart, aCap, aNoCap: aCap.length === 0, aSum, aF, aNext, aBack, myAntraege, zt,
       aHasMsg: !!s.aMsg, aMsg: s.aMsg, aDraft: () => this.setState({ aMsg: 'Entwurf gespeichert. Du findest ihn unter Projekte › Meine Anträge.' }),
@@ -5277,6 +5282,42 @@ function ecKiRisk(app, pk, text, vorhanden) {
     .then(([ok, j]) => { if (!ok) return setErr(j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.');
       app.setState({ kiBusy: null, rkSug: Object.assign({}, app.state.rkSug, { [pk]: j.risiken || [] }) }); })
     .catch(() => setErr('Server nicht erreichbar, bitte später erneut versuchen.'));
+}
+
+// Einstellungen › API und MCP: Schlüssel laden, erzeugen, widerrufen (nur Anzeige-Zustand, Daten liegen auf dem Server)
+let ecApiLaedt = false;
+function ecApiLoad(app) {
+  if (ecApiLaedt) return; ecApiLaedt = true;
+  fetch('api/v1/schluessel', { credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { ecApiLaedt = false; app.setState(ok ? { apiKeys: j } : { apiKeys: [], apiMsg: j.detail || 'Schlüssel konnten nicht geladen werden.' }); })
+    .catch(() => { ecApiLaedt = false; app.setState({ apiKeys: [], apiMsg: 'Server nicht erreichbar.' }); });
+}
+function ecApiVals(app, t, accent) {
+  const s = app.state, base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  if (s.prfCat === 'api' && s.screen === 'profil' && s.apiKeys === undefined) setTimeout(() => ecApiLoad(app), 0);
+  const dm = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '');
+  const recht = s.apiRecht || 'lesen', keys = s.apiKeys || [];
+  const call = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().then(j => [r.ok, j]));
+  const neu = s.apiNeu || null, tok = neu ? neu.schluessel : 'ec_DEIN_SCHLUESSEL';
+  return {
+    name: s.apiName || '', setName: e => app.setState({ apiName: e && e.target ? e.target.value : '' }),
+    rechte: [['lesen', 'nur lesen'], ['schreiben', 'lesen und schreiben']].map(([k, l]) => ({ label: l, pressed: recht === k ? 'true' : 'false', ring: recht === k ? accent : t.border, bg: recht === k ? t.soft : t.surface, go: () => app.setState({ apiRecht: k }) })),
+    create: () => { const n = (app.state.apiName || '').trim(); if (!n) return app.setState({ apiMsg: 'Erst einen Namen eingeben, z. B. „Claude Desktop“.' });
+      call('POST', 'schluessel', { name: n, rechte: app.state.apiRecht || 'lesen' }).then(([ok, j]) => { if (!ok) return app.setState({ apiMsg: j.detail || 'Fehler beim Erzeugen.' }); app.setState({ apiNeu: j, apiName: '', apiMsg: '', apiCopied: false, apiKeys: undefined }); })
+        .catch(() => app.setState({ apiMsg: 'Server nicht erreichbar.' })); },
+    hasNeu: !!neu, neuTok: neu ? neu.schluessel : '', neuName: neu ? neu.name : '', copyLabel: s.apiCopied ? '✓ kopiert' : 'Kopieren',
+    copy: () => { try { navigator.clipboard.writeText(neu.schluessel).then(() => app.setState({ apiCopied: true })).catch(() => app.setState({ apiMsg: 'Kopieren nicht erlaubt – bitte markieren und mit Strg+C kopieren.' })); } catch (e) { app.setState({ apiMsg: 'Bitte markieren und mit Strg+C kopieren.' }); } },
+    hideNeu: () => app.setState({ apiNeu: null, apiCopied: false }),
+    hasMsg: !!s.apiMsg, msg: s.apiMsg || '',
+    none: keys.length === 0, noneText: s.apiKeys === undefined ? 'Lädt …' : 'Noch keine Schlüssel.',
+    list: keys.map(k => ({ name: k.name, rechte: k.rechte === 'schreiben' ? 'lesen und schreiben' : 'nur lesen', chipBg: k.rechte === 'schreiben' ? '#A33F06' : '#107C10',
+      sub: k.anfang + '… · erstellt ' + dm(k.erstellt) + ' · ' + (k.zuletzt ? 'zuletzt genutzt ' + dm(k.zuletzt) : 'noch nie genutzt'),
+      del: () => call('DELETE', 'schluessel/' + k.id).then(([ok, j]) => app.setState(ok ? { apiKeys: undefined, apiMsg: 'Schlüssel „' + k.name + '“ widerrufen.' } : { apiMsg: j.detail || 'Fehler.' })) })),
+    mcpUrl: base + 'mcp',
+    cc: 'claude mcp add --transport http engineering-cockpit ' + base + 'mcp --header "Authorization: Bearer ' + tok + '"',
+    cd: JSON.stringify({ mcpServers: { 'engineering-cockpit': { command: 'npx', args: ['mcp-remote', base + 'mcp', '--header', 'Authorization: Bearer ${EC_KEY}'], env: { EC_KEY: tok } } } }, null, 2),
+    rest: 'GET  ' + base + 'api/v1/ext/projekte\nGET  ' + base + 'api/v1/ext/aufgaben?projekt=…&nur_offen=true&nur_meine=false&suche=…\nPOST ' + base + 'api/v1/ext/aufgaben   {"titel": "…", "projekt": "…", "faellig": "2026-12-01", "prioritaet": "Hoch"}\nPOST ' + base + 'api/v1/ext/aufgaben/{id}/erledigt   {"erledigt": true}\n\nBeispiel (PowerShell):\nInvoke-RestMethod ' + base + 'api/v1/ext/aufgaben -Headers @{ Authorization = "Bearer ' + tok + '" }'
+  };
 }
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };
