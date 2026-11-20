@@ -1731,7 +1731,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 <section draggable="{{ovw.ki.draggable}}" onDragStart="{{ovw.ki.start}}" onDragOver="{{ovw.ki.over}}" onDrop="{{ovw.ki.drop}}" style="order: {{ovw.ki.order}}; display: {{ovw.ki.disp}}; flex: {{ovw.ki.flex}}; min-width: 0; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: {{ovw.ki.border}}; box-shadow: 0 1px 2px rgba(0,0,0,0.05)"><sc-if value="{{ovx.edit}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed {{t.border}}; font-size: 12px; color: {{t.muted}}"><span style="flex: 1; cursor: grab">⠿ Ziehen · {{ovw.ki.sizeLabel}}</span><button onClick="{{ovw.ki.smaller}}" aria-label="Schmaler" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">−</button><button onClick="{{ovw.ki.wider}}" aria-label="Breiter" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">+</button><button onClick="{{ovw.ki.hide}}" style="height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">Ausblenden</button></div></sc-if>
                   <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><h2 style="margin: 0; font-size: 15px; flex: 1">KI-Zusammenfassung</h2><span title="Läuft auf dem Cockpit-Server im Firmennetz, ohne Cloud" style="padding: 2px 8px; border-radius: 999px; border: 1px solid {{t.strong}}; font-size: 11px; font-weight: 600">🔒 KI im Firmennetz · Phi-3.5 mini</span></div>
                   <sc-if value="{{ovx.kiNot}}" hint-placeholder-val="{{true}}"><div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 8px">Fasst Termine, Überfälliges, Budget und die letzten Einträge in drei Sätzen zusammen. Keine Daten verlassen das Firmennetz.</div><button onClick="{{ovx.kiRun}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">Zusammenfassen</button></sc-if>
-                  <sc-if value="{{ovx.kiDone}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 12px; border-radius: 8px; background: {{t.surface2}}; font-size: 13px">{{ovx.kiText}}</div><div style="font-size: 11px; color: {{t.muted}}; margin-top: 6px">Vorschlag der KI auf dem Cockpit-Server. Bitte prüfen, bevor du ihn weitergibst.</div></sc-if>
+                  <sc-if value="{{ovx.kiDone}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 12px; border-radius: 8px; background: {{t.surface2}}; font-size: 13px">{{ovx.kiText}}</div><div style="display: flex; align-items: center; gap: 8px; margin-top: 6px"><div style="flex: 1; font-size: 11px; color: {{t.muted}}">{{ovx.kiMeta}}Vorschlag der KI auf dem Cockpit-Server. Bitte prüfen, bevor du ihn weitergibst.</div><button onClick="{{ovx.kiRun}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 12px; cursor: pointer">Neu zusammenfassen</button></div></sc-if><sc-if value="{{ovx.kiBusy}}" hint-placeholder-val="{{false}}"><div role="status" style="font-size: 13px; color: {{t.muted}}">Die KI fasst zusammen … das dauert einige Sekunden.</div></sc-if><sc-if value="{{ovx.kiHasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="margin-top: 8px; font-size: 12px; color: #B42318">{{ovx.kiErr}}</div></sc-if>
                 </section>
               </div>
             </sc-if>
@@ -7071,9 +7071,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-20_0801"></script>
-<script src="app.js?v=2026-11-20_0801"></script>
-<script src="sync.js?v=2026-11-20_0801"></script>
-<script src="boot.js?v=2026-11-20_0801"></script>
+<script src="dc-runtime.js?v=2026-11-20_0827"></script>
+<script src="app.js?v=2026-11-20_0827"></script>
+<script src="sync.js?v=2026-11-20_0827"></script>
+<script src="boot.js?v=2026-11-20_0827"></script>
 </body>
 </html>

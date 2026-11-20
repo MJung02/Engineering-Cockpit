@@ -51,6 +51,7 @@ for m in re.finditer(r"setState\(\{", s):
 
 # Felder, die nur die Anzeige steuern oder zu Beispielprojekten gehören (Stand 19.11.2026)
 NUR_ANZEIGE = set("""
+    kiBusy kiErr
     ktoPw ktoLinks prfSkNew
     aAnswered aForm aMsg aSent aStep aTeams aThemeSel absFrom absKind absLast absMsg absTo accept adMsg adview akAmt akBeleg akD akH akKind akMsg
     akSup akSupQ akTyp akView akWho akv akvDraft akvEd akvMsg  akvView ampel anfOpen arbCfg arbTab asRole audF blMsg blOn blane boardMsg

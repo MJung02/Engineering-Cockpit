@@ -114,6 +114,28 @@
       else if (u) { app.openProject(u.key); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht' }); }
       await wait(500); document.getElementById('e2e').style.display = 'none'; fr.style.width = '1400px'; fr.style.height = (q.get('h') || '1000') + 'px';
       log.push('ok');
+    } else if (step === 'ki' || step === 'ki2') {
+      // KI-Zusammenfassung in der Projektübersicht: echtes Modell auf dem Server, Ergebnis bleibt nach Neuladen
+      await load('./'); ok('Login', await login('x@test.de')); await wait(4000);
+      const app = F().dcApp, U = app.state.uprojs || [], u = U[0];
+      ok('Projekt vorhanden', !!u);
+      app.openProject(u.key); await wait(200); app.setState({ ptab: 'uebersicht' }); await wait(400);
+      const btn = re => Array.from(D().querySelectorAll('button')).find(b => re.test(b.textContent));
+      if (step === 'ki') {
+        const b = btn(/^(Neu z|Z)usammenfassen$/); ok('Knopf „Zusammenfassen“ sichtbar', !!b && b.offsetParent !== null); const alt = ((app.state.kiSum || {})[u.key] || {}).text;
+        b.click(); let seen = false; for (let i = 0; i < 20 && !seen; i++) { await wait(0); seen = /Die KI fasst zusammen/.test(D().body.innerText); } ok('Hinweis „fasst zusammen“ sichtbar', seen);
+        for (let i = 0; i < 120 && app.state.kiBusy; i++) await wait(500);
+        const r = (app.state.kiSum || {})[u.key];
+        ok('Antwort der KI gespeichert', !!(r && r.text && r.text.length > 20 && r.text !== alt));
+        ok('Antwort sichtbar', !!r && D().body.innerText.includes(r.text.slice(0, 30)));
+        ok('kein Fehler', !app.state.kiErr);
+        log.push('INFO Antwort: ' + (r && r.text || '').slice(0, 200).replace(/\n/g, ' '));
+        await wait(2500);
+      } else {
+        const r = (app.state.kiSum || {})[u.key];
+        ok('Zusammenfassung nach Neuladen noch da', !!(r && r.text));
+        ok('„Neu zusammenfassen“ sichtbar', !!btn(/Neu zusammenfassen/));
+      }
     } else if (step === 'look') {
       // zeigt den tatsächlich sichtbaren Text der Projektseite (für Fehlersuche)
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

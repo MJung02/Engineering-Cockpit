@@ -24,6 +24,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 import auth  # noqa: E402
 import db  # noqa: E402
 import firmen  # noqa: E402
+import ki  # noqa: E402
 import sso  # noqa: E402
 import store  # noqa: E402
 from config import BACKUP_DIR, CFG, FILES_DIR, ROOT  # noqa: E402
@@ -493,6 +494,20 @@ async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends
         cur.execute('INSERT INTO dateien (id, name, mime, groesse, sha256, projekt, hochgeladen_von) VALUES (?, ?, ?, ?, ?, ?, ?)',
                     fid, name, datei.content_type or mimetypes.guess_type(name)[0], len(data), hashlib.sha256(data).hexdigest(), projekt or None, u['id'])
     return {'id': fid, 'name': name, 'groesse': len(data), 'url': '/api/v1/dateien/' + fid}
+
+
+@app.get('/api/v1/ki/status')
+def ki_status(u=Depends(current_user)):
+    return ki.status()
+
+
+@app.post('/api/v1/ki/text')
+def ki_text(body: dict = Body(...), u=Depends(current_user)):
+    """KI-Auftrag: aufgabe = zusammenfassung | antwort | glaetten | protokoll | risiken | test."""
+    try:
+        return ki.ausfuehren(str(body.get('aufgabe') or ''), str(body.get('eingabe') or ''))
+    except ki.KiFehler as e:
+        return JSONResponse({'fehler': str(e)}, status_code=503)
 
 
 @app.post('/api/v1/import/xlsx')

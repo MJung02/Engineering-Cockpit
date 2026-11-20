@@ -189,3 +189,17 @@ function ecScrum(app, key, t, accent) {
 // Feiertags-Regionen: bei Firmen nur die vom Firmen-Admin freigegebenen
 const EC_REGIONEN = [['NW', 'Nordrhein-Westfalen'], ['HE', 'Hessen'], ['BW', 'Baden-Württemberg'], ['BY', 'Bayern'], ['TH', 'Thüringen'], ['SN', 'Sachsen'], ['NI', 'Niedersachsen'], ['RP', 'Rheinland-Pfalz'], ['BE', 'Berlin'], ['HH', 'Hamburg'], ['ST', 'Sachsen-Anhalt'], ['BB', 'Brandenburg'], ['MV', 'Mecklenburg-Vorpommern'], ['SH', 'Schleswig-Holstein'], ['SL', 'Saarland'], ['HB', 'Bremen'], ['AT', 'Österreich'], ['CZ', 'Tschechien'], ['CH', 'Schweiz']];
 function ecSites(def) { const f = window.EC_FIRMA_CFG; if (!f || !Array.isArray(f.feiertage) || !f.feiertage.length) return def; return EC_REGIONEN.filter(r => f.feiertage.includes(r[0])); }
+
+// KI auf dem Cockpit-Server: Projektstand zusammenfassen (Ergebnis bleibt privat in kiSum)
+function ecKiSum(app, key, fakten) {
+  if (app.state.kiBusy) return;
+  app.setState({ kiBusy: key, kiErr: '' });
+  fetch('api/v1/ki/text', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aufgabe: 'zusammenfassung', eingabe: fakten }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => {
+      if (!ok) return app.setState({ kiBusy: null, kiErr: j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.' });
+      const d = new Date(), am = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      app.setState({ kiBusy: null, kiSum: Object.assign({}, app.state.kiSum, { [key]: { text: j.text, am, dauer: j.dauer } }) });
+    })
+    .catch(() => app.setState({ kiBusy: null, kiErr: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+}
