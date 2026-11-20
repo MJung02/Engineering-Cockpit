@@ -222,6 +222,14 @@
       const less = Array.from(D().querySelectorAll('button')).find(b => /Nur diese und nächste Woche/.test(b.textContent));
       if (less) { less.click(); await wait(300); }
       ok('wieder eingeklappt', !tx().includes('WK später'));
+      app.setState({ mview: Object.assign({}, app.state.mview, { arbeit: 'board' }), arbMore: false }); await wait(400);
+      ok('Board: diese/nächste Woche sichtbar', tx().includes('WK nächste Woche'));
+      ok('Board: Später ausgeblendet', !tx().includes('WK später'));
+      const bm = Array.from(D().querySelectorAll('button')).find(b => /älteres Erledigtes \(\d+\) einblenden/.test(b.textContent));
+      ok('Board: Knopf „… einblenden“', !!bm && bm.offsetParent !== null);
+      if (bm) { bm.click(); await wait(400); }
+      ok('Board: nach Klick sichtbar', tx().includes('WK später'));
+      app.setState({ arbMore: false, mview: Object.assign({}, app.state.mview, { arbeit: 'liste' }) }); await wait(200);
       ['wk1', 'wk2', 'wk3', 'wk4'].forEach(id => { const x = E.TASK[id]; if (x) { E.TASKS.splice(E.TASKS.indexOf(x), 1); delete E.TASK[id]; } });
       app.setState({}); await wait(2500);
     } else if (step === 'admemb') {

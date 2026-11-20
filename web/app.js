@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-20 14:01 */
+/* Engineering Cockpit – App, Stand 2026-11-20 14:14 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -3072,6 +3072,8 @@ class Component extends DCLogic {
     const mvf_lblsOf = x => (s.lbl || {})[x.id] || LBL_SEED[x.id] || [];
     const mvf_fPass = x => (!mvf_mf.who || this.ownerOf(x) === mvf_mf.who || this.coOf(x).includes(mvf_mf.who)) && (!mvf_mf.prio || x.prio === mvf_mf.prio) && (!mvf_mf.due || mvf_DUEF[mvf_mf.due][1](x)) && (!mvf_mf.lbl || mvf_lblsOf(x).includes(mvf_mf.lbl)) && (!mvf_mf.q || x.title.toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0 || (x.kid || '').toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0);
     const ctxTasks = ctxAll.filter(mvf_fPass);
+    const wkEnd0 = ecPlus((7 - TODAY.getDay()) % 7 + 7), wkMon0 = ecPlus(-((TODAY.getDay() + 6) % 7));
+    const ctxWeek = (!mvProj && !s.arbMore && s.filter !== 'erledigt') ? ctxTasks.filter(x => (this.isDone(x) ? String(x.doneAt || '') >= wkMon0 : (!x.due || x.due <= wkEnd0))) : ctxTasks;
     const msNodes = Object.values(NODE).filter(n => n.type !== 'phase');
     const ctxMs = mvProj ? msNodes.filter(n => treeIds.includes(n.id)) : msNodes.filter(n => ctxTasks.some(x => x.ms === n.id));
     const phaseOf = n => (PARENT[n.id] ? NODE[PARENT[n.id]].name : 'Projekt');
@@ -3099,6 +3101,7 @@ class Component extends DCLogic {
       mvGroups = G.filter(([key]) => !zu.includes(key)).map(([key, title, color]) => { const rows = stA.filter(a => groupOf(a) === key).sort((a, b) => byDue(a.x, b.x)).map(a => mvRow(a.x)); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0);
       const nSp = stA.filter(a => groupOf(a) === 'spaeter').length, nEr = stA.filter(a => groupOf(a) === 'erledigt').length;
       mvMore = { has: s.filter !== 'erledigt' && (nSp + nEr > 0), label: s.arbMore ? 'Nur diese und nächste Woche zeigen' : 'Später (' + nSp + ') und Erledigt (' + nEr + ') anzeigen', go: () => this.setState({ arbMore: !this.state.arbMore }) };
+      if (mvView === 'board') { const nH = ctxTasks.length - ctxWeek.length; mvMore = { has: s.filter !== 'erledigt' && (!!s.arbMore || nH > 0), label: s.arbMore ? 'Nur diese und nächste Woche zeigen' : 'Spätere Aufgaben und älteres Erledigtes (' + nH + ') einblenden', go: () => this.setState({ arbMore: !this.state.arbMore }) }; }
     } else {
       const grpNodes = PTREE.length === 1 ? PTREE[0].children : PTREE;
       mvGroups = grpNodes.map(gn => {
@@ -3144,7 +3147,7 @@ class Component extends DCLogic {
         left: () => ci > 0 && BOARD.to(x.id, colNames[ci - 1]), right: () => ci < colNames.length - 1 && BOARD.to(x.id, colNames[ci + 1]), leftOp: ci === 0 ? '0.3' : '1', rightOp: ci === colNames.length - 1 ? '0.3' : '1',
         leftLabel: x.title + ' nach ' + (colNames[ci - 1] || '–'), rightLabel: x.title + ' nach ' + (colNames[ci + 1] || '–'), ...cardMeta(x) }; };
     const mvLanes = laneList.map(ln => {
-      const items = ctxTasks.filter(ln.test);
+      const items = ctxWeek.filter(ln.test);
       return { title: ln.title, ini: ln.ini, av: ln.av, showTitle: laneMode !== 'keine', sub: items.filter(x => !this.isDone(x)).length + ' offen',
         cells: colNames.map(cn => { const key = mvCtx + '|' + ln.key + '|' + cn, hot = s.dragOver === key;
           return { bg: hot ? t.soft : t.surface2, bd: hot ? accent : t.border, bdStyle: hot ? 'dashed' : 'solid', over: this.dragOver(key),
@@ -3154,7 +3157,7 @@ class Component extends DCLogic {
               save: qaSave(qk, { proj: qaProj(ln.key), bucket: mvPk === 'rl2' && mvProj ? RLB[cn] : cn, owner: laneMode === 'person' ? ln.key : 'Du', due: '2026-11-20' }) }; })() }; }) };
     });
     const mvCols = BOARD.cols.map(([cn, color, label]) => {
-      const items = ctxTasks.filter(x => BOARD.colOf(x) === cn), h = items.reduce((a, x) => a + estOf(x), 0);
+      const items = ctxWeek.filter(x => BOARD.colOf(x) === cn), h = items.reduce((a, x) => a + estOf(x), 0);
       let hint = '', hc = t.muted;
       if (cn === 'Fokus' && !mvProj) { hint = h.toLocaleString('de-DE') + ' h von ' + PLAN_DAY.toLocaleString('de-DE') + ' h heute'; if (h > PLAN_DAY) hc = RED; }
       else if (mvPk === 'rl2' && mvProj) hint = items.reduce((a, x) => a + (x.story ? STORIES[x.story].sp : 0), 0) + ' SP';
