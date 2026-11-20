@@ -45,8 +45,8 @@ def current_user(request: Request):
 
 
 def admin_user(u=Depends(current_user)):
-    if u['rolle'] != 'admin':
-        raise HTTPException(403, 'Nur für Admins.')
+    if not auth.ist_hauptadmin(u):
+        raise HTTPException(403, 'Nur für den Haupt-Admin der Plattform.')
     return u
 
 
@@ -111,7 +111,8 @@ def registrieren(resp: Response, body: dict = Body(...)):
             prob = auth.invite_problem(inv, email)
             if prob:
                 raise HTTPException(403, prob)
-    u = auth.create_user(email, name, pw, 'admin' if first else (inv['rolle'] if inv and inv['rolle'] in ('admin', 'nutzer', 'gast') else 'nutzer'))
+    ohne_haupt = not (db.get_setting('hauptadmin', '') or '').strip()
+    u = auth.create_user(email, name, pw, 'admin' if first and ohne_haupt else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer'))
     if inv:
         auth.use_invite(inv['code'])
         if inv.get('firma_id'):
@@ -174,10 +175,27 @@ def _sso_fehler_redirect(msg):
     return r
 
 
+@app.get('/api/v1/auth/anmeldewege')
+def anmeldewege(email: str = ''):
+    """Nach Eingabe der E-Mail: gibt es für diese Domain ein Firmen-SSO?"""
+    f, k = sso.fuer_email(email)
+    if not f:
+        return {'firma': None}
+    return {'firma': f['name'], 'anbieter': k, 'label': sso.ANBIETER[k]['label'], 'start': 'api/v1/auth/sso/firma/start?email=' + urllib.parse.quote(email)}
+
+
+@app.get('/api/v1/auth/sso/firma/start')
+def sso_firma_start(email: str = '', einladung: str = ''):
+    f, k = sso.fuer_email(email)
+    if not f:
+        return _sso_fehler_redirect('Für diese E-Mail-Adresse ist kein Firmen-SSO eingerichtet.')
+    return sso_start(k, einladung, f['id'])
+
+
 @app.get('/api/v1/auth/sso/{k}/start')
-def sso_start(k: str, einladung: str = ''):
+def sso_start(k: str, einladung: str = '', fid: str = None):
     try:
-        url, cookie = sso.start_url(k, einladung or None)
+        url, cookie = sso.start_url(k, einladung or None, fid)
     except sso.SsoFehler as e:
         return _sso_fehler_redirect(e)
     r = RedirectResponse(url, status_code=303)
@@ -214,13 +232,13 @@ async def sso_rueckruf(k: str, request: Request):
                     prob = auth.invite_problem(inv, email)
                     if prob:
                         raise sso.SsoFehler(prob)
-                frei = sso.einstellungen().get('auto_anlegen') or db.get_setting('offene_registrierung', '1') == '1'
+                frei = info.get('firma') or sso.einstellungen().get('auto_anlegen') or db.get_setting('offene_registrierung', '1') == '1'
                 if not (first or inv or frei):
                     raise sso.SsoFehler('Für ' + email + ' gibt es noch kein Konto. Bitte über einen Einladungslink registrieren oder einen Admin fragen.')
-                if not (first or inv or sso.domain_ok(email)):
+                if not (first or inv or info.get('firma') or sso.domain_ok(email)):
                     raise sso.SsoFehler('Mit dieser Adresse ist hier keine Registrierung möglich (nur ' + sso.einstellungen().get('domains') + ').')
                 name = (info.get('name') or '').strip() or email.split('@')[0].replace('.', ' ').title()
-                rolle = 'admin' if first else (inv['rolle'] if inv and inv['rolle'] in ('admin', 'nutzer', 'gast') else 'nutzer')
+                rolle = 'admin' if first and not (db.get_setting('hauptadmin', '') or '').strip() else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer')
                 u = auth.create_user(email, name, secrets.token_urlsafe(24) + 'a1', rolle)
                 auth.sso_link(k, info['sub'], u['id'], email)
                 if inv:
@@ -232,6 +250,10 @@ async def sso_rueckruf(k: str, request: Request):
                         projekt = inv['projekt'] + ':' + (inv['projekt_rolle'] or 'Bearbeiter')
         if not u['aktiv']:
             raise sso.SsoFehler('Dieses Konto ist gesperrt. Bitte einen Admin fragen.')
+        # über das SSO einer Firma angemeldet: wer noch zu keiner Firma gehört, wird Mitglied
+        if info.get('firma') and not u.get('firma_id'):
+            firmen.zuordnen(u['id'], info['firma'], 'mitglied')
+            u = auth.find_user(uid=u['id'])
     except sso.SsoFehler as e:
         return _sso_fehler_redirect(e)
     u = hauptadmin_pruefen(u)
@@ -273,7 +295,9 @@ def passwort_vergessen(body: dict = Body(...)):
         now = dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z'
         msgs = []
         for a in auth.all_users():
-            if a['rolle'] == 'admin' and a.get('aktiv', 1) and a['id'] != u['id']:
+            # Bescheid bekommen: Firmen-Admins der eigenen Firma, sonst (Privatperson) der Haupt-Admin
+            zust = (a.get('firma_id') == u.get('firma_id') and a.get('firma_rolle') == 'admin') if u.get('firma_id') else auth.ist_hauptadmin(a)
+            if zust and a.get('aktiv', 1) and a['id'] != u['id']:
                 mid = 'pw' + uuid.uuid4().hex[:12]
                 msgs.append({'typ': 'msg', 'id': mid, 'an': a['id'], 'daten': {
                     'id': mid, 'an': a['kuerzel'], 'von': u['kuerzel'], 'typ': 'system', 'at': now, 'ctx': 'Verwaltung', 'ref': {},
@@ -303,13 +327,29 @@ def passwort_neu(body: dict = Body(...)):
     return {'ok': True, 'email': u['email'], 'hinweis': 'Neues Passwort gespeichert. Du kannst dich jetzt anmelden.'}
 
 
+def pw_zustaendig(u):
+    """Wer darf für wen einen Link zum Zurücksetzen erzeugen?"""
+    haupt = auth.ist_hauptadmin(u)
+    fa = u.get('firma_id') if u.get('firma_rolle') == 'admin' else None
+    if not haupt and not fa:
+        raise HTTPException(403, 'Nur für Admins.')
+
+    def ok(uid):
+        t = auth.find_user(uid=uid)
+        return bool(t) and (haupt or t.get('firma_id') == fa)
+    return ok
+
+
 @app.get('/api/v1/admin/passwort-anfragen')
-def admin_pw_anfragen(u=Depends(admin_user)):
-    return [{'id': r['id'], 'benutzer': r['benutzer_id'], 'name': r['name'], 'email': r['email'], 'am': r['erstellt'].isoformat(timespec='minutes') + 'Z'} for r in auth.reset_requests_open()]
+def admin_pw_anfragen(u=Depends(current_user)):
+    zust = pw_zustaendig(u)
+    return [{'id': r['id'], 'benutzer': r['benutzer_id'], 'name': r['name'], 'email': r['email'], 'am': r['erstellt'].isoformat(timespec='minutes') + 'Z'} for r in auth.reset_requests_open() if zust(r['benutzer_id'])]
 
 
 @app.post('/api/v1/admin/passwort-link/{uid}')
-def admin_pw_link(uid: str, u=Depends(admin_user)):
+def admin_pw_link(uid: str, u=Depends(current_user)):
+    if not pw_zustaendig(u)(uid):
+        raise HTTPException(403, 'Dafür ist der Admin der Firma bzw. der Haupt-Admin zuständig.')
     t = auth.find_user(uid=uid)
     if not t or not t['aktiv']:
         raise HTTPException(404, 'Unbekannte oder gesperrte Person.')
@@ -328,14 +368,14 @@ def benutzer(u=Depends(current_user)):
 
 @app.get('/api/v1/admin/benutzer')
 def admin_benutzer(u=Depends(admin_user)):
-    return [{'id': x['id'], 'name': x['name'], 'kuerzel': x['kuerzel'], 'email': x['email'], 'rolle': x['rolle'], 'aktiv': bool(x['aktiv'])} for x in auth.all_users()]
+    fn = {f['id']: f['name'] for f in firmen.alle()}
+    return [{'id': x['id'], 'name': x['name'], 'kuerzel': x['kuerzel'], 'email': x['email'], 'rolle': x['rolle'], 'aktiv': bool(x['aktiv']), 'hauptadmin': auth.ist_hauptadmin(x),
+             'firma_id': x.get('firma_id'), 'firma': fn.get(x.get('firma_id'), ''), 'firma_rolle': x.get('firma_rolle'), 'letzter_login': x['letzter_login'].isoformat() if x.get('letzter_login') else None} for x in auth.all_users()]
 
 
 @app.post('/api/v1/einladungen')
 def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
-    rolle = body.get('rolle') if body.get('rolle') in ('nutzer', 'gast', 'admin') else 'nutzer'
-    if rolle == 'admin' and u['rolle'] != 'admin':
-        raise HTTPException(403, 'Admins einladen dürfen nur Admins.')
+    rolle = body.get('rolle') if body.get('rolle') in ('nutzer', 'gast') else 'nutzer'
     if u['rolle'] == 'gast':
         raise HTTPException(403, 'Gäste können niemanden einladen.')
     fid = None
@@ -381,7 +421,7 @@ def einladung_annehmen(code: str, u=Depends(current_user)):
 
 @app.get('/api/v1/einladungen')
 def einladungen(u=Depends(current_user)):
-    rs = [r for r in auth.list_invites() if u['rolle'] == 'admin' or r['erstellt_von'] == u['id']]
+    rs = [r for r in auth.list_invites() if auth.ist_hauptadmin(u) or r['erstellt_von'] == u['id']]
     for r in rs:
         r.pop('erstellt_von', None)
         r['ablauf'] = r['ablauf'].isoformat()
@@ -400,6 +440,12 @@ def einladung_pruefen(code: str):
 
 @app.delete('/api/v1/einladungen/{code}')
 def einladung_widerrufen(code: str, u=Depends(current_user)):
+    inv = auth.get_invite(code)
+    if not inv:
+        raise HTTPException(404, 'Diese Einladung gibt es nicht.')
+    darf = inv['erstellt_von'] == u['id'] or auth.ist_hauptadmin(u) or (inv.get('firma_id') and inv['firma_id'] == u.get('firma_id') and u.get('firma_rolle') == 'admin')
+    if not darf:
+        raise HTTPException(403, 'Widerrufen dürfen nur, wer eingeladen hat, und die Admins.')
     auth.revoke_invite(code)
     return {'ok': True}
 
@@ -496,6 +542,16 @@ def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
     return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=body.get('einstellungen') or {})
 
 
+@app.get('/api/v1/firma/sso')
+def firma_sso(u=Depends(firma_admin)):
+    return sso.fuer_admin(u['firma_id'])
+
+
+@app.post('/api/v1/firma/sso')
+def firma_sso_setzen(body: dict = Body(...), u=Depends(firma_admin)):
+    return sso.speichern(body, u['firma_id'])
+
+
 @app.post('/api/v1/firma/mitglieder/{uid}')
 def firma_mitglied(uid: str, body: dict = Body(...), u=Depends(firma_admin)):
     m = auth.find_user(uid=uid)
@@ -571,7 +627,7 @@ def admin_settings_set(body: dict = Body(...), u=Depends(admin_user)):
 @app.post('/api/v1/admin/benutzer/{uid}')
 def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
     with db.tx() as cur:
-        if 'rolle' in body and body['rolle'] in ('admin', 'nutzer', 'gast') and uid != u['id']:
+        if 'rolle' in body and body['rolle'] in ('nutzer', 'gast') and uid != u['id']:
             cur.execute('UPDATE benutzer SET rolle = ? WHERE id = ?', body['rolle'], uid)
         if 'aktiv' in body and uid != u['id']:
             cur.execute('UPDATE benutzer SET aktiv = ? WHERE id = ?', 1 if body['aktiv'] else 0, uid)

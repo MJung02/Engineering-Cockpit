@@ -5,159 +5,188 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Verwaltung – Engineering Cockpit</title>
 <style>
-:root{--bg:#F5F5F5;--sf:#fff;--tx:#1B1B1B;--mu:#616161;--bd:#E0E0E0;--ac:#0F6CBD;--rd:#C50F1F;--gr:#107C10}
-@media (prefers-color-scheme:dark){:root{--bg:#1F1F1F;--sf:#292929;--tx:#F0F0F0;--mu:#ADADAD;--bd:#3D3D3D;--ac:#479EF5;--rd:#F1707B;--gr:#54B054}}
+:root{--bg:#F5F5F5;--sf:#FFFFFF;--sf2:#FAFAFA;--tx:#1B1B1B;--mu:#616161;--bd:#E0E0E0;--st:#8A8886;--ac:#0F6CBD;--soft:#EBF3FC;--rd:#C50F1F;--gr:#107C10}
+@media (prefers-color-scheme:dark){:root{--bg:#1F1F1F;--sf:#292929;--sf2:#242424;--tx:#F0F0F0;--mu:#ADADAD;--bd:#3D3D3D;--st:#6E6E6E;--ac:#479EF5;--soft:#1F3349;--rd:#F1707B;--gr:#54B054}}
+*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px 'Segoe UI',system-ui,sans-serif}
-main{max-width:1000px;margin:0 auto;padding:24px 16px;display:flex;flex-direction:column;gap:16px}
-h1{margin:0;font-size:24px}h2{margin:0 0 10px;font-size:16px}
-section{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:16px 18px}
-table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd);vertical-align:middle}th{color:var(--mu);font-size:12px}
-button,select,input{font:inherit}button{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--mu);background:var(--sf);color:var(--tx);font-weight:600;cursor:pointer}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;background:var(--sf);border-bottom:1px solid var(--bd)}
+header h1{margin:0;font-size:20px;flex:1}header a{color:var(--ac);text-decoration:none;font-weight:600}
+.wrap{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start;max-width:1280px;margin:0 auto;padding:20px 16px}
+nav{flex:0 0 250px;display:flex;flex-direction:column;gap:2px;position:sticky;top:12px}
+nav .grp{font-size:11px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em;margin:12px 12px 4px}
+nav button{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border:0;border-left:3px solid transparent;border-radius:8px;background:transparent;color:var(--tx);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+nav button[aria-current=page]{background:var(--soft);border-left-color:var(--ac);font-weight:700}
+nav button .n[hidden]{display:none}nav button .n{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--rd);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+main{flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+section{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:18px}
+h2{margin:0 0 4px;font-size:18px}h3{margin:14px 0 6px;font-size:14px}.mu{color:var(--mu);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--bd);vertical-align:middle}th{color:var(--mu);font-size:12px;font-weight:600}
+button.b,.b{height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--st);background:var(--sf);color:var(--tx);font:inherit;font-weight:600;cursor:pointer}
 button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.d{color:var(--rd);border-color:var(--rd)}
-select,input{height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--mu);background:var(--sf);color:var(--tx)}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mu{color:var(--mu);font-size:12px}.msg{padding:8px 12px;border-radius:8px;border:1px solid var(--ac);font-weight:600;display:none}
-code{background:var(--bg);padding:2px 6px;border-radius:6px;word-break:break-all}
-a{color:var(--ac)}
+input,select,textarea{height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--st);background:var(--sf);color:var(--tx);font:inherit}
+textarea{height:auto;padding:8px 10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;flex:1 1 220px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{padding:14px;border-radius:10px;background:var(--sf2);border:1px solid var(--bd)}.kpi b{display:block;font-size:26px}.kpi span{font-size:12px;color:var(--mu)}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--sf2);border:1px solid var(--bd)}
+.chip.a{background:var(--soft);border-color:var(--ac);color:var(--ac)}.chip.g{color:var(--gr);border-color:var(--gr)}.chip.r{color:var(--rd);border-color:var(--rd)}
+.pill{height:32px;padding:0 12px;border-radius:999px;border:2px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.pill[aria-pressed=true]{border-color:var(--ac);background:var(--soft)}
+code{background:var(--sf2);padding:2px 6px;border-radius:6px;word-break:break-all;font-size:12px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:var(--tx);color:var(--bg);font-weight:600;display:none;z-index:9;max-width:90vw}
+.card{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-top:10px}
+@media (max-width:700px){nav{flex:1 1 100%;position:static;flex-direction:row;overflow-x:auto}nav .grp{display:none}nav button{white-space:nowrap}}
 </style>
 </head>
 <body>
-<main>
-  <div class="row"><h1 style="flex:1">Verwaltung</h1><a href="./">← zurück zum Cockpit</a></div>
-  <div id="msg" class="msg" role="status"></div>
-  <section id="pw-sec" hidden><h2>Passwort-Anfragen</h2>
-    <p class="mu">Diese Personen haben „Passwort vergessen“ gewählt. „Link erzeugen“ macht einen Link, der 24 Stunden und nur einmal gilt. Schicke ihn persönlich (z. B. per Teams); damit setzt die Person ihr Passwort selbst. Du kennst das neue Passwort nie.</p>
-    <table><thead><tr><th>Name</th><th>E-Mail</th><th>angefragt</th><th></th></tr></thead><tbody id="pw-req"></tbody></table>
-  </section>
-  <div id="pw-out"></div>
-  <section><h2>Benutzer</h2><table><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Aktiv</th><th>Letzte Anmeldung</th><th></th></tr></thead><tbody id="users"></tbody></table></section>
-  <section><h2>Einladungslink erstellen</h2>
-    <div class="row">
-      <label>Rolle <select id="iv-rolle"><option value="nutzer">Nutzer</option><option value="gast">Gast (extern)</option><option value="admin">Admin</option></select></label>
-      <label>gültig <select id="iv-tage"><option>1</option><option selected>7</option><option>30</option></select> Tage</label>
-      <label>nutzbar <select id="iv-max"><option value="1">einmal</option><option value="10">bis 10×</option><option value="0">unbegrenzt</option></select></label>
-      <label>nur Domain <input id="iv-dom" placeholder="z. B. ejot.de" size="12"></label>
-      <button class="p" id="iv-go">Link erstellen</button>
-    </div>
-    <p class="mu">Projekt-Einladungen erstellst du direkt im Projekt (Team › „+ Person oder Team einladen“ › Link).</p>
-    <div id="iv-out"></div>
-    <table><thead><tr><th>Code</th><th>Rolle</th><th>Projekt</th><th>genutzt</th><th>gültig bis</th><th>von</th><th></th></tr></thead><tbody id="invs"></tbody></table>
-  </section>
-  <section><h2>Einstellungen</h2>
-    <div class="row" style="margin-bottom:10px"><label>Firma <input id="firma" placeholder="leer = ohne Firma" size="28"></label><label>Freigabe über den Grenzen <select id="chef"></select></label><button id="firma-go">Speichern</button><span class="mu">Mit Firma gibt es „Projekt einreichen“ und „Meine Anträge“ (Freigabe vor dem Projektstart). Ohne Firma sind sie ausgeblendet; neue Projekte sind sofort aktiv.</span></div>
-    <label class="row"><input type="checkbox" id="open-reg"> Registrierung ohne Einladungslink erlauben (z. B. für die Testphase im Firmennetz)</label>
-  </section>
-  <section id="sso-sec"><h2>Anmeldung (SSO)</h2>
-    <p class="mu">Anmelden mit Microsoft (Firmenkonto), Google, Apple oder Facebook. Je Anbieter eine App beim Anbieter registrieren, dort die <b>Rückruf-Adresse</b> eintragen und hier Client-ID und Geheimnis speichern. Geheimnisse werden nach dem Speichern nicht mehr angezeigt.</p>
-    <div class="row" style="margin-bottom:8px"><label>Öffentliche Adresse des Cockpits <input id="sso-base" size="34" placeholder="https://cockpit.firma.de"></label><span class="mu">Daraus entstehen die Rückruf-Adressen. Nur zum Testen: http://localhost:8080</span></div>
-    <label class="row" style="margin-bottom:4px"><input type="checkbox" id="sso-auto"> Neue Personen dürfen sich per SSO selbst ein Konto anlegen (sonst nur mit Einladungslink)</label>
-    <div class="row" style="margin-bottom:12px"><label>nur diese E-Mail-Domains <input id="sso-dom" size="28" placeholder="z. B. ejot.com, ejot.de (leer = alle)"></label></div>
-    <div id="sso-list" style="display:flex;flex-direction:column;gap:10px"></div>
-    <div class="row" style="margin-top:12px"><button class="p" id="sso-go">Anmeldung speichern</button></div>
-    <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Anleitung für die IT: Microsoft Entra ID (EJOT-SSO)</summary>
-      <ol class="mu" style="font-size:13px;line-height:1.6">
-        <li>Azure-Portal › <b>Microsoft Entra ID</b> › App-Registrierungen › <b>Neue Registrierung</b>. Name „Engineering Cockpit“, Kontotyp „Nur Konten in diesem Organisationsverzeichnis“.</li>
-        <li>Umleitungs-URI: Plattform <b>Web</b>, Adresse = die Rückruf-Adresse unten bei Microsoft.</li>
-        <li>Übersicht: <b>Anwendungs-ID (Client)</b> → Feld „Client-ID“, <b>Verzeichnis-ID (Mandant)</b> → Feld „Mandant“.</li>
-        <li>Zertifikate &amp; Geheimnisse › <b>Neuer geheimer Clientschlüssel</b> → den <i>Wert</i> (nicht die ID) ins Feld „Geheimnis“. Ablaufdatum notieren.</li>
-        <li>API-Berechtigungen: Microsoft Graph, delegiert: <code>openid</code>, <code>profile</code>, <code>email</code>, <code>User.Read</code> (Standard). Für später Kalender und Mail kommen <code>Calendars.ReadWrite</code> und <code>Mail.Read</code> dazu.</li>
-        <li>Hier „Microsoft“ einschalten und speichern. Auf der Anmeldeseite wird „Mit Microsoft (Firmenkonto) anmelden“ aktiv.</li>
-      </ol>
-    </details>
-  </section>
-  <section><h2>Daten aus v2.0 übernehmen</h2>
-    <p class="mu">Liest Projekte, Aufgaben, Phasen, Notizen und Zeiten aus der v2.0-Datenbank (nur lesend) und legt sie hier an; verantwortlich bist du. Bereits Übernommenes wird nicht doppelt angelegt.</p>
-    <div class="row"><button class="p" id="v2-go">v2.0-Projekte übernehmen</button><span class="mu" id="v2-st"></span></div>
-  </section>
-  <section><h2>Sicherung</h2>
-    <p class="mu">Der Server sichert jeden Tag automatisch alle Daten als JSON in <code>daten\sicherungen</code> (die letzten 30 bleiben). Zusätzlich empfiehlt sich eine SQL-Server-Sicherung der Datenbank.</p>
-    <div class="row"><button id="bk-go">Jetzt sichern</button><span class="mu" id="bk-list"></span></div>
-  </section>
-</main>
+<header><h1>Verwaltung</h1><span class="mu" id="who"></span><a href="./">← zum Cockpit</a></header>
+<div class="wrap"><nav id="nav" aria-label="Rubriken der Verwaltung"></nav><main id="main"><section><p class="mu">Lädt …</p></section></main></div>
+<div id="msg" role="status"></div>
 <script>
 (function () {
+  'use strict';
   const $ = id => document.getElementById(id);
   const api = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined })
-    .then(r => r.json().then(j => { if (!r.ok) throw new Error(j.fehler || r.status); return j; }));
-  const say = (t, bad) => { const m = $('msg'); m.textContent = t; m.style.display = 'block'; m.style.borderColor = bad ? 'var(--rd)' : 'var(--ac)'; };
+    .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) throw new Error(j.fehler || ('Fehler ' + r.status)); return j; }));
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  let me = null;
-  function users() {
-    api('GET', 'admin/benutzer').then(list => {
-      $('users').innerHTML = list.map(u => '<tr><td>' + esc(u.name) + '<div class="mu">' + esc(u.kuerzel) + '</div></td><td>' + esc(u.email) + '</td><td>' + (u.id === me.id ? esc(u.rolle) : '<select data-r="' + u.id + '">' + ['nutzer', 'gast', 'admin'].map(r => '<option' + (r === u.rolle ? ' selected' : '') + '>' + r + '</option>').join('') + '</select>') + '</td><td>' + (u.id === me.id ? 'ja' : '<input type="checkbox" data-a="' + u.id + '"' + (u.aktiv ? ' checked' : '') + '>') + '</td><td class="mu">–</td><td>' + (u.id === me.id ? '' : '<button data-pw="' + u.id + '">Link zum Zurücksetzen</button>') + '</td></tr>').join('');
-      document.querySelectorAll('[data-r]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.r, { rolle: el.value }).then(() => say('Rolle geändert.')).catch(e => say(e.message, 1)));
-      document.querySelectorAll('[data-a]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.a, { aktiv: el.checked }).then(() => say(el.checked ? 'Wieder aktiv.' : 'Deaktiviert; Sitzungen beendet.')).catch(e => say(e.message, 1)));
-      document.querySelectorAll('[data-pw]').forEach(el => el.onclick = () => pwLink(el.dataset.pw));
-    });
+  const dt = s => s ? new Date(s).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–';
+  let tmo; const say = (t, bad) => { const m = $('msg'); m.textContent = t; m.style.display = 'block'; m.style.background = bad ? 'var(--rd)' : 'var(--tx)'; clearTimeout(tmo); tmo = setTimeout(() => { m.style.display = 'none'; }, 4500); };
+  const copyBtn = (txt) => { const id = 'c' + Math.random().toString(36).slice(2); setTimeout(() => { const b = $(id); if (b) b.onclick = () => { try { navigator.clipboard.writeText(txt).then(() => say('Kopiert.')); } catch (e) { say('Bitte markieren und kopieren.'); } }; }, 0); return '<button class="b" id="' + id + '" style="height:28px">Kopieren</button>'; };
+  const base = location.origin + location.pathname.replace(/admin\.html$/, '');
+  let me = null, cur = null;
+
+  // ---------- Rubriken je Rolle ----------
+  const SEC = {};
+  function navBuild() {
+    const g = [];
+    if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['betrieb', '🛠', 'Betrieb und Sicherung']]]);
+    if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_urlaub', '🏖', 'Urlaub und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
+    $('nav').innerHTML = g.map(([t, items]) => '<div class="grp">' + esc(t) + '</div>' + items.map(([k, ic, l]) => '<button data-k="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + ic + '</span>' + esc(l) + '<span class="n" data-n="' + k + '" hidden></span></button>').join('')).join('');
+    document.querySelectorAll('nav [data-k]').forEach(b => b.onclick = () => go(b.dataset.k));
+    return g.length ? g[0][1][0][0] : null;
   }
+  function go(k) { cur = k; document.querySelectorAll('nav [data-k]').forEach(b => { if (b.dataset.k === k) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); $('main').innerHTML = '<section><p class="mu">Lädt …</p></section>'; try { localStorage.setItem('ecAdminSec', k); } catch (e) { /* egal */ } SEC[k]().catch(e => { $('main').innerHTML = '<section><p style="color:var(--rd)">' + esc(e.message) + '</p></section>'; }); }
+  const badge = (k, n) => { const el = document.querySelector('[data-n="' + k + '"]'); if (el) { el.textContent = n; el.hidden = !n; } };
+
+  // ---------- Plattform ----------
+  SEC.uebersicht = () => api('GET', 'admin/uebersicht').then(u => {
+    $('main').innerHTML = '<section><h2>Übersicht</h2><p class="mu">Alle Konten und Firmen der Plattform.</p><div class="kpis">' +
+      [['Personen', u.nutzer], ['Privatnutzer', u.privat], ['Firmennutzer', u.firmennutzer], ['Firmen', u.firmen], ['Projekte', u.projekte], ['Aufgaben', u.aufgaben]].map(([l, n]) => '<div class="kpi"><b>' + n + '</b><span>' + l + '</span></div>').join('') + '</div></section>';
+  });
+  SEC.firmen = () => Promise.all([api('GET', 'admin/firmen'), api('GET', 'admin/benutzer')]).then(([fs, us]) => {
+    const opt = us.map(x => '<option value="' + esc(x.email) + '">' + esc(x.name) + ' · ' + esc(x.email) + '</option>').join('');
+    $('main').innerHTML = '<section><h2>Firmen</h2><p class="mu">Eine Firma bekommt mindestens einen Firmen-Admin. Er lädt die Mitarbeiter ein, richtet das Microsoft-SSO der Firma ein und stellt Urlaub, Feiertage und Freigaben ein.</p>' +
+      '<div class="card"><h3 style="margin-top:0">Neue Firma</h3><div class="row"><label class="f">Name<input id="fn-name" placeholder="z. B. EJOT GmbH"></label><label class="f">E-Mail-Domains<input id="fn-dom" placeholder="z. B. ejot.com, ejot.de"></label><label class="f">Firmen-Admin (bestehendes Konto)<input id="fn-adm" list="fn-ppl" placeholder="E-Mail"><datalist id="fn-ppl">' + opt + '</datalist></label></div><div class="row" style="margin-top:10px"><button class="b p" id="fn-go">Firma anlegen</button></div></div>' +
+      '<table style="margin-top:14px"><thead><tr><th>Firma</th><th>Domains</th><th>Mitglieder</th><th>Admins</th><th>Status</th><th></th></tr></thead><tbody>' +
+      (fs.length ? fs.map(f => '<tr><td><b>' + esc(f.name) + '</b></td><td>' + esc(f.einstellungen.domains || '–') + '</td><td>' + f.mitglieder + '</td><td>' + f.admins + '</td><td>' + (f.aktiv ? '<span class="chip g">aktiv</span>' : '<span class="chip r">gesperrt</span>') + '</td><td><button class="b" data-tg="' + f.id + '" data-on="' + (f.aktiv ? 0 : 1) + '">' + (f.aktiv ? 'Sperren' : 'Entsperren') + '</button></td></tr>').join('') : '<tr><td colspan="6" class="mu">Noch keine Firmen.</td></tr>') + '</tbody></table></section>';
+    $('fn-go').onclick = () => api('POST', 'admin/firmen', { name: $('fn-name').value, domains: $('fn-dom').value, admin: $('fn-adm').value.trim() || null }).then(f => { say('„' + f.name + '“ angelegt.'); go('firmen'); }).catch(e => say(e.message, 1));
+    document.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => api('POST', 'admin/firmen/' + b.dataset.tg, { aktiv: b.dataset.on === '1' }).then(() => go('firmen')).catch(e => say(e.message, 1)));
+  });
+  SEC.personen = () => Promise.all([api('GET', 'admin/benutzer'), api('GET', 'admin/firmen')]).then(([us, fs]) => {
+    const fo = '<option value="">– Privatperson –</option>' + fs.map(f => '<option value="' + f.id + '">' + esc(f.name) + '</option>').join('');
+    $('main').innerHTML = '<section><h2>Alle Personen</h2><p class="mu">' + us.length + ' Konten. Hier ordnest du Personen einer Firma zu oder sperrst Konten.</p><div class="row" style="margin:8px 0"><input id="pq" placeholder="Suchen: Name, E-Mail, Firma" style="flex:1 1 260px"></div><table><thead><tr><th>Name</th><th>E-Mail</th><th>Firma</th><th>Firmenrolle</th><th>Letzte Anmeldung</th><th>Aktiv</th><th></th></tr></thead><tbody id="pt"></tbody></table></section>';
+    const draw = () => { const q = ($('pq').value || '').toLowerCase();
+      $('pt').innerHTML = us.filter(x => !q || (x.name + ' ' + x.email + ' ' + x.firma).toLowerCase().includes(q)).map(x => '<tr><td><b>' + esc(x.name) + '</b>' + (x.hauptadmin ? ' <span class="chip a">Haupt-Admin</span>' : '') + '<div class="mu">' + esc(x.kuerzel) + '</div></td><td>' + esc(x.email) + '</td>' +
+        '<td><select data-f="' + x.id + '">' + fo.replace('value="' + (x.firma_id || '') + '"', 'value="' + (x.firma_id || '') + '" selected') + '</select></td>' +
+        '<td>' + (x.firma_id ? '<select data-fr="' + x.id + '"><option value="mitglied"' + (x.firma_rolle !== 'admin' ? ' selected' : '') + '>Mitglied</option><option value="admin"' + (x.firma_rolle === 'admin' ? ' selected' : '') + '>Firmen-Admin</option></select>' : '–') + '</td>' +
+        '<td>' + dt(x.letzter_login) + '</td><td>' + (x.hauptadmin ? '✓' : '<input type="checkbox" data-a="' + x.id + '"' + (x.aktiv ? ' checked' : '') + '>') + '</td><td><button class="b" data-pw="' + x.id + '">Link zum Zurücksetzen</button></td></tr>').join('');
+      document.querySelectorAll('[data-f]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.f, { firma_id: el.value || null }).then(() => { say(el.value ? 'Firma zugeordnet.' : 'Ist jetzt Privatperson.'); go('personen'); }).catch(e => say(e.message, 1)));
+      document.querySelectorAll('[data-fr]').forEach(el => el.onchange = () => { const x = us.find(z => z.id === el.dataset.fr); api('POST', 'admin/benutzer/' + x.id, { firma_id: x.firma_id, firma_rolle: el.value }).then(() => say('Firmenrolle geändert.')).catch(e => say(e.message, 1)); });
+      document.querySelectorAll('[data-a]').forEach(el => el.onchange = () => api('POST', 'admin/benutzer/' + el.dataset.a, { aktiv: el.checked }).then(() => say(el.checked ? 'Wieder aktiv.' : 'Gesperrt; Anmeldungen beendet.')).catch(e => say(e.message, 1)));
+      document.querySelectorAll('[data-pw]').forEach(el => el.onclick = () => pwLink(el.dataset.pw)); };
+    $('pq').oninput = draw; draw();
+  });
   function pwLink(uid) {
-    api('POST', 'admin/passwort-link/' + uid).then(r => {
-      const link = location.origin + location.pathname.replace(/admin\.html$/, '') + r.pfad;
-      $('pw-out').innerHTML = '<section><h2>Link für ' + esc(r.name) + '</h2><p>Gültig ' + r.stunden + ' Stunden, nur einmal. Schicke ihn an <b>' + esc(r.email) + '</b>:</p><p><code>' + esc(link) + '</code> <button id="pw-copy">Kopieren</button></p><p class="mu">Ein neu erzeugter Link macht ältere Links dieser Person ungültig.</p></section>';
-      $('pw-copy').onclick = () => { try { navigator.clipboard.writeText(link).then(() => say('Link kopiert.')); } catch (e) { say('Bitte den Link markieren und kopieren.'); } };
-      $('pw-out').scrollIntoView({ behavior: 'smooth', block: 'center' }); pwReqs();
-    }).catch(e => say(e.message, 1));
+    api('POST', 'admin/passwort-link/' + uid).then(r => { const link = base + r.pfad;
+      const box = document.createElement('section'); box.innerHTML = '<h2>Link für ' + esc(r.name) + '</h2><p>Gültig ' + r.stunden + ' Stunden, nur einmal. Persönlich an <b>' + esc(r.email) + '</b> schicken (z. B. per Teams):</p><p><code>' + esc(link) + '</code> ' + copyBtn(link) + '</p><p class="mu">Ein neuer Link macht ältere Links dieser Person ungültig. Du kennst das neue Passwort nie.</p>';
+      $('main').prepend(box); box.scrollIntoView({ behavior: 'smooth' }); }).catch(e => say(e.message, 1));
   }
-  function pwReqs() {
-    api('GET', 'admin/passwort-anfragen').then(list => {
-      $('pw-sec').hidden = !list.length;
-      $('pw-req').innerHTML = list.map(q => '<tr><td>' + esc(q.name) + '</td><td>' + esc(q.email) + '</td><td>' + esc(new Date(q.am).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })) + '</td><td><button class="p" data-pwq="' + q.benutzer + '">Link erzeugen</button></td></tr>').join('');
-      document.querySelectorAll('[data-pwq]').forEach(el => el.onclick = () => pwLink(el.dataset.pwq));
-    });
-  }
+  const pwSec = (title) => () => api('GET', 'admin/passwort-anfragen').then(l => {
+    badge(cur, l.length);
+    $('main').innerHTML = '<section><h2>' + title + '</h2><p class="mu">Personen, die „Passwort vergessen“ gewählt haben. „Link erzeugen“ macht einen Link, der 24 Stunden und nur einmal gilt.</p><table><thead><tr><th>Name</th><th>E-Mail</th><th>angefragt</th><th></th></tr></thead><tbody>' +
+      (l.length ? l.map(q => '<tr><td>' + esc(q.name) + '</td><td>' + esc(q.email) + '</td><td>' + dt(q.am) + '</td><td><button class="b p" data-pwq="' + q.benutzer + '">Link erzeugen</button></td></tr>').join('') : '<tr><td colspan="4" class="mu">Keine offenen Anfragen.</td></tr>') + '</tbody></table></section>';
+    document.querySelectorAll('[data-pwq]').forEach(el => el.onclick = () => pwLink(el.dataset.pwq)); });
+  SEC.pw = pwSec('Passwort-Anfragen');
+  SEC.f_pw = pwSec('Passwort-Anfragen der Firma');
+
+  // Anmeldung: Plattform (Google, Apple, Facebook, Microsoft privat) bzw. Firma (Microsoft Entra)
   const SSO_F = { client_id: 'Client-ID', secret: 'Geheimnis', tenant: 'Mandant (Verzeichnis-ID)', team_id: 'Team-ID', key_id: 'Key-ID', private_key: 'Privater Schlüssel (.p8-Inhalt)' };
-  function ssoLoad() {
-    api('GET', 'admin/sso').then(d => {
-      $('sso-base').value = d.basis_url || ''; $('sso-auto').checked = !!d.auto_anlegen; $('sso-dom').value = d.domains || '';
-      $('sso-list').innerHTML = Object.keys(d.anbieter).map(k => {
-        const a = d.anbieter[k];
-        const fields = Object.keys(SSO_F).filter(f => f in a).map(f => {
-          const secret = f === 'secret' || f === 'private_key', ph = secret && a[f + '_gesetzt'] ? a[f] + ' – leer lassen = unverändert' : '';
-          const inp = f === 'private_key'
-            ? '<textarea data-sso="' + k + '" data-f="' + f + '" rows="3" placeholder="' + esc(ph || '-----BEGIN PRIVATE KEY----- …') + '" style="font:12px monospace;padding:6px;border-radius:8px;border:1px solid var(--mu);background:var(--sf);color:var(--tx)"></textarea>'
-            : '<input data-sso="' + k + '" data-f="' + f + '" ' + (secret ? 'type="password" autocomplete="new-password" placeholder="' + esc(ph) + '"' : 'value="' + esc(a[f]) + '"') + '>';
-          return '<label style="display:flex;flex-direction:column;gap:2px;font-size:12px;font-weight:600;flex:1 1 220px">' + SSO_F[f] + inp + '</label>';
-        }).join('');
-        const st = a.fertig ? '<span style="color:var(--gr);font-weight:700">● bereit</span>' : (a.aktiv ? '<span style="color:var(--rd);font-weight:700">● eingeschaltet, aber unvollständig</span>' : '<span class="mu">○ aus</span>');
-        const apple = k === 'apple' && !d.apple_moeglich ? '<p class="mu" style="color:var(--rd)">Apple braucht auf dem Server das Python-Paket <code>cryptography</code> (pip install cryptography).</p>' : '';
-        return '<div style="border:1px solid var(--bd);border-radius:10px;padding:10px 12px"><div class="row"><b style="flex:1">' + esc(a.label) + '</b>' + st + '<label class="row"><input type="checkbox" data-sso="' + k + '" data-f="aktiv"' + (a.aktiv ? ' checked' : '') + '> eingeschaltet</label></div>'
-          + '<div class="row" style="margin:6px 0"><span class="mu">Rückruf-Adresse:</span> <code>' + esc(a.rueckruf) + '</code> <button data-copy="' + esc(a.rueckruf) + '" style="height:26px">Kopieren</button></div>'
-          + '<div class="row" style="align-items:flex-end">' + fields + '</div>' + apple + '</div>';
-      }).join('');
-      document.querySelectorAll('[data-copy]').forEach(el => el.onclick = () => { try { navigator.clipboard.writeText(el.dataset.copy).then(() => say('Rückruf-Adresse kopiert.')); } catch (e) { say('Bitte markieren und kopieren.'); } });
-    }).catch(e => say(e.message, 1));
-  }
-  $('sso-go').onclick = () => {
-    const body = { basis_url: $('sso-base').value.trim(), auto_anlegen: $('sso-auto').checked, domains: $('sso-dom').value };
-    document.querySelectorAll('[data-sso]').forEach(el => {
-      const k = el.dataset.sso, f = el.dataset.f; body[k] = body[k] || {};
-      if (f === 'aktiv') body[k].aktiv = el.checked;
-      else if ((f === 'secret' || f === 'private_key') && !el.value.trim()) { /* unverändert */ }
-      else body[k][f] = el.value.trim();
-    });
-    api('POST', 'admin/sso', body).then(() => { say('Anmeldung gespeichert. Die Anmeldeseite zeigt eingerichtete Wege sofort.'); ssoLoad(); }).catch(e => say(e.message, 1));
-  };
-  function invs() {
-    api('GET', 'einladungen').then(list => {
-      $('invs').innerHTML = list.slice(0, 50).map(i => '<tr><td><code>' + esc(i.code) + '</code></td><td>' + esc(i.rolle) + (i.projekt_rolle ? ' / ' + esc(i.projekt_rolle) : '') + '</td><td>' + esc(i.projekt || '–') + '</td><td>' + i.genutzt + (i.max_nutzung ? ' / ' + i.max_nutzung : ' / ∞') + '</td><td>' + esc(i.ablauf.slice(0, 10)) + '</td><td>' + esc(i.von) + '</td><td>' + (i.widerrufen ? '<span class="mu">widerrufen</span>' : '<button class="d" data-w="' + esc(i.code) + '">Widerrufen</button>') + '</td></tr>').join('');
-      document.querySelectorAll('[data-w]').forEach(el => el.onclick = () => api('DELETE', 'einladungen/' + el.dataset.w).then(() => { say('Einladung widerrufen.'); invs(); }));
+  function ssoSec(path, firma) {
+    return () => api('GET', path).then(d => {
+      const cards = Object.keys(d.anbieter).map(k => { const a = d.anbieter[k];
+        const fields = Object.keys(SSO_F).filter(f => f in a).map(f => { const sec = f === 'secret' || f === 'private_key', ph = sec && a[f + '_gesetzt'] ? a[f] + ' – leer lassen = unverändert' : '';
+          return '<label class="f">' + SSO_F[f] + (f === 'private_key' ? '<textarea data-s="' + k + '" data-x="' + f + '" rows="3" placeholder="' + esc(ph || '-----BEGIN PRIVATE KEY----- …') + '" style="font:12px monospace"></textarea>' : '<input data-s="' + k + '" data-x="' + f + '" ' + (sec ? 'type="password" autocomplete="new-password" placeholder="' + esc(ph) + '"' : 'value="' + esc(a[f]) + '"') + '>') + '</label>'; }).join('');
+        const st = a.fertig ? '<span class="chip g">bereit</span>' : (a.aktiv ? '<span class="chip r">unvollständig</span>' : '<span class="chip">aus</span>');
+        return '<div class="card"><div class="row"><b style="flex:1">' + esc(firma ? 'Microsoft Entra ID (' + me.firma.name + ')' : a.label) + '</b>' + st + '<label class="row"><input type="checkbox" data-s="' + k + '" data-x="aktiv"' + (a.aktiv ? ' checked' : '') + ' style="height:auto"> eingeschaltet</label></div>' +
+          '<div class="row" style="margin:8px 0"><span class="mu">Rückruf-Adresse:</span> <code>' + esc(a.rueckruf) + '</code> ' + copyBtn(a.rueckruf) + '</div><div class="row" style="align-items:flex-end">' + fields + '</div>' +
+          (k === 'apple' && !d.apple_moeglich ? '<p class="mu" style="color:var(--rd)">Apple braucht auf dem Server das Python-Paket <code>cryptography</code>.</p>' : '') + '</div>'; }).join('');
+      $('main').innerHTML = '<section><h2>' + (firma ? 'Anmeldung mit Microsoft für ' + esc(me.firma.name) : 'Anmeldung (Plattform)') + '</h2>' +
+        (firma ? '<p class="mu">Mitarbeiter mit einer E-Mail-Adresse eurer Domains (Rubrik „Urlaub und Feiertage“ › Domains) sehen auf der Anmeldeseite nach der E-Mail „Weiter mit Microsoft · ' + esc(me.firma.name) + '“. Wer sich so anmeldet, wird automatisch Mitglied eurer Firma.</p>'
+          : '<p class="mu">Google, Microsoft (persönlich), Apple und Facebook für alle Nutzer der Plattform. Firmen richten ihr eigenes Microsoft-SSO selbst ein.</p><div class="row" style="margin:10px 0"><label class="f">Öffentliche Adresse des Cockpits<input id="s-base" value="' + esc(d.basis_url) + '" placeholder="https://cockpit.beispiel.de"></label></div><label class="row"><input type="checkbox" id="s-auto"' + (d.auto_anlegen ? ' checked' : '') + ' style="height:auto"> Neue Personen dürfen sich über diese Anbieter selbst ein Konto anlegen</label>') +
+        (firma && !d.basis_url ? '<p class="mu" style="color:var(--rd)">Die öffentliche Adresse der Plattform ist noch nicht eingetragen (macht der Haupt-Admin). Bis dahin entstehen keine gültigen Rückruf-Adressen.</p>' : '') +
+        cards + '<div class="row" style="margin-top:12px"><button class="b p" id="s-go">Speichern</button></div>' +
+        (firma ? '<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Anleitung für eure IT (Microsoft Entra ID)</summary><ol class="mu" style="line-height:1.6"><li>Azure-Portal › Microsoft Entra ID › App-Registrierungen › Neue Registrierung, „Nur Konten in diesem Organisationsverzeichnis“.</li><li>Umleitungs-URI (Web) = Rückruf-Adresse oben.</li><li>Anwendungs-ID → „Client-ID“, Verzeichnis-ID → „Mandant“.</li><li>Zertifikate &amp; Geheimnisse › Neuer geheimer Clientschlüssel → <i>Wert</i> ins Feld „Geheimnis“.</li><li>API-Berechtigungen (delegiert): openid, profile, email, User.Read.</li><li>Hier einschalten und speichern.</li></ol></details>' : '') + '</section>';
+      $('s-go').onclick = () => { const body = firma ? {} : { basis_url: $('s-base').value.trim(), auto_anlegen: $('s-auto').checked };
+        document.querySelectorAll('[data-s]').forEach(el => { const k = el.dataset.s, f = el.dataset.x; body[k] = body[k] || {};
+          if (f === 'aktiv') body[k].aktiv = el.checked; else if ((f === 'secret' || f === 'private_key') && !el.value.trim()) { /* unverändert */ } else body[k][f] = el.value.trim(); });
+        api('POST', path, body).then(() => { say('Gespeichert.'); go(cur); }).catch(e => say(e.message, 1)); };
     });
   }
-  $('iv-go').onclick = () => api('POST', 'einladungen', { rolle: $('iv-rolle').value, tage: +$('iv-tage').value, max: +$('iv-max').value, domain: $('iv-dom').value.trim() || null }).then(r => {
-    const link = location.origin + location.pathname.replace(/admin\.html$/, '') + '#einladung=' + r.code;
-    $('iv-out').innerHTML = '<p>Link: <code>' + esc(link) + '</code> <button id="iv-copy">Kopieren</button></p>';
-    $('iv-copy').onclick = () => { try { navigator.clipboard.writeText(link).then(() => say('Link kopiert.')); } catch (e) { say('Bitte den Link markieren und kopieren.'); } };
-    invs();
-  }).catch(e => say(e.message, 1));
-  $('firma-go').onclick = () => api('POST', 'admin/einstellungen', { firma: $('firma').value, freigeber: $('chef').value }).then(s => say(s.firma ? 'Firmenmodus an: ' + s.firma + '. Gilt nach dem Neuladen des Cockpits.' : 'Ohne Firma: Anträge sind ausgeblendet. Gilt nach dem Neuladen.'));
-  $('open-reg').onchange = e => api('POST', 'admin/einstellungen', { offeneRegistrierung: e.target.checked }).then(() => say(e.target.checked ? 'Registrierung ohne Link ist an.' : 'Registrierung nur mit Einladungslink.'));
-  $('v2-go').onclick = () => { $('v2-go').disabled = true; $('v2-st').textContent = 'liest v2.0 …'; api('POST', 'admin/v2-import').then(r => { say(r.hinweis + ' Im Cockpit erscheinen sie nach wenigen Sekunden.'); $('v2-st').textContent = ''; }).catch(e => { say(e.message, 1); $('v2-st').textContent = ''; }).then(() => { $('v2-go').disabled = false; }); };
-  $('bk-go').onclick = () => api('POST', 'admin/sicherung').then(r => { say('Gesichert: ' + r.datei); bks(); }).catch(e => say(e.message, 1));
-  const bks = () => api('GET', 'admin/sicherungen').then(l => { $('bk-list').textContent = l.length ? 'letzte: ' + l[0] + ' (' + l.length + ' vorhanden)' : 'noch keine'; });
+  SEC.anmeldung = ssoSec('admin/sso', false);
+  SEC.f_sso = ssoSec('firma/sso', true);
+
+  SEC.einladungen = () => api('GET', 'einladungen').then(list => {
+    $('main').innerHTML = '<section><h2>Einladungslinks</h2><p class="mu">Alle Einladungen der Plattform. Projekt-Einladungen erstellen die Nutzer im Projekt, Firmen-Einladungen die Firmen-Admins.</p><table><thead><tr><th>Code</th><th>Art</th><th>genutzt</th><th>gültig bis</th><th>von</th><th></th></tr></thead><tbody>' +
+      (list.length ? list.slice(0, 100).map(i => '<tr><td><code>' + esc(i.code) + '</code></td><td>' + (i.projekt ? 'Projekt' : 'Konto') + (i.projekt_rolle ? ' · ' + esc(i.projekt_rolle) : '') + '</td><td>' + i.genutzt + (i.max_nutzung ? ' / ' + i.max_nutzung : '') + '</td><td>' + dt(i.ablauf) + '</td><td>' + esc(i.von || '') + '</td><td>' + (i.widerrufen ? '<span class="chip">widerrufen</span>' : '<button class="b d" data-w="' + esc(i.code) + '">Widerrufen</button>') + '</td></tr>').join('') : '<tr><td colspan="6" class="mu">Keine Einladungen.</td></tr>') + '</tbody></table></section>';
+    document.querySelectorAll('[data-w]').forEach(el => el.onclick = () => api('DELETE', 'einladungen/' + el.dataset.w).then(() => { say('Widerrufen.'); go('einladungen'); }).catch(e => say(e.message, 1)));
+  });
+  SEC.betrieb = () => Promise.all([api('GET', 'admin/einstellungen'), api('GET', 'admin/sicherungen')]).then(([s, bk]) => {
+    $('main').innerHTML = '<section><h2>Betrieb und Sicherung</h2><h3>Registrierung</h3><label class="row"><input type="checkbox" id="b-reg"' + (s.offeneRegistrierung ? ' checked' : '') + ' style="height:auto"> Jeder darf sich ohne Einladungslink ein Privatkonto anlegen</label>' +
+      '<h3>Sicherung</h3><p class="mu">Der Server sichert täglich alle Daten (die letzten 30 bleiben). ' + (bk.length ? 'Letzte: ' + esc(bk[0]) + ' · ' + bk.length + ' vorhanden.' : 'Noch keine.') + '</p><button class="b" id="b-bk">Jetzt sichern</button>' +
+      '<h3>Daten aus v2.0 übernehmen</h3><p class="mu">Liest Projekte, Aufgaben, Phasen und Zeiten aus der v2.0-Datenbank (nur lesend) und legt sie für dich an. Bereits Übernommenes wird nicht doppelt angelegt.</p><button class="b" id="b-v2">v2.0-Projekte übernehmen</button> <span class="mu" id="b-v2s"></span></section>';
+    $('b-reg').onchange = e => api('POST', 'admin/einstellungen', { offeneRegistrierung: e.target.checked }).then(() => say(e.target.checked ? 'Registrierung ohne Link ist an.' : 'Registrierung nur mit Einladungslink.'));
+    $('b-bk').onclick = () => api('POST', 'admin/sicherung').then(r => { say('Gesichert: ' + r.datei); go('betrieb'); }).catch(e => say(e.message, 1));
+    $('b-v2').onclick = () => { $('b-v2s').textContent = 'liest v2.0 …'; api('POST', 'admin/v2-import').then(r => { $('b-v2s').textContent = ''; say(r.hinweis); }).catch(e => { $('b-v2s').textContent = ''; say(e.message, 1); }); };
+  });
+
+  // ---------- Meine Firma ----------
+  const firma = () => api('GET', 'firma');
+  SEC.f_mitarbeiter = () => firma().then(d => {
+    $('main').innerHTML = '<section><h2>Mitarbeiter von ' + esc(d.firma.name) + '</h2><p class="mu">' + d.mitglieder.length + ' Personen. Firmen-Admins verwalten die Firma; Mitglieder arbeiten im Cockpit mit Teams, Freigaben und Anträgen.</p><table><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Letzte Anmeldung</th><th></th></tr></thead><tbody>' +
+      d.mitglieder.map(m => '<tr><td><b>' + esc(m.name) + '</b><div class="mu">' + esc(m.kuerzel) + '</div></td><td>' + esc(m.email) + '</td><td><select data-r="' + m.id + '"><option value="mitglied"' + (m.firma_rolle !== 'admin' ? ' selected' : '') + '>Mitglied</option><option value="admin"' + (m.firma_rolle === 'admin' ? ' selected' : '') + '>Firmen-Admin</option></select></td><td>' + dt(m.letzter_login) + '</td><td><button class="b d" data-x="' + m.id + '">Aus der Firma nehmen</button></td></tr>').join('') + '</tbody></table></section>';
+    document.querySelectorAll('[data-r]').forEach(el => el.onchange = () => api('POST', 'firma/mitglieder/' + el.dataset.r, { firma_rolle: el.value }).then(() => say('Rolle geändert.')).catch(e => { say(e.message, 1); go(cur); }));
+    document.querySelectorAll('[data-x]').forEach(el => el.onclick = () => { if (!confirm('Aus der Firma nehmen? Die Person behält ihr Konto als Privatperson.')) return; api('POST', 'firma/mitglieder/' + el.dataset.x, { entfernen: true }).then(r => { say(r.hinweis || 'Erledigt.'); go(cur); }).catch(e => say(e.message, 1)); });
+  });
+  SEC.f_einladen = () => firma().then(d => {
+    $('main').innerHTML = '<section><h2>Mitarbeiter einladen</h2><p class="mu">Wer sich über den Link registriert oder ihn mit bestehendem Konto öffnet, wird Mitglied von ' + esc(d.firma.name) + '. Mit eingerichtetem Microsoft-SSO geht es auch ohne Link: Anmelden mit der Firmenadresse genügt.</p>' +
+      '<div class="row"><label class="f">gültig<select id="i-t"><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="90">90 Tage</option></select></label><label class="f">nutzbar<select id="i-m"><option value="1">einmal</option><option value="25" selected>bis 25×</option><option value="0">unbegrenzt</option></select></label><label class="f">nur für Domain<input id="i-d" placeholder="leer = jede Adresse"></label></div><div class="row" style="margin-top:10px"><button class="b p" id="i-go">Link erstellen</button></div><div id="i-out"></div>' +
+      '<h3>Bisherige Einladungen</h3><table><thead><tr><th>Code</th><th>genutzt</th><th>gültig bis</th><th></th></tr></thead><tbody>' + (d.einladungen.length ? d.einladungen.map(i => '<tr><td><code>' + esc(i.code) + '</code></td><td>' + i.genutzt + (i.max_nutzung ? ' / ' + i.max_nutzung : '') + '</td><td>' + dt(i.ablauf) + '</td><td>' + (i.widerrufen ? '<span class="chip">widerrufen</span>' : '<button class="b d" data-w="' + esc(i.code) + '">Widerrufen</button>') + '</td></tr>').join('') : '<tr><td colspan="4" class="mu">Noch keine.</td></tr>') + '</tbody></table></section>';
+    $('i-go').onclick = () => api('POST', 'einladungen', { firma: true, tage: +$('i-t').value, max: +$('i-m').value, domain: $('i-d').value.trim() || null }).then(r => { const link = base + '#einladung=' + r.code; $('i-out').innerHTML = '<div class="card"><b>Link:</b> <code>' + esc(link) + '</code> ' + copyBtn(link) + '</div>'; }).catch(e => say(e.message, 1));
+    document.querySelectorAll('[data-w]').forEach(el => el.onclick = () => api('DELETE', 'einladungen/' + el.dataset.w).then(() => { say('Widerrufen.'); go(cur); }).catch(e => say(e.message, 1)));
+  });
+  SEC.f_urlaub = () => firma().then(d => { const c = d.firma.einstellungen;
+    $('main').innerHTML = '<section><h2>Urlaub, Feiertage und Domains</h2><h3>Abwesenheiten</h3><label class="row"><input type="checkbox" id="u-on"' + (c.urlaub ? ' checked' : '') + ' style="height:auto"> Mitarbeiter tragen Urlaub, Krankheit und Abwesenheiten im Cockpit ein</label><p class="mu">Aus: Der Reiter „Abwesenheit“ und die Abwesenheits-Bereiche sind für alle Mitarbeiter ausgeblendet (z. B. wenn Urlaub aus einem anderen System kommt).</p>' +
+      '<h3>Feiertage</h3><p class="mu">Regionen, aus denen Mitarbeiter ihren Standort wählen. Die Feiertage der Region sperren die Tage in der Planung.</p><div class="row" id="u-reg">' + d.regionen.map(([k, l]) => '<button class="pill" data-g="' + k + '" aria-pressed="' + (c.feiertage.includes(k) ? 'true' : 'false') + '">' + esc(l) + '</button>').join('') + '</div>' +
+      '<h3>E-Mail-Domains der Firma</h3><div class="row"><input id="u-dom" value="' + esc(c.domains) + '" placeholder="z. B. ejot.com, ejot.de" style="flex:1 1 300px"></div><p class="mu">Für das Microsoft-SSO: Wer eine dieser Adressen eingibt, sieht „Weiter mit Microsoft · ' + esc(d.firma.name) + '“.</p>' +
+      '<div class="row" style="margin-top:12px"><button class="b p" id="u-go">Speichern</button></div></section>';
+    document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'));
+    $('u-go').onclick = () => api('POST', 'firma', { einstellungen: { urlaub: $('u-on').checked, feiertage: Array.from(document.querySelectorAll('[data-g][aria-pressed=true]')).map(b => b.dataset.g), domains: $('u-dom').value } }).then(() => say('Gespeichert. Gilt für die Mitarbeiter nach dem Neuladen des Cockpits.')).catch(e => say(e.message, 1));
+  });
+  SEC.f_freigabe = () => firma().then(d => { const c = d.firma.einstellungen;
+    $('main').innerHTML = '<section><h2>Freigaben</h2><p class="mu">Wer Projektanträge und Aufgaben von außerhalb eines Teams freigibt, wenn im Organigramm niemand anderes zuständig ist.</p><div class="row"><label class="f">Freigeber<select id="g-p"><option value="">– erster Firmen-Admin –</option>' + d.mitglieder.map(m => '<option value="' + esc(m.kuerzel) + '"' + (m.kuerzel === c.freigeber ? ' selected' : '') + '>' + esc(m.name) + ' (' + esc(m.kuerzel) + ')</option>').join('') + '</select></label></div><div class="row" style="margin-top:12px"><button class="b p" id="g-go">Speichern</button></div></section>';
+    $('g-go').onclick = () => api('POST', 'firma', { einstellungen: { freigeber: $('g-p').value } }).then(() => say('Gespeichert.')).catch(e => say(e.message, 1));
+  });
+
+  // ---------- Start ----------
   api('GET', 'auth/ich').then(r => {
     me = r.benutzer;
-    if (me.rolle !== 'admin') { document.querySelector('main').innerHTML = '<h1>Verwaltung</h1><p>Nur für Admins. <a href="./">Zurück zum Cockpit</a></p>'; return; }
-    users(); invs(); bks(); pwReqs(); ssoLoad();
-    api('GET', 'admin/einstellungen').then(s => { $('open-reg').checked = s.offeneRegistrierung; $('firma').value = s.firma || ''; api('GET', 'admin/benutzer').then(l => { $('chef').innerHTML = l.filter(u => u.aktiv).map(u => '<option' + (u.kuerzel === s.freigeber ? ' selected' : '') + '>' + esc(u.kuerzel) + '</option>').join(''); }); if (s.v2Import) $('v2-st').textContent = 'zuletzt: ' + s.v2Import; });
+    $('who').textContent = me.name + (me.hauptadmin ? ' · Haupt-Admin' : (me.firma && me.firma.rolle === 'admin' ? ' · Firmen-Admin ' + me.firma.name : ''));
+    const first = navBuild();
+    if (!first) { $('nav').hidden = true; $('main').innerHTML = '<section><h2>Keine Verwaltung für dein Konto</h2><p>Die Verwaltung ist für den Haupt-Admin der Plattform und für Firmen-Admins. Deine persönlichen Einstellungen findest du im Cockpit unter Profil und Einstellungen.</p><p><a href="./">← zurück zum Cockpit</a></p></section>'; return; }
+    let saved = null; try { saved = localStorage.getItem('ecAdminSec'); } catch (e) { /* egal */ }
+    go(saved && SEC[saved] && document.querySelector('nav [data-k="' + saved + '"]') ? saved : first);
+    // offene Passwort-Anfragen als Zahl in der Rubrik
+    api('GET', 'admin/passwort-anfragen').then(l => { badge('pw', l.length); badge('f_pw', l.length); }).catch(() => {});
   }).catch(() => { location.href = './'; });
 })();
 </script>

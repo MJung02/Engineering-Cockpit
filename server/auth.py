@@ -52,8 +52,17 @@ def pw_problem(pw: str):
     return None
 
 
+def ist_hauptadmin(u):
+    """Admin der ganzen Plattform: genau die hinterlegte Haupt-Adresse (Einstellung „hauptadmin“).
+    Ohne Hinterlegung (frische Installation) gilt die Rolle 'admin'."""
+    if not u:
+        return False
+    h = (db.get_setting('hauptadmin', '') or '').strip().lower()
+    return (u.get('email') or '').strip().lower() == h if h else u.get('rolle') == 'admin'
+
+
 def user_public(u):
-    out = {'id': u['id'], 'email': u['email'], 'name': u['name'], 'kuerzel': u['kuerzel'], 'rolle': u['rolle'], 'firma': None}
+    out = {'id': u['id'], 'email': u['email'], 'name': u['name'], 'kuerzel': u['kuerzel'], 'rolle': u['rolle'], 'firma': None, 'hauptadmin': ist_hauptadmin(u)}
     if u.get('firma_id'):
         import firmen
         f = firmen.hole(u['firma_id'])

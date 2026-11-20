@@ -87,6 +87,23 @@
       await load('./'); const lg = await login('x@test.de'); await wait(2000);
       const r = await (await fetch('api/v1/auth/ich', { credentials: 'same-origin' })).json();
       log.push('DBG login=' + lg + ' EC_FIRMA=' + JSON.stringify(F().EC_FIRMA) + ' ich.firma=' + JSON.stringify(r.benutzer && r.benutzer.firma) + ' body=' + F().document.body.className + ' loginSichtbar=' + !D().getElementById('login').hidden);
+    } else if (step === 'firmsso') {
+      // Anmeldeseite: Firmen-Domain zeigt „Weiter mit Microsoft · Firma“, fremde Domain nicht
+      await load('./'); await until(() => !D().getElementById('login').hidden, 8000);
+      D().getElementById('lg-email').value = 'max@firma-test.de'; D().getElementById('lg-go').click();
+      ok('Firmen-Domain: Knopf „Weiter mit Microsoft · Firma Test AG“', await until(() => /Weiter mit Microsoft · Firma Test AG/.test(D().getElementById('lg-firmsso').textContent) && !D().getElementById('lg-firmsso').hidden, 6000), D().getElementById('lg-firmsso').textContent);
+      const a = D().querySelector('#lg-firmsso a'); ok('Knopf führt zum Firmen-SSO', a && /auth\/sso\/firma\/start\?email=max%40firma-test\.de/.test(a.getAttribute('href')), a && a.getAttribute('href'));
+      D().getElementById('lg-who-edit').click(); await wait(100);
+      D().getElementById('lg-email').value = 'max@woanders.de'; D().getElementById('lg-go').click(); await wait(800);
+      ok('fremde Domain: nur Passwort', D().getElementById('lg-firmsso').hidden && !D().getElementById('lg-pw-row').hidden);
+    } else if (step === 'admshot') {
+      // Verwaltung als ?who=…&sec=… öffnen (für Bildschirmfotos und Sichtprüfung)
+      const q = new URLSearchParams(location.search);
+      await load('./'); await login(q.get('who')); await wait(1500);
+      await load('./admin.html'); await until(() => D().querySelector('nav [data-k], #main h2'), 8000); await wait(800);
+      if (q.get('sec')) { const b = D().querySelector('nav [data-k="' + q.get('sec') + '"]'); if (b) b.click(); await wait(1200); }
+      log.push('NAV ' + Array.from(D().querySelectorAll('nav [data-k]')).map(b => b.dataset.k).join(',') + ' | H2 ' + Array.from(D().querySelectorAll('#main h2')).map(h => h.textContent).join(' / '));
+      document.getElementById('e2e').style.display = 'none'; fr.style.width = '1400px'; fr.style.height = (q.get('h') || '1000') + 'px';
     } else if (step === 'shot') {
       // für Bildschirmfotos: ?p=Projektname&tab=…&scr=Bildschirm – Seite einstellen und stehen lassen
       const q = new URLSearchParams(location.search);

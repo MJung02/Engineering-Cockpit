@@ -302,6 +302,9 @@ code = sub(code, "const vlinks = VN.filter(v => v.side === 'L').map(v => { const
 # --- Abmelden-Knopf in der Kopfzeile, rechts neben der Glocke ---
 code = sub(code, "projects: projectsAll,", "ecLogoutGo: () => { if (typeof window !== 'undefined' && window.ecLogout) window.ecLogout(); }, projects: projectsAll,")
 tpl = sub(tpl, '      <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px;', '      <sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}"><button onClick="{{ecLogoutGo}}" aria-label="Abmelden" title="Abmelden" style="width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5"></path><path d="M21 12H9"></path></svg></button></sc-if>\n      <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px;')
+# --- Verwaltung nur für Haupt-Admin und Firmen-Admins sichtbar ---
+for _h in ('prf.openAdmin', 'inv.openAdmin'):
+    tpl = tpl.replace('<button onClick="{{' + _h + '}}"', '<button class="ec-admin-only" onClick="{{' + _h + '}}"')
 # --- feste Texte der Vorlage: Stand-Datum, Berichtswoche, Beispielprojekte ---
 code = sub(code, "projects: projectsAll,", "ecHeute: TODAY_DE, ecKwNow: " + KWNOW + ", projects: projectsAll,")
 tpl = tpl.replace('Stand 13.11.2026', 'Stand {{ecHeute}}')
@@ -338,6 +341,7 @@ LOGIN = '''<div id="login" hidden>
     <h1 id="lg-title">Willkommen zurück</h1>
     <p id="lg-sub"></p>
     <div id="lg-who" hidden><span id="lg-who-mail"></span><button type="button" id="lg-who-edit" class="lg-link">Bearbeiten</button></div>
+    <div id="lg-firmsso" hidden></div>
     <div id="lg-name-row" class="lg-field"><input id="lg-name" autocomplete="name" placeholder="Vor- und Nachname" aria-label="Vor- und Nachname"></div>
     <div id="lg-email-row" class="lg-field"><input id="lg-email" type="email" autocomplete="username" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse"></div>
     <div id="lg-pw-row" class="lg-field"><input id="lg-pw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"></div>
@@ -372,10 +376,11 @@ body{background:#FFFFFF}
 #lg-sso{display:flex;flex-direction:column;gap:10px}
 .lg-or{display:flex;align-items:center;gap:12px;color:#616161;font-size:12px;margin:10px 0 4px;text-transform:uppercase}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#D1D1D1}
 .lg-sso-btn{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border:1px solid #C2C2C2;border-radius:8px;color:#1B1B1B;background:#fff;text-decoration:none;font:inherit;box-sizing:border-box;cursor:pointer;width:100%;text-align:left}
-.lg-sso-btn:hover{background:#F5F5F5}.lg-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.lg-sso-btn:hover{background:#F5F5F5}.lg-firm{border-color:#0F6CBD;font-weight:600}#lg-firmsso{display:flex;flex-direction:column;gap:8px}.lg-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .lg-foot{margin:18px 0 0;color:#9E9E9E;font-size:12px;text-align:center}
 .ec-priv .ec-firm-only{display:none!important}
 .ec-no-abs .ec-abs{display:none!important}
+body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 @media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>'''
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)

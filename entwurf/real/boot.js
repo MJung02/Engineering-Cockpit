@@ -38,6 +38,8 @@
     $('lg-name-row').hidden = !reg;
     $('lg-email-row').hidden = reset || (login && pwStep);
     $('lg-who').hidden = !(login && pwStep); $('lg-who-mail').textContent = $('lg-email').value;
+    var fs = window.__ecFirmSso; $('lg-firmsso').hidden = !(login && pwStep && fs);
+    $('lg-firmsso').innerHTML = fs ? '<a class="lg-sso-btn lg-firm" href="' + fs.start + (inviteFromUrl() ? '&einladung=' + encodeURIComponent(inviteFromUrl().code) : '') + '"><span class="lg-ic">' + LOGO.microsoft + '</span><span>Weiter mit Microsoft · ' + fs.firma.replace(/</g, '&lt;') + '</span></a><div class="lg-or">oder mit Passwort</div>' : '';
     $('lg-pw-row').hidden = !showPw; $('lg-pw2-row').hidden = !(reg || reset);
     $('lg-pw').autocomplete = reg || reset ? 'new-password' : 'current-password'; $('lg-pw').placeholder = reset ? 'Neues Passwort' : 'Passwort';
     $('lg-forgot').hidden = !(login && pwStep);
@@ -61,7 +63,7 @@
       var email = $('lg-email').value.trim(), pw = $('lg-pw').value, msg = $('lg-msg');
       msg.textContent = ''; msg.className = '';
       if (!reset && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Bitte eine gültige E-Mail-Adresse eingeben.'; $('lg-email').focus(); return; }
-      if (login && !pwStep && !pw) { pwStep = true; show('login', st); setTimeout(function () { $('lg-pw').focus(); }, 20); return; }
+      if (login && !pwStep && !pw) { pwStep = true; window.__ecFirmSso = null; ecSync.req('GET', 'auth/anmeldewege?email=' + encodeURIComponent(email)).then(function (r) { window.__ecFirmSso = r && r.firma ? r : null; }, function () { }).then(function () { show('login', st); setTimeout(function () { $('lg-pw').focus(); }, 20); }); return; }
       if (reg && $('lg-name').value.trim().length < 3) { msg.textContent = 'Bitte Vor- und Nachnamen eingeben.'; $('lg-name').focus(); return; }
       if ((reg || reset) && pw !== $('lg-pw2').value) { msg.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
       $('lg-go').disabled = true;
@@ -100,6 +102,7 @@
     var f = me && me.firma;
     window.EC_FIRMA = f ? f.name : ''; window.EC_CHEF = chef || (f && f.freigeber) || ''; window.EC_FIRMA_CFG = f || null;
     document.body.classList.toggle('ec-priv', !f); document.body.classList.toggle('ec-no-abs', !!(f && f.urlaub === false));
+    document.body.classList.toggle('ec-is-admin', !!(me && (me.hauptadmin || (f && f.rolle === 'admin'))));
   }
   function start(me, inv, regResult) {
     ecSync.req('GET', 'auth/ich').then(function (r) { applyAccount(r.benutzer, r.freigeber); start2(r.benutzer, inv, regResult); }, function () { applyAccount(me, ''); start2(me, inv, regResult); });

@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-20 07:50 */
+/* Engineering Cockpit – App, Stand 2026-11-20 08:01 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;

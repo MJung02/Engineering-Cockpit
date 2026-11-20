@@ -71,10 +71,11 @@ body{background:#FFFFFF}
 #lg-sso{display:flex;flex-direction:column;gap:10px}
 .lg-or{display:flex;align-items:center;gap:12px;color:#616161;font-size:12px;margin:10px 0 4px;text-transform:uppercase}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#D1D1D1}
 .lg-sso-btn{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border:1px solid #C2C2C2;border-radius:8px;color:#1B1B1B;background:#fff;text-decoration:none;font:inherit;box-sizing:border-box;cursor:pointer;width:100%;text-align:left}
-.lg-sso-btn:hover{background:#F5F5F5}.lg-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.lg-sso-btn:hover{background:#F5F5F5}.lg-firm{border-color:#0F6CBD;font-weight:600}#lg-firmsso{display:flex;flex-direction:column;gap:8px}.lg-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .lg-foot{margin:18px 0 0;color:#9E9E9E;font-size:12px;text-align:center}
 .ec-priv .ec-firm-only{display:none!important}
 .ec-no-abs .ec-abs{display:none!important}
+body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 @media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>
 <script>window.EC_REAL = true; (function () { var d = new Date(); window.EC_TODAY = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(); window.__dcProps = {"accent": "#0F6CBD", "dark": false, "density": "normal"};</script>
@@ -86,6 +87,7 @@ body{background:#FFFFFF}
     <h1 id="lg-title">Willkommen zurück</h1>
     <p id="lg-sub"></p>
     <div id="lg-who" hidden><span id="lg-who-mail"></span><button type="button" id="lg-who-edit" class="lg-link">Bearbeiten</button></div>
+    <div id="lg-firmsso" hidden></div>
     <div id="lg-name-row" class="lg-field"><input id="lg-name" autocomplete="name" placeholder="Vor- und Nachname" aria-label="Vor- und Nachname"></div>
     <div id="lg-email-row" class="lg-field"><input id="lg-email" type="email" autocomplete="username" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse"></div>
     <div id="lg-pw-row" class="lg-field"><input id="lg-pw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"></div>
@@ -941,7 +943,7 @@ body{background:#FFFFFF}
           <div style="display: flex; flex-direction: column; gap: 16px">
             <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
               <div style="flex: 1 1 300px"><h1 style="margin: 0; font-size: 28px; font-weight: 700">Profil und Einstellungen</h1><div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Gilt nur für dich und auf allen Geräten.</div></div>
-              <button onClick="{{prf.openAdmin}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Verwaltung öffnen ›</button><button onClick="{{prf.logout}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">⏻ Abmelden</button>
+              <button class="ec-admin-only" onClick="{{prf.openAdmin}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Verwaltung öffnen ›</button><button onClick="{{prf.logout}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">⏻ Abmelden</button>
               <button onClick="{{prf.save}}" style="height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Speichern</button>
             </div>
             <sc-if value="{{prf.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 14px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{prf.msg}}</div></sc-if>
@@ -1303,7 +1305,7 @@ body{background:#FFFFFF}
             <!-- Einladungen -->
             <sc-if value="{{ad.einl}}" hint-placeholder-val="{{false}}">
               <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
-                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Einladungslinks</h2><button onClick="{{inv.openAdmin}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">+ Einladungslink erzeugen</button></div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Einladungslinks</h2><button class="ec-admin-only" onClick="{{inv.openAdmin}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">+ Einladungslink erzeugen</button></div>
                 <div style="font-size: 13px; color: {{t.muted}}">Für die Firma, ein Team oder ein Projekt. Mit Rolle, Ablaufdatum, Nutzungsgrenze und optional nur für eine Domain. Kunden und Lieferanten lädst du als Gast in ein einzelnes Projekt ein. Mitarbeitende mit Firmenkonto brauchen keinen Link; sie kommen über das Organigramm (Entra ID).</div>
                 <sc-if value="{{inv.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600; word-break: break-all">{{inv.msg}}</div></sc-if>
                 <sc-for list="{{inv.list}}" as="ivl" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 0; border-bottom: 1px solid {{t.border}}; font-size: 13px"><b style="flex: 1 1 200px">{{ivl.name}}</b><span>{{ivl.role}}</span><span style="color: {{t.muted}}">{{ivl.exp}} · {{ivl.uses}}</span><span style="font-weight: 700; color: {{ivl.stC}}">{{ivl.st}}</span><button onClick="{{ivl.copy}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; height: 28px">📋</button><sc-if value="{{ivl.active}}" hint-placeholder-val="{{true}}"><button data-confirm="Diese Einladung widerrufen? Der Link funktioniert danach nicht mehr." onClick="{{ivl.revoke}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; height: 28px">Widerrufen</button></sc-if><sc-if value="{{ivl.hasJoined}}" hint-placeholder-val="{{false}}"><span style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Beigetreten: {{ivl.joined}}</span></sc-if></div></sc-for><sc-if value="{{inv.noList}}" hint-placeholder-val="{{true}}"><div style="font-size: 13px; color: {{t.muted}}; padding: 6px 0">Noch keine Einladungen.</div></sc-if>
@@ -7069,9 +7071,9 @@ body{background:#FFFFFF}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-20_0750"></script>
-<script src="app.js?v=2026-11-20_0750"></script>
-<script src="sync.js?v=2026-11-20_0750"></script>
-<script src="boot.js?v=2026-11-20_0750"></script>
+<script src="dc-runtime.js?v=2026-11-20_0801"></script>
+<script src="app.js?v=2026-11-20_0801"></script>
+<script src="sync.js?v=2026-11-20_0801"></script>
+<script src="boot.js?v=2026-11-20_0801"></script>
 </body>
 </html>

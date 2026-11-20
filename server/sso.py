@@ -35,15 +35,28 @@ class SsoFehler(Exception):
 
 # ---------- Einstellungen ----------
 
-def einstellungen():
+FIRMEN_ANBIETER = ['microsoft']  # je Firma: Microsoft Entra ID (Firmen-SSO)
+
+
+def _lade(key):
     try:
-        e = json.loads(db.get_setting('sso', '') or '{}')
+        return json.loads(db.get_setting(key, '') or '{}')
     except ValueError:
-        e = {}
+        return {}
+
+
+def einstellungen(fid=None):
+    """Plattform-Einstellungen (fid=None) oder die einer Firma (nur Microsoft; Adresse von der Plattform)."""
+    e = _lade('sso_f_' + fid if fid else 'sso')
+    if fid:
+        e = {k: e.get(k, {}) for k in FIRMEN_ANBIETER}
+        e['basis_url'] = _lade('sso').get('basis_url', '')
+        e['auto_anlegen'] = True
+        e['domains'] = ''
     e.setdefault('basis_url', '')
     e.setdefault('auto_anlegen', False)
     e.setdefault('domains', '')
-    for k in ANBIETER:
+    for k in (FIRMEN_ANBIETER if fid else ANBIETER):
         e.setdefault(k, {})
         e[k].setdefault('aktiv', False)
     return e
@@ -79,11 +92,13 @@ def alle():
     return [{'id': k, 'label': v['label'], 'bereit': fertig(k, e)} for k, v in ANBIETER.items()]
 
 
-def fuer_admin():
+def fuer_admin(fid=None):
     """Einstellungen für die Verwaltung; Geheimnisse nur maskiert."""
-    e = einstellungen()
-    out = {'basis_url': e['basis_url'], 'auto_anlegen': bool(e['auto_anlegen']), 'domains': e['domains'], 'apple_moeglich': apple_moeglich(), 'anbieter': {}}
+    e = einstellungen(fid)
+    out = {'basis_url': e['basis_url'], 'auto_anlegen': bool(e['auto_anlegen']), 'domains': e['domains'], 'apple_moeglich': apple_moeglich(), 'anbieter': {}, 'firma': bool(fid)}
     for k, v in ANBIETER.items():
+        if fid and k not in FIRMEN_ANBIETER:
+            continue
         c = e.get(k) or {}
         row = {'label': v['label'], 'aktiv': bool(c.get('aktiv')), 'fertig': fertig(k, e), 'rueckruf': rueckruf_url(k, e)}
         for f in v['felder']:
@@ -95,8 +110,10 @@ def fuer_admin():
     return out
 
 
-def speichern(body):
-    e = einstellungen()
+def speichern(body, fid=None):
+    e = einstellungen(fid)
+    if fid:
+        body = {k: v for k, v in body.items() if k in FIRMEN_ANBIETER}
     if 'basis_url' in body:
         b = str(body['basis_url'] or '').strip().rstrip('/')
         if b and not (b.startswith('https://') or b.startswith('http://localhost') or b.startswith('http://127.0.0.1')):
@@ -108,7 +125,7 @@ def speichern(body):
         e['domains'] = ', '.join(x.strip().lower().lstrip('@') for x in str(body['domains'] or '').replace(';', ',').split(',') if x.strip())[:500]
     for k, v in ANBIETER.items():
         c = body.get(k)
-        if not isinstance(c, dict):
+        if not isinstance(c, dict) or (fid and k not in FIRMEN_ANBIETER):
             continue
         cur = e.get(k) or {}
         if 'aktiv' in c:
@@ -122,8 +139,27 @@ def speichern(body):
                     continue
                 cur[f] = val[:8000]
         e[k] = cur
-    db.set_setting('sso', json.dumps(e, ensure_ascii=False))
-    return fuer_admin()
+    if fid:
+        db.set_setting('sso_f_' + fid, json.dumps({k: e[k] for k in FIRMEN_ANBIETER}, ensure_ascii=False))
+    else:
+        db.set_setting('sso', json.dumps(e, ensure_ascii=False))
+    return fuer_admin(fid)
+
+
+def fuer_email(email):
+    """Firmen-SSO zur E-Mail-Domain: (firma, anbieter) oder (None, None)."""
+    import firmen
+    dom = (email or '').split('@')[-1].strip().lower()
+    if not dom:
+        return None, None
+    for f in firmen.alle():
+        doms = [x.strip() for x in (f['einstellungen'].get('domains') or '').split(',') if x.strip()]
+        if f['aktiv'] and dom in doms:
+            e = einstellungen(f['id'])
+            for k in FIRMEN_ANBIETER:
+                if fertig(k, e):
+                    return f, k
+    return None, None
 
 
 def rueckruf_url(k, e=None):
@@ -207,8 +243,8 @@ def _apple_secret(c):
 
 # ---------- Ablauf ----------
 
-def start_url(k, einladung=None):
-    e = einstellungen()
+def start_url(k, einladung=None, fid=None):
+    e = einstellungen(fid)
     if k not in ANBIETER or not fertig(k, e):
         raise SsoFehler('Diese Anmeldeart ist nicht eingerichtet.')
     c = e[k]
@@ -220,7 +256,7 @@ def start_url(k, einladung=None):
         q['prompt'] = 'select_account'
     if k == 'apple':
         q.update({'response_mode': 'form_post', 'nonce': nonce})
-    cookie = _sign({'k': k, 's': state, 'n': nonce, 'v': verifier, 'i': (einladung or '')[:80], 't': int(time.time())})
+    cookie = _sign({'k': k, 's': state, 'n': nonce, 'v': verifier, 'i': (einladung or '')[:80], 'f': fid or '', 't': int(time.time())})
     return auth_url + '?' + urllib.parse.urlencode(q), cookie
 
 
@@ -234,7 +270,7 @@ def rueckruf(k, params: dict, cookie: str):
     code = params.get('code')
     if not code:
         raise SsoFehler('Der Anbieter hat keinen Anmeldecode geschickt.')
-    e = einstellungen(); c = e[k]
+    e = einstellungen(st.get('f') or None); c = e[k]
     _, token_url, _ = _endpunkte(k, c)
     data = {'grant_type': 'authorization_code', 'code': code, 'redirect_uri': rueckruf_url(k, e), 'client_id': c['client_id']}
     if k in ('microsoft', 'google'):
@@ -246,7 +282,7 @@ def rueckruf(k, params: dict, cookie: str):
     tok = _http(token_url, data)
     if k == 'facebook':
         me = _http('https://graph.facebook.com/me?' + urllib.parse.urlencode({'fields': 'id,name,email', 'access_token': tok.get('access_token', '')}))
-        return {'anbieter': k, 'sub': str(me.get('id') or ''), 'email': (me.get('email') or '').lower(), 'email_ok': False, 'name': me.get('name') or '', 'einladung': st.get('i')}
+        return {'anbieter': k, 'sub': str(me.get('id') or ''), 'email': (me.get('email') or '').lower(), 'email_ok': False, 'name': me.get('name') or '', 'einladung': st.get('i'), 'firma': st.get('f') or None}
     cl = _jwt_claims(tok.get('id_token') or '')
     now = time.time()
     if cl.get('aud') != c['client_id'] and c['client_id'] not in (cl.get('aud') or []):
@@ -265,11 +301,11 @@ def rueckruf(k, params: dict, cookie: str):
         email = (cl.get('email') or cl.get('preferred_username') or '').lower()
         # Firmenkonto aus dem eingerichteten Mandanten: Adresse gilt als bestätigt
         ok = bool(t and t not in ('common', 'organizations', 'consumers'))
-        return {'anbieter': k, 'sub': str(cl.get('oid') or cl.get('sub')), 'email': email, 'email_ok': ok, 'name': cl.get('name') or '', 'einladung': st.get('i')}
+        return {'anbieter': k, 'sub': str(cl.get('oid') or cl.get('sub')), 'email': email, 'email_ok': ok, 'name': cl.get('name') or '', 'einladung': st.get('i'), 'firma': st.get('f') or None}
     if k == 'google':
         if iss not in ('https://accounts.google.com', 'accounts.google.com'):
             raise SsoFehler('Unerwarteter Herausgeber des Tokens.')
-        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': cl.get('name') or '', 'einladung': st.get('i')}
+        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': cl.get('name') or '', 'einladung': st.get('i'), 'firma': st.get('f') or None}
     if k == 'apple':
         if iss != 'https://appleid.apple.com':
             raise SsoFehler('Unerwarteter Herausgeber des Tokens.')
@@ -279,7 +315,7 @@ def rueckruf(k, params: dict, cookie: str):
             nm = ((u.get('firstName') or '') + ' ' + (u.get('lastName') or '')).strip()
         except ValueError:
             pass
-        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': nm, 'einladung': st.get('i')}
+        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': nm, 'einladung': st.get('i'), 'firma': st.get('f') or None}
     raise SsoFehler('Unbekannter Anbieter.')
 
 
