@@ -625,6 +625,15 @@ def ki_risiken(body: dict = Body(...), u=Depends(current_user)):
         return JSONResponse({'fehler': str(e)}, status_code=503)
 
 
+@app.post('/api/v1/ki/aufgabe')
+def ki_aufgabe(body: dict = Body(...), u=Depends(current_user)):
+    """Freitext → Titel, Datum, Person einer Aufgabe."""
+    try:
+        return ki.aufgabe(str(body.get('text') or ''))
+    except ki.KiFehler as e:
+        return JSONResponse({'fehler': str(e)}, status_code=503)
+
+
 @app.post('/api/v1/ki/text')
 def ki_text(body: dict = Body(...), u=Depends(current_user)):
     """KI-Auftrag: aufgabe = zusammenfassung | antwort | glaetten | protokoll | risiken | test."""

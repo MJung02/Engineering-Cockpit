@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-30 08:53 */
+/* Engineering Cockpit – App, Stand 2026-11-30 09:24 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4414,7 +4414,7 @@ class Component extends DCLogic {
         .replace(/\b(bis|am|zum)\s+(\d{1,2}\.\d{1,2}\.?(\d{2,4})?|morgen|übermorgen|heute|montag|dienstag|mittwoch|donnerstag|freitag|nächste woche|ende des monats)\b/gi, '').replace(/\b(morgen|übermorgen|heute|nächste woche)\b/gi, '').replace(/,?\s*\d+(?:[.,]\d)?\s*(h|std\.?|stunden)\b/gi, '').replace(/\s+/g, ' ').replace(/^[\s,:.-]+|[\s,:.-]+$/g, '');
       if (who !== 'Du') title = title.replace(new RegExp('^' + who.split(' ').pop() + '\\s*', 'i'), '');
       title = title.replace(/^(an|daran,?|dass)\s+/i, '').replace(/^(den|die|das|dem|der)\s+/i, '');
-      if ((typeof EC_REAL !== 'undefined' && EC_REAL)) title = ecTitleClean(title);
+      if ((typeof EC_REAL !== 'undefined' && EC_REAL)) { const r0 = ecTodoText(line); title = r0.title || ecTitleClean(title); if (r0.due) due = r0.due; }
       title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';
       return { title, who, proj, due: due || ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY_ISO : '2026-11-20'), h }; };
     const makeTodo = td => { const inProj = !!td.proj, bossOf2 = BOSS[td.who], sameTeam = TEAM_OF[td.who] && TEAM_OF[td.who] === TEAM_OF['Du'];
@@ -4451,7 +4451,7 @@ class Component extends DCLogic {
       [/einstellung.*projekt|projekt.*einstell|stufe|modul/i, 'Projekteinstellungen öffnest du im Projekt über das Zahnrad oben rechts: Stammdaten, Stufe und Module, Buckets, Etiketten, Rollen, Automatisierungen, Archivieren.', 'Zu SM42', { screen: 'projekt', proj: 'sm42', ptab: 'uebersicht' }],
       [/lpa|audit-?tool|schnittstelle|\bapi\b|mcp|integration|webhook/i, 'Schnittstellen findest du unter Verwaltung › „Integrationen“: Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein, „erledigt“ wird in beiden Apps abgeglichen und vom Auditor bestätigt. REST-API und MCP-Server sind geplant.', 'Zu den Integrationen', { screen: 'admin', adview: 'integ', adMsg: '' }],
       [/import|excel|csv|übernehm.*liste/i, 'Aufgabenlisten aus Excel übernimmst du unter Projekte › „⇪ Import aus Excel“: Zellen kopieren und einfügen oder CSV wählen, Spalten prüfen, übernehmen.', 'Zum Import', { screen: 'import' }],
-      [/aufgabe.*(anleg|erstell)|to-?do anleg|neue aufgabe/i, 'Aufgaben legst du mit „+ Neu“ oben an, direkt in Board, Liste, Kalender oder Personen mit „+ Aufgabe“, oder hier im Chat mit „To-do: …“.', 'Zu Meine Aufgaben', { screen: 'arbeit', arbTab: 'aufgaben' }],
+      [/aufgabe.*(anleg|erstell|\ban\b)|(leg|erstell|mach)\w*\s+(ich\s+)?(eine\s+|ein\s+)?(neue\s+)?aufgabe|to-?do anleg|neue aufgabe/i, 'Aufgaben legst du mit „+ Neu“ oben an, direkt in Board, Liste, Kalender oder Personen mit „+ Aufgabe“, oder hier im Chat mit „To-do: …“.', 'Zu Meine Aufgaben', { screen: 'arbeit', arbTab: 'aufgaben' }],
       [/team.*(geben|vergeben|zuweisen)|an ein team/i, 'An ein Team gibst du eine Aufgabe über „+ Neu“ › „Wer erledigt es?“ › „Ein Team“.', 'Neu öffnen', { panel: { kind: 'new', id: 'new', from: s.screen } }]];
     const isQuestion = tx => /\?\s*$|^(wie|wo|was|wann|warum|wieso|kann|könnte|gibt es|hilfe|zeig|finde|erklär)/i.test(tx) || /\bwo finde|wo (kann|stelle|trage|sehe)|wie (kann|mache|lege|stelle|ändere)/i.test(tx);
     const TODO_SIG = /^(to-?do|aufgabe|notiz)\b|erinnere mich|leg(e)?\b.*\ban\b|nicht vergessen|\b[A-ZÄÖÜ]\.\s?[A-Za-zäöüß]+\s+(soll|muss)\b|^für\s+([A-ZÄÖÜ]|mich)|\b(ich muss|ich sollte|muss noch)\b|^bitte .* (bis|morgen|heute)/i;
@@ -4468,10 +4468,11 @@ class Component extends DCLogic {
         return chatPush([me, { who: 'bot', kind: 'text', text: (over.length ? 'Überfällig (' + over.length + '):\n' + over.map(x => '• ' + this.kenn(x) + ' ' + x.title + ' (' + fmt(D(x.due)) + ')').join('\n') + '\n\n' : '') + (today.length ? 'Heute fällig:\n' + today.map(x => '• ' + this.kenn(x) + ' ' + x.title).join('\n') : 'Heute ist nichts mehr fällig.') + '\n\nSoll ich etwas davon auf Montag legen? Schreib z. B. „SM42-102 auf Montag“.' }], { chatIn: '' }); }
       const mv2 = tx.match(/\b([A-Z]{2,4}\d*-\d{3})\b.*\bauf\s+(montag|dienstag|mittwoch|donnerstag|freitag|\d{1,2}\.\d{1,2}\.?)/i);
       if (mv2) { const x = TASKS.find(z => this.kenn(z).toLowerCase() === mv2[1].toLowerCase()), d2 = WD[mv2[2].toLowerCase()] || parseTodo('bis ' + mv2[2]).due; if (x) { this.setDue(x.id, d2); return chatPush([me, { who: 'bot', kind: 'text', text: '„' + x.title + '“ ist jetzt fällig am ' + fmt(D(d2)) + '2026.' }], { chatIn: '' }); } }
-      if ((typeof EC_REAL !== 'undefined' && EC_REAL) && /\b(status|stand|wie läuft|wie steht|was ist los)\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx);
-      if (isQuestion(tx) && !/^(to-?do|aufgabe|notiz)|erinnere mich|[A-ZÄÖÜ]\.\s?[A-Za-zäöüß]+\s+(soll|muss)/i.test(tx)) { const hits = HELP.filter(([r]) => r.test(tx)).slice(0, 2);
+      if ((typeof EC_REAL !== 'undefined' && EC_REAL) && /\b(status|stand|wie läuft|wie steht|was ist los)\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx, HELP);
+      if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && chatMode !== 'fragen' && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx) && ecTodoChat(this, tx, parseTodo, makeTodo)) return;
+      if (isQuestion(tx) && !(((typeof EC_REAL !== 'undefined' && EC_REAL)) && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) && !/^(to-?do|aufgabe|notiz)|erinnere mich|[A-ZÄÖÜ]\.\s?[A-Za-zäöüß]+\s+(soll|muss)/i.test(tx)) { const hits = HELP.filter(([r]) => r.test(tx)).slice(0, 2);
         if (hits.length) return chatPush([me, { who: 'bot', kind: 'help', text: hits.map(h => h[1]).join('\n\n'), btns: hits.map(h => ({ label: h[2] + ' ›', patch: h[3] })) }], { chatIn: '' });
-        if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecAsk(this, tx);
+        if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecAsk(this, tx, HELP);
         return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf keine Antwort hinterlegt. Im fertigen Cockpit beantwortet das lokale Modell freie Fragen und durchsucht dafür die Hilfe und eure Wissensseiten.\n\nVersuch es z. B. mit „Wo trage ich Urlaub ein?“, „Wie lege ich ein Projekt an?“ oder „Wo finde ich den Papierkorb?“.', btns: [] }], { chatIn: '' }); }
       // Statusmeldungen zu vorhandenen Aufgaben: erledigt, in Arbeit, warte auf
       const ST_DONE = /\b(erledigt|fertig|abgeschlossen|freigegeben|abgehakt|geschafft|gemacht|ist durch|ist raus|verschickt|versendet|gesendet|habe ich (schon|bereits)|hab ich (schon|bereits)|ist (schon|bereits) (freigegeben|erledigt|fertig))\b|\b(habe|hab) ich\b[^.!?]*\b(ge\w+(t|en)|\w+iert|freigeben|erledigt)\b/i;
@@ -4502,7 +4503,7 @@ class Component extends DCLogic {
         return chatPush([me, { who: 'bot', kind: 'status', text: [n0 ? 'Verstanden, ich habe ' + (n0 === 1 ? 'deine Aufgabe' : n0 + ' Aufgaben') + ' aktualisiert:' : '', statusActs.some(a1 => a1.pick) ? 'Welche Aufgabe meinst du? Tippe auf die richtige.' : '', statusActs.some(a1 => a1.none) ? 'Zu „' + statusActs.filter(a1 => a1.none).map(a1 => a1.text).join('“, „') + '“ habe ich keine passende offene Aufgabe von dir gefunden. Wenn es eine neue sein soll, schreib z. B. „To-do: …“.' : ''].filter(Boolean).join('\n'), acts: statusActs.filter(a1 => !a1.none), todos: todos2 }], { chatIn: '', rev: (this.state.rev || 0) + 1 }); }
       const items = tx.split(/\n+|;\s*|\s+und dann\s+/).map(l => l.trim()).filter(l => l.length > 2);
       if (!items.length) return;
-      const explicit = TODO_SIG.test(tx) || items.length > 1 && items.every(l => /^[-•*\d]/.test(l));
+      const explicit = TODO_SIG.test(tx) || (((typeof EC_REAL !== 'undefined' && EC_REAL)) && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) || items.length > 1 && items.every(l => /^[-•*\d]/.test(l));
       if (!explicit) return chatPush([me, { who: 'bot', kind: 'ask', text: 'Verstanden. Soll ich daraus ein To-do machen?', btns: [{ label: '+ Als To-do anlegen', todo: tx }, { label: 'Nein, nur notiert', none: true }] }], { chatIn: '' });
       if (chatMode === 'fragen') { const prev = items.map(parseTodo); return chatPush([me, { who: 'bot', kind: 'ask', text: 'Soll ich ' + (prev.length === 1 ? 'dieses To-do' : 'diese ' + prev.length + ' To-dos') + ' anlegen?\n' + prev.map(p2 => '• ' + p2.title + ' · ' + (p2.who === 'Du' ? 'für dich' : 'für ' + p2.who) + (p2.proj ? ' · ' + p2.proj : '') + ' · fällig ' + fmt(D(p2.due))).join('\n'), btns: [{ label: '✓ Anlegen', todo: tx, force: true }, { label: 'Abbrechen', none: true }] }], { chatIn: '' }); }
       const todos = items.map(parseTodo).map(makeTodo);
@@ -5396,13 +5397,15 @@ function ecMeineFakten(app) {
     'Projekte: ' + U.slice(0, 20).map(u => u.name + ' (' + TASKS.filter(x => x.proj === u.name && !app.isDone(x)).length + ' offene Aufgaben)').join(', ') + '.',
     'Hilfe zur Bedienung: Aufgaben unter „Meine Arbeit“, Projekte unter „Projekte“, Gelöschtes im Papierkorb (Symbol neben der Glocke), Einstellungen über das eigene Bild oben rechts, Verwaltung nur für Admins.'].join('\n');
 }
-function ecAsk(app, tx) {
+function ecAsk(app, tx, help) {
   const id = 'q' + Date.now().toString(36), u = ecFindProj(app, tx);
   const btns = u ? [{ label: 'Zum Projekt ' + u.name + ' ›', patch: { screen: 'projekt', proj: u.key, ptab: 'uebersicht' } }] : [];
   const chat0 = app.state.chat || [];
   app.setState({ chatIn: '', chat: chat0.concat([{ who: 'me', kind: 'text', text: tx }, { who: 'bot', kind: 'text', text: '… die KI denkt nach (einige Sekunden)', ecQ: id }]) });
   const setA = (text, b) => app.setState({ chat: (app.state.chat || []).map(m => (m && m.ecQ === id ? { who: 'bot', kind: b && b.length ? 'help' : 'text', text, btns: b || [] } : m)) });
-  const eingabe = 'Frage: ' + tx + '\n\nKontext aus dem Cockpit:\n' + (u ? ecProjFakten(app, u) : ecMeineFakten(app));
+  // Bedienfragen („Wie lege ich …“, „Wo finde ich …“) mit der Bedienhilfe beantworten, sonst mit den eigenen Daten
+  const how = !u && /^(wie|wo|womit|wohin|kann ich|könnte ich|gibt es eine möglichkeit)\b/i.test(String(tx).trim()), hilfe = (help || []).map(h => '- ' + h[1]).join('\n');
+  const eingabe = 'Frage: ' + tx + '\n\n' + (how && hilfe ? 'Bedienhilfe des Cockpits (nur daraus antworten, kurz und konkret: wo klicken):\n' + hilfe : 'Kontext aus dem Cockpit:\n' + (u ? ecProjFakten(app, u) : ecMeineFakten(app)));
   fetch('api/v1/ki/text', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aufgabe: 'frage', eingabe }) })
     .then(r => r.json().then(j => [r.ok, j]))
     .then(([ok, j]) => setA(ok ? j.text + '\n\n(KI auf dem Cockpit-Server, bitte prüfen)' : (j.fehler || 'Die KI ist gerade nicht erreichbar.') + (u ? '\n\nDie Fakten:\n' + ecProjFakten(app, u) : ''), btns))
@@ -5854,6 +5857,76 @@ function ecVertr(app, t, accent) {
     opts: org.filter(p => p.k !== me.kuerzel).map(p => ({ label: p.n + ' (' + p.k + ')', pressed: V.k === p.k ? 'true' : 'false', ring: V.k === p.k ? accent : t.border, bg: V.k === p.k ? t.soft : t.surface, go: () => app.setState({ vtF: Object.assign({}, V, { k: V.k === p.k ? '' : p.k }) }) })),
     save: () => { if (!V.k) return app.setState({ vtMsg: 'Erst eine Person wählen.' }); send({ kuerzel: V.k, von: V.von, bis: V.bis }); }, clear: () => send({ kuerzel: '' }),
     msg: s.vtMsg || '', hasMsg: !!s.vtMsg, noOrg: !org.length };
+}
+
+// ================= Assistent: Aufgaben aus freiem Text verstehen =================
+// Ist das ein Auftrag, eine Aufgabe anzulegen? (Frage oder Befehl, egal wie formuliert)
+function ecIsTodoIntent(tx) {
+  const s = String(tx || '').trim();
+  if (/^(wie|wo|welche[rsmn]?|was|wann|warum|wieso|weshalb|gibt es|zeig)\b/i.test(s)) return false;
+  if (/^(to-?do|todo|aufgabe|notiz|reminder)\b/i.test(s)) return true;
+  return /\b(aufgabe|to-?do|todo|to-?do-?liste|aufgabenliste|erinnerung)\b/i.test(s) && /\b(anleg|erstell|leg|setz|plan|eintrag|trag|notier|merk|vormerk|hinzu|füg|aufnehm|aufschreib|schreib|mach|anlegen|neue?n?|für morgen|für heute|bitte|kannst|könntest|würdest)/i.test(s)
+    || /\b(erinner|notier dir|merk dir|vormerken|einplanen|plane\b.*\bein\b|trag\b.*\bein\b)/i.test(s) || /\b(auf|in) (die|meine|unsere) (liste|to-?do)/i.test(s);
+}
+// Datum aus dem Text (immer nach festen Regeln, nie von der KI)
+function ecTodoDate(s) {
+  const t = ' ' + String(s || '').toLowerCase() + ' ', B = '(^|[^a-zäöüß])', E = '([^a-zäöüß]|$)';
+  const dm = t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?/); if (dm) return ecDmIso(+dm[1], +dm[2], dm[3]);
+  if (new RegExp(B + 'übermorgen' + E).test(t)) return ecPlus(2);
+  if (new RegExp(B + '(morgen|morgigen|morgige)' + E).test(t)) return ecPlus(1);
+  if (new RegExp(B + '(heute|heutigen|heutige)' + E).test(t)) return ecPlus(0);
+  const n = t.match(/in (\d{1,3}) (tag|tagen|woche|wochen)\b/); if (n) return ecPlus(+n[1] * (/woche/.test(n[2]) ? 7 : 1));
+  if (/(ende|ende der|ende dieser) woche|bis freitag|zum wochenende/.test(t)) { const d = (5 - TODAY.getDay() + 7) % 7; return ecPlus(d === 0 && TODAY.getDay() !== 5 ? 7 : d); }
+  if (/nächste[nr]? woche/.test(t)) return ecNextMonday();
+  if (/ende des monats|monatsende|ende monat/.test(t)) return ecMonthEnd();
+  const W = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+  for (let i = 0; i < 7; i++) if (new RegExp(B + W[i] + E).test(t)) { let d = (i - TODAY.getDay() + 7) % 7; if (d === 0) d = 7; return ecPlus(d); }
+  return '';
+}
+// Titel aus dem Text: Anführungszeichen → nach dem Doppelpunkt → Satz ohne Bitte/Befehl/Zeitangabe; „zum Umprogrammieren der Maschine“ → „Maschine umprogrammieren“
+function ecTodoText(line) {
+  let s = String(line || '').trim(), title = '';
+  const q = s.match(/[‚'"„“”«»‹›]([^‚'"„“”«»‹›]{2,140})[‘'"“”»«›‹]/); if (q) title = q[1];
+  if (!title) { const c = s.match(/^([^:]{0,80}):\s*(.{2,})$/); if (c && /(aufgabe|to-?do|todo|notiz|erinner|morgen|heute|übermorgen|woche|montag|dienstag|mittwoch|donnerstag|freitag|bitte|neu|für)/i.test(c[1])) title = c[2]; }
+  const DATE =/\s(für\s+)?(den\s+|am\s+|bis\s+(zum\s+)?|zum\s+)?(heutigen\s+tag|morgigen\s+tag|übermorgen|morgen|heute|nächste[nr]?\s+woche|ende\s+(der|dieser)\s+woche|ende\s+des\s+monats|monatsende|in\s+\d+\s+(tag|tagen|woche|wochen)|(nächsten\s+)?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|\d{1,2}\.\d{1,2}\.?(\d{2,4})?)(?=[\s,])/gi;
+  if (title && !q) title = (' ' + title + ' ').replace(DATE, ' ').replace(/\s+/g, ' ').trim();
+  if (!title) {
+    // Nebensätze, die nur den Auftrag beschreiben („…, bitte als Aufgabe anlegen“), abtrennen
+    const segs = s.replace(/[?!.]+\s*$/, '').split(/\s*,\s*/), keep = segs.filter(g => !/(aufgabe|to-?do|anlegen|erstellen|eintragen|notier|liste|einplanen)/i.test(g));
+    let t = ' ' + (keep.length && keep.length < segs.length ? keep.join(', ') : segs.join(', ')) + ' ';
+    t = t.replace(DATE, ' ');
+    t = t.replace(/\s(muss|müssen|sollte|sollten|soll|möchte|will)\s+(ich|wir)\s/gi, ' ').replace(/\s(kannst|könntest|würdest|kann|könnte)\s+du\s/gi, ' ').replace(/\s(bitte|mal|doch|gerne|schnell|noch)\s/gi, ' ').replace(/\s(für\s+mich|für\s+uns)\s/gi, ' ').replace(/\s(mir|uns|mich)\s/gi, ' ')
+      .replace(/\s(ich|wir)\s+(muss|müssen|sollte|sollten|möchte|möchten|will|wollen)\s/gi, ' ').replace(/\s(für\s+mich)\s/gi, ' ')
+      .replace(/\serinnere?\s+(daran,?\s*)?/gi, ' ').replace(/\sdaran,?\s/gi, ' ').replace(/\sdass\s/gi, ' ')
+      .replace(/\s(auf|in)\s+(meine|die|unsere)\s+(to-?do-?liste|todo-?liste|aufgabenliste|liste)\s/gi, ' ')
+      .replace(/\s(eine|einen|die|der|neue|neuen|eine neue)?\s*(aufgabe|to-?do|todo|erinnerung|notiz)\s/gi, ' ')
+      .replace(/\s(anlegen|erstellen|erstelle|anlege|eintragen|einplanen|notieren|notiere|vormerken|hinzufügen|aufnehmen|aufschreiben|setzen|setz|setze|plane|planen|leg|lege|trag|trage|füg|füge|merk|merke|mach|mache|machen)\s/gi, ' ')
+      .replace(/\s(an|ein|vor|hinzu|auf)\s*$/i, ' ').replace(/\s(zum|zur|fürs|für das|für den|für die)\s*$/i, ' ');
+    const nom = t.match(/(zum|zur|fürs|für das)\s+([A-ZÄÖÜ][a-zäöüß]+en)\s+(der|des|von|vom|von der|von den)\s+(.+?)\s*$/);
+    if (nom) t = nom[4].replace(/^(der|die|das|den|dem|des)\s+/i, '') + ' ' + nom[2].toLowerCase();
+    t = t.replace(/\b(\w+?)zu(\w{3,}en)\b/g, (m0, a, b) => (/^(um|an|auf|aus|ein|ab|nach|vor|mit|weg|zurück|durch|her|hin|fest|frei|los|zusammen|vorbei)$/i.test(a) ? a + b : m0)).replace(/\bzu\s+(\w+en)\b/g, '$1');
+    title = t.replace(/\s+/g, ' ').trim().replace(/^(die|der|das|den|dem|eine|einen|ein)\s+/i, '');
+  }
+  if (!q && typeof ecTitleClean === 'function') title = ecTitleClean(title);
+  title = title.replace(/\s+/g, ' ').replace(/^[\s,:;.\-–]+|[\s,:;.!?\-–]+$/g, '');
+  title = title ? title.charAt(0).toUpperCase() + title.slice(1) : '';
+  const ok = title.length >= 3 && title.split(' ').length <= 9 && !(!q && /\b(dass|damit|weil|ob)\s+(ich|wir|du)\b/i.test(s)) &&!/\b(bitte|kannst|könntest|aufgabe|to-?do|erstell\w*|anleg\w*|einplan\w*|liste|erinner\w*)\b/i.test(title);
+  return { title, due: ecTodoDate(s), ok };
+}
+// Chat: Aufgabe anlegen – Regeln zuerst, bei unsicherem Titel die KI auf dem Server
+function ecTodoChat(app, tx, parseTodo, makeTodo) {
+  const items = String(tx).split(/\n+|;\s*|\s+und dann\s+/).map(l => l.trim()).filter(l => l.length > 2); if (!items.length) return false;
+  const me = { who: 'me', kind: 'text', text: tx }, R = items.map(ecTodoText), sentOf = todos => (app.state.sent || []).concat(todos.filter(td => !td.id).map(td => ({ title: td.title, who: td.who, proj: 'Ohne Projekt', h: td.h, status: td.mode === 'annahme' ? 'annahme' : 'wartet', boss: td.boss })));
+  const build = (l, r, kiTitle) => { const p = parseTodo(l); if (kiTitle || r.title) p.title = kiTitle || r.title; if (r.due) p.due = r.due; return p; };
+  if (R.every(r => r.ok)) { const todos = items.map((l, i) => makeTodo(build(l, R[i])));
+    app.setState({ chat: (app.state.chat || []).concat([me, { who: 'bot', kind: 'todo', text: todos.length === 1 ? 'Erledigt, ich habe angelegt:' : todos.length + ' To-dos angelegt:', todos }]), chatIn: '', rev: (app.state.rev || 0) + 1, sent: sentOf(todos) }); return true; }
+  const id = 'kt' + Date.now().toString(36);
+  app.setState({ chatIn: '', chat: (app.state.chat || []).concat([me, { who: 'bot', kind: 'text', text: '… die KI liest die Aufgabe heraus', ecQ: id }]) });
+  Promise.all(items.map((l, i) => (R[i].ok ? Promise.resolve(null) : fetch('api/v1/ki/aufgabe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: l }) })
+    .then(r => (r.ok ? r.json() : null)).catch(() => null))))
+    .then(K => { const todos = items.map((l, i) => makeTodo(build(l, R[i], K[i] && K[i].titel ? K[i].titel.charAt(0).toUpperCase() + K[i].titel.slice(1) : '')));
+      app.setState({ chat: (app.state.chat || []).map(m => (m && m.ecQ === id ? { who: 'bot', kind: 'todo', text: (todos.length === 1 ? 'Erledigt, ich habe angelegt:' : todos.length + ' To-dos angelegt:') + (K.some(Boolean) ? ' (Titel von der KI erkannt, bitte kurz prüfen)' : ''), todos } : m)), rev: (app.state.rev || 0) + 1, sent: sentOf(todos) }); });
+  return true;
 }
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };

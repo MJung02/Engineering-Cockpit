@@ -101,6 +101,7 @@ AUFGABEN = {
     'frage': ('Beantworte die Frage der Person kurz, in höchstens fünf Sätzen, und nur mit den Angaben im Kontext. '
               'Bei einer Frage nach dem Projektstatus: zuerst eine Einschätzung (im Plan, kritisch oder in Verzug) mit Begründung, '
               'dann das Wichtigste (Überfälliges, nächster Termin, Risiken). Rede die Person mit „du“ an. '
+              'Bei Fragen zur Bedienung antworte nur mit der Bedienhilfe im Kontext und sag, wo man klickt. '
               'Steht die Antwort nicht im Kontext, sag das ehrlich. Keine erfundenen Zahlen, keine Überschriften.', 320),
 }
 
@@ -249,3 +250,30 @@ def risiken(projekt, vorhandene=None):
     if not out:
         raise KiFehler('Die KI hat keine verwertbaren Risiken geliefert. Bitte nochmal versuchen.')
     return {'risiken': out[:5], 'dauer': r['dauer']}
+
+
+AUFGABE_ANWEISUNG = (
+    'Aus der Nachricht soll eine Aufgabe (To-do) werden. Heute ist {heute}. Gib NUR genau diese drei Zeilen aus:\n'
+    'TITEL: <kurzer Aufgabentitel im Stil „Objekt Verb“, z. B. „Maschine umprogrammieren“, „Angebot prüfen“; ohne Bitte, ohne Datum>\n'
+    'DATUM: <Fälligkeit als JJJJ-MM-TT, leer wenn keine genannt>\n'
+    'PERSON: <für wen, nur wenn ein anderer Name genannt ist, sonst leer>')
+
+
+def aufgabe(text, heute=None):
+    """Freitext → {'titel', 'datum', 'person'} (Rückfall, wenn die Regeln im Chat unsicher sind)."""
+    import datetime as dt
+    import re
+    h = heute or dt.date.today()
+    tage = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag']
+    AUFGABEN['_aufg'] = (AUFGABE_ANWEISUNG.format(heute=tage[h.weekday()] + ', ' + h.isoformat()), 80)
+    r = ausfuehren('_aufg', (text or '').strip()[:600])
+    out = {'titel': '', 'datum': '', 'person': '', 'dauer': r['dauer']}
+    for z in r['text'].splitlines():
+        m = re.match(r'^\s*(TITEL|DATUM|PERSON)\s*:\s*(.*)$', z.strip(), re.I)
+        if m:
+            out[m.group(1).lower()] = m.group(2).strip().strip('"„“‚‘\'').rstrip('.')
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', out['datum'] or ''):
+        out['datum'] = ''
+    if not out['titel']:
+        raise KiFehler('Die KI konnte keine Aufgabe erkennen.')
+    return out

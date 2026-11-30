@@ -653,6 +653,27 @@
       V().vtr.clear(); await until(() => /entfernt/.test(app.state.vtMsg || ''), 6000);
       const me2 = await (await fetch('api/v1/auth/ich')).json();
       ok('Vertretung entfernt', !me2.benutzer.firma.org.find(p => p.k === mk).vertr);
+    } else if (step === 'chat2') {
+      // Assistent: fünf Formulierungen → immer „Maschine umprogrammieren“, morgen; KI-Rückfall; Hilfe-Frage bleibt Hilfe
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, E = F().__ec, T0 = new Date(F().EC_TODAY + 'T00:00:00'), iso = n => { const d = new Date(T0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      const say = async txt => { app.setState({ chatOpen: true, chatIn: txt, chatMode: 'auto' }); await wait(120); V().chat.send(); await wait(350); };
+      const S5 = ['Neue Aufgabe für morgen anlegen: Maschine umprogrammieren.', 'Kannst du mir bitte für morgen eine Aufgabe zum Umprogrammieren der Maschine erstellen?', 'Setz ‚Maschine umprogrammieren‘ auf meine To-do-Liste für morgen.', 'To-do morgen: Maschine umprogrammieren.', 'Bitte plane die Aufgabe ‚Maschine umprogrammieren‘ für den morgigen Tag ein.'];
+      for (const tx of S5) {
+        const n0 = E.TASKS.length; await say(tx);
+        const x = E.TASKS.slice(n0).find(z => z.title === 'Maschine umprogrammieren');
+        ok('„' + tx.slice(0, 50) + '…“ → Maschine umprogrammieren, morgen', !!x && x.due === iso(1) && app.ownerOf(x) === 'Du', JSON.stringify(E.TASKS.slice(n0).map(z => [z.title, z.due])));
+        if (x) { E.TASKS.splice(E.TASKS.indexOf(x), 1); delete E.TASK[x.id]; }
+      }
+      const n1 = E.TASKS.length; await say('Erinnere mich übermorgen daran, dass ich dem Lieferanten wegen der Ventilinsel schreibe');
+      await until(() => !(app.state.chat || []).some(m => m && m.ecQ), 90000);
+      const y = E.TASKS.slice(n1)[0];
+      ok('KI-Rückfall: Aufgabe angelegt, übermorgen, Titel ohne Füllwörter', !!y && y.due === iso(2) && !/erinner|dass|übermorgen/i.test(y.title), y && JSON.stringify([y.title, y.due]));
+      log.push('INFO KI-Titel: ' + (y && y.title));
+      if (y) { E.TASKS.splice(E.TASKS.indexOf(y), 1); delete E.TASK[y.id]; }
+      const n2 = E.TASKS.length; await say('Wie lege ich eine Aufgabe an?');
+      ok('Hilfe-Frage legt keine Aufgabe an', E.TASKS.length === n2 && /„\+ Neu“/.test(((app.state.chat || []).slice(-1)[0] || {}).text || ''), ((app.state.chat || []).slice(-1)[0] || {}).text);
+      app.setState({ chat: null }); await wait(2500);
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

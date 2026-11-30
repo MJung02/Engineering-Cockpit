@@ -351,7 +351,7 @@ code = sub(code, "due = '2026-11-16';", "due = " + REAL + " ? ecPlus(1) : '2026-
 code = sub(code, "due = '2026-11-20'; if (!due && /ende", "due = " + REAL + " ? ecNextMonday() : '2026-11-20'; if (!due && /ende")
 code = sub(code, "due = '2026-11-30';", "due = " + REAL + " ? ecMonthEnd() : '2026-11-30';")
 code = sub(code, "due: due || '2026-11-20', h }; };", "due: due || (" + REAL + " ? TODAY_ISO : '2026-11-20'), h }; };")
-code = sub(code, "      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';", "      if (" + REAL + ") title = ecTitleClean(title);\n      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';")
+code = sub(code, "      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';", "      if (" + REAL + ") { const r0 = ecTodoText(line); title = r0.title || ecTitleClean(title); if (r0.due) due = r0.due; }\n      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';")
 code = sub(code, "      if (isQuestion(tx) && !/^(to-?do", "      if (" + REAL + " && /\\b(status|stand|wie läuft|wie steht|was ist los)\\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx);\n      if (isQuestion(tx) && !/^(to-?do")
 code = sub(code, "        return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf", "        if (" + REAL + ") return ecAsk(this, tx);\n        return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf")
 
@@ -506,6 +506,14 @@ tpl = sub(tpl, '                <sc-if value="{{absSw.show}}" hint-placeholder-v
                   <sc-if value="{{vtr.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="font-size: 13px; font-weight: 600">{{vtr.msg}}</div></sc-if>
                 </div></sc-if>
                 <sc-if value="{{absSw.show}}" hint-placeholder-val="{{false}}">""")
+
+# --- Assistent: Aufgaben-Wunsch in jeder Formulierung erkennen (Regeln, KI als Rückfall) ---
+code = sub(code, "      if (isQuestion(tx) && !/^(to-?do", "      if ((" + REAL + ") && chatMode !== 'fragen' && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx) && ecTodoChat(this, tx, parseTodo, makeTodo)) return;\n      if (isQuestion(tx) && !((" + REAL + ") && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) && !/^(to-?do")
+code = sub(code, "const explicit = TODO_SIG.test(tx) ||", "const explicit = TODO_SIG.test(tx) || ((" + REAL + ") && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) ||")
+
+# --- Assistent: Bedienfragen erkennen und mit der Bedienhilfe beantworten ---
+code = sub(code, "[/aufgabe.*(anleg|erstell)|to-?do anleg|neue aufgabe/i,", "[/aufgabe.*(anleg|erstell|\\ban\\b)|(leg|erstell|mach)\\w*\\s+(ich\\s+)?(eine\\s+|ein\\s+)?(neue\\s+)?aufgabe|to-?do anleg|neue aufgabe/i,")
+code = sub(code, "return ecAsk(this, tx);", "return ecAsk(this, tx, HELP);", count=2)
 
 # --- Excel-Import: .xlsx liest der Server ---
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
