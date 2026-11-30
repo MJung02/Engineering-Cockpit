@@ -22,6 +22,7 @@
     D().getElementById('lg-go').click();
     return appUp();
   };
+  const tfile = n => { const dt = new (F().DataTransfer)(); dt.items.add(new (F().File)(['Inhalt ' + n], n, { type: 'text/plain' })); return dt.files; };
   const load = async url => { fr.src = url; await wait(300); await until(() => D() && D().readyState === 'complete'); };
   try {
     if (step === 'scan') {
@@ -456,7 +457,8 @@
         await go('vxprod');
         ok('Produkte jetzt mit Hardware und Sicherheit', /Hardwarearchitektur/.test(txt2()) && /Sicherheitsanalyse/.test(txt2()));
         await go('vxdp');
-        for (const n of ['Gesamtsystemspezifikation (Pflichtenheft)', 'Sicherheitskonzept']) await fin(n);
+        for (const n of ['Gesamtsystemspezifikation (Pflichtenheft)', 'Sicherheitskonzept']) { await go('vxprod'); row(n).upload({ target: { files: tfile(n + '.txt'), value: '' } }); await until(() => row(n).hasFiles, 6000); await fin(n); }
+        await go('vxdp');
         dp('System spezifiziert').go(); await wait(80);
         ok('Lehrbuch: Entscheidungspunkte nur der Reihe nach', !dp('System spezifiziert').frei && /Reihe nach/.test(app.state.vxMsg || ''), app.state.vxMsg);
         ok('Gespeichert', await saved()); await wait(2500);
@@ -517,8 +519,10 @@
         V().wfx.tie.set({ target: { value: 100 } }); await wait(150); await go('wfdok');
         Dk('Pflichtenheft').next(); await wait(80);
         ok('100 %: Pflichtenheft erst nach Lastenheft', /baut auf dem freigegebenen Lastenheft/.test(app.state.wfMsg || ''), app.state.wfMsg);
+        Dk('Lastenheft').upload({ target: { files: tfile('Lastenheft.txt'), value: '' } }); await until(() => Dk('Lastenheft').hasFiles, 6000);
         Dk('Lastenheft').next(); await wait(60); Dk('Lastenheft').next(); await wait(80);
         ok('Lastenheft freigegeben (Version 1)', Dk('Lastenheft').frei && /Version 1/.test(Dk('Lastenheft').ver));
+        Dk('Pflichtenheft').upload({ target: { files: tfile('Pflichtenheft.txt'), value: '' } }); await until(() => Dk('Pflichtenheft').hasFiles, 6000);
         Dk('Pflichtenheft').next(); await wait(60); Dk('Pflichtenheft').next(); await wait(80);
         ok('Pflichtenheft freigegeben', Dk('Pflichtenheft').frei);
         Dk('Lastenheft').change(); await wait(80);
@@ -612,7 +616,7 @@
       app.openProject(w1.key); await wait(120); app.setState({ ptab: 'planung', upPlanV: Object.assign({}, app.state.upPlanV, { [w1.key]: 'wfdok' }) }); await wait(250);
       const dk = n => V().wfx.doks.find(d => d.name === n);
       dk('Lastenheft').upload({ target: { files: file('Lastenheft_v2.txt'), value: '' } });
-      ok('Datei am Lastenheft', await until(() => dk('Lastenheft').hasFiles, 6000) && /Lastenheft_v2\.txt/.test(txt2()));
+      ok('Datei am Lastenheft', await until(() => dk('Lastenheft').files.some(f => /Lastenheft_v2/.test(f.name)), 6000) && /Lastenheft_v2\.txt/.test(txt2()));
       ok('Gespeichert', await saved()); await wait(2500);
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
