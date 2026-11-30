@@ -11,7 +11,7 @@ import db
 REGIONEN = [('NW', 'Nordrhein-Westfalen'), ('HE', 'Hessen'), ('BW', 'Baden-Württemberg'), ('BY', 'Bayern'), ('TH', 'Thüringen'), ('SN', 'Sachsen'), ('NI', 'Niedersachsen'),
             ('RP', 'Rheinland-Pfalz'), ('BE', 'Berlin'), ('HH', 'Hamburg'), ('ST', 'Sachsen-Anhalt'), ('BB', 'Brandenburg'), ('MV', 'Mecklenburg-Vorpommern'), ('SH', 'Schleswig-Holstein'),
             ('SL', 'Saarland'), ('HB', 'Bremen'), ('AT', 'Österreich'), ('CZ', 'Tschechien'), ('CH', 'Schweiz')]
-STANDARD = {'freigeber': '', 'urlaub': True, 'feiertage': ['NW', 'HE', 'BW', 'TH', 'SN', 'AT', 'CZ'], 'domains': '', 'org': {}}
+STANDARD = {'freigeber': '', 'urlaub': True, 'feiertage': ['NW', 'HE', 'BW', 'TH', 'SN', 'AT', 'CZ'], 'domains': '', 'org': {}, 'pfrei': 'bl'}
 
 
 def _cfg(raw):
@@ -99,7 +99,8 @@ def org_pruefen(fid, org):
     for uid, e in org.items():
         if uid not in ids or not isinstance(e, dict):
             continue
-        d = {'abt': str(e.get('abt') or '').strip()[:80], 'lead': bool(e.get('lead'))}
+        d = {'abt': str(e.get('abt') or '').strip()[:80], 'lead': bool(e.get('lead')), 'ort': str(e.get('ort') or '').strip()[:80],
+             'fkt': e.get('fkt') if e.get('fkt') in ('bl', 'fl') else ''}
         for k in ('chef', 'vertr'):
             v = e.get(k)
             if v in ids and v != uid:
@@ -122,6 +123,39 @@ def org_pruefen(fid, org):
     return out
 
 
+def _vertreten(org, uid, heute=None):
+    """Person oder – im Vertretungszeitraum – ihre Vertretung."""
+    import datetime as _dt
+    e = org.get(uid) or {}
+    h = (heute or _dt.date.today()).isoformat()
+    if e.get('vertr') and e.get('vvon') and e.get('vbis') and e['vvon'] <= h <= e['vbis']:
+        return e['vertr']
+    return uid
+
+
+def projekt_freigeber(f, uid, heute=None):
+    """Projektfreigabe nach Standort: Fertigungsleiter in der eigenen Linie (falls erlaubt), sonst Betriebsleiter des Standorts.
+    Wer selbst Betriebsleiter ist, braucht die Freigabe der/des eigenen Vorgesetzten. Vertretung wird berücksichtigt."""
+    c = (f or {}).get('einstellungen', {})
+    org = c.get('org') or {}
+    me = org.get(uid) or {}
+    ort = me.get('ort')
+    if not ort:
+        return None
+    if me.get('fkt') == 'bl':
+        return chef_von(f, uid, heute)
+    kette, cur, seen = [], me.get('chef'), set()
+    while cur and cur not in seen:
+        seen.add(cur); kette.append(cur); cur = (org.get(cur) or {}).get('chef')
+    if c.get('pfrei') == 'bl_fl' and me.get('fkt') != 'fl':
+        fl = next((k for k in kette if (org.get(k) or {}).get('fkt') == 'fl' and (org.get(k) or {}).get('ort') == ort), None)
+        if fl:
+            return _vertreten(org, fl, heute)
+    bl = next((k for k in kette if (org.get(k) or {}).get('fkt') == 'bl' and (org.get(k) or {}).get('ort') == ort), None) \
+        or next((k for k, e in sorted(org.items()) if e.get('fkt') == 'bl' and e.get('ort') == ort and k != uid), None)
+    return _vertreten(org, bl, heute) if bl else None
+
+
 def chef_von(f, uid, heute=None):
     """Zuständig für Freigaben einer Person: Vorgesetzte(r), während deren Vertretungszeitraum die Vertretung."""
     import datetime as _dt
@@ -141,8 +175,32 @@ def org_liste(f):
     org = (f or {}).get('einstellungen', {}).get('org') or {}
     ms = [m for m in mitglieder(f['id']) if m['aktiv']] if f else []
     kz = {m['id']: m['kuerzel'] for m in ms}
-    return [{'k': m['kuerzel'], 'n': m['name'], 'abt': (org.get(m['id']) or {}).get('abt', ''), 'lead': bool((org.get(m['id']) or {}).get('lead')),
+    return [{'k': m['kuerzel'], 'n': m['name'], 'abt': (org.get(m['id']) or {}).get('abt', ''), 'lead': bool((org.get(m['id']) or {}).get('lead')), 'ort': (org.get(m['id']) or {}).get('ort', ''), 'fkt': (org.get(m['id']) or {}).get('fkt', ''),
+             'vertr': kz.get((org.get(m['id']) or {}).get('vertr'), ''), 'vvon': (org.get(m['id']) or {}).get('vvon', ''), 'vbis': (org.get(m['id']) or {}).get('vbis', ''),
              'chef': kz.get((org.get(m['id']) or {}).get('chef'), '')} for m in ms]
+
+
+def vertretung_setzen(f, uid, kuerzel, von, bis):
+    """Eigene Vertretung (Selbstbedienung): Kollegin/Kollege derselben Firma und Zeitraum; leer = keine Vertretung."""
+    import datetime as _dt
+    org = dict((f['einstellungen'].get('org') or {}))
+    e = dict(org.get(uid) or {})
+    if not kuerzel:
+        for k in ('vertr', 'vvon', 'vbis'):
+            e.pop(k, None)
+    else:
+        m = next((x for x in mitglieder(f['id']) if x['kuerzel'] == kuerzel and x['aktiv'] and x['id'] != uid), None)
+        if not m:
+            raise DomainFehler('Die Vertretung muss eine aktive Person aus der eigenen Firma sein.')
+        try:
+            v, b = _dt.date.fromisoformat(str(von)[:10]), _dt.date.fromisoformat(str(bis)[:10])
+        except ValueError:
+            raise DomainFehler('Bitte Zeitraum (von und bis) angeben.')
+        if b < v:
+            raise DomainFehler('„bis“ liegt vor „von“.')
+        e.update({'vertr': m['id'], 'vvon': v.isoformat(), 'vbis': b.isoformat()})
+    org[uid] = e
+    return aendern(f['id'], einstellungen={'org': org})
 
 
 def aendern(fid, name=None, aktiv=None, einstellungen=None):
@@ -160,6 +218,8 @@ def aendern(fid, name=None, aktiv=None, einstellungen=None):
             cfg['feiertage'] = [x for x in einstellungen['feiertage'] if x in ok]
         if 'domains' in einstellungen:
             cfg['domains'] = domains_pruefen(einstellungen['domains'], fid)
+        if einstellungen.get('pfrei') in ('bl', 'bl_fl'):
+            cfg['pfrei'] = einstellungen['pfrei']
         if 'org' in einstellungen and isinstance(einstellungen['org'], dict):
             cfg['org'] = org_pruefen(fid, einstellungen['org'])
     with db.tx() as cur:

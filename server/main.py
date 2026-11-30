@@ -77,7 +77,7 @@ def freigeber(u=None):
     """Freigeber (Chef) für Anträge: je Firma eingestellt, sonst der erste Firmen-Admin; ohne Firma: Instanz-Einstellung bzw. erster Admin."""
     f = firmen.hole(u.get('firma_id')) if u else None
     if f:
-        c = firmen.chef_von(f, u['id'])
+        c = firmen.projekt_freigeber(f, u['id']) or firmen.chef_von(f, u['id'])
         if c:
             cu = auth.find_user(uid=c)
             if cu and cu.get('aktiv'):
@@ -684,6 +684,19 @@ def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
         return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=ein)
     except firmen.DomainFehler as e:
         raise HTTPException(400, str(e))
+
+
+@app.post('/api/v1/firma/vertretung')
+def firma_vertretung(body: dict = Body(...), u=Depends(current_user)):
+    """Eigene Vertretung setzen oder löschen (jedes Firmenmitglied für sich selbst)."""
+    f = firmen.hole(u.get('firma_id'))
+    if not f:
+        raise HTTPException(403, 'Nur für Mitglieder einer Firma.')
+    try:
+        firmen.vertretung_setzen(f, u['id'], (body.get('kuerzel') or '').strip(), body.get('von'), body.get('bis'))
+    except firmen.DomainFehler as e:
+        raise HTTPException(400, str(e))
+    return {'ok': True}
 
 
 @app.get('/api/v1/firma/sso')

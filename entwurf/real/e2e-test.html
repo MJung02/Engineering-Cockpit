@@ -624,16 +624,35 @@
       // Teams aus dem Organigramm (Carla in „Konstruktion“), Verwaltungsseite „Organigramm und Vertretung“
       await load('./'); ok('Login Carla', await login('carla@test.de')); await wait(3000);
       const app = F().dcApp; app.setState({ screen: 'teams', panel: null }); await wait(400);
-      const T = F().__ec.TEAMS, k = Object.keys(T).find(x => T[x].name === 'Konstruktion');
-      ok('Team „Konstruktion“ aus dem Organigramm', !!k, Object.keys(T).map(x => T[x].name).join(', '));
-      ok('Carla ist Mitglied („Du“), Teamleitung gesetzt', !!k && T[k].members.some(m => m[0] === 'Du') && T[k].lead && T[k].lead !== 'Du', k && JSON.stringify(T[k].members));
-      ok('Team „Einkauf“ ebenfalls', Object.keys(T).some(x => T[x].name === 'Einkauf'));
-      ok('Freigeber im Cockpit = Vorgesetzte(r)', !!F().EC_CHEF && F().EC_CHEF === T[k].lead, F().EC_CHEF);
+      const T = F().__ec.TEAMS, me0 = await (await fetch('api/v1/auth/ich')).json(), mine = me0.benutzer.firma.org.find(p => p.k === me0.benutzer.kuerzel);
+      const k = Object.keys(T).find(x => T[x].name === mine.abt);
+      ok('Team der eigenen Abteilung („' + mine.abt + '“) aus dem Organigramm', !!k, Object.keys(T).map(x => T[x].name).join(', '));
+      ok('Carla ist Mitglied („Du“), Teamleitung gesetzt', !!k && T[k].members.some(m => m[0] === 'Du') && !!T[k].lead, k && JSON.stringify(T[k].members));
+      ok('je Abteilung ein Team', new Set(me0.benutzer.firma.org.map(p => p.abt).filter(Boolean)).size <= Object.keys(T).filter(x => /^org_/.test(x)).length);
+      ok('Freigeber im Cockpit = Freigeber laut Server', !!F().EC_CHEF && F().EC_CHEF === me0.freigeber, F().EC_CHEF + ' / ' + me0.freigeber);
       ok('Login Admin', await login('admin@test.de')); await wait(2000);
       F().dcApp.setState({ screen: 'ecadmin', panel: null }); await wait(300);
       const ifr = D().querySelector('iframe[title="Verwaltung"]'); await until(() => ifr.contentDocument && ifr.contentDocument.querySelector('[data-k="f_org"]'), 8000);
       ifr.contentDocument.querySelector('[data-k="f_org"]').click();
       ok('Verwaltung: Organigramm mit Tabelle und Hierarchie', await until(() => /Hierarchie/.test(ifr.contentDocument.body.innerText) && ifr.contentDocument.querySelectorAll('[data-o][data-f="chef"]').length >= 3, 8000));
+    } else if (step === 'vertr') {
+      // Eigene Vertretung in den Einstellungen (Firmenmitglied)
+      await load('./'); ok('Login Carla', await login('carla@test.de')); await wait(3000);
+      const app = F().dcApp; app.setState({ screen: 'profil', panel: null, prfCat: 'zeit' }); await wait(400);
+      ok('Bereich „Meine Vertretung“', /Meine Vertretung/.test(D().body.innerText));
+      const erik = V().vtr.opts.find(o => /Erik/.test(o.label)); ok('Erik wählbar', !!erik);
+      erik.go(); await wait(60);
+      const T0 = new Date(F().EC_TODAY + 'T00:00:00'), iso = n => { const d = new Date(T0); d.setDate(d.getDate() + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+      V().vtr.setVon({ target: { value: iso(1) } }); V().vtr.setBis({ target: { value: iso(10) } }); await wait(60);
+      V().vtr.save(); await until(() => /Vertretung gespeichert/.test(app.state.vtMsg || ''), 6000);
+      ok('gespeichert', /Vertretung gespeichert/.test(app.state.vtMsg || ''), app.state.vtMsg);
+      const me = await (await fetch('api/v1/auth/ich')).json(), mk = me.benutzer.kuerzel, row = me.benutzer.firma.org.find(p => p.k === mk);
+      ok('im Organigramm hinterlegt', !!row && /^E/.test(row.vertr) && row.vvon === iso(1) && row.vbis === iso(10), JSON.stringify(row));
+      V().vtr.setVon({ target: { value: iso(5) } }); V().vtr.setBis({ target: { value: iso(2) } }); await wait(60); V().vtr.save(); await wait(800);
+      ok('„bis“ vor „von“ abgewiesen', /liegt vor/.test(app.state.vtMsg || ''), app.state.vtMsg);
+      V().vtr.clear(); await until(() => /entfernt/.test(app.state.vtMsg || ''), 6000);
+      const me2 = await (await fetch('api/v1/auth/ich')).json();
+      ok('Vertretung entfernt', !me2.benutzer.firma.org.find(p => p.k === mk).vertr);
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

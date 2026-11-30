@@ -249,7 +249,7 @@ let ecApiLaedt = false;
 function ecApiLoad(app) {
   if (ecApiLaedt) return; ecApiLaedt = true;
   fetch('api/v1/schluessel', { credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
-    .then(([ok, j]) => { ecApiLaedt = false; app.setState(ok ? { apiKeys: j } : { apiKeys: [], apiMsg: j.detail || 'Schlüssel konnten nicht geladen werden.' }); })
+    .then(([ok, j]) => { ecApiLaedt = false; app.setState(ok ? { apiKeys: j } : { apiKeys: [], apiMsg: j.fehler || j.detail || 'Schlüssel konnten nicht geladen werden.' }); })
     .catch(() => { ecApiLaedt = false; app.setState({ apiKeys: [], apiMsg: 'Server nicht erreichbar.' }); });
 }
 function ecApiVals(app, t, accent) {
@@ -263,7 +263,7 @@ function ecApiVals(app, t, accent) {
     name: s.apiName || '', setName: e => app.setState({ apiName: e && e.target ? e.target.value : '' }),
     rechte: [['lesen', 'nur lesen'], ['schreiben', 'lesen und schreiben']].map(([k, l]) => ({ label: l, pressed: recht === k ? 'true' : 'false', ring: recht === k ? accent : t.border, bg: recht === k ? t.soft : t.surface, go: () => app.setState({ apiRecht: k }) })),
     create: () => { const n = (app.state.apiName || '').trim(); if (!n) return app.setState({ apiMsg: 'Erst einen Namen eingeben, z. B. „Claude Desktop“.' });
-      call('POST', 'schluessel', { name: n, rechte: app.state.apiRecht || 'lesen' }).then(([ok, j]) => { if (!ok) return app.setState({ apiMsg: j.detail || 'Fehler beim Erzeugen.' }); app.setState({ apiNeu: j, apiName: '', apiMsg: '', apiCopied: false, apiKeys: undefined }); })
+      call('POST', 'schluessel', { name: n, rechte: app.state.apiRecht || 'lesen' }).then(([ok, j]) => { if (!ok) return app.setState({ apiMsg: j.fehler || j.detail || 'Fehler beim Erzeugen.' }); app.setState({ apiNeu: j, apiName: '', apiMsg: '', apiCopied: false, apiKeys: undefined }); })
         .catch(() => app.setState({ apiMsg: 'Server nicht erreichbar.' })); },
     hasNeu: !!neu, neuTok: neu ? neu.schluessel : '', neuName: neu ? neu.name : '', copyLabel: s.apiCopied ? '✓ kopiert' : 'Kopieren',
     copy: () => { try { navigator.clipboard.writeText(neu.schluessel).then(() => app.setState({ apiCopied: true })).catch(() => app.setState({ apiMsg: 'Kopieren nicht erlaubt – bitte markieren und mit Strg+C kopieren.' })); } catch (e) { app.setState({ apiMsg: 'Bitte markieren und mit Strg+C kopieren.' }); } },
@@ -272,7 +272,7 @@ function ecApiVals(app, t, accent) {
     none: keys.length === 0, noneText: s.apiKeys === undefined ? 'Lädt …' : 'Noch keine Schlüssel.',
     list: keys.map(k => ({ name: k.name, rechte: k.rechte === 'schreiben' ? 'lesen und schreiben' : 'nur lesen', chipBg: k.rechte === 'schreiben' ? '#A33F06' : '#107C10',
       sub: k.anfang + '… · erstellt ' + dm(k.erstellt) + ' · ' + (k.zuletzt ? 'zuletzt genutzt ' + dm(k.zuletzt) : 'noch nie genutzt'),
-      del: () => call('DELETE', 'schluessel/' + k.id).then(([ok, j]) => app.setState(ok ? { apiKeys: undefined, apiMsg: 'Schlüssel „' + k.name + '“ widerrufen.' } : { apiMsg: j.detail || 'Fehler.' })) })),
+      del: () => call('DELETE', 'schluessel/' + k.id).then(([ok, j]) => app.setState(ok ? { apiKeys: undefined, apiMsg: 'Schlüssel „' + k.name + '“ widerrufen.' } : { apiMsg: j.fehler || j.detail || 'Fehler.' })) })),
     mcpUrl: base + 'mcp',
     cc: 'claude mcp add --transport http engineering-cockpit ' + base + 'mcp --header "Authorization: Bearer ' + tok + '"',
     cd: JSON.stringify({ mcpServers: { 'engineering-cockpit': { command: 'npx', args: ['mcp-remote', base + 'mcp', '--header', 'Authorization: Bearer ${EC_KEY}'], env: { EC_KEY: tok } } } }, null, 2),
@@ -770,7 +770,7 @@ function ecUploadOne(key, e, cb) {
   const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return;
   const fd = new FormData(); fd.append('datei', f, f.name);
   fetch('api/v1/dateien?projekt=' + encodeURIComponent(key), { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
-    .then(([ok, j]) => { if (e.target) e.target.value = ''; cb(ok && j.url ? { n: j.name, url: j.url.replace(/^\//, ''), am: ecIso(TODAY) } : null, ok ? '' : (j.detail || 'Hochladen fehlgeschlagen.')); })
+    .then(([ok, j]) => { if (e.target) e.target.value = ''; cb(ok && j.url ? { n: j.name, url: j.url.replace(/^\//, ''), am: ecIso(TODAY) } : null, ok ? '' : (j.fehler || j.detail || 'Hochladen fehlgeschlagen.')); })
     .catch(() => cb(null, 'Server nicht erreichbar.'));
 }
 
@@ -782,4 +782,18 @@ function ecOrgTeams() {
     out['org_' + abt.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '_')] = { name: abt, code: abt.replace(/[^A-Za-zÄÖÜ]/g, '').slice(0, 2).toUpperCase() || 'TM', color: COLS[i % COLS.length], lead: nm(ld.k), org: true,
       members: ps.map(p => [nm(p.k), p === ld ? 'Teamleitung' : 'Mitarbeiter']), skills: [], levels: {} }; });
   return out;
+}
+
+// Eigene Vertretung (nur Firmenmitglieder)
+function ecVertr(app, t, accent) {
+  const org = window.EC_ORG || [], me = (window.EC_USERS || []).find(x => x.ich) || null, my = me ? org.find(p => p.k === me.kuerzel) : null, s = app.state;
+  if (!window.EC_FIRMA_CFG || !me) return { show: false, opts: [] };
+  const V = s.vtF || { k: (my && my.vertr) || '', von: (my && my.vvon) || '', bis: (my && my.vbis) || '' }, set = k => e => app.setState({ vtF: Object.assign({}, V, { [k]: e && e.target ? e.target.value : '' }) });
+  const send = body => fetch('api/v1/firma/vertretung', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { if (!ok) return app.setState({ vtMsg: j.fehler || j.detail || 'Speichern fehlgeschlagen.' }); if (my) { my.vertr = body.kuerzel || ''; my.vvon = body.von || ''; my.vbis = body.bis || ''; } app.setState({ vtF: null, vtMsg: body.kuerzel ? 'Vertretung gespeichert: ' + body.kuerzel + ' vom ' + fmt(D(body.von)) + ' bis ' + fmt(D(body.bis)) + '. Freigaben, die an dich gehen, landen in dieser Zeit dort.' : 'Vertretung entfernt.' }); })
+    .catch(() => app.setState({ vtMsg: 'Server nicht erreichbar.' }));
+  return { show: true, cur: my && my.vertr ? 'Aktuell: ' + my.vertr + ' vom ' + fmt(D(my.vvon)) + ' bis ' + fmt(D(my.vbis)) : 'Keine Vertretung eingetragen.', von: V.von, bis: V.bis, setVon: set('von'), setBis: set('bis'),
+    opts: org.filter(p => p.k !== me.kuerzel).map(p => ({ label: p.n + ' (' + p.k + ')', pressed: V.k === p.k ? 'true' : 'false', ring: V.k === p.k ? accent : t.border, bg: V.k === p.k ? t.soft : t.surface, go: () => app.setState({ vtF: Object.assign({}, V, { k: V.k === p.k ? '' : p.k }) }) })),
+    save: () => { if (!V.k) return app.setState({ vtMsg: 'Erst eine Person wählen.' }); send({ kuerzel: V.k, von: V.von, bis: V.bis }); }, clear: () => send({ kuerzel: '' }),
+    msg: s.vtMsg || '', hasMsg: !!s.vtMsg, noOrg: !org.length };
 }
