@@ -1773,6 +1773,50 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                     <sc-if value="{{lst.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (Liste). Aktiv: {{lst.tie.desc}} {{lst.pflichtTxt}}</div></sc-if>
                     <sc-if value="{{lst.reviewDue}}" hint-placeholder-val="{{false}}"><div role="status" style="flex: 1 1 100%; padding: 6px 10px; border-radius: 8px; background: #FFF4CE; color: #3B2E00; font-size: 12px; font-weight: 600">Wöchentliche Durchsicht fällig: Liste durchgehen, Erledigtes abhaken, Termine und Prioritäten prüfen, dann „Durchsicht erledigt“.</div></sc-if>
                   </section></sc-if>
+                  <sc-if value="{{kbm.show}}" hint-placeholder-val="{{false}}"><section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                    <label for="kb-tiefe" style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</label>
+                    <input id="kb-tiefe" type="range" min="5" max="100" step="5" value="{{kbm.tie.val}}" onInput="{{kbm.tie.set}}" aria-valuetext="{{kbm.tie.pct}} {{kbm.tie.level}}" style="flex: 1 1 200px; max-width: 420px; accent-color: {{accent}}">
+                    <b style="font-size: 13px; white-space: nowrap">{{kbm.tie.pct}} · {{kbm.tie.level}}</b>
+                    <button onClick="{{kbm.tie.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">{{kbm.tie.btn}}</button>
+                    <sc-if value="{{kbm.F.nachschub}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">{{kbm.nachschubTxt}}</span><button onClick="{{kbm.nachschubDo}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✓ Nachschub-Meeting erledigt</button></sc-if>
+                    <sc-if value="{{kbm.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (Kanban). Aktiv: {{kbm.tie.desc}}</div></sc-if>
+                    <sc-if value="{{kbm.nachschubDue}}" hint-placeholder-val="{{false}}"><div role="status" style="flex: 1 1 100%; padding: 6px 10px; border-radius: 8px; background: #FFF4CE; color: #3B2E00; font-size: 12px; font-weight: 600">Nachschub-Meeting fällig: Backlog ordnen und entscheiden, welche Karten als Nächstes gezogen werden.</div></sc-if>
+                  </section></sc-if>
+                  <sc-if value="{{kbm.F.metrik}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch">
+                    <section style="flex: 1 1 320px; min-width: 0; padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 8px">
+                      <b style="font-size: 14px">Fluss-Kennzahlen</b>
+                      <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 12px">
+                        <div style="padding: 8px; border-radius: 8px; background: {{t.surface2}}"><span style="color: {{t.muted}}">Durchlaufzeit Ø (Anlage → fertig)</span><br><b style="font-size: 16px">{{kbm.m.lead}}</b></div>
+                        <div style="padding: 8px; border-radius: 8px; background: {{t.surface2}}"><span style="color: {{t.muted}}">Bearbeitungszeit Ø (In Arbeit → fertig)</span><br><b style="font-size: 16px">{{kbm.m.cyc}}</b></div>
+                        <div style="padding: 8px; border-radius: 8px; background: {{t.surface2}}"><span style="color: {{t.muted}}">Durchsatz 7 / 28 Tage</span><br><b style="font-size: 16px">{{kbm.m.thr7}} / {{kbm.m.thr28}}</b></div>
+                        <div style="padding: 8px; border-radius: 8px; background: {{t.surface2}}"><span style="color: {{t.muted}}">In Arbeit (WIP)</span><br><b style="font-size: 16px">{{kbm.wip}}</b></div>
+                      </div>
+                      <sc-if value="{{kbm.F.sle}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; font-weight: 600">Service-Level: {{kbm.m.sle}}</div></sc-if>
+                      <b style="font-size: 12px">Älteste Karten in Arbeit</b>
+                      <sc-if value="{{kbm.m.noAging}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">Nichts in Arbeit.</span></sc-if>
+                      <sc-for list="{{kbm.m.aging}}" as="ka" hint-placeholder-count="2"><div style="display: flex; gap: 8px; font-size: 12px"><span style="flex: 1">{{ka.title}}</span><span style="font-weight: 600; color: {{ka.fg}}">{{ka.txt}}</span></div></sc-for>
+                    </section>
+                    <sc-if value="{{kbm.cfd.has}}" hint-placeholder-val="{{false}}"><section style="flex: 2 1 460px; min-width: 0; padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                      <b style="font-size: 14px">Kumulatives Flussdiagramm (28 Tage)</b>
+                      <svg viewBox="0 0 600 190" role="img" aria-label="Kumulatives Flussdiagramm: Karten je Zustand über 28 Tage" style="width: 100%; height: auto; margin-top: 6px">
+                        <polygon points="{{kbm.cfd.back}}" fill="#8A8886" opacity="0.35"></polygon><polygon points="{{kbm.cfd.work}}" fill="#0F6CBD" opacity="0.6"></polygon><polygon points="{{kbm.cfd.wait}}" fill="#A33F06" opacity="0.6"></polygon><polygon points="{{kbm.cfd.done}}" fill="#107C10" opacity="0.7"></polygon>
+                        <line x1="{{kbm.cfd.x0}}" y1="{{kbm.cfd.yb}}" x2="{{kbm.cfd.x1}}" y2="{{kbm.cfd.yb}}" stroke="{{t.border}}"></line>
+                        <text x="2" y="16" font-size="11" fill="{{t.muted}}">{{kbm.cfd.max}}</text><text x="{{kbm.cfd.x0}}" y="{{kbm.cfd.ly}}" font-size="11" fill="{{t.muted}}">{{kbm.cfd.from}}</text><text x="{{kbm.cfd.lx}}" y="{{kbm.cfd.ly}}" text-anchor="end" font-size="11" fill="{{t.muted}}">{{kbm.cfd.to}}</text>
+                      </svg>
+                      <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px"><span style="color: #107C10; font-weight: 700">■ Erledigt</span><span style="color: #A33F06; font-weight: 700">■ Prüfung / Warten</span><span style="color: #0F6CBD; font-weight: 700">■ In Arbeit</span><span style="color: {{t.muted}}; font-weight: 700">■ Backlog</span><span style="color: {{t.muted}}">Gleichmäßige Bänder = stabiler Fluss; ein wachsendes Band zeigt einen Engpass.</span></div>
+                    </section></sc-if>
+                  </div></sc-if>
+                  <sc-if value="{{kbm.F.klassen}}" hint-placeholder-val="{{false}}"><details style="padding: 10px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}"><summary style="cursor: pointer; font-weight: 700; font-size: 14px">Service-Klassen und Spaltenregeln</summary>
+                    <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px">
+                      <div style="flex: 2 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; color: {{t.muted}}">Expedite = sofort, höchstens eine in Arbeit · Fester Termin = Termin hart · Standard = der Reihe nach · Intangibel = wichtig, aber ohne Zeitdruck.</span>
+                        <sc-if value="{{kbm.noKl}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">Keine offenen Karten.</span></sc-if>
+                        <sc-for list="{{kbm.klassen}}" as="kk" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid {{t.border}}; font-size: 12px"><span style="flex: 1 1 200px"><b>{{kk.title}}</b> <span style="color: {{t.muted}}">· {{kk.col}}</span></span><sc-for list="{{kk.opts}}" as="ko" hint-placeholder-count="4"><button onClick="{{ko.go}}" aria-pressed="{{ko.pressed}}" style="padding: 2px 8px; border-radius: 999px; border: 2px solid {{ko.ring}}; background: {{t.surface}}; color: {{ko.fg}}; font-size: 11px; font-weight: 700; cursor: pointer">{{ko.label}}</button></sc-for></div></sc-for>
+                      </div>
+                      <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 12px; color: {{t.muted}}">Spaltenregeln: Wann darf eine Karte in die nächste Spalte?</span>
+                        <sc-for list="{{kbm.regeln}}" as="kr" hint-placeholder-count="4"><label style="display: flex; flex-direction: column; gap: 2px; font-size: 12px; font-weight: 600">{{kr.name}}<input type="text" value="{{kr.text}}" onInput="{{kr.set}}" placeholder="z. B. Aufgabe ist beschrieben und geschätzt" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 400"></label></sc-for>
+                      </div>
+                    </div>
+                  </details></sc-if>
                   <sc-if value="{{mv.is.eisen}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px">
                     <sc-for list="{{lst.Q}}" as="eq" hint-placeholder-count="4"><section style="padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; border: 2px solid {{eq.col}}; display: flex; flex-direction: column; gap: 6px; min-height: 160px">
                       <div style="display: flex; align-items: baseline; gap: 8px"><b style="font-size: 15px; color: {{eq.col}}">{{eq.name}}</b><span style="font-size: 12px; color: {{t.muted}}; flex: 1">{{eq.sub}}</span><span style="font-size: 12px; font-weight: 700">{{eq.n}}</span></div>
@@ -4394,7 +4438,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                   <h2 style="margin: 0; font-size: 16px">Lasten- und Pflichtenheft</h2>
                   <div style="font-size: 12px; color: {{t.muted}}">Die Inhalte liegen als Dateien unter „Dokumente“. Hier steht ihr Stand: Entwurf → in Prüfung → freigegeben, mit Versionsnummer. Change Requests: {{wfx.crTxt}}.</div>
                   <sc-for list="{{wfx.doks}}" as="wd" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 10px; border: 2px solid {{wd.col}}">
-                    <span style="flex: 1 1 320px"><b style="font-size: 15px">{{wd.name}}</b> <span style="padding: 1px 8px; border-radius: 999px; background: {{wd.col}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{wd.st}}</span><br><span style="font-size: 12px; color: {{t.muted}}">{{wd.sub}}</span><br><span style="font-size: 12px">{{wd.ver}}</span></span>
+                    <span style="flex: 1 1 320px"><b style="font-size: 15px">{{wd.name}}</b> <span style="padding: 1px 8px; border-radius: 999px; background: {{wd.col}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{wd.st}}</span><br><span style="font-size: 12px; color: {{t.muted}}">{{wd.sub}}</span><br><span style="font-size: 12px">{{wd.ver}}</span><sc-if value="{{wd.hasFiles}}" hint-placeholder-val="{{false}}"><span style="display: block; font-size: 12px; margin-top: 2px"><sc-for list="{{wd.files}}" as="wdf" hint-placeholder-count="1"><a href="{{wdf.url}}" target="_blank" rel="noopener" style="margin-right: 10px; color: {{accent}}">📄 {{wdf.name}} ({{wdf.am}})</a></sc-for></span></sc-if></span><label style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; cursor: pointer">📎 Datei anhängen<input type="file" aria-label="Datei anhängen" onInput="{{wd.upload}}" style="display: none"></label>
                     <sc-if value="{{wd.nichtFrei}}" hint-placeholder-val="{{true}}"><button onClick="{{wd.next}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{wd.nextL}}</button></sc-if>
                     <sc-if value="{{wd.frei}}" hint-placeholder-val="{{false}}"><button onClick="{{wd.change}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Überarbeiten (neue Version)</button></sc-if>
                   </div></sc-for>
@@ -4434,7 +4478,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                     <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700">{{vg.name}}<sc-if value="{{vg.hasTag}}" hint-placeholder-val="{{false}}"><span style="padding: 1px 8px; border-radius: 999px; background: {{t.surface2}}; font-size: 11px; font-weight: 600; color: {{t.muted}}">{{vg.tag}}</span></sc-if></div>
                     <sc-for list="{{vg.rows}}" as="vp" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid {{t.border}}">
                       <span style="width: 10px; height: 10px; border-radius: 50%; background: {{vp.col}}"></span>
-                      <span style="flex: 1 1 220px; font-size: 13px">{{vp.name}}</span>
+                      <span style="flex: 1 1 220px; font-size: 13px">{{vp.name}}<sc-if value="{{vp.hasFiles}}" hint-placeholder-val="{{false}}"><span style="display: block; font-size: 11px"><sc-for list="{{vp.files}}" as="vpf" hint-placeholder-count="1"><a href="{{vpf.url}}" target="_blank" rel="noopener" style="margin-right: 8px; color: {{accent}}">📄 {{vpf.name}}</a></sc-for></span></sc-if></span><label title="Dokument anhängen" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; display: flex; align-items: center; justify-content: center; cursor: pointer">📎<input type="file" aria-label="Dokument anhängen" onInput="{{vp.upload}}" style="display: none"></label>
                       <span style="min-width: 120px; font-size: 12px; font-weight: 700; color: {{vp.col}}">{{vp.st}}</span><span style="min-width: 80px; font-size: 11px; color: {{t.muted}}">{{vp.am}}</span>
                       <div role="group" aria-label="Verantwortlich" style="display: flex; gap: 3px"><sc-for list="{{vp.who}}" as="vw" hint-placeholder-count="2"><button onClick="{{vw.go}}" aria-pressed="{{vw.pressed}}" style="padding: 2px 8px; border-radius: 999px; border: 2px solid {{vw.ring}}; background: {{t.surface}}; color: {{t.text}}; font-size: 11px; cursor: pointer">{{vw.label}}</button></sc-for></div>
                       <sc-if value="{{vp.canDown}}" hint-placeholder-val="{{false}}"><button onClick="{{vp.down}}" aria-label="Zustand zurück" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">←</button></sc-if>
@@ -7381,9 +7425,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-11-20_1414"></script>
-<script src="app.js?v=2026-11-20_1414"></script>
-<script src="sync.js?v=2026-11-20_1414"></script>
-<script src="boot.js?v=2026-11-20_1414"></script>
+<script src="dc-runtime.js?v=2026-11-30_0800"></script>
+<script src="app.js?v=2026-11-30_0800"></script>
+<script src="sync.js?v=2026-11-30_0800"></script>
+<script src="boot.js?v=2026-11-30_0800"></script>
 </body>
 </html>

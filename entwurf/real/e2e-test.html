@@ -564,6 +564,56 @@
       V().lst.reviewDo(); await wait(150);
       ok('Durchsicht erledigt, Hinweis weg', !/Durchsicht fällig/.test(txt2()) && /Letzte Durchsicht/.test(txt2()));
       ok('Gespeichert', await saved()); await wait(2500);
+    } else if (step === 'kb') {
+      // Kanban: WIP je Stufe, Fluss-Kennzahlen, CFD, Service-Klassen (Expedite max. 1), Nachschub; V-Modell/Wasserfall: Datei anhängen
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, E = F().__ec, txt2 = () => (D().querySelector('main') || D().body).innerText, nm = 'Kanban E2E ' + Date.now().toString(36).slice(-4);
+      app.setState({ screen: 'projekte' }); await wait(100); let v = V(); v.pnw.open(); await wait(80); v = V(); v.pnw.fams[v.pnw.fams.findIndex(f => /Kanban/.test(f.name))].go(); await wait(80); V().pnw.setName({ target: { value: nm } }); await wait(80); V().pnw.create(); await wait(400);
+      const u = (app.state.uprojs || []).find(x => x.name === nm);
+      ['Pumpe tauschen', 'Filter prüfen', 'Sensor kalibrieren'].forEach(tt => app.quickTask({ title: tt, proj: nm, owner: 'Du' })); await wait(150);
+      app.openProject(u.key); await wait(150); app.setState({ ptab: 'aufgaben', mview: Object.assign({}, app.state.mview, { [u.key]: 'board' }) }); await wait(300);
+      ok('50 %: WIP-Limits im Board', /50 % · Mittel/.test(txt2()) && /WIP-Limit 0 \/ 3/.test(txt2()));
+      V().kbm.tie.set({ target: { value: 20 } }); await wait(150);
+      ok('20 %: ohne WIP-Limits', !/WIP-Limit \d/.test(txt2()));
+      V().kbm.tie.set({ target: { value: 75 } }); await wait(150);
+      const T = () => E.TASKS.filter(x => x.proj === nm), t1 = T().find(x => x.title === 'Pumpe tauschen');
+      app.bucketTo(t1.id, 'Fokus'); await wait(80); app.bucketTo(t1.id, 'Erledigt'); await wait(150);
+      ok('Spaltenwechsel werden gemerkt', !!(t1.kbIn && t1.kbIn.Fokus) && !!t1.doneAt && !!t1.created, JSON.stringify(t1.kbIn));
+      ok('75 %: Fluss-Kennzahlen und Flussdiagramm', /Fluss-Kennzahlen/.test(txt2()) && /Kumulatives Flussdiagramm/.test(txt2()) && V().kbm.m.thr7 === '1', V().kbm.m.thr7);
+      V().kbm.tie.set({ target: { value: 100 } }); await wait(150);
+      ok('100 %: Service-Klassen, Spaltenregeln, Nachschub fällig, Service-Level', /Service-Klassen und Spaltenregeln/.test(txt2()) && /Nachschub-Meeting fällig/.test(txt2()) && /Service-Level/.test(txt2()));
+      const kl = n => V().kbm.klassen.find(k => k.title === n);
+      kl('Filter prüfen').opts[0].go(); kl('Sensor kalibrieren').opts[0].go(); await wait(100);
+      const lane = () => V().mv.lanes[0], col = nmC => lane().cells[V().mv.cols.findIndex(c => c.name === nmC)];
+      app._drag = T().find(x => x.title === 'Filter prüfen').id; col('In Arbeit').drop({ preventDefault() {} }); await wait(120);
+      ok('erste Expedite-Karte in Arbeit', app.bucketOf(T().find(x => x.title === 'Filter prüfen')) === 'Fokus');
+      app._drag = T().find(x => x.title === 'Sensor kalibrieren').id; col('In Arbeit').drop({ preventDefault() {} }); await wait(120);
+      ok('zweite Expedite abgewiesen', app.bucketOf(T().find(x => x.title === 'Sensor kalibrieren')) !== 'Fokus' && /Expedite/.test(app.state.boardMsg || ''), app.state.boardMsg);
+      V().kbm.nachschubDo(); await wait(120);
+      ok('Nachschub-Meeting erledigt', !/Nachschub-Meeting fällig/.test(txt2()));
+      ok('Gespeichert', await saved()); await wait(2500);
+    } else if (step === 'docs') {
+      // Datei an V-Modell-Produkt und an Lastenheft (Wasserfall) hängen; Lehrbuch: Vorlegen nur mit Datei
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp, txt2 = () => (D().querySelector('main') || D().body).innerText;
+      const v1 = (app.state.uprojs || []).filter(x => /^V-XT E2E/.test(x.name)).pop(), w1 = (app.state.uprojs || []).filter(x => /^WF E2E /.test(x.name)).pop();
+      ok('Projekte aus vorigen Schritten vorhanden', !!v1 && !!w1);
+      const file = (n) => { const dt = new (F().DataTransfer)(); dt.items.add(new (F().File)(['Inhalt ' + n], n, { type: 'text/plain' })); return dt.files; };
+      app.openProject(v1.key); await wait(120); app.setState({ ptab: 'planung', upPlanV: Object.assign({}, app.state.upPlanV, { [v1.key]: 'vxprod' }) }); await wait(250);
+      const row = n => V().vx.prod.groups.flatMap(g => g.rows).find(r => r.name === n);
+      for (let i = 0; i < 2 && row('Risikoliste').canDown === false; i++) { row('Risikoliste').up(); await wait(60); }
+      row('Risikoliste').up(); await wait(80);
+      ok('Lehrbuch: Vorlegen ohne Datei abgewiesen', /erst „📎“ eine Datei/.test(app.state.vxMsg || '') || row('Risikoliste').st !== 'vorgelegt (QS)', app.state.vxMsg);
+      row('Risikoliste').upload({ target: { files: file('Risikoliste_v1.txt'), value: '' } });
+      ok('Datei am Produkt', await until(() => row('Risikoliste').hasFiles, 6000) && /Risikoliste_v1\.txt/.test(txt2()));
+      const url = row('Risikoliste').files[0].url, r0 = await fetch(url); ok('Datei abrufbar', r0.ok && /Inhalt Risikoliste/.test(await r0.text()), r0.status);
+      row('Risikoliste').up(); await wait(100);
+      ok('mit Datei: vorgelegt', row('Risikoliste').st === 'vorgelegt (QS)', row('Risikoliste').st);
+      app.openProject(w1.key); await wait(120); app.setState({ ptab: 'planung', upPlanV: Object.assign({}, app.state.upPlanV, { [w1.key]: 'wfdok' }) }); await wait(250);
+      const dk = n => V().wfx.doks.find(d => d.name === n);
+      dk('Lastenheft').upload({ target: { files: file('Lastenheft_v2.txt'), value: '' } });
+      ok('Datei am Lastenheft', await until(() => dk('Lastenheft').hasFiles, 6000) && /Lastenheft_v2\.txt/.test(txt2()));
+      ok('Gespeichert', await saved()); await wait(2500);
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

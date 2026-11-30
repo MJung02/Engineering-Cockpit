@@ -357,8 +357,8 @@ function ecIsoPlus(iso, n) { const d = new Date(String(iso).slice(0, 10) + 'T00:
 function ecKanbanDef(app, pk) {
   const u = (app.state.uprojs || []).find(x => x.key === pk);
   if (!u || !/Kanban/.test(u.model || '')) return null;
-  return [{ key: 'Backlog', name: 'Backlog', cat: 'offen', color: '#5C5C5C' }, { key: 'Fokus', name: 'In Arbeit', cat: 'aktiv', color: '#0F6CBD', lim: 3 },
-    { key: 'Warten auf', name: 'Prüfung / Warten', cat: 'wartet', color: '#A33F06', lim: 2 }, { key: 'Erledigt', name: 'Erledigt', cat: 'fertig', color: '#107C10' }];
+  return ecKanbanLim(app, pk, [{ key: 'Backlog', name: 'Backlog', cat: 'offen', color: '#5C5C5C' }, { key: 'Fokus', name: 'In Arbeit', cat: 'aktiv', color: '#0F6CBD', lim: 3 },
+    { key: 'Warten auf', name: 'Prüfung / Warten', cat: 'wartet', color: '#A33F06', lim: 2 }, { key: 'Erledigt', name: 'Erledigt', cat: 'fertig', color: '#107C10' }]);
 }
 // Scrum: nächsten Sprint (2 Wochen, Review am Ende) hinter den letzten hängen
 function ecNextSprint(app, key) {
@@ -576,12 +576,15 @@ function ecVxt(app, key, t, accent) {
   const setProd = (pid, patch, m) => save(x => { x.vxt.prod = Object.assign({}, x.vxt.prod, { [pid]: Object.assign({}, (x.vxt.prod || {})[pid], patch) }); return x; }, { vxMsg: m || '' });
   const stepSt = (pid, d) => { const i = VXT_ST.findIndex(z => z[0] === stOf(pid)), j = Math.max(0, Math.min(VXT_ST.length - 1, i + d));
     if (F.strict && d > 0 && VXT_ST[j][0] === 'fertig' && stOf(pid) !== 'vorg') return msg('Lehrbuch: „' + active[pid].n + '“ erst vorlegen, die QS prüft und stellt dann fertig.');
+    if (F.strict && d > 0 && VXT_ST[j][0] === 'vorg' && !(((vx.prod || {})[pid] || {}).files || []).length) return msg('Lehrbuch: Zum Vorlegen gehört das Dokument – erst „📎“ eine Datei anhängen.');
     setProd(pid, { st: VXT_ST[j][0], am: iso }, '„' + active[pid].n + '“: ' + VXT_ST[j][1] + '.'); };
   const groups = vbs.map(b => ({ name: b.name, tag: b.kern ? 'Kern' : (b.opt ? 'optional' : ''), hasTag: !!(b.kern || b.opt),
     rows: b.prod.map(([pid, n]) => { const st = stOf(pid), z = VXT_ST.find(q => q[0] === st), p = (vx.prod || {})[pid] || {};
       return { name: n, st: z[1], col: z[2], am: p.am ? 'seit ' + dm(p.am) : '', wer: p.wer || '–', canUp: st !== 'fertig', canDown: st !== 'offen', up: () => stepSt(pid, 1), down: () => stepSt(pid, -1),
         upL: st === 'vorg' ? 'Fertigstellen' : (st === 'bearb' ? 'Vorlegen' : (st === 'offen' ? 'Beginnen' : '')),
-        who: mem.map(m => ({ label: m, pressed: p.wer === m ? 'true' : 'false', ring: p.wer === m ? accent : t.border, go: () => setProd(pid, { wer: p.wer === m ? '' : m }) })) }; }) }));
+        who: mem.map(m => ({ label: m, pressed: p.wer === m ? 'true' : 'false', ring: p.wer === m ? accent : t.border, go: () => setProd(pid, { wer: p.wer === m ? '' : m }) })),
+        files: (p.files || []).map(f => ({ name: f.n, url: f.url })), hasFiles: !!(p.files || []).length,
+        upload: e => ecUploadOne(key, e, (f, err) => { if (!f) return msg(err); const cur = (((app.state.uprojs || []).find(x => x.key === key) || {}).vxt || {}).prod || {}; setProd(pid, { files: ((cur[pid] || {}).files || []).concat([f]) }, '„' + f.n + '“ an „' + n + '“ angehängt.'); }) }; }) }));
   const nP = Object.keys(active).length, nF = Object.keys(active).filter(isF).length;
   // ---------- Entscheidungspunkte ----------
   const dps = VXT_DP.map(([id, name, req], i) => ({ id, name, req: req.filter(p => active[p]), i })).filter(d => d.req.length || d.id === 'dp1');
@@ -637,8 +640,11 @@ function ecWf(app, key, t, accent) {
     return { name: n, sub, st: z[1], col: z[2], ver: d.ver ? 'Version ' + d.ver + (d.am ? ' · freigegeben ' + dm(d.am) : '') : 'noch keine freigegebene Version', frei: d.st === 'frei', nichtFrei: d.st !== 'frei',
       nextL: d.st === 'entwurf' ? 'Zur Prüfung geben' : 'Freigeben',
       next: () => { if (F.strict && k === 'ph' && !freiD('lh')) return msg('Lehrbuch: Das Pflichtenheft baut auf dem freigegebenen Lastenheft auf.');
+        if (d.st === 'entwurf' && F.strict && !(d.files || []).length) return msg('Lehrbuch: Erst das ' + n + ' als Datei anhängen („📎“), dann zur Prüfung geben.');
         if (d.st === 'entwurf') return setD(k, { st: 'pruef' }, n + ' liegt zur Prüfung vor.');
         setD(k, { st: 'frei', ver: (d.ver || 0) + 1, am: iso }, n + ' freigegeben (Version ' + ((d.ver || 0) + 1) + ').'); },
+      files: (d.files || []).map(f => ({ name: f.n, url: f.url, am: f.am ? fmt(D(f.am)) : '' })), hasFiles: !!(d.files || []).length,
+      upload: e => ecUploadOne(key, e, (f, err) => { if (!f) return msg(err); setD(k, { files: (dOf(k).files || []).concat([f]) }, '„' + f.n + '“ als ' + n + ' angehängt.'); }),
       change: () => { if (F.strict && crFree < 1) return msg('Lehrbuch: Ein freigegebenes ' + n + ' ändert sich nur über einen genehmigten Change Request (Reiter „Change Requests“).');
         setD(k, { st: 'entwurf' }, n + ' wird überarbeitet' + (F.strict ? ' (genehmigter Change Request verbraucht)' : '') + '.', F.strict ? x => { x.wf.crUsed = (x.wf.crUsed || 0) + 1; } : null); } }; });
   // ---------- Phasen ----------
@@ -699,4 +705,71 @@ function ecLst(app, key, t, accent) {
   return { show: true, F, tie, Q, review: F.review, reviewDue: due, reviewTxt: lst.review ? 'Letzte Durchsicht ' + fmt(D(lst.review)) + (days ? ' (vor ' + days + ' Tagen)' : ' (heute)') : 'Noch keine Durchsicht',
     reviewDo: () => save(x => { x.lst.review = iso; return x; }, { boardMsg: 'Durchsicht erledigt: Liste geprüft, Prioritäten und Termine aktuell.' }),
     pflichtTxt: F.pflicht ? 'Lehrbuch: Beim Anlegen sind Fälligkeit und Verantwortliche Pflicht. Dringend = fällig in höchstens 3 Tagen.' : '' };
+}
+
+// ================= Kanban als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten: u.tiefe, u.kbx = { regeln{bucketKey: text}, nachschub: 'JJJJ-MM-TT' }; Aufgaben: x.created, x.kbIn{bucket: datum}, x.klasse
+const KB_KL = [['expedite', 'Expedite', '#C50F1F'], ['termin', 'Fester Termin', '#A33F06'], ['standard', 'Standard', '#0F6CBD'], ['intangibel', 'Intangibel', '#5C5C5C']];
+function ecKbLevel(v) { const L = ecScLevel(v); return { L, wip: L >= 2, metrik: L >= 3, cfd: L >= 3, klassen: L >= 4, regeln: L >= 4, sle: L >= 4, nachschub: L >= 4 }; }
+function ecIsKanban(app, pk) { const u = (app.state.uprojs || []).find(x => x.key === pk); return u && /Kanban/.test(u.model || '') ? u : null; }
+// Spaltenwechsel merken (für Durchlaufzeit und Flussdiagramm)
+function ecKbTrack(app, x, b) { if (!x || !ecIsKanban(app, ecPkOfTask(app, x))) return; x.kbIn = Object.assign({}, x.kbIn || {}, { [b]: x.kbIn && x.kbIn[b] && b !== 'Fokus' ? x.kbIn[b] : ecIso(TODAY) }); if (!x.created) x.created = ecIso(TODAY); }
+function ecPkOfTask(app, x) { const u = (app.state.uprojs || []).find(z => z.name === x.proj); return u ? u.key : null; }
+// Pull-Regeln: Expedite höchstens 1 in Arbeit (Lehrbuch)
+function ecKbBlock(app, pk, x, c) {
+  const u = ecIsKanban(app, pk); if (!u || !x) return ''; const F = ecKbLevel(ecTiefe(u));
+  if (F.klassen && c === 'Fokus' && x.klasse === 'expedite' && TASKS.some(z => z !== x && z.proj === u.name && z.klasse === 'expedite' && !app.isDone(z) && app.bucketOf(z) === 'Fokus')) return 'Expedite: Es darf immer nur eine Expedite-Karte in Arbeit sein.';
+  return '';
+}
+function ecKb(app, key, t, accent) {
+  const s = app.state, u = ecIsKanban(app, key); if (!u) return { show: false };
+  const tiefe = ecTiefe(u), F = ecKbLevel(tiefe), iso = ecIso(TODAY), kbx = Object.assign({ regeln: {}, nachschub: '' }, u.kbx || {});
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { kbx: Object.assign({ regeln: {}, nachschub: '' }, x.kbx || {}) })) : x)) }, extra || {}));
+  const LV = [[1, 'Leicht', 'Board mit Spalten, ohne Limits.'], [2, 'Mittel', '+ WIP-Limits (volle Spalte nimmt nichts mehr an).'], [3, 'Fortgeschritten', '+ Fluss-Kennzahlen (Durchlaufzeit, Durchsatz, Alter in Arbeit) und kumulatives Flussdiagramm.'], [4, 'Lehrbuch', '+ Service-Klassen (Expedite höchstens 1), Spaltenregeln, Service-Level-Ziel, wöchentliches Nachschub-Meeting.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.kbTie, toggle: () => app.setState({ kbTie: !app.state.kbTie }), btn: s.kbTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  const T = TASKS.filter(x => x.proj === u.name), dd = (a, b) => Math.max(0, Math.round((D(b) - D(a)) / 864e5));
+  const done = T.filter(x => app.isDone(x) && x.doneAt), lead = done.map(x => dd(x.created || (x.kbIn || {}).Backlog || x.doneAt, x.doneAt)), cyc = done.filter(x => (x.kbIn || {}).Fokus).map(x => dd(x.kbIn.Fokus, x.doneAt));
+  const avg = a => (a.length ? Math.round(a.reduce((p, q) => p + q, 0) / a.length * 10) / 10 : null), p85 = a => { if (!a.length) return null; const b = a.slice().sort((p, q) => p - q); return b[Math.min(b.length - 1, Math.ceil(b.length * 0.85) - 1)]; };
+  const thr7 = done.filter(x => x.doneAt > ecPlus(-7)).length, thr28 = done.filter(x => x.doneAt > ecPlus(-28)).length;
+  const wip = T.filter(x => !app.isDone(x) && app.bucketOf(x) !== 'Backlog');
+  const aging = wip.map(x => ({ title: x.title, tage: dd((x.kbIn || {})[app.bucketOf(x)] || (x.kbIn || {}).Fokus || x.created || iso, iso), col: app.bucketName ? app.bucketName(x, app.bucketOf(x)) : app.bucketOf(x) })).sort((a, b) => b.tage - a.tage).slice(0, 6)
+    .map(a => ({ title: a.title, txt: a.tage + (a.tage === 1 ? ' Tag' : ' Tage') + ' in „' + a.col + '“', warn: p85(cyc) !== null && a.tage > p85(cyc), fg: p85(cyc) !== null && a.tage > p85(cyc) ? '#C50F1F' : t.text }));
+  const fmtD = v => (v === null ? '–' : String(v).replace('.', ',') + ' Tage');
+  // Kumulatives Flussdiagramm (28 Tage): Anzahl je Zustand pro Tag
+  let cfd = { has: false };
+  if (F.cfd) {
+    const N = 28, W = 560, H = 160, X0 = 30, Y0 = 8, days = []; for (let i = N - 1; i >= 0; i--) days.push(ecPlus(-i));
+    const stateAt = (x, d) => { if (x.doneAt && x.doneAt <= d) return 3; const k = x.kbIn || {}; if (k['Warten auf'] && k['Warten auf'] <= d) return 2; if (k.Fokus && k.Fokus <= d) return 1; return (x.created || k.Backlog || '0000') <= d ? 0 : -1; };
+    const cnt = days.map(d => { const c = [0, 0, 0, 0]; T.forEach(x => { const st = stateAt(x, d); if (st >= 0) c[st]++; }); return c; });
+    const max = Math.max(1, ...cnt.map(c => c[0] + c[1] + c[2] + c[3])), px = i => X0 + Math.round(i * W / (N - 1)), py = v => Y0 + Math.round(H - v / max * H);
+    // gestapelt von unten: Erledigt, Prüfung/Warten, In Arbeit, Backlog
+    const order = [3, 2, 1, 0], cum = cnt.map(c => { let acc = 0; return order.map(k => (acc += c[k])); });
+    const poly = j => cnt.map((c, i) => px(i) + ',' + py(cum[i][j])).join(' ') + ' ' + cnt.map((c, i) => px(N - 1 - i) + ',' + py(j ? cum[N - 1 - i][j - 1] : 0)).join(' ');
+    cfd = { has: true, done: poly(0), wait: poly(1), work: poly(2), back: poly(3), x0: String(X0), x1: String(X0 + W), yb: String(Y0 + H), from: fmt(D(days[0])), to: fmt(D(days[N - 1])), max: String(max), ly: String(Y0 + H + 14), lx: String(X0 + W) };
+  }
+  // Service-Klassen
+  const open = T.filter(x => !app.isDone(x)).slice(0, 40);
+  const klassen = open.map(x => ({ title: x.title, col: app.bucketName ? app.bucketName(x, app.bucketOf(x)) : app.bucketOf(x),
+    opts: KB_KL.map(([k, l, c]) => ({ label: l, pressed: (x.klasse || 'standard') === k ? 'true' : 'false', ring: (x.klasse || 'standard') === k ? c : t.border, fg: (x.klasse || 'standard') === k ? c : t.muted, go: () => { x.klasse = k; app.setState({ rev: (app.state.rev || 0) + 1 }); } })) }));
+  const BK = app.bucketsOf(key);
+  const regeln = BK.map(b => ({ name: b.name, text: (kbx.regeln || {})[b.key] || '', set: e => save(x => { x.kbx.regeln = Object.assign({}, x.kbx.regeln, { [b.key]: e && e.target ? e.target.value : '' }); return x; }) }));
+  const nd = kbx.nachschub ? dd(kbx.nachschub, iso) : null;
+  return { show: true, F, tie, wip: String(wip.length),
+    m: { lead: fmtD(avg(lead)), cyc: fmtD(avg(cyc)), thr7: String(thr7), thr28: String(thr28), n: String(done.length), aging, noAging: !aging.length,
+      sle: p85(cyc) !== null ? '85 % der Karten sind nach höchstens ' + p85(cyc) + (p85(cyc) === 1 ? ' Tag' : ' Tagen') + ' in Arbeit fertig.' : 'Service-Level-Ziel entsteht, sobald Karten über „In Arbeit“ erledigt wurden.' },
+    cfd, klassen, noKl: !klassen.length, regeln,
+    nachschubDue: F.nachschub && (nd === null || nd >= 7), nachschubTxt: kbx.nachschub ? 'Letztes Nachschub-Meeting ' + fmt(D(kbx.nachschub)) : 'Noch kein Nachschub-Meeting',
+    nachschubDo: () => save(x => { x.kbx.nachschub = iso; return x; }, { boardMsg: 'Nachschub-Meeting erledigt: Backlog geordnet, nächste Karten ausgewählt.' }) };
+}
+// Kanban Leicht: ohne WIP-Limits
+function ecKanbanLim(app, pk, def) { const u = ecIsKanban(app, pk); if (!u || !def) return def; return ecKbLevel(ecTiefe(u)).wip ? def : def.map(b => Object.assign({}, b, { lim: null })); }
+
+// Datei hochladen (Projekt-Dateiablage) und Ergebnis zurückgeben: { n, url }
+function ecUploadOne(key, e, cb) {
+  const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append('datei', f, f.name);
+  fetch('api/v1/dateien?projekt=' + encodeURIComponent(key), { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { if (e.target) e.target.value = ''; cb(ok && j.url ? { n: j.name, url: j.url.replace(/^\//, ''), am: ecIso(TODAY) } : null, ok ? '' : (j.detail || 'Hochladen fehlgeschlagen.')); })
+    .catch(() => cb(null, 'Server nicht erreichbar.'));
 }
