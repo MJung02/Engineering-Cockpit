@@ -36,6 +36,8 @@ function hauptfenster() {
 
 function menue() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
+    // macOS: erster Menüpunkt ist immer das App-Menü (Über, Ausblenden, Beenden mit Cmd+Q)
+    ...(process.platform === 'darwin' ? [{ role: 'appMenu' }] : []),
     { label: 'Datei', submenu: [
       { label: 'Neu laden', accelerator: 'F5', click: () => fenster && fenster.reload() },
       { label: 'Server-Adresse ändern …', click: () => serverFragen() },
@@ -50,6 +52,8 @@ function menue() {
 
 function updatesPruefen(manuell) {
   if (!app.isPackaged || konf.updates === false) { if (manuell) dialog.showMessageBox(fenster, { message: konf.updates === false ? 'Updates kommen über die Softwareverteilung eurer IT.' : 'Updates gibt es nur in der installierten App.' }); return; }
+  // macOS: Selbst-Update geht nur mit signierter App (Apple-Entwicklerkonto). Bis dahin neue Version von GitHub laden.
+  if (process.platform === 'darwin') { if (manuell) dialog.showMessageBox(fenster, { message: 'Auf dem Mac bitte die neue Version von GitHub laden.', detail: 'https://github.com/MJung02/Engineering-Cockpit/releases' }); return; }
   let au; try { au = require('electron-updater').autoUpdater; } catch (e) { return; }
   au.autoDownload = true; au.autoInstallOnAppQuit = true;
   if (manuell) au.once('update-not-available', () => dialog.showMessageBox(fenster, { message: 'Die App ist aktuell (' + app.getVersion() + ').' }));

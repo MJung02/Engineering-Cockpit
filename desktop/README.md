@@ -18,6 +18,8 @@ Freigabe der IT. Das „neue Outlook“ hat diese Schnittstelle nicht; dafür w�
 ## Installieren und Server wählen
 
 1. Installer aus den GitHub Releases laden (`Engineering Cockpit Setup x.y.z.exe`) und ausführen.
+   **Mac:** `Engineering-Cockpit-x.y.z-mac.dmg` öffnen und die App in „Programme“ ziehen. Die App ist (noch) nicht
+   signiert: beim ersten Start Rechtsklick › „Öffnen“. Auf dem Mac gibt es kein Outlook und kein Selbst-Update.
 2. Beim ersten Start die Server-Adresse eingeben, z. B. `https://cockpit.firma.de` (lokal: `http://localhost:8080`).
    Ändern: Menü › Datei › „Server-Adresse ändern“.
 

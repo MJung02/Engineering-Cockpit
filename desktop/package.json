@@ -10,6 +10,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis",
+    "dist:mac": "electron-builder --mac dmg",
     "release": "electron-builder --win nsis --publish always"
   },
   "dependencies": {
@@ -32,6 +33,19 @@
     ],
     "win": {
       "target": "nsis"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["universal"]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "identity": null
+    },
+    "dmg": {
+      "artifactName": "Engineering-Cockpit-${version}-mac.dmg"
     },
     "nsis": {
       "oneClick": false,
