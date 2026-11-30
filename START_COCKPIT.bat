@@ -4,7 +4,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 set PY=python
 where python >nul 2>nul || set PY="%LOCALAPPDATA%\Programs\Python\Python313\python.exe"
-%PY% -c "import fastapi, uvicorn, pyodbc" 2>nul || (
+%PY% -c "import fastapi, uvicorn, psycopg" 2>nul || (
   echo Pakete werden installiert ...
   %PY% -m pip install --user -q -r server\requirements.txt
 )

@@ -117,8 +117,8 @@ def new_session(uid):
     days = int(CFG['session_days'])
     with db.tx() as cur:
         cur.execute('INSERT INTO sitzungen (token_hash, benutzer_id, ablauf) VALUES (?, ?, ?)', _tok_hash(tok), uid, _now() + dt.timedelta(days=days))
-        cur.execute('UPDATE benutzer SET letzter_login = SYSUTCDATETIME() WHERE id = ?', uid)
-        cur.execute('DELETE FROM sitzungen WHERE ablauf < SYSUTCDATETIME()')
+        cur.execute('UPDATE benutzer SET letzter_login = jetzt_utc() WHERE id = ?', uid)
+        cur.execute('DELETE FROM sitzungen WHERE ablauf < jetzt_utc()')
     return tok, days
 
 
@@ -126,7 +126,7 @@ def user_by_token(tok):
     if not tok:
         return None
     with db.tx() as cur:
-        cur.execute('SELECT b.* FROM sitzungen s JOIN benutzer b ON b.id = s.benutzer_id WHERE s.token_hash = ? AND s.ablauf > SYSUTCDATETIME() AND b.aktiv = 1', _tok_hash(tok))
+        cur.execute('SELECT b.* FROM sitzungen s JOIN benutzer b ON b.id = s.benutzer_id WHERE s.token_hash = ? AND s.ablauf > jetzt_utc() AND b.aktiv = 1', _tok_hash(tok))
         r = db.rows(cur)
     return r[0] if r else None
 
@@ -146,13 +146,13 @@ def sso_user(anbieter, sub):
         cur.execute('SELECT b.* FROM benutzer_sso s JOIN benutzer b ON b.id = s.benutzer_id WHERE s.anbieter = ? AND s.sub = ?', anbieter, sub)
         r = db.rows(cur)
         if r:
-            cur.execute('UPDATE benutzer_sso SET zuletzt = SYSUTCDATETIME() WHERE anbieter = ? AND sub = ?', anbieter, sub)
+            cur.execute('UPDATE benutzer_sso SET zuletzt = jetzt_utc() WHERE anbieter = ? AND sub = ?', anbieter, sub)
     return r[0] if r else None
 
 
 def sso_link(anbieter, sub, uid, email=None):
     with db.tx() as cur:
-        cur.execute('INSERT INTO benutzer_sso (anbieter, sub, benutzer_id, email, zuletzt) VALUES (?, ?, ?, ?, SYSUTCDATETIME())', anbieter, sub, uid, email)
+        cur.execute('INSERT INTO benutzer_sso (anbieter, sub, benutzer_id, email, zuletzt) VALUES (?, ?, ?, ?, jetzt_utc())', anbieter, sub, uid, email)
 
 
 def sso_links(uid):
@@ -168,7 +168,7 @@ RESET_STUNDEN = 24
 def reset_request(uid):
     """Merkt eine Anfrage; höchstens eine offene je Person und Stunde. Liefert True, wenn neu."""
     with db.tx() as cur:
-        cur.execute("SELECT 1 FROM pw_reset WHERE benutzer_id = ? AND art = 'anfrage' AND erledigt IS NULL AND erstellt > DATEADD(hour, -1, SYSUTCDATETIME())", uid)
+        cur.execute("SELECT 1 FROM pw_reset WHERE benutzer_id = ? AND art = 'anfrage' AND erledigt IS NULL AND erstellt > jetzt_utc() - INTERVAL '1 hour'", uid)
         if cur.fetchone():
             return False
         cur.execute("INSERT INTO pw_reset (id, benutzer_id, art) VALUES (?, ?, 'anfrage')", uuid.uuid4().hex, uid)
@@ -178,16 +178,15 @@ def reset_request(uid):
 def reset_requests_open():
     with db.tx() as cur:
         cur.execute("""SELECT r.id, r.benutzer_id, r.erstellt, b.name, b.email FROM pw_reset r JOIN benutzer b ON b.id = r.benutzer_id
-                       WHERE r.art = 'anfrage' AND r.erledigt IS NULL AND r.erstellt > DATEADD(day, -14, SYSUTCDATETIME()) ORDER BY r.erstellt DESC""")
-        cols = [c[0] for c in cur.description]
-        return [dict(zip(cols, r)) for r in cur.fetchall()]
+                       WHERE r.art = 'anfrage' AND r.erledigt IS NULL AND r.erstellt > jetzt_utc() - INTERVAL '14 days' ORDER BY r.erstellt DESC""")
+        return db.rows(cur)
 
 
 def reset_link(uid, by):
     """Neuer einmaliger Link; ältere Links derselben Person werden ungültig."""
     tok = secrets.token_urlsafe(32)
     with db.tx() as cur:
-        cur.execute("UPDATE pw_reset SET erledigt = SYSUTCDATETIME() WHERE benutzer_id = ? AND art = 'link' AND erledigt IS NULL", uid)
+        cur.execute("UPDATE pw_reset SET erledigt = jetzt_utc() WHERE benutzer_id = ? AND art = 'link' AND erledigt IS NULL", uid)
         cur.execute("INSERT INTO pw_reset (id, benutzer_id, art, token_hash, ablauf, erstellt_von) VALUES (?, ?, 'link', ?, ?, ?)",
                     uuid.uuid4().hex, uid, _tok_hash(tok), _now() + dt.timedelta(hours=RESET_STUNDEN), by)
     return tok
@@ -199,9 +198,9 @@ def reset_check(tok):
         return None
     with db.tx() as cur:
         cur.execute("""SELECT b.* FROM pw_reset r JOIN benutzer b ON b.id = r.benutzer_id
-                       WHERE r.art = 'link' AND r.token_hash = ? AND r.erledigt IS NULL AND r.ablauf > SYSUTCDATETIME() AND b.aktiv = 1""", _tok_hash(tok))
-        r = cur.fetchone()
-        return dict(zip([c[0] for c in cur.description], r)) if r else None
+                       WHERE r.art = 'link' AND r.token_hash = ? AND r.erledigt IS NULL AND r.ablauf > jetzt_utc() AND b.aktiv = 1""", _tok_hash(tok))
+        rs = db.rows(cur)
+        return rs[0] if rs else None
 
 
 def reset_use(tok, pw):
@@ -210,7 +209,7 @@ def reset_use(tok, pw):
         return None
     set_password(u['id'], pw)
     with db.tx() as cur:
-        cur.execute("UPDATE pw_reset SET erledigt = SYSUTCDATETIME() WHERE benutzer_id = ? AND erledigt IS NULL", u['id'])
+        cur.execute("UPDATE pw_reset SET erledigt = jetzt_utc() WHERE benutzer_id = ? AND erledigt IS NULL", u['id'])
     return u
 
 

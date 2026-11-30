@@ -1,0 +1,17 @@
+.git
+.github
+desktop
+docs
+entwurf
+v2_streamlit
+vendor
+index.html
+app.js
+dc-runtime.js
+START_COCKPIT*
+**/__pycache__
+**/*.pyc
+server/cockpit.ini
+daten
+web/e2e-test.html
+.env

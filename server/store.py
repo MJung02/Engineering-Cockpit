@@ -53,7 +53,7 @@ def mitglied_dazu(cur, projekt, uid, rolle=None):
     cur.execute('SELECT 1 FROM projekt_mitglied WHERE projekt = ? AND benutzer_id = ?', projekt, uid)
     if cur.fetchone():
         return False
-    ver = cur.execute('SELECT NEXT VALUE FOR seq_version').fetchone()[0]
+    ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
     cur.execute('INSERT INTO projekt_mitglied (projekt, benutzer_id, rolle, version) VALUES (?, ?, ?, ?)', projekt, uid, (rolle or 'Bearbeiter')[:30], ver)
     return True
 
@@ -133,20 +133,20 @@ def push(user, changes):
                 if typ == 'msg' and row and row[2]:
                     an = row[2]  # Empfänger einer Nachricht ändert sich nie
                 besitzer = user['id'] if privat else (row[0] if row else user['id'])
-                ver = cur.execute('SELECT NEXT VALUE FOR seq_version').fetchone()[0]
+                ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
                 txt = None if gel else json.dumps(daten, ensure_ascii=False, separators=(',', ':'))
                 if row:
-                    cur.execute('UPDATE objekte SET daten = ?, geloescht = ?, privat = ?, besitzer = ?, projekt = ?, version = ?, geaendert = SYSUTCDATETIME(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ?',
+                    cur.execute('UPDATE objekte SET daten = ?, geloescht = ?, privat = ?, besitzer = ?, projekt = ?, version = ?, geaendert = jetzt_utc(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ?',
                                 txt, 1 if gel else 0, privat, besitzer, projekt or (row[4] if gel else None), ver, user['id'], an if not gel else row[2], typ, oid)
                 else:
                     if gel:
                         continue
                     # Neu anlegen; hat ein gleichzeitiger Speichervorgang (zweiter Tab) den Eintrag gerade angelegt, stattdessen aktualisieren
-                    cur.execute('''IF EXISTS (SELECT 1 FROM objekte WITH (UPDLOCK, HOLDLOCK) WHERE typ = ? AND id = ?)
-                                       UPDATE objekte SET daten = ?, geloescht = 0, privat = ?, projekt = ?, version = ?, geaendert = SYSUTCDATETIME(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ?
-                                   ELSE
-                                       INSERT INTO objekte (typ, id, projekt, besitzer, privat, daten, geloescht, version, geaendert_von, empfaenger, ersteller) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)''',
-                                typ, oid, txt, privat, projekt, ver, user['id'], an, typ, oid,
+                    cur.execute('''INSERT INTO objekte (typ, id, projekt, besitzer, privat, daten, geloescht, version, geaendert_von, empfaenger, ersteller)
+                                   VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
+                                   ON CONFLICT (typ, id) DO UPDATE SET daten = EXCLUDED.daten, geloescht = 0, privat = EXCLUDED.privat,
+                                       projekt = EXCLUDED.projekt, version = EXCLUDED.version, geaendert = jetzt_utc(),
+                                       geaendert_von = EXCLUDED.geaendert_von, empfaenger = EXCLUDED.empfaenger''',
                                 typ, oid, projekt, besitzer, privat, txt, ver, user['id'], an, user['id'])
                 cur.execute('INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES (?, ?, ?, ?, ?, ?)',
                             typ, oid, ver, 'loeschen' if gel else ('neu' if not row else 'aendern'), user['id'], txt)
@@ -183,10 +183,10 @@ def pull(user, seit=0):
             mv = cur.execute(q, *meine).fetchone()[0]
             if mv and mv > seit:
                 seit = 0
-        cur.execute('SELECT TOP (?) typ, id, daten, geloescht, privat, besitzer, empfaenger, ersteller, projekt, geaendert_von, geaendert, version FROM objekte WHERE version > ? ORDER BY version', MAX_PULL, seit)
+        cur.execute('SELECT typ, id, daten, geloescht, privat, besitzer, empfaenger, ersteller, projekt, geaendert_von, geaendert, version FROM objekte WHERE version > ? ORDER BY version LIMIT ?', seit, MAX_PULL)
         rs = db.rows(cur)
-        maxv = cur.execute('SELECT ISNULL(MAX(version), 0) FROM objekte').fetchone()[0]
-        mmax = cur.execute('SELECT ISNULL(MAX(version), 0) FROM projekt_mitglied').fetchone()[0]
+        maxv = cur.execute('SELECT COALESCE(MAX(version), 0) FROM objekte').fetchone()[0]
+        mmax = cur.execute('SELECT COALESCE(MAX(version), 0) FROM projekt_mitglied').fetchone()[0]
     out = []
     for r in rs:
         if not sichtbar(r, uid, meine, kr):
@@ -211,7 +211,7 @@ def migrieren():
     with db.tx() as cur:
         if cur.execute('SELECT COUNT(*) FROM projekt_mitglied').fetchone()[0]:
             return 0
-        cur.execute("SELECT TOP 1 id FROM benutzer WHERE rolle = 'admin' ORDER BY erstellt")
+        cur.execute("SELECT id FROM benutzer WHERE rolle = 'admin' ORDER BY erstellt LIMIT 1")
         adm = cur.fetchone()
         if not adm:
             return 0
@@ -254,11 +254,12 @@ def projekt_zuordnen():
     """Altdaten ohne Projektbezug nachträglich zuordnen (läuft bei jedem Start, ändert nur Fehlendes):
     Einträge gemeinsamer Ablagen, deren Kennung ein Projekt oder eine Aufgabe eines Projekts ist."""
     with db.tx() as cur:
-        cur.execute("""UPDATE o SET projekt = o.id FROM objekte o
-                       WHERE o.typ LIKE 'st[_]%' AND o.projekt IS NULL AND EXISTS (SELECT 1 FROM objekte p WHERE p.typ = 'proj' AND p.id = o.id)""")
+        cur.execute("""UPDATE objekte o SET projekt = o.id
+                       WHERE o.typ LIKE 'st\\_%' AND o.projekt IS NULL AND EXISTS (SELECT 1 FROM objekte p WHERE p.typ = 'proj' AND p.id = o.id)""")
         n = cur.rowcount
-        cur.execute("""UPDATE o SET projekt = t.projekt FROM objekte o JOIN objekte t ON t.typ = 'task' AND (t.id = o.id OR 't:' + t.id = o.id)
-                       WHERE o.typ LIKE 'st[_]%' AND o.projekt IS NULL AND t.projekt IS NOT NULL""")
+        cur.execute("""UPDATE objekte o SET projekt = t.projekt FROM objekte t
+                       WHERE t.typ = 'task' AND (t.id = o.id OR 't:' || t.id = o.id)
+                         AND o.typ LIKE 'st\\_%' AND o.projekt IS NULL AND t.projekt IS NOT NULL""")
         n += cur.rowcount
     if n:
         _warn('Altdaten ihrem Projekt zugeordnet:', n)

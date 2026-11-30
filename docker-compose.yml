@@ -1,0 +1,42 @@
+# Engineering Cockpit 3 mit PostgreSQL
+#   1. .env.example nach .env kopieren und Passwort + Schlüssel setzen
+#   2. docker compose up -d --build
+#   3. http://<server>:8080 öffnen; die erste Person, die sich registriert, wird Admin
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cockpit
+      POSTGRES_USER: cockpit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD in .env setzen}
+    volumes:
+      - pgdaten:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cockpit -d cockpit"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cockpit:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      COCKPIT_DB_HOST: db
+      COCKPIT_DB_PORT: "5432"
+      COCKPIT_DB_NAME: cockpit
+      COCKPIT_DB_USER: cockpit
+      COCKPIT_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # fester Schlüssel, sonst enden alle Anmeldungen bei jedem Neustart des Containers
+      COCKPIT_SECRET: ${COCKPIT_SECRET:?COCKPIT_SECRET in .env setzen}
+    ports:
+      - "${COCKPIT_PORT:-8080}:8080"
+    volumes:
+      - cockpitdaten:/daten   # Anhänge, tägliche JSON-Sicherungen, server.log
+
+volumes:
+  pgdaten:
+  cockpitdaten:

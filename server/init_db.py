@@ -9,5 +9,5 @@ from config import CFG  # noqa: E402
 
 db.ensure_database()
 with db.tx() as cur:
-    tabs = [r[0] for r in cur.execute("SELECT name FROM sys.tables ORDER BY name").fetchall()]
-print('Datenbank', CFG['db_name'], 'auf', CFG['db_server'], 'bereit. Tabellen:', ', '.join(tabs))
+    tabs = [r[0] for r in cur.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name").fetchall()]
+print('Datenbank', CFG['db_name'], 'auf', CFG['db_host'], 'bereit. Tabellen:', ', '.join(tabs))

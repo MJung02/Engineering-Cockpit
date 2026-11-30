@@ -11,18 +11,23 @@ ROOT = os.path.dirname(HERE)
 INI = os.path.join(HERE, 'cockpit.ini')
 
 _DEFAULTS = {
-    'db_server': r'N200282\SQL_Test',
-    'db_name': 'EngineeringCockpit3',
-    'db_driver': 'ODBC Driver 18 for SQL Server',
-    # leer = Windows-Anmeldung (Trusted_Connection); sonst SQL-Login
-    'db_user': '',
+    # PostgreSQL (im Docker-Betrieb kommen die Werte als COCKPIT_DB_HOST usw. aus docker-compose.yml)
+    'db_host': 'localhost',
+    'db_port': '5432',
+    'db_name': 'cockpit',
+    'db_user': 'cockpit',
     'db_password': '',
     'host': '0.0.0.0',
     'port': '8080',
     # Daten (Dateien, Sicherungen, Protokoll) bewusst außerhalb von OneDrive/Repository
     'data_dir': os.path.join(os.environ['LOCALAPPDATA'], 'EngineeringCockpit3', 'daten') if os.environ.get('LOCALAPPDATA') else os.path.join(ROOT, 'daten'),
-    # Quelle für die einmalige Übernahme aus v2.0 (leer = keine)
+    # Quelle für die einmalige Übernahme aus v2.0 (MS SQL Server, nur lesend; leer = keine)
+    'v2_db_server': '',
     'v2_db_name': 'EngineeringCockpit2',
+    'v2_db_driver': 'ODBC Driver 18 for SQL Server',
+    # leer = Windows-Anmeldung (Trusted_Connection); sonst SQL-Login
+    'v2_db_user': '',
+    'v2_db_password': '',
     'session_days': '14',
     'secret': '',
 }
@@ -58,11 +63,3 @@ BACKUP_DIR = os.path.join(DATA_DIR, 'sicherungen')
 for _d in (DATA_DIR, FILES_DIR, BACKUP_DIR):
     os.makedirs(_d, exist_ok=True)
 
-
-def conn_str(database=None):
-    parts = ['DRIVER={' + CFG['db_driver'] + '}', 'SERVER=' + CFG['db_server'], 'DATABASE=' + (database or CFG['db_name']), 'TrustServerCertificate=yes']
-    if CFG['db_user']:
-        parts += ['UID=' + CFG['db_user'], 'PWD=' + CFG['db_password']]
-    else:
-        parts.append('Trusted_Connection=yes')
-    return ';'.join(parts)

@@ -26,19 +26,8 @@ class SchnittstellenFehler(Exception):
 
 
 def migrieren():
-    with db.tx() as cur:
-        cur.execute("""IF OBJECT_ID('api_schluessel') IS NULL CREATE TABLE api_schluessel (
-            id NVARCHAR(40) NOT NULL PRIMARY KEY,
-            benutzer_id NVARCHAR(40) NOT NULL,
-            name NVARCHAR(80) NOT NULL,
-            hash CHAR(64) NOT NULL,
-            anfang NVARCHAR(16) NOT NULL,
-            rechte NVARCHAR(20) NOT NULL,
-            erstellt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
-            zuletzt DATETIME2 NULL,
-            widerrufen BIT NOT NULL DEFAULT 0)""")
-        cur.execute("""IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'ix_api_schluessel_hash')
-            CREATE UNIQUE INDEX ix_api_schluessel_hash ON api_schluessel(hash)""")
+    """Tabelle api_schluessel legt jetzt db.ensure_database() an."""
+    return 0
 
 
 def _h(tok):
@@ -97,7 +86,7 @@ def nutzer_zum_schluessel(header):
         rs = db.rows(cur)
         if not rs or not rs[0]['aktiv']:
             raise SchnittstellenFehler(401, 'API-Schlüssel ungültig oder widerrufen.')
-        cur.execute('UPDATE api_schluessel SET zuletzt = SYSUTCDATETIME() WHERE id = ?', rs[0]['kid'])
+        cur.execute('UPDATE api_schluessel SET zuletzt = jetzt_utc() WHERE id = ?', rs[0]['kid'])
     r = rs[0]
     rechte = r.pop('rechte'); r.pop('kid')
     return r, rechte

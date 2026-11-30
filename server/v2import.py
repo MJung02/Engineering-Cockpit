@@ -6,9 +6,7 @@ Verantwortlich ist dann der Admin, der die Übernahme startet („Du“).
 import re
 from collections import defaultdict
 
-import pyodbc
-
-from config import CFG, conn_str
+from config import CFG
 
 PRIO = {1: 'Hoch', 2: 'Mittel', 3: 'Niedrig'}
 EST = {'2m': 0.05, '15m': 0.25, '2h': 2, '4h+': 4}
@@ -36,10 +34,24 @@ def _d(v):
     return v.isoformat()[:10] if hasattr(v, 'isoformat') else str(v)[:10]
 
 
+def _conn_str():
+    parts = ['DRIVER={' + CFG['v2_db_driver'] + '}', 'SERVER=' + CFG['v2_db_server'], 'DATABASE=' + CFG['v2_db_name'],
+             'TrustServerCertificate=yes', 'ApplicationIntent=ReadOnly']
+    if CFG['v2_db_user']:
+        parts += ['UID=' + CFG['v2_db_user'], 'PWD=' + CFG['v2_db_password']]
+    else:
+        parts.append('Trusted_Connection=yes')
+    return ';'.join(parts)
+
+
 def load():
-    if not CFG['v2_db_name']:
-        raise RuntimeError('Keine v2.0-Datenbank eingestellt (v2_db_name in server/cockpit.ini).')
-    c = pyodbc.connect(conn_str(CFG['v2_db_name']) + ';ApplicationIntent=ReadOnly', autocommit=True)
+    if not CFG['v2_db_server'] or not CFG['v2_db_name']:
+        raise RuntimeError('Keine v2.0-Datenbank eingestellt (v2_db_server und v2_db_name in server/cockpit.ini).')
+    try:
+        import pyodbc  # nur für die einmalige Übernahme aus v2.0 nötig
+    except ImportError:
+        raise RuntimeError('Für die Übernahme aus v2.0 fehlt das Paket pyodbc (pip install pyodbc) und der ODBC-Treiber für SQL Server.')
+    c = pyodbc.connect(_conn_str(), autocommit=True)
     c.add_output_converter(-155, _dto)  # datetimeoffset
     try:
         cur = c.cursor()
