@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-30 08:00 */
+/* Engineering Cockpit – App, Stand 2026-11-30 08:26 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1521,7 +1521,7 @@ class Component extends DCLogic {
         dev: x.dv === 0 ? '±0' : (x.dv > 0 ? '+' : '−') + Math.abs(x.dv) + ' T.', devColor: x.dv > 0 ? RED : (x.dv < 0 ? GREEN : t.muted),
         trend: x.n.done ? 'erreicht' : (x.last > 0 ? '↗ rutscht' + (R.length > 1 ? ' weiter (+' + x.last + ' T. seit ' + lastR + ')' : ' (+' + x.last + ' T.)') : (x.ups ? '→ stabil seit letztem Bericht' : (x.dv < 0 ? '↘ früher als geplant' : '→ hält'))),
         trendColor: x.n.done ? GREEN : (x.last > 0 ? RED : t.muted) })) }; }
-  applyTeams() { const s = this.state, TB = s.teamsBy || {};
+  applyTeams() { const s = this.state, TB = Object.assign({}, (typeof ecOrgTeams === 'function' ? ecOrgTeams() : {}), s.teamsBy || {});
     const wk = (() => { const m = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       return [0, 1, 2, 3, 4, 5].map(i => { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); return [iso(a), iso(b)]; }); })();
     const loadOf = n => wk.map(([A, B]) => Math.round(TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x) && x.due >= A && x.due <= B).reduce((a, x) => a + (+x.est || 0), 0) / CAP_WEEK_H * 100 + projPctOf(n).sum));
@@ -5000,7 +5000,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [] }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -5747,7 +5747,7 @@ function ecLstReq(app, pk, due) {
   return ecLstLevel(ecTiefe(u)).pflicht && !due ? 'Lehrbuch: Jede Aufgabe braucht eine Fälligkeit (Datum neben dem Titel) und eine verantwortliche Person.' : '';
 }
 function ecLst(app, key, t, accent) {
-  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u || !/Liste/.test(u.model || '')) return { show: false, Q: [] };
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u || !/Liste/.test(u.model || '')) return { show: false, Q: [], cls: '' };
   const tiefe = ecTiefe(u), F = ecLstLevel(tiefe), iso = ecIso(TODAY), lst = Object.assign({ review: '' }, u.lst || {});
   const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { lst: Object.assign({ review: '' }, x.lst || {}) })) : x)) }, extra || {}));
   const LV = [[1, 'Leicht', 'Liste zum Abhaken.'], [2, 'Mittel', '+ Kalender, Termine und Verantwortliche.'], [3, 'Fortgeschritten', '+ Board, Personen-Ansicht, Etiketten und Filter.'], [4, 'Lehrbuch', '+ Eisenhower-Matrix (wichtig/dringend), Fälligkeit und Verantwortliche Pflicht, wöchentliche Durchsicht.']];
@@ -5760,7 +5760,7 @@ function ecLst(app, key, t, accent) {
   const Q = [['Sofort erledigen', 'wichtig und dringend', '#C50F1F', x => wichtig(x) && dringend(x)], ['Einplanen', 'wichtig, nicht dringend', '#0F6CBD', x => wichtig(x) && !dringend(x)],
     ['Delegieren', 'dringend, nicht wichtig', '#A33F06', x => !wichtig(x) && dringend(x)], ['Weglassen oder später', 'weder wichtig noch dringend', '#8A8886', x => !wichtig(x) && !dringend(x)]]
     .map(([n, sub, col, f]) => { const it = T.filter(f).map(card); return { name: n, sub, col, items: it, n: String(it.length), empty: !it.length }; });
-  return { show: true, F, tie, Q, review: F.review, reviewDue: due, reviewTxt: lst.review ? 'Letzte Durchsicht ' + fmt(D(lst.review)) + (days ? ' (vor ' + days + ' Tagen)' : ' (heute)') : 'Noch keine Durchsicht',
+  return { show: true, cls: F.L === 1 ? 'ec-l1' : (F.L === 2 ? 'ec-l2' : ''), F, tie, Q, review: F.review, reviewDue: due, reviewTxt: lst.review ? 'Letzte Durchsicht ' + fmt(D(lst.review)) + (days ? ' (vor ' + days + ' Tagen)' : ' (heute)') : 'Noch keine Durchsicht',
     reviewDo: () => save(x => { x.lst.review = iso; return x; }, { boardMsg: 'Durchsicht erledigt: Liste geprüft, Prioritäten und Termine aktuell.' }),
     pflichtTxt: F.pflicht ? 'Lehrbuch: Beim Anlegen sind Fälligkeit und Verantwortliche Pflicht. Dringend = fällig in höchstens 3 Tagen.' : '' };
 }
@@ -5830,6 +5830,16 @@ function ecUploadOne(key, e, cb) {
   fetch('api/v1/dateien?projekt=' + encodeURIComponent(key), { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
     .then(([ok, j]) => { if (e.target) e.target.value = ''; cb(ok && j.url ? { n: j.name, url: j.url.replace(/^\//, ''), am: ecIso(TODAY) } : null, ok ? '' : (j.detail || 'Hochladen fehlgeschlagen.')); })
     .catch(() => cb(null, 'Server nicht erreichbar.'));
+}
+
+// Teams aus dem Organigramm der Firma (je Abteilung ein Team, Teamleitung aus dem Organigramm). Eigene Änderungen am Team gehen vor.
+function ecOrgTeams() {
+  const org = window.EC_ORG || [], me = (window.EC_USERS || []).find(x => x.ich) || null, meK = me ? me.kuerzel : null, out = {}, COLS = ['#0F6CBD', '#0E7A6E', '#8764B8', '#A33F06', '#5C5C5C', '#B4009E'];
+  const by = {}; org.forEach(p => { if (p.abt) (by[p.abt] = by[p.abt] || []).push(p); });
+  Object.keys(by).sort().forEach((abt, i) => { const ps = by[abt], ld = ps.find(p => p.lead) || ps[0], nm = k => (k === meK ? 'Du' : k);
+    out['org_' + abt.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '_')] = { name: abt, code: abt.replace(/[^A-Za-zÄÖÜ]/g, '').slice(0, 2).toUpperCase() || 'TM', color: COLS[i % COLS.length], lead: nm(ld.k), org: true,
+      members: ps.map(p => [nm(p.k), p === ld ? 'Teamleitung' : 'Mitarbeiter']), skills: [], levels: {} }; });
+  return out;
 }
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };

@@ -101,7 +101,7 @@
   // Kontoart je Person: Firma, Freigeber, Urlaub und Feiertage kommen aus dem eigenen Konto
   function applyAccount(me, chef) {
     var f = me && me.firma;
-    window.EC_FIRMA = f ? f.name : ''; window.EC_CHEF = chef || (f && f.freigeber) || ''; window.EC_FIRMA_CFG = f || null;
+    window.EC_FIRMA = f ? f.name : ''; window.EC_CHEF = chef || (f && f.freigeber) || ''; window.EC_FIRMA_CFG = f || null; window.EC_ORG = (f && f.org) || [];
     document.body.classList.toggle('ec-priv', !f); document.body.classList.toggle('ec-no-abs', !!(f && f.urlaub === false));
     document.body.classList.toggle('ec-is-admin', !!(me && (me.hauptadmin || (f && f.rolle === 'admin'))));
   }

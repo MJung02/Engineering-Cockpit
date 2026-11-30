@@ -108,7 +108,7 @@
     } else if (step === 'shot') {
       // für Bildschirmfotos: ?p=Projektname&tab=…&scr=Bildschirm – Seite einstellen und stehen lassen
       const q = new URLSearchParams(location.search);
-      await load('./'); await login('x@test.de'); await wait(3000);
+      await load('./'); await login(q.get('who') || 'x@test.de'); await wait(3000);
       const app = F().dcApp, u = (app.state.uprojs || []).find(x => x.name === q.get('p'));
       if (q.get('scr')) app.setState(Object.assign({ screen: q.get('scr'), panel: null }, q.get('cat') ? { prfCat: q.get('cat') } : {}));
       else if (q.get('key')) { app.openProject(q.get('key')); await wait(150); app.setState({ ptab: q.get('tab') || 'uebersicht', upPlanV: Object.assign({}, app.state.upPlanV, q.get('pv') ? { [q.get('key')]: q.get('pv') } : {}), mview: Object.assign({}, app.state.mview, q.get('mv') ? { [q.get('key') + 'p']: q.get('mv') } : {}) }); }
@@ -549,6 +549,8 @@
       ok('50 %: Liste + Kalender, kein Board', /50 % · Mittel/.test(txt2()) && tabs() === 'Liste,Kalender', tabs());
       V().lst.tie.set({ target: { value: 20 } }); await wait(150);
       ok('20 %: nur Liste', tabs() === 'Liste', tabs());
+      const hdr = Array.from(D().querySelectorAll('.ec-thead > *')).find(e => e.textContent.trim() === 'Bearbeiter');
+      ok('20 %: Spalten Bearbeiter/Priorität ausgeblendet', !hdr || getComputedStyle(hdr).display === 'none');
       V().lst.tie.set({ target: { value: 75 } }); await wait(150);
       ok('75 %: + Board, Personen', /Board/.test(tabs()) && /Personen/.test(tabs()) && !/Eisenhower/.test(tabs()), tabs());
       V().lst.tie.set({ target: { value: 100 } }); await wait(150);
@@ -618,6 +620,20 @@
       dk('Lastenheft').upload({ target: { files: file('Lastenheft_v2.txt'), value: '' } });
       ok('Datei am Lastenheft', await until(() => dk('Lastenheft').files.some(f => /Lastenheft_v2/.test(f.name)), 6000) && /Lastenheft_v2\.txt/.test(txt2()));
       ok('Gespeichert', await saved()); await wait(2500);
+    } else if (step === 'orgteams') {
+      // Teams aus dem Organigramm (Carla in „Konstruktion“), Verwaltungsseite „Organigramm und Vertretung“
+      await load('./'); ok('Login Carla', await login('carla@test.de')); await wait(3000);
+      const app = F().dcApp; app.setState({ screen: 'teams', panel: null }); await wait(400);
+      const T = F().__ec.TEAMS, k = Object.keys(T).find(x => T[x].name === 'Konstruktion');
+      ok('Team „Konstruktion“ aus dem Organigramm', !!k, Object.keys(T).map(x => T[x].name).join(', '));
+      ok('Carla ist Mitglied („Du“), Teamleitung gesetzt', !!k && T[k].members.some(m => m[0] === 'Du') && T[k].lead && T[k].lead !== 'Du', k && JSON.stringify(T[k].members));
+      ok('Team „Einkauf“ ebenfalls', Object.keys(T).some(x => T[x].name === 'Einkauf'));
+      ok('Freigeber im Cockpit = Vorgesetzte(r)', !!F().EC_CHEF && F().EC_CHEF === T[k].lead, F().EC_CHEF);
+      ok('Login Admin', await login('admin@test.de')); await wait(2000);
+      F().dcApp.setState({ screen: 'ecadmin', panel: null }); await wait(300);
+      const ifr = D().querySelector('iframe[title="Verwaltung"]'); await until(() => ifr.contentDocument && ifr.contentDocument.querySelector('[data-k="f_org"]'), 8000);
+      ifr.contentDocument.querySelector('[data-k="f_org"]').click();
+      ok('Verwaltung: Organigramm mit Tabelle und Hierarchie', await until(() => /Hierarchie/.test(ifr.contentDocument.body.innerText) && ifr.contentDocument.querySelectorAll('[data-o][data-f="chef"]').length >= 3, 8000));
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

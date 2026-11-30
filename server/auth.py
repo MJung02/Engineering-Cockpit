@@ -68,7 +68,7 @@ def user_public(u):
         f = firmen.hole(u['firma_id'])
         if f and f['aktiv']:
             c = f['einstellungen']
-            out['firma'] = {'id': f['id'], 'name': f['name'], 'rolle': u.get('firma_rolle') or 'mitglied', 'freigeber': c['freigeber'], 'urlaub': c['urlaub'], 'feiertage': c['feiertage']}
+            out['firma'] = {'id': f['id'], 'name': f['name'], 'rolle': u.get('firma_rolle') or 'mitglied', 'freigeber': c['freigeber'], 'urlaub': c['urlaub'], 'feiertage': c['feiertage'], 'org': firmen.org_liste(f) if c.get('org') else []}
     return out
 
 

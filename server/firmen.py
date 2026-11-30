@@ -11,7 +11,7 @@ import db
 REGIONEN = [('NW', 'Nordrhein-Westfalen'), ('HE', 'Hessen'), ('BW', 'Baden-Württemberg'), ('BY', 'Bayern'), ('TH', 'Thüringen'), ('SN', 'Sachsen'), ('NI', 'Niedersachsen'),
             ('RP', 'Rheinland-Pfalz'), ('BE', 'Berlin'), ('HH', 'Hamburg'), ('ST', 'Sachsen-Anhalt'), ('BB', 'Brandenburg'), ('MV', 'Mecklenburg-Vorpommern'), ('SH', 'Schleswig-Holstein'),
             ('SL', 'Saarland'), ('HB', 'Bremen'), ('AT', 'Österreich'), ('CZ', 'Tschechien'), ('CH', 'Schweiz')]
-STANDARD = {'freigeber': '', 'urlaub': True, 'feiertage': ['NW', 'HE', 'BW', 'TH', 'SN', 'AT', 'CZ'], 'domains': ''}
+STANDARD = {'freigeber': '', 'urlaub': True, 'feiertage': ['NW', 'HE', 'BW', 'TH', 'SN', 'AT', 'CZ'], 'domains': '', 'org': {}}
 
 
 def _cfg(raw):
@@ -91,6 +91,60 @@ def domains_pruefen(txt, fid=None):
     return ', '.join(ds)[:500]
 
 
+def org_pruefen(fid, org):
+    """Organigramm je Mitglied: abt (Abteilung), lead (Teamleitung), chef (uid), vertr (uid), vvon/vbis (Vertretungszeitraum)."""
+    import datetime as _dt
+    ids = {m['id'] for m in mitglieder(fid)}
+    out = {}
+    for uid, e in org.items():
+        if uid not in ids or not isinstance(e, dict):
+            continue
+        d = {'abt': str(e.get('abt') or '').strip()[:80], 'lead': bool(e.get('lead'))}
+        for k in ('chef', 'vertr'):
+            v = e.get(k)
+            if v in ids and v != uid:
+                d[k] = v
+        for k in ('vvon', 'vbis'):
+            try:
+                if e.get(k):
+                    d[k] = _dt.date.fromisoformat(str(e[k])[:10]).isoformat()
+            except ValueError:
+                pass
+        out[uid] = d
+    # keine Ringe in der Vorgesetzten-Kette
+    for uid in list(out):
+        seen, cur = set(), uid
+        while cur in out and out[cur].get('chef'):
+            if cur in seen:
+                raise DomainFehler('Das Organigramm hat einen Ring (jemand ist indirekt sein eigener Vorgesetzter).')
+            seen.add(cur)
+            cur = out[cur]['chef']
+    return out
+
+
+def chef_von(f, uid, heute=None):
+    """Zuständig für Freigaben einer Person: Vorgesetzte(r), während deren Vertretungszeitraum die Vertretung."""
+    import datetime as _dt
+    org = (f or {}).get('einstellungen', {}).get('org') or {}
+    c = (org.get(uid) or {}).get('chef')
+    if not c:
+        return None
+    e = org.get(c) or {}
+    h = (heute or _dt.date.today()).isoformat()
+    if e.get('vertr') and e.get('vvon') and e.get('vbis') and e['vvon'] <= h <= e['vbis']:
+        return e['vertr']
+    return c
+
+
+def org_liste(f):
+    """Für die Oberfläche: Mitglieder mit Kürzel, Abteilung, Teamleitung, Vorgesetzten-Kürzel."""
+    org = (f or {}).get('einstellungen', {}).get('org') or {}
+    ms = [m for m in mitglieder(f['id']) if m['aktiv']] if f else []
+    kz = {m['id']: m['kuerzel'] for m in ms}
+    return [{'k': m['kuerzel'], 'n': m['name'], 'abt': (org.get(m['id']) or {}).get('abt', ''), 'lead': bool((org.get(m['id']) or {}).get('lead')),
+             'chef': kz.get((org.get(m['id']) or {}).get('chef'), '')} for m in ms]
+
+
 def aendern(fid, name=None, aktiv=None, einstellungen=None):
     f = hole(fid)
     if not f:
@@ -106,6 +160,8 @@ def aendern(fid, name=None, aktiv=None, einstellungen=None):
             cfg['feiertage'] = [x for x in einstellungen['feiertage'] if x in ok]
         if 'domains' in einstellungen:
             cfg['domains'] = domains_pruefen(einstellungen['domains'], fid)
+        if 'org' in einstellungen and isinstance(einstellungen['org'], dict):
+            cfg['org'] = org_pruefen(fid, einstellungen['org'])
     with db.tx() as cur:
         cur.execute('UPDATE firma SET name = COALESCE(?, name), aktiv = COALESCE(?, aktiv), einstellungen = ? WHERE id = ?',
                     name.strip()[:120] if name else None, None if aktiv is None else (1 if aktiv else 0), json.dumps(cfg, ensure_ascii=False), fid)

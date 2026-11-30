@@ -464,13 +464,13 @@ LST_HTML = io.open(os.path.join(E, 'real', 'lst.html'), encoding='utf-8').read()
 tpl = sub(tpl, """            <sc-if value="{{pt.aufgaben}}" hint-placeholder-val="{{false}}">
                 <div style="display: flex; flex-direction: column; gap: 14px">
 """, """            <sc-if value="{{pt.aufgaben}}" hint-placeholder-val="{{false}}">
-                <div style="display: flex; flex-direction: column; gap: 14px">
+                <div class="{{lst.cls}}" style="display: flex; flex-direction: column; gap: 14px">
 """ + LST_HTML)
 code = sub(code, "const MV_ALL = { vmodel:", "const MV_ALL = { eisen: ['Eisenhower', '⊞'], vmodel:")
 code = sub(code, "is: { liste: mvView === 'liste',", "is: { eisen: mvView === 'eisen', liste: mvView === 'liste',")
 code = sub(code, "listAdd: () => { const tt = (this.state.qaText || '').trim(); if (!tt) return this.setState({ boardMsg: 'Erst einen Titel eingeben.' });",
            "listAdd: () => { const tt = (this.state.qaText || '').trim(); if (!tt) return this.setState({ boardMsg: 'Erst einen Titel eingeben.' }); if (typeof ecLstReq === 'function' && mvProj) { const w0 = ecLstReq(this, mvPk, s.qaDue); if (w0) return this.setState({ boardMsg: w0 }); }")
-code = sub(code, "sc2, vx, wfx, absSw: (typeof ecAbsSw", "sc2, vx, wfx, lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [] }), absSw: (typeof ecAbsSw")
+code = sub(code, "sc2, vx, wfx, absSw: (typeof ecAbsSw", "sc2, vx, wfx, lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw")
 
 # --- Meine Arbeit: auch im Board nur diese und nächste Woche (Rest einblendbar) ---
 code = sub(code, "const ctxTasks = ctxAll.filter(mvf_fPass);",
@@ -491,6 +491,9 @@ code = sub(code, "done[id] = this.catOf(x, b) === 'fertig'; bk[id] = b;", "done[
 code = sub(code, "if (bk1 && bk1.lim && TASKS.filter(", "const kbB = typeof ecKbBlock === 'function' ? ecKbBlock(this, mvPk, TASK[id], c) : ''; if (kbB) return this.setState({ boardMsg: kbB }); if (bk1 && bk1.lim && TASKS.filter(")
 code = sub(code, "const x = { id, title: o.title, proj: o.proj || 'Ohne Projekt',", "const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt',")
 code = sub(code, "lst: (typeof ecLst === 'function' && s.screen === 'projekt'", "kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt'")
+
+# --- Firmen: Teams aus dem Organigramm ---
+code = sub(code, "  applyTeams() { const s = this.state, TB = s.teamsBy || {};", "  applyTeams() { const s = this.state, TB = Object.assign({}, (typeof ecOrgTeams === 'function' ? ecOrgTeams() : {}), s.teamsBy || {});")
 
 # --- Excel-Import: .xlsx liest der Server ---
 code = sub(code, "if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
@@ -605,6 +608,7 @@ body{background:#FFFFFF}
 body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 @media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>'''
+CSS = CSS.replace('</style>', '.ec-l1 .ec-thead,.ec-l1 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr)!important}.ec-l1 .ec-thead>:nth-child(n+4),.ec-l1 .ec-trow>:nth-child(n+4){display:none!important}.ec-l1 .ec-tlist,.ec-l2 .ec-tlist{min-width:0!important}.ec-l2 .ec-thead,.ec-l2 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr) 150px 130px!important}.ec-l2 .ec-thead>:nth-child(5),.ec-l2 .ec-thead>:nth-child(6),.ec-l2 .ec-thead>:nth-child(7),.ec-l2 .ec-trow>:nth-child(5),.ec-l2 .ec-trow>:nth-child(6),.ec-l2 .ec-trow>:nth-child(7){display:none!important}</style>', 1)
 CSS = CSS.replace('</style>', '.lg-firm-hint{padding:10px 12px;border-radius:10px;border:1px solid #C19C00;background:rgba(193,156,0,.08);font-size:13px;line-height:1.45;margin-bottom:10px}</style>', 1)
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)
 LOGO = _lm.group(1) if _lm else ''

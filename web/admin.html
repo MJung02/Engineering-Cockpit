@@ -64,7 +64,7 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
   function navBuild() {
     const g = [];
     if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['ki', '🧠', 'KI auf dem Server'], ['betrieb', '🛠', 'Betrieb und Sicherung']]]);
-    if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_urlaub', '🏖', 'Urlaub und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
+    if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_org', '🧭', 'Organigramm und Vertretung'], ['f_urlaub', '🏖', 'Urlaub und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
     $('nav').innerHTML = g.map(([t, items]) => '<div class="grp">' + esc(t) + '</div>' + items.map(([k, ic, l]) => '<button data-k="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + ic + '</span>' + esc(l) + '<span class="n" data-n="' + k + '" hidden></span></button>').join('')).join('');
     document.querySelectorAll('nav [data-k]').forEach(b => b.onclick = () => go(b.dataset.k));
     return g.length ? g[0][1][0][0] : null;
@@ -188,6 +188,22 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
       '<div class="row" style="margin-top:12px"><button class="b p" id="u-go">Speichern</button></div></section>';
     document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'));
     $('u-go').onclick = () => api('POST', 'firma', { einstellungen: { urlaub: $('u-on').checked, feiertage: Array.from(document.querySelectorAll('[data-g][aria-pressed=true]')).map(b => b.dataset.g) } }).then(() => say('Gespeichert. Gilt für die Mitarbeiter nach dem Neuladen des Cockpits.')).catch(e => say(e.message, 1));
+  });
+  SEC.f_org = () => firma().then(d => { const org = JSON.parse(JSON.stringify(d.firma.einstellungen.org || {})), M = d.mitglieder.filter(m => m.aktiv);
+    const opt = (sel, self) => '<option value="">–</option>' + M.filter(m => m.id !== self).map(m => '<option value="' + m.id + '"' + (m.id === sel ? ' selected' : '') + '>' + esc(m.name) + '</option>').join('');
+    const abts = [...new Set(Object.values(org).map(e => e.abt).filter(Boolean))].sort();
+    const tree = () => { const kids = p => M.filter(m => ((org[m.id] || {}).chef || '') === p);
+      const node = (m, lv) => '<div style="padding:3px 0 3px ' + (lv * 22) + 'px">' + (lv ? '└ ' : '') + '<b>' + esc(m.name) + '</b>' + ((org[m.id] || {}).abt ? ' <span class="chip">' + esc(org[m.id].abt) + ((org[m.id] || {}).lead ? ' · Leitung' : '') + '</span>' : '') + '</div>' + (lv < 8 ? kids(m.id).map(k => node(k, lv + 1)).join('') : '');
+      return kids('').map(m => node(m, 0)).join('') || '<p class="mu">Noch niemand eingetragen.</p>'; };
+    $('main').innerHTML = '<section><h2>Organigramm und Vertretung</h2><p class="mu">Aus dem Organigramm entstehen die Teams (je Abteilung ein Team mit Teamleitung) und die Freigabewege: Anträge und Aufgaben von außerhalb des Teams gibt die oder der Vorgesetzte frei; im Vertretungszeitraum die Vertretung. Ohne Vorgesetzte(n) gilt der Freigeber aus „Freigaben“.</p>' +
+      '<datalist id="o-abt">' + abts.map(a0 => '<option value="' + esc(a0) + '">').join('') + '</datalist>' +
+      '<div style="overflow-x:auto"><table style="min-width:980px"><thead><tr><th>Person</th><th>Abteilung / Team</th><th>Leitung</th><th>Vorgesetzte(r)</th><th>Vertretung</th><th>Vertretung von</th><th>bis</th></tr></thead><tbody>' +
+      M.map(m => { const e = org[m.id] || {}; return '<tr><td><b>' + esc(m.name) + '</b><div class="mu">' + esc(m.kuerzel) + '</div></td><td><input data-o="' + m.id + '" data-f="abt" list="o-abt" value="' + esc(e.abt || '') + '" placeholder="z. B. Konstruktion" style="width:170px"></td>' +
+        '<td><input type="checkbox" data-o="' + m.id + '" data-f="lead"' + (e.lead ? ' checked' : '') + ' style="height:auto"></td><td><select data-o="' + m.id + '" data-f="chef">' + opt(e.chef, m.id) + '</select></td><td><select data-o="' + m.id + '" data-f="vertr">' + opt(e.vertr, m.id) + '</select></td>' +
+        '<td><input type="date" data-o="' + m.id + '" data-f="vvon" value="' + esc(e.vvon || '') + '"></td><td><input type="date" data-o="' + m.id + '" data-f="vbis" value="' + esc(e.vbis || '') + '"></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="row" style="margin-top:12px"><button class="b p" id="o-go">Speichern</button><span class="mu">Gilt nach dem Neuladen des Cockpits.</span></div><h3>Hierarchie</h3><div id="o-tree">' + tree() + '</div></section>';
+    document.querySelectorAll('[data-o]').forEach(el => el.onchange = () => { const e = org[el.dataset.o] = org[el.dataset.o] || {}; e[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value; $('o-tree').innerHTML = tree(); });
+    $('o-go').onclick = () => api('POST', 'firma', { einstellungen: { org } }).then(() => { say('Organigramm gespeichert.'); go('f_org'); }).catch(e => say(e.message, 1));
   });
   SEC.f_freigabe = () => firma().then(d => { const c = d.firma.einstellungen;
     $('main').innerHTML = '<section><h2>Freigaben</h2><p class="mu">Wer Projektanträge und Aufgaben von außerhalb eines Teams freigibt, wenn im Organigramm niemand anderes zuständig ist.</p><div class="row"><label class="f">Freigeber<select id="g-p"><option value="">– erster Firmen-Admin –</option>' + d.mitglieder.map(m => '<option value="' + esc(m.kuerzel) + '"' + (m.kuerzel === c.freigeber ? ' selected' : '') + '>' + esc(m.name) + ' (' + esc(m.kuerzel) + ')</option>').join('') + '</select></label></div><div class="row" style="margin-top:12px"><button class="b p" id="g-go">Speichern</button></div></section>';

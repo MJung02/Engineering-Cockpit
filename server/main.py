@@ -77,6 +77,11 @@ def freigeber(u=None):
     """Freigeber (Chef) für Anträge: je Firma eingestellt, sonst der erste Firmen-Admin; ohne Firma: Instanz-Einstellung bzw. erster Admin."""
     f = firmen.hole(u.get('firma_id')) if u else None
     if f:
+        c = firmen.chef_von(f, u['id'])
+        if c:
+            cu = auth.find_user(uid=c)
+            if cu and cu.get('aktiv'):
+                return cu['kuerzel']
         if f['einstellungen']['freigeber']:
             return f['einstellungen']['freigeber']
         ad = [m for m in firmen.mitglieder(f['id']) if m['firma_rolle'] == 'admin' and m['aktiv']]
@@ -675,7 +680,10 @@ def firma_info(u=Depends(firma_admin)):
 def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
     ein = dict(body.get('einstellungen') or {})
     ein.pop('domains', None)  # Domains legt nur der Haupt-Admin fest (Microsoft-SSO hängt daran)
-    return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=ein)
+    try:
+        return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=ein)
+    except firmen.DomainFehler as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get('/api/v1/firma/sso')
