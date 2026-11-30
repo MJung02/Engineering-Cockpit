@@ -674,6 +674,37 @@
       const n2 = E.TASKS.length; await say('Wie lege ich eine Aufgabe an?');
       ok('Hilfe-Frage legt keine Aufgabe an', E.TASKS.length === n2 && /„\+ Neu“/.test(((app.state.chat || []).slice(-1)[0] || {}).text || ''), ((app.state.chat || []).slice(-1)[0] || {}).text);
       app.setState({ chat: null }); await wait(2500);
+    } else if (step === 'desktop') {
+      // Desktop-App simuliert: window.ecDesktop mit Outlook-Brücke (zeichnet Aufrufe nur auf)
+      const calls = [];
+      await load('./'); ok('Login', await login('x@test.de')); await wait(2500);
+      const today = F().EC_TODAY;
+      F().ecDesktop = { app: 'Test', version: () => Promise.resolve('1.0.0'), outlook: {
+        status: () => Promise.resolve({ ok: true, version: '16.0' }),
+        termine: () => Promise.resolve({ ok: true, termine: [{ start: today + 'T10:00:00', ende: today + 'T11:30:00', titel: 'Werksrundgang Test', ort: 'Halle 4', ganztags: false, frei: false, kategorien: '' }] }),
+        termin: t => { calls.push(['termin', t]); return Promise.resolve({ ok: true }); }, mail: m => { calls.push(['mail', m]); return Promise.resolve({ ok: true }); } } };
+      const app = F().dcApp; app.setState({ olRev: 1 }); await wait(800);
+      ok('App erkennt Desktop (Klasse ec-desktop)', D().body.classList.contains('ec-desktop'));
+      app.setState({ screen: 'arbeit', arbTab: 'tag', arbHide: Object.assign({}, app.state.arbHide, { tag: false }), daySel: today }); await wait(500);
+      ok('Mein Tag zeigt Outlook-Termin', /Werksrundgang Test/.test(D().body.innerText));
+      const tk = F().__ec.TASKS.find(x => x.owner === 'Du' && !app.isDone(x)) || (app.quickTask({ title: 'Fokus-Testaufgabe', owner: 'Du' }), F().__ec.TASKS.slice(-1)[0]);
+      app.setState({ dayPlan: Object.assign({}, app.state.dayPlan, { [today]: [{ id: tk.id, start: 13, h: 1.5 }] }) }); await wait(200);
+      V().dy.toOutlook(); await until(() => calls.some(c => c[0] === 'termin'), 4000);
+      const c1 = calls.find(c => c[0] === 'termin');
+      ok('Fokus-Block an Outlook (13:00–14:30, Kategorie Fokuszeit)', !!c1 && c1[1].start === today + 'T13:00' && c1[1].ende === today + 'T14:30' && c1[1].kategorie === 'Fokuszeit', JSON.stringify(c1));
+      app.setState({ prfCat: 'ki', screen: 'profil' }); await wait(300);
+      ok('Einstellungen: mit Outlook verbunden', /Verbunden mit Outlook auf diesem PC/.test(D().body.innerText));
+      ok('Kein Graph-Schalter im echten Tool', !/Outlook-Kalender \(Microsoft 365\) verbunden/.test(D().body.innerText));
+    } else if (step === 'desktop2') {
+      // Browser ohne App: Outlook ausgeblendet, Hinweis auf die Desktop-App
+      await load('./'); ok('Login', await login('x@test.de')); await wait(3000);
+      const app = F().dcApp; app.setState({ prfCat: 'ki', screen: 'profil' }); await wait(300);
+      ok('Hinweis auf die Desktop-App', /Outlook gibt es in der Desktop-App/.test(D().body.innerText));
+      ok('keine Desktop-Klasse', !D().body.classList.contains('ec-desktop'));
+      app.setState({ screen: 'arbeit', arbTab: 'tag', arbHide: Object.assign({}, app.state.arbHide, { tag: false }) }); await wait(300);
+      app.setState({ dayPlan: { [F().EC_TODAY]: [{ id: F().__ec.TASKS[0] ? F().__ec.TASKS[0].id : 'x', start: 13, h: 1 }] } }); await wait(100);
+      V().dy.toOutlook(); await wait(100);
+      ok('„In Outlook eintragen“ verweist auf die App', /Desktop-App/.test(app.state.dayMsg || ''), app.state.dayMsg);
     } else if (step === 'openerr') {
       // Projekt öffnen (alle Reiter) und Renderfehler mit Stack melden
       await load('./'); ok('Login', await login('x@test.de')); await wait(4000);

@@ -1,0 +1,25 @@
+# Baut die Desktop-App (Windows-Installer) und veröffentlicht sie als GitHub Release.
+# Auslösen: Tag „desktop-v1.0.1“ pushen (Version vorher in desktop/package.json erhöhen) oder manuell unter „Actions“.
+# Die installierten Apps finden das neue Release selbst (electron-updater) und installieren es beim nächsten Schließen.
+name: Desktop-App bauen
+on:
+  push:
+    tags: ['desktop-v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

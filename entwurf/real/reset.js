@@ -869,3 +869,48 @@ function ecTodoChat(app, tx, parseTodo, makeTodo) {
       app.setState({ chat: (app.state.chat || []).map(m => (m && m.ecQ === id ? { who: 'bot', kind: 'todo', text: (todos.length === 1 ? 'Erledigt, ich habe angelegt:' : todos.length + ' To-dos angelegt:') + (K.some(Boolean) ? ' (Titel von der KI erkannt, bitte kurz prüfen)' : ''), todos } : m)), rev: (app.state.rev || 0) + 1, sent: sentOf(todos) }); });
   return true;
 }
+
+// ================= Desktop-App: Outlook auf diesem PC (nur wenn window.ecDesktop da ist) =================
+const EC_DL = 'https://github.com/MJung02/Engineering-Cockpit/releases';
+let ecOL = {}, ecOLs = { started: false, ok: false, version: '', err: '', at: 0 };
+function ecOlLoad(app) {
+  const D0 = window.ecDesktop; if (!D0) return;
+  ecOLs.at = Date.now();
+  D0.outlook.status().then(st => { ecOLs.ok = !!(st && st.ok); ecOLs.version = (st && st.version) || ''; ecOLs.err = (st && st.fehler) || ''; });
+  D0.outlook.termine(ecPlus(-7), ecPlus(42)).then(r => {
+    if (!r || r.fehler) { ecOLs.err = (r && r.fehler) || 'Outlook antwortet nicht.'; app.setState({ olRev: Date.now() }); return; }
+    const L = Array.isArray(r.termine) ? r.termine : (r.termine ? [r.termine] : []), m = {};
+    L.forEach(x => { if (!x || !x.start || x.ganztags) return; const day = x.start.slice(0, 10), hh = x.start.slice(11, 16), h = Math.max(0.25, Math.round((new Date(x.ende) - new Date(x.start)) / 36e5 * 4) / 4);
+      const kind = /fokus|focus|blocker/i.test((x.titel || '') + ' ' + (x.kategorien || '')) ? 'fokus' : (/mittag|pause/i.test(x.titel || '') ? 'pause' : 'termin');
+      (m[day] = m[day] || []).push([hh, h, x.titel || '(ohne Titel)', x.ort || '', kind]); });
+    ecOL = m; ecOLs.err = ''; app.setState({ olRev: Date.now() });
+  });
+}
+function ecOlInit(app) {
+  if (!window.ecDesktop || ecOLs.started) return '';
+  ecOLs.started = true; document.body.classList.add('ec-desktop');
+  setTimeout(() => ecOlLoad(app), 0); setInterval(() => ecOlLoad(app), 5 * 60e3);
+  window.addEventListener('focus', () => { if (Date.now() - ecOLs.at > 60e3) ecOlLoad(app); });
+  return '';
+}
+function ecOutlookMap() { return ecOL; }
+function ecMeetMap() { const o = {}; Object.keys(ecOL).forEach(d => { o[d] = ecOL[d].filter(e => e[4] === 'termin').map(e => [e[0] + ' ' + e[2], e[3]]); }); return o; }
+const ecHHMM = v => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0');
+function ecDayToOutlook(app, dPlan, dIso) {
+  if (!dPlan.length) return app.setState({ dayMsg: 'Noch nichts eingeplant.' });
+  app.setState({ dayMsg: 'Trage ' + dPlan.length + ' Blöcke in Outlook ein …' });
+  const run = (i, n) => { if (i >= dPlan.length) { app.setState({ dayMsg: n + ' Blöcke als „Fokuszeit“ in deinem Outlook-Kalender eingetragen. Kollegen sehen dich dort als beschäftigt.' }); ecOlLoad(app); return; }
+    const p = dPlan[i], x = TASK[p.id];
+    window.ecDesktop.outlook.termin({ titel: 'Fokuszeit: ' + (x ? x.title : 'Aufgabe'), start: dIso + 'T' + ecHHMM(p.start), ende: dIso + 'T' + ecHHMM(p.start + p.h), kategorie: 'Fokuszeit', text: x ? (x.proj ? 'Projekt: ' + x.proj + '\n' : '') + 'Aus dem Engineering Cockpit eingeplant.' : '' })
+      .then(r => (r && r.fehler ? app.setState({ dayMsg: 'Outlook: ' + r.fehler }) : run(i + 1, n + 1))); };
+  run(0, 0);
+}
+function ecMeetToOutlook(m) {
+  const [h0, m0] = String(m.time || '09:00').split(':').map(Number), end = ecHHMM(h0 + (m0 || 0) / 60 + 1);
+  window.ecDesktop.outlook.termin({ titel: m.title, start: m.day + 'T' + String(m.time || '09:00').slice(0, 5), ende: m.day + 'T' + end, ort: m.proj && m.proj !== 'Ohne Projekt' ? m.proj : '',
+    text: ((m.agenda || []).length ? 'Tagesordnung:\n- ' + m.agenda.join('\n- ') + '\n\n' : '') + 'Teilnehmer: ' + (m.who || []).join(', ') + '\n(aus dem Engineering Cockpit)', anzeigen: true });
+}
+function ecOlNote() {
+  if (window.ecDesktop) return ecOLs.err ? 'Desktop-App: ' + ecOLs.err : 'Verbunden mit Outlook auf diesem PC' + (ecOLs.version ? ' (Version ' + ecOLs.version + ')' : '') + '. „Mein Tag“ zeigt deine Termine; ins Outlook schreibt das Cockpit nur auf deinen Klick.';
+  return 'Outlook gibt es in der Desktop-App „Engineering Cockpit“: dort zeigt „Mein Tag“ deine Termine, Fokuszeiten und Besprechungen landen in Outlook, Mail-Entwürfe öffnen sich dort. Im Browser ist Outlook ausgeblendet. Download: ' + EC_DL;
+}

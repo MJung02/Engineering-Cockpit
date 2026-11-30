@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-11-30 09:24 */
+/* Engineering Cockpit – App, Stand 2026-11-30 09:39 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1743,7 +1743,7 @@ class Component extends DCLogic {
     const myLoad = myLoadRaw.map((v, i) => ({ kw: KWS[i], label: v + ' %', h: pct(v / MAXL * 100), bg: v > 100 ? RED : (v >= 80 ? '#C19C00' : accent), fg: v > 100 ? RED : t.text }));
     const loadLine = pct(100 / MAXL * 100 * 0.85);
     const days = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDays() : [['Fr ' + TODAY_DM + '', TODAY_ISO], ['Mo 16.11.', '2026-11-16'], ['Di 17.11.', '2026-11-17'], ['Mi 18.11.', '2026-11-18'], ['Do 19.11.', '2026-11-19']];
-    const MEET = (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : { TODAY_ISO: [['10:00 Daily SM42', 'Teams-Besprechung']], '2026-11-16': [['09:00 Gate-Review G2', 'mit Geschäftsführung']], '2026-11-18': [['14:00 Kunden-Call', 'SM42 Statusbericht']] };
+    const MEET = (typeof EC_REAL !== 'undefined' && EC_REAL) ? (typeof ecMeetMap === 'function' ? ecMeetMap() : {}) : { TODAY_ISO: [['10:00 Daily SM42', 'Teams-Besprechung']], '2026-11-16': [['09:00 Gate-Review G2', 'mit Geschäftsführung']], '2026-11-18': [['14:00 Kunden-Call', 'SM42 Statusbericht']] };
     const week = days.map(([label, iso], i) => {
       const items = [];
       const dnd = id => ({ drag: this.dragStart(id), dragEnd: this.dragEnd(), draggable: s.editDash ? 'false' : 'true', mvOn: s.wkSel === id ? 'true' : 'false', mvBg: s.wkSel === id ? t.soft : t.surface, mvBd: s.wkSel === id ? accent : t.border, mvLabel: s.wkSel === id ? '✓ gewählt – Tag antippen' : '⇄ Verschieben',
@@ -3464,8 +3464,8 @@ class Component extends DCLogic {
             toDeputy: () => this.setState({ ownerOv: Object.assign({}, s.ownerOv, { [x.id]: dep }), absDone: Object.assign({}, s.absDone, { [x.id]: '→ an ' + dep + ' gegeben, ' + dep + ' ist benachrichtigt' }) }),
             earlier: () => this.setState({ bk: Object.assign({}, s.bk, { [x.id]: 'Fokus' }), absDone: Object.assign({}, s.absDone, { [x.id]: '★ in deinen Fokus gelegt, vor der Abwesenheit erledigen' }) }) }; }) }; })(),
       notif: [['mail', 'Mail bei neuen Aufgaben und Freigaben'], ['push', 'Push aufs Handy'], ['teams', 'Teams-Nachricht'], ['mention', '@Erwähnungen sofort, alles andere gesammelt'], ['digest', 'Tagesübersicht um 7:00'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende']].map(([k, l]) => tg(s.notif[k], l, () => this.setState({ notif: Object.assign({}, s.notif, { [k]: !s.notif[k] }) }))),
-      cal: [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden'], ['fokusFree', 'Termine „Fokuszeit“ (Titel oder Kategorie) sind Platz für Aufgaben, kein Termin'], ['block', 'Eingeplante Aufgaben als Fokuszeit in Outlook blocken'], ['ical', 'Zusätzlich iCal-Abo für andere Kalender']].map(([k, l]) => tg(s.cal[k], l, () => this.setState({ cal: Object.assign({}, s.cal, { [k]: !s.cal[k] }) }))),
-      calNote: s.cal.outlook ? 'Verbunden über den Cockpit-Server mit Microsoft Graph. Das Cockpit liest Termine und schreibt nur, was du freigibst.' : 'Nicht verbunden: Mein Tag zeigt keine Termine.',
+      cal: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden']]).concat([['fokusFree', 'Termine „Fokuszeit“ (Titel oder Kategorie) sind Platz für Aufgaben, kein Termin'], ['block', 'Eingeplante Aufgaben als Fokuszeit in Outlook blocken'], ['ical', 'Zusätzlich iCal-Abo für andere Kalender']]).map(([k, l]) => tg(s.cal[k], l, () => this.setState({ cal: Object.assign({}, s.cal, { [k]: !s.cal[k] }) }))),
+      calNote: ((typeof EC_REAL !== 'undefined' && EC_REAL) && typeof ecOlNote === 'function') ? ecOlNote() : s.cal.outlook ? 'Verbunden über den Cockpit-Server mit Microsoft Graph. Das Cockpit liest Termine und schreibt nur, was du freigibst.' : 'Nicht verbunden: Mein Tag zeigt keine Termine.',
       ki: [['outlook', 'KI-Hilfe mit Outlook: Mails lesen, Entwürfe und Termine vorbereiten (Hauptschalter)'], ['drafts', 'KI bereitet Entwürfe vor (Posteingang)'], ['replies', 'Antwortvorschläge auf eingehende Mails zu meinen Projekten'], ['wissen', 'KI pflegt Lessons Learned, Technik-Gedächtnis und Vorlagen mit'], ['team', 'KI schlägt in der Teamplanung eine Verteilung vor'], ['mails', 'Nachfass-Mails bei „Warten auf“'], ['termine', 'Terminvorschläge mit freien Zeiten aus Outlook'], ['status', 'Wöchentlicher Statusbericht als Entwurf']].map(([k, l]) => tg(s.kiPref[k], l, () => this.setState({ kiPref: Object.assign({}, s.kiPref, { [k]: !s.kiPref[k] }) }))),
       openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
       save: () => this.setState({ profMsg: 'Gespeichert. Einstellungen gelten auf allen Geräten.' })
@@ -3612,7 +3612,7 @@ class Component extends DCLogic {
 
 
     // Mein Tag: Outlook-Termine und eingeplante Aufgaben auf einer Zeitachse
-    const OUTLOOK = (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : {
+    const OUTLOOK = (typeof EC_REAL !== 'undefined' && EC_REAL) ? (typeof ecOutlookMap === 'function' ? ecOutlookMap() : {}) : {
       TODAY_ISO: [['08:00', 0.5, 'Schichtübergabe Halle 2', 'Halle 2'], ['09:30', 0.5, 'Daily SM42', 'Teams-Besprechung'], ['10:00', 2, 'Fokuszeit', 'Serientermin, Kategorie Fokuszeit', 'fokus'], ['12:00', 0.5, 'Mittagspause', '', 'pause'], ['13:00', 1.5, 'Abstimmung Lieferant Servoantriebe', 'Besprechungsraum 2'], ['15:30', 0.5, '1:1 mit ' + (window.EC_CHEF || 'Geschäftsleitung') + '', 'Teams-Besprechung']],
       '2026-11-16': [['09:00', 1.5, 'Gate-Review G2', 'mit Geschäftsführung'], ['10:00', 2, 'Fokuszeit', 'Serientermin, Kategorie Fokuszeit', 'fokus'], ['12:00', 0.5, 'Mittagspause', '', 'pause'], ['14:00', 1, 'Safety-Unterweisung', 'Schulungsraum 1']] };
     const DAYS2 = [[TODAY_ISO, 'Heute, Fr ' + TODAY_DM + ''], ['2026-11-16', 'Mo 16.11.']];
@@ -3698,7 +3698,7 @@ class Component extends DCLogic {
           const g = bestGap(plan, id); if (g) { plan = plan.concat([{ id, start: g.a, h: g.h }]); cut.push(TASK[id].title + ' (' + fmtH2(g.h) + ' von ' + fmtH2(h) + ')'); } else miss.push(TASK[id].title); });
         if (!unplF.length) return this.setState({ dayMsg: 'Alle Fokusaufgaben haben schon eine Zeit.' });
         setPlan(plan, (unplF.length - miss.length) + ' Fokusaufgaben in freie Zeiten gelegt, Fokuszeit zuerst.' + (cut.length ? ' Gekürzt, Rest am Montag: ' + cut.join(', ') + '.' : '') + (miss.length ? ' Kein Platz mehr für: ' + miss.join(', ') + '.' : '')); },
-      toOutlook: () => this.setState({ dayMsg: dPlan.length ? dPlan.length + ' Blöcke würden als „Fokuszeit“ in deinen Outlook-Kalender eingetragen. Kollegen sähen dich dort als beschäftigt, Inhalte bleiben privat. (Vorschau: simuliert, hier ist kein Outlook angebunden.)' : 'Noch nichts eingeplant.' })
+      toOutlook: () => (window.ecDesktop && typeof ecDayToOutlook === 'function') ? ecDayToOutlook(this, dPlan, dIso) : this.setState({ dayMsg: ((typeof EC_REAL !== 'undefined' && EC_REAL) && dPlan.length) ? 'In Outlook eintragen geht in der Desktop-App (Einstellungen › Kalender und KI).' : dPlan.length ? dPlan.length + ' Blöcke würden als „Fokuszeit“ in deinen Outlook-Kalender eingetragen. Kollegen sähen dich dort als beschäftigt, Inhalte bleiben privat. (Vorschau: simuliert, hier ist kein Outlook angebunden.)' : 'Noch nichts eingeplant.' })
     };
 
 
@@ -3739,7 +3739,7 @@ class Component extends DCLogic {
         save: () => { const G = this.state.mtF || {}; if (!(G.title || '').trim()) return this.setState({ mtMsg: 'Bitte einen Titel eingeben.' }); if (!/^\d{4}-\d\d-\d\d$/.test(G.day || '')) return this.setState({ mtMsg: 'Bitte einen Tag wählen.' });
           const id = 'mt' + Date.now().toString(36), ext = String(G.extern || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => x + ' (extern)');
           const m = { id, day: G.day, time: G.time || '09:00', title: G.title.trim(), proj: G.proj || 'Ohne Projekt', who: (G.who || ['Du']).concat(ext), agenda: String(G.agenda || '').split('\n').map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean), notes: '' };
-          this.setState({ mtgBy: Object.assign({}, this.state.mtgBy, { [id]: m }), mtF: null, mtSel: id, mtMsg: 'Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + ' ' + m.time + ' angelegt' + (m.who.length > 1 ? '; ' + (m.who.length - 1) + ' Teilnehmer sehen sie in „Besprechungen“.' : '.') + ' Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.' }); } }; })();
+          this.setState({ mtgBy: Object.assign({}, this.state.mtgBy, { [id]: m }), mtF: null, mtSel: id, mtMsg: 'Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + ' ' + m.time + ' angelegt' + (m.who.length > 1 ? '; ' + (m.who.length - 1) + ' Teilnehmer sehen sie in „Besprechungen“.' : '.') + ' ' + (window.ecDesktop ? 'Der Outlook-Termin öffnet sich zum Prüfen und Einladen.' : (((typeof EC_REAL !== 'undefined' && EC_REAL)) ? 'Den Outlook-Termin legt die Desktop-App an.' : 'Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.')) }); if (window.ecDesktop && typeof ecMeetToOutlook === 'function') ecMeetToOutlook(m); } }; })();
     const mt = {
       new: mtNew, none: !MTG.length,
       list: MTG.map(m => { const on = m.id === mtCur.id, p2 = mtP[m.id], open = p2 ? p2.acts.filter(a => !a.task).length : 0;
@@ -4538,7 +4538,7 @@ class Component extends DCLogic {
         if (m.kind === 'mail') Object.assign(base, { subject: m.mail.subject, body: m.mail.body, setSubject: e => updM({ subject: e && e.target ? e.target.value : '' }), setBody: e => updM({ body: e && e.target ? e.target.value : '' }),
           tones: TONES.map(([k, l]) => ({ label: l, pressed: m.mail.tone === k ? 'true' : 'false', ring: m.mail.tone === k ? '#5B2D90' : t.border, bg: m.mail.tone === k ? t.soft : t.surface, go: () => { const r = this.polishMail(m.mail.body, k, { to: m.mail.to, subject: m.mail.subject }); updM({ body: r.text, tone: k, note: '✨ ' + l + ' überarbeitet. Deine Änderungen sind eingeflossen.' }); } })),
           hasNote: !!m.mail.note, note: m.mail.note || '',
-          toOutlook: () => updM({ note: 'Würde jetzt als Entwurf in Outlook › Entwürfe liegen (Vorschau: simuliert, kein Outlook angebunden). Nutze „Im Mailprogramm öffnen“, um ihn wirklich zu öffnen.' }),
+          toOutlook: () => (window.ecDesktop ? window.ecDesktop.outlook.mail({ an: m.mail.to || '', betreff: m.mail.subject || '', text: m.mail.body || '' }).then(r => updM({ note: r && r.fehler ? 'Outlook: ' + r.fehler : 'Der Entwurf ist in Outlook geöffnet: prüfen und senden.' })) : updM({ note: ((typeof EC_REAL !== 'undefined' && EC_REAL)) ? 'In Outlook öffnen geht in der Desktop-App. Im Browser: „Im Mailprogramm öffnen“.' : 'Würde jetzt als Entwurf in Outlook › Entwürfe liegen (Vorschau: simuliert, kein Outlook angebunden). Nutze „Im Mailprogramm öffnen“, um ihn wirklich zu öffnen.' })),
           mailto: () => { let ok = false; try { if (typeof window !== 'undefined' && window.open) ok = !!window.open('mailto:?subject=' + encodeURIComponent(m.mail.subject) + '&body=' + encodeURIComponent(m.mail.body), '_blank'); } catch (er) { ok = false; } updM({ note: ok ? 'Dein Mailprogramm öffnet den Entwurf.' : 'Der Browser lässt hier kein Mailprogramm öffnen. Kopieren geht immer.' }); },
           copy: () => { let ok = false; try { if (typeof navigator !== 'undefined' && navigator.clipboard) { navigator.clipboard.writeText('Betreff: ' + m.mail.subject + '\n\n' + m.mail.body); ok = true; } } catch (er) { ok = false; } updM({ note: ok ? 'Kopiert, mit Betreff.' : 'Kopieren hat der Browser blockiert. Text markieren und Strg+C.' }); } });
         return base; }) };
@@ -5001,7 +5001,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -5927,6 +5927,51 @@ function ecTodoChat(app, tx, parseTodo, makeTodo) {
     .then(K => { const todos = items.map((l, i) => makeTodo(build(l, R[i], K[i] && K[i].titel ? K[i].titel.charAt(0).toUpperCase() + K[i].titel.slice(1) : '')));
       app.setState({ chat: (app.state.chat || []).map(m => (m && m.ecQ === id ? { who: 'bot', kind: 'todo', text: (todos.length === 1 ? 'Erledigt, ich habe angelegt:' : todos.length + ' To-dos angelegt:') + (K.some(Boolean) ? ' (Titel von der KI erkannt, bitte kurz prüfen)' : ''), todos } : m)), rev: (app.state.rev || 0) + 1, sent: sentOf(todos) }); });
   return true;
+}
+
+// ================= Desktop-App: Outlook auf diesem PC (nur wenn window.ecDesktop da ist) =================
+const EC_DL = 'https://github.com/MJung02/Engineering-Cockpit/releases';
+let ecOL = {}, ecOLs = { started: false, ok: false, version: '', err: '', at: 0 };
+function ecOlLoad(app) {
+  const D0 = window.ecDesktop; if (!D0) return;
+  ecOLs.at = Date.now();
+  D0.outlook.status().then(st => { ecOLs.ok = !!(st && st.ok); ecOLs.version = (st && st.version) || ''; ecOLs.err = (st && st.fehler) || ''; });
+  D0.outlook.termine(ecPlus(-7), ecPlus(42)).then(r => {
+    if (!r || r.fehler) { ecOLs.err = (r && r.fehler) || 'Outlook antwortet nicht.'; app.setState({ olRev: Date.now() }); return; }
+    const L = Array.isArray(r.termine) ? r.termine : (r.termine ? [r.termine] : []), m = {};
+    L.forEach(x => { if (!x || !x.start || x.ganztags) return; const day = x.start.slice(0, 10), hh = x.start.slice(11, 16), h = Math.max(0.25, Math.round((new Date(x.ende) - new Date(x.start)) / 36e5 * 4) / 4);
+      const kind = /fokus|focus|blocker/i.test((x.titel || '') + ' ' + (x.kategorien || '')) ? 'fokus' : (/mittag|pause/i.test(x.titel || '') ? 'pause' : 'termin');
+      (m[day] = m[day] || []).push([hh, h, x.titel || '(ohne Titel)', x.ort || '', kind]); });
+    ecOL = m; ecOLs.err = ''; app.setState({ olRev: Date.now() });
+  });
+}
+function ecOlInit(app) {
+  if (!window.ecDesktop || ecOLs.started) return '';
+  ecOLs.started = true; document.body.classList.add('ec-desktop');
+  setTimeout(() => ecOlLoad(app), 0); setInterval(() => ecOlLoad(app), 5 * 60e3);
+  window.addEventListener('focus', () => { if (Date.now() - ecOLs.at > 60e3) ecOlLoad(app); });
+  return '';
+}
+function ecOutlookMap() { return ecOL; }
+function ecMeetMap() { const o = {}; Object.keys(ecOL).forEach(d => { o[d] = ecOL[d].filter(e => e[4] === 'termin').map(e => [e[0] + ' ' + e[2], e[3]]); }); return o; }
+const ecHHMM = v => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0');
+function ecDayToOutlook(app, dPlan, dIso) {
+  if (!dPlan.length) return app.setState({ dayMsg: 'Noch nichts eingeplant.' });
+  app.setState({ dayMsg: 'Trage ' + dPlan.length + ' Blöcke in Outlook ein …' });
+  const run = (i, n) => { if (i >= dPlan.length) { app.setState({ dayMsg: n + ' Blöcke als „Fokuszeit“ in deinem Outlook-Kalender eingetragen. Kollegen sehen dich dort als beschäftigt.' }); ecOlLoad(app); return; }
+    const p = dPlan[i], x = TASK[p.id];
+    window.ecDesktop.outlook.termin({ titel: 'Fokuszeit: ' + (x ? x.title : 'Aufgabe'), start: dIso + 'T' + ecHHMM(p.start), ende: dIso + 'T' + ecHHMM(p.start + p.h), kategorie: 'Fokuszeit', text: x ? (x.proj ? 'Projekt: ' + x.proj + '\n' : '') + 'Aus dem Engineering Cockpit eingeplant.' : '' })
+      .then(r => (r && r.fehler ? app.setState({ dayMsg: 'Outlook: ' + r.fehler }) : run(i + 1, n + 1))); };
+  run(0, 0);
+}
+function ecMeetToOutlook(m) {
+  const [h0, m0] = String(m.time || '09:00').split(':').map(Number), end = ecHHMM(h0 + (m0 || 0) / 60 + 1);
+  window.ecDesktop.outlook.termin({ titel: m.title, start: m.day + 'T' + String(m.time || '09:00').slice(0, 5), ende: m.day + 'T' + end, ort: m.proj && m.proj !== 'Ohne Projekt' ? m.proj : '',
+    text: ((m.agenda || []).length ? 'Tagesordnung:\n- ' + m.agenda.join('\n- ') + '\n\n' : '') + 'Teilnehmer: ' + (m.who || []).join(', ') + '\n(aus dem Engineering Cockpit)', anzeigen: true });
+}
+function ecOlNote() {
+  if (window.ecDesktop) return ecOLs.err ? 'Desktop-App: ' + ecOLs.err : 'Verbunden mit Outlook auf diesem PC' + (ecOLs.version ? ' (Version ' + ecOLs.version + ')' : '') + '. „Mein Tag“ zeigt deine Termine; ins Outlook schreibt das Cockpit nur auf deinen Klick.';
+  return 'Outlook gibt es in der Desktop-App „Engineering Cockpit“: dort zeigt „Mein Tag“ deine Termine, Fokuszeiten und Besprechungen landen in Outlook, Mail-Entwürfe öffnen sich dort. Im Browser ist Outlook ausgeblendet. Download: ' + EC_DL;
 }
 
 window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset };

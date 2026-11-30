@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Cockpit-Server</title>
+<style>
+body{margin:0;padding:28px;font:14px 'Segoe UI',system-ui,sans-serif;background:#F5F5F5;color:#1B1B1B}
+h1{margin:0 0 6px;font-size:20px}p{margin:0 0 16px;color:#616161}
+input{width:100%;box-sizing:border-box;height:40px;padding:0 12px;border:1px solid #8A8886;border-radius:8px;font:inherit}
+button{margin-top:14px;height:40px;padding:0 18px;border:0;border-radius:8px;background:#0F6CBD;color:#fff;font:600 14px inherit;cursor:pointer}
+#m{margin-top:10px;color:#C50F1F;min-height:18px}
+@media (prefers-color-scheme:dark){body{background:#1F1F1F;color:#F0F0F0}p{color:#ADADAD}input{background:#292929;color:#F0F0F0;border-color:#6E6E6E}}
+</style>
+</head>
+<body>
+<h1>Mit welchem Cockpit verbinden?</h1>
+<p>Die Adresse bekommst du von deiner Firma, z. B. <b>https://cockpit.firma.de</b>. Für das Cockpit auf diesem PC: <b>http://localhost:8080</b>.</p>
+<input id="u" placeholder="https://cockpit.firma.de" autofocus>
+<button id="go">Verbinden</button>
+<div id="m" role="alert"></div>
+<script>
+ecSetup.get().then(k => { document.getElementById('u').value = k.server || 'http://localhost:8080/'; });
+const go = () => ecSetup.set(document.getElementById('u').value).then(r => { if (r && r.fehler) document.getElementById('m').textContent = r.fehler; });
+document.getElementById('go').onclick = go;
+document.getElementById('u').onkeydown = e => { if (e.key === 'Enter') go(); };
+</script>
+</body>
+</html>

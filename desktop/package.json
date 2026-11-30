@@ -1,0 +1,51 @@
+{
+  "name": "engineering-cockpit-desktop",
+  "productName": "Engineering Cockpit",
+  "version": "1.0.0",
+  "description": "Engineering Cockpit als Desktop-App mit Outlook-Anbindung",
+  "main": "main.js",
+  "author": "Manuel Jung",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "de.engineering-cockpit.desktop",
+    "productName": "Engineering Cockpit",
+    "files": [
+      "main.js",
+      "preload.js",
+      "setup-preload.js",
+      "setup.html",
+      "outlook.js",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Engineering Cockpit"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "MJung02",
+        "repo": "Engineering-Cockpit",
+        "releaseType": "release"
+      }
+    ]
+  }
+}
