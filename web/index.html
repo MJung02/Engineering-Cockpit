@@ -1077,6 +1077,20 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                   <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px"><span>Jede Anfrage mit dem Header <code>Authorization: Bearer ec_…</code>. Antworten als JSON.</span>
                     <code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface2}}; white-space: pre-wrap; word-break: break-all">{{apiK.rest}}</code></div></details>
               </section></sc-if>
+              <sc-if value="{{pcat.is.daten}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 14px">
+                <h2 style="margin: 0; font-size: 16px">Meine Daten</h2>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <b style="font-size: 14px">Daten herunterladen</b>
+                  <span style="font-size: 13px; color: {{t.muted}}">Alles, was zu deinem Konto gehört: Profil, private Aufgaben und Notizen, Nachrichten an dich, Projektmitgliedschaften, Dateien (Liste), Anmeldewege und API-Schlüssel. Als JSON-Datei.</span>
+                  <a href="api/v1/ich/export" download="engineering-cockpit-meine-daten.json" style="align-self: flex-start; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; text-decoration: none">⤓ Meine Daten herunterladen</a>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid {{t.border}}">
+                  <b style="font-size: 14px; color: #B42318">Konto löschen</b>
+                  <span style="font-size: 13px; color: {{t.muted}}">Entfernt deine privaten Daten, Nachrichten, Anmeldungen und Projekte, in denen du allein bist. Gemeinsame Projektarbeit bleibt dem Team erhalten, dein Name wird dort durch „Gelöschte Person“ ersetzt. Das lässt sich nicht rückgängig machen.</span>
+                  <input type="email" aria-label="Zur Bestätigung deine E-Mail-Adresse" placeholder="Zur Bestätigung deine E-Mail-Adresse" value="{{dsg.best}}" onInput="{{dsg.setBest}}" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; max-width: 360px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><button onClick="{{dsg.del}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #B42318; color: #FFFFFF; font-weight: 700; cursor: pointer">Konto endgültig löschen</button><span role="status" style="font-size: 13px; color: #B42318">{{dsg.msg}}</span></div>
+                </div>
+              </section></sc-if>
               <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
                 <h2 style="margin: 0; font-size: 16px">Kalender und KI-Assistent</h2>
                 <sc-for list="{{prf.cal}}" as="pca" hint-placeholder-count="3"><div style="display: flex; align-items: center; gap: 10px; min-height: 36px"><button onClick="{{pca.go}}" role="switch" aria-checked="{{pca.checked}}" aria-label="{{pca.label}}" style="flex-shrink: 0; width: 42px; height: 24px; padding: 2px; border-radius: 999px; border: 0; background: {{pca.track}}; cursor: pointer; display: flex; justify-content: {{pca.justify}}"><span style="width: 20px; height: 20px; border-radius: 50%; background: #FFFFFF"></span></button><span style="font-size: 13px">{{pca.label}}</span></div></sc-for>
@@ -7434,9 +7448,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-12-02_0943"></script>
-<script src="app.js?v=2026-12-02_0943"></script>
-<script src="sync.js?v=2026-12-02_0943"></script>
-<script src="boot.js?v=2026-12-02_0943"></script>
+<script src="dc-runtime.js?v=2026-12-02_0946"></script>
+<script src="app.js?v=2026-12-02_0946"></script>
+<script src="sync.js?v=2026-12-02_0946"></script>
+<script src="boot.js?v=2026-12-02_0946"></script>
 </body>
 </html>

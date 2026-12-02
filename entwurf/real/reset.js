@@ -973,3 +973,20 @@ function ecMailNote() {
   if (!window.ecDesktop) return 'Antwortentwürfe auf deine Mails gibt es in der Desktop-App „Engineering Cockpit“: Sie liest deine ungelesenen Outlook-Mails, die KI schreibt einen Vorschlag, und „In Outlook öffnen“ öffnet die Antwort auf die Originalmail. Download: ' + EC_DL;
   return (ecMB.err ? 'Outlook: ' + ecMB.err + ' ' : '') + 'Die Desktop-App liest deine ungelesenen Mails der letzten 7 Tage aus Outlook (ohne Newsletter und automatische Mails). Die KI auf dem Cockpit-Server schreibt einen Vorschlag mit Fakten aus deinen Projekten; fehlende Angaben stehen als [bitte ergänzen] drin. „In Outlook öffnen“ öffnet die Antwort auf die Originalmail. Senden kannst nur du.';
 }
+
+// ---------- Profil › Meine Daten: Konto löschen (Export ist ein direkter Download) ----------
+function ecDsgVals(app) {
+  const s = app.state;
+  return {
+    best: s.dsgBest || '', msg: s.dsgMsg || '',
+    setBest: e => app.setState({ dsgBest: e && e.target ? e.target.value : '', dsgMsg: '' }),
+    del: () => {
+      if (!(s.dsgBest || '').trim()) return app.setState({ dsgMsg: 'Bitte zur Bestätigung deine E-Mail-Adresse eintragen.' });
+      if (!window.confirm('Konto wirklich endgültig löschen? Das lässt sich nicht rückgängig machen.')) return;
+      fetch('api/v1/ich/loeschen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bestaetigung: s.dsgBest }) })
+        .then(r => r.json().then(j => [r.ok, j]))
+        .then(([ok, j]) => { if (!ok) return app.setState({ dsgMsg: j.fehler || j.detail || 'Löschen fehlgeschlagen.' }); try { localStorage.clear(); } catch (e) { /* egal */ } location.replace(location.pathname); })
+        .catch(() => app.setState({ dsgMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+    }
+  };
+}

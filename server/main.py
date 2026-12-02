@@ -24,6 +24,7 @@ from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 
 import auth  # noqa: E402
 import db  # noqa: E402
+import datenschutz  # noqa: E402
 import firmen  # noqa: E402
 import mail  # noqa: E402
 import schutz  # noqa: E402
@@ -177,6 +178,24 @@ def passwort(body: dict = Body(...), u=Depends(current_user)):
         raise HTTPException(400, p)
     auth.set_password(u['id'], body['neu'])
     return {'ok': True, 'hinweis': 'Passwort geändert. Bitte neu anmelden.'}
+
+
+# ---------- Datenschutz: eigene Daten exportieren, Konto löschen ----------
+
+@app.get('/api/v1/ich/export')
+def ich_export(u=Depends(current_user)):
+    d = datenschutz.export(u['id'])
+    return JSONResponse(d, headers={'Content-Disposition': 'attachment; filename="engineering-cockpit-meine-daten.json"'})
+
+
+@app.post('/api/v1/ich/loeschen')
+def ich_loeschen(resp: Response, body: dict = Body(...), u=Depends(current_user)):
+    try:
+        r = datenschutz.loeschen(u, body.get('bestaetigung'))
+    except datenschutz.DatenschutzFehler as e:
+        raise HTTPException(400, str(e))
+    resp.delete_cookie(auth.COOKIE, path='/')
+    return r
 
 
 # ---------- Anmeldung über Microsoft / Google / Apple / Facebook ----------

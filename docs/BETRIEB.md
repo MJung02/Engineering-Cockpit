@@ -23,7 +23,10 @@ docker compose up -d --build
 
 - Drei Container: `db` (PostgreSQL 17), `cockpit` (Server + Oberfläche) und `caddy` (HTTPS auf Port 80/443, Zertifikat automatisch für `COCKPIT_DOMAIN`).
 - Daten liegen in den Volumes `pgdaten` (Datenbank) und `cockpitdaten` (Anhänge, tägliche JSON-Sicherung, Protokoll).
-- Update: `git pull && docker compose up -d --build`. Das Schema wird beim Start ergänzt.
+- Update: `docker compose pull && docker compose up -d` (fertiges Image `ghcr.io/mjung02/engineering-cockpit`, baut GitHub nach jedem erfolgreichen Testlauf). Feste Version: `COCKPIT_VERSION=1.2.0` in `.env`. Das Schema wird beim Start ergänzt.
+- Sicherung: Der Container `sicherung` schreibt täglich `cockpit_<Datum>.sql.gz` ins Volume `dbsicherungen` (14 Tage). Wiederherstellen: `gunzip -c cockpit_<Datum>.sql.gz | docker compose exec -T db psql -U cockpit cockpit`.
+- Mail: `SMTP_*` in `.env` setzen. Dann gehen Passwort-Links direkt an die Person, Einladungen lassen sich per Mail verschicken, und neue Nachrichten (Zuweisung, Erwähnung, Freigabe) kommen auch per Mail (Ruhezeit 18–7 Uhr und Wochenende: morgens gesammelt).
+- Datenschutz: Jede Person lädt unter Profil › Meine Daten ihre Daten herunter und löscht ihr Konto selbst. Daten von Firmen und Privatkunden sind getrennt (Bereich je Firma bzw. Person).
 - Sicherung zusätzlich: `docker compose exec db pg_dump -U cockpit cockpit > cockpit.sql`.
 - Die Domain muss per DNS auf den Server zeigen, Port 80 und 443 offen. Das Sitzungs-Cookie ist im Docker-Betrieb auf `secure` gestellt.
 - **KI:** Container `ki` (llama.cpp-Server, offizielles Image). Er lädt das Modell beim ersten Start von Hugging Face ins Volume `kimodelle` (Standard Phi-3.5-mini, 2,4 GB; einstellbar mit `KI_MODELL_HF`). Keine Daten verlassen den Server.

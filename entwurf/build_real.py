@@ -342,9 +342,24 @@ API_SEC = r'''              <sc-if value="{{pcat.is.api}}" hint-placeholder-val=
               </section></sc-if>
 '''
 # --- Einstellungen › API und MCP: eigene Schlüssel für andere Programme und KI-Assistenten ---
-code = sub(code, "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']];", "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat(" + REAL + " ? [['api', 'API und MCP', '🔌']] : []);")
-code = sub(code, "      pcat, kto, vnodes,", "      pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), vnodes,")
-tpl = sub(tpl, '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">', API_SEC + '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">')
+code = sub(code, "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']];", "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat(" + REAL + " ? [['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);")
+code = sub(code, "      pcat, kto, vnodes,", "      pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), vnodes,")
+DSG_SEC = r'''              <sc-if value="{{pcat.is.daten}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 14px">
+                <h2 style="margin: 0; font-size: 16px">Meine Daten</h2>
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <b style="font-size: 14px">Daten herunterladen</b>
+                  <span style="font-size: 13px; color: {{t.muted}}">Alles, was zu deinem Konto gehört: Profil, private Aufgaben und Notizen, Nachrichten an dich, Projektmitgliedschaften, Dateien (Liste), Anmeldewege und API-Schlüssel. Als JSON-Datei.</span>
+                  <a href="api/v1/ich/export" download="engineering-cockpit-meine-daten.json" style="align-self: flex-start; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; text-decoration: none">⤓ Meine Daten herunterladen</a>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid {{t.border}}">
+                  <b style="font-size: 14px; color: #B42318">Konto löschen</b>
+                  <span style="font-size: 13px; color: {{t.muted}}">Entfernt deine privaten Daten, Nachrichten, Anmeldungen und Projekte, in denen du allein bist. Gemeinsame Projektarbeit bleibt dem Team erhalten, dein Name wird dort durch „Gelöschte Person“ ersetzt. Das lässt sich nicht rückgängig machen.</span>
+                  <input type="email" aria-label="Zur Bestätigung deine E-Mail-Adresse" placeholder="Zur Bestätigung deine E-Mail-Adresse" value="{{dsg.best}}" onInput="{{dsg.setBest}}" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; max-width: 360px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><button onClick="{{dsg.del}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: #B42318; color: #FFFFFF; font-weight: 700; cursor: pointer">Konto endgültig löschen</button><span role="status" style="font-size: 13px; color: #B42318">{{dsg.msg}}</span></div>
+                </div>
+              </section></sc-if>
+'''
+tpl = sub(tpl, '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">', API_SEC + DSG_SEC + '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">')
 
 # --- Assistent (Chat): echte Datumsangaben, sauberer Aufgabentitel, freie Fragen an die KI auf dem Server ---
 code = sub(code, "const WD = { montag: '2026-11-16'", "const WD = " + REAL + " ? ecWD() : { montag: '2026-11-16'")

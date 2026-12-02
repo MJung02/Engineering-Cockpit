@@ -21,6 +21,8 @@ services:
       retries: 10
 
   cockpit:
+    # fertiges Image von GitHub (docker compose pull); lokal bauen: docker compose build
+    image: ghcr.io/mjung02/engineering-cockpit:${COCKPIT_VERSION:-latest}
     build: .
     restart: unless-stopped
     depends_on:
@@ -73,6 +75,32 @@ services:
         limits:
           memory: ${KI_RAM:-6g}
 
+  # Tägliche Datenbank-Sicherung (pg_dump, komprimiert); die letzten SICHERUNG_TAGE Tage bleiben im Volume „dbsicherungen“.
+  # Zusätzlich das Volume regelmäßig vom Server wegkopieren (z. B. restic, rclone, Backup des Hosters).
+  sicherung:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: cockpit
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: cockpit
+      TAGE: ${SICHERUNG_TAGE:-14}
+    volumes:
+      - dbsicherungen:/sicherungen
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          f=/sicherungen/cockpit_$$(date +%Y-%m-%d_%H%M).sql.gz
+          if pg_dump --no-owner | gzip > "$$f.tmp"; then mv "$$f.tmp" "$$f"; echo "Sicherung $$f"; else echo "Sicherung fehlgeschlagen"; fi
+          find /sicherungen -name 'cockpit_*' -mtime +$$TAGE -delete
+          sleep 86400
+        done
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
@@ -90,6 +118,7 @@ services:
       - caddyconfig:/config
 
 volumes:
+  dbsicherungen:
   kimodelle:
   caddydaten:
   caddyconfig:
