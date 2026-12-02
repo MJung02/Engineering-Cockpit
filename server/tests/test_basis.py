@@ -103,10 +103,10 @@ def test_gleichzeitig_bearbeiten_fuehrt_zusammen():
     a.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': basis}]})
     # A ändert den Titel, B (vom gleichen Ausgangsstand) den Termin
     a.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': dict(basis, title='Pumpe auslegen (Rev. B)'), 'vorher': basis}]})
-    r = b.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': dict(basis, due='2026-12-17'), 'vorher': basis}]}).json()
-    assert r['zusammengefuehrt'] == 1
+    r = b.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': dict(basis, due='2026-12-12'), 'vorher': basis}]}).json()
+    assert r['zusammengefuehrt'] == 1  # 2 Tage später: innerhalb der Toleranz
     t = objekte(a)[0][('task', 'TKON')]['daten']
-    assert t == {'title': 'Pumpe auslegen (Rev. B)', 'due': '2026-12-17', 'prio': 'Mittel'}
+    assert t == {'title': 'Pumpe auslegen (Rev. B)', 'due': '2026-12-12', 'prio': 'Mittel'}
 
 
 def test_zusammenfuehren_regeln():

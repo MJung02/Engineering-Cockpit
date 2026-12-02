@@ -152,8 +152,20 @@
     if (!changes.length) return Promise.resolve();
     busy = true;
     return req('POST', 'sync', { aenderungen: changes.map(function (c) { return c.e; }) })
-      .then(function (r) { changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; }); if (r && r.abgelehnt) { lastErr = r.abgelehnt + (r.abgelehnt === 1 ? ' Änderung' : ' Änderungen') + ' ohne Berechtigung (kein Mitglied des Projekts)'; setStatus(false); } else setStatus(true); })
+      .then(function (r) { changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; });
+        if (r && r.zurueck && r.zurueck.length) zurueckholen(r.zurueck);
+        if (r && r.abgelehnt) { lastErr = (r.gruende && r.gruende.length) ? r.gruende.join(' · ') : r.abgelehnt + (r.abgelehnt === 1 ? ' Änderung' : ' Änderungen') + ' ohne Berechtigung'; setStatus(false); if (app && r.gruende && r.gruende.length) app.setState({ pMsg: r.gruende[0], calMsg: r.gruende[0], boardMsg: r.gruende[0] }); } else setStatus(true); })
       .catch(onErr).then(function () { busy = false; });
+  }
+
+  // Vom Server abgelehnte Änderungen: dessen gültigen Stand übernehmen (sonst würde der Browser den abgelehnten Stand immer wieder schicken)
+  function zurueckholen(list) {
+    var sn = snapshot();
+    list.forEach(function (o) { var k = o.typ + '|' + o.id; if (sn[k]) sent[k] = ser(sn[k]); });  // lokale Änderung gilt als verworfen
+    var changed = applyAll(list.map(function (o) { return o.geloescht ? { typ: o.typ, id: o.id, geloescht: true } : { typ: o.typ, id: o.id, daten: o.daten, version: o.version }; }));
+    var sn2 = snapshot();
+    list.forEach(function (o) { var k = o.typ + '|' + o.id; if (sn2[k]) sent[k] = ser(sn2[k]); else delete sent[k]; });
+    if (changed) app.setState({ rev: (app.state.rev || 0) + 1 });
   }
 
   // Änderungen holen und anwenden
@@ -184,7 +196,7 @@
       if (o.typ === 'task') {
         var x = ec.TASK[o.id];
         if (gel) { if (x) { var i = ec.TASKS.indexOf(x); if (i >= 0) ec.TASKS.splice(i, 1); delete ec.TASK[o.id]; } }
-        else { var y = inn(d); y.mine = y.owner === 'Du'; if (x) { Object.keys(x).forEach(function (kk) { if (!(kk in y)) delete x[kk]; }); Object.assign(x, y); } else { ec.TASKS.push(y); ec.TASK[o.id] = y; } }
+        else { var y = inn(d); if (y && typeof y === 'object' && !y.id) y.id = o.id; y.mine = y.owner === 'Du'; if (x) { Object.keys(x).forEach(function (kk) { if (!(kk in y)) delete x[kk]; }); Object.assign(x, y); } else { ec.TASKS.push(y); ec.TASK[o.id] = y; } }
       } else if (o.typ === 'wissen') {
         var W = ec.WISSEN, wi = W.findIndex(function (z) { return z.id === o.id; });
         if (gel) { if (wi >= 0) W.splice(wi, 1); } else { var wv = inn(d); if (wi >= 0) W[wi] = wv; else W.unshift(wv); }

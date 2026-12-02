@@ -13,6 +13,7 @@ import json
 import sys
 
 import db
+import regeln
 
 MAX_PULL = 5000
 TYP_OK = set('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-')
@@ -71,8 +72,30 @@ def mitglied_weg(cur, projekt, uid):
 
 
 def mitglied_aufnehmen(projekt, uid, rolle=None):
+    """Beitritt (Einladung): Tabelle UND Mitgliederliste des Projekts, sonst entfernt die nächste Speicherung
+    der Liste durch die Projektleitung die neue Person wieder."""
     with db.tx() as cur:
-        return mitglied_dazu(cur, projekt, uid, rolle)
+        neu = mitglied_dazu(cur, projekt, uid, rolle)
+        _pmem_ergaenzen(cur, projekt, uid, rolle)
+        return neu
+
+
+def _pmem_ergaenzen(cur, projekt, uid, rolle):
+    r = cur.execute('SELECT kuerzel FROM benutzer WHERE id = ?', uid).fetchone()
+    row = cur.execute("SELECT daten FROM objekte WHERE typ = 'pmem' AND id = ? AND bereich = '' AND geloescht = 0", projekt).fetchone()
+    if not r or not row:
+        return
+    try:
+        liste = json.loads(row[0]) if row[0] else []
+    except ValueError:
+        return
+    if not isinstance(liste, list) or any(isinstance(m, list) and m and m[0] == r[0] for m in liste):
+        return
+    liste.append([r[0], (rolle or 'Bearbeiter')[:30]])
+    ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
+    txt = json.dumps(liste, ensure_ascii=False, separators=(',', ':'))
+    cur.execute("UPDATE objekte SET daten = ?, version = ?, geaendert = jetzt_utc(), geaendert_von = ? WHERE typ = 'pmem' AND id = ? AND bereich = ''", txt, ver, uid, projekt)
+    cur.execute("INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES ('pmem', ?, ?, 'aendern', ?, ?)", projekt, ver, uid, txt)
 
 
 def _pmem_abgleichen(cur, projekt, daten, user):
@@ -120,6 +143,16 @@ _FEHLT = object()
 def push(user, changes):
     """changes: [{typ, id, daten (None = gelöscht), projekt?, privat?, an?}] -> {version, n, abgelehnt}"""
     n, abgelehnt, last, zusammen = 0, 0, None, 0
+    gruende, zurueck = [], []  # abgelehnte Änderungen: Grund für die Anzeige, gültiger Stand für den Browser
+
+    def ablehnen(grund, typ, oid, alt_daten=None, alt_version=None):
+        nonlocal abgelehnt
+        abgelehnt += 1
+        if grund and grund not in gruende:
+            gruende.append(grund)
+        # gültigen Stand zurück; ohne Inhalt, wenn die Person ihn nicht sehen darf (alt_daten None)
+        zurueck.append({'typ': typ, 'id': oid, 'daten': alt_daten, 'version': alt_version} if alt_daten is not None else {'typ': typ, 'id': oid, 'geloescht': True})
+
     neu_msg = []  # neue Nachrichten -> nach dem Speichern auch per Mail
     with db.tx() as cur:
         meine = projekte_von(cur, user['id'])
@@ -140,16 +173,16 @@ def push(user, changes):
                 projekt = oid
             an0 = ch.get('an') if isinstance(ch.get('an'), str) and len(ch.get('an')) <= 40 else None
             # vorhandener Eintrag: zuerst im eigenen Bereich, sonst ohne Bereich (Projekt, privat, Empfänger)
-            cur.execute("SELECT besitzer, privat, empfaenger, ersteller, projekt, bereich, daten, geloescht FROM objekte WHERE typ = ? AND id = ? AND bereich IN (?, '') ORDER BY bereich DESC LIMIT 1",
+            cur.execute("SELECT besitzer, privat, empfaenger, ersteller, projekt, bereich, daten, geloescht, version FROM objekte WHERE typ = ? AND id = ? AND bereich IN (?, '') ORDER BY bereich DESC LIMIT 1",
                         typ, oid, mein_bereich)
             row = cur.fetchone()
             bereich = row[5] if row else ('' if (privat or projekt or an0) else mein_bereich)
             # private Objekte darf nur der Besitzer ändern
             if row and row[1] and row[0] and row[0] != user['id']:
-                abgelehnt += 1; continue
+                ablehnen('Private Einträge kann nur ihr Besitzer ändern.', typ, oid); continue
             # Nachrichten und Aufgaben ohne Projekt: nur Empfänger und Ersteller
             if row and row[2] and not row[4] and user['id'] not in (row[2], row[3]):
-                abgelehnt += 1; continue
+                ablehnen('Diesen Eintrag sehen nur Empfänger und Ersteller.', typ, oid); continue
             # Projektdaten: nur Mitglieder (bisheriges und neues Projekt)
             neues_projekt = typ == 'proj' and not row
             for pk in {p for p in (projekt, row[4] if row else None) if p}:
@@ -158,21 +191,30 @@ def push(user, changes):
                 # Altbestand: Projekt ohne Mitglieder übernimmt, wer es zuerst wieder schreibt
                 if typ == 'proj' and pk == oid and not mitglieder(cur, pk):
                     mitglied_dazu(cur, pk, user['id'], 'Owner'); meine.add(pk); continue
-                _warn('Änderung abgelehnt (kein Mitglied von %s): %s|%s von %s' % (pk, typ, oid[:40], user['id'])); abgelehnt += 1
+                _warn('Änderung abgelehnt (kein Mitglied von %s): %s|%s von %s' % (pk, typ, oid[:40], user['id']))
+                ablehnen('Ohne Berechtigung: du bist kein Mitglied dieses Projekts.', typ, oid)
                 break
             else:
                 an = an0
                 if typ == 'msg' and row and row[2]:
                     an = row[2]  # Empfänger einer Nachricht ändert sich nie
                 besitzer = user['id'] if privat else (row[0] if row else user['id'])
-                ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
+                hat_alt = bool(row) and not row[7]
+                try:
+                    alt = json.loads(row[6]) if hat_alt and row[6] else None
+                except ValueError:
+                    alt = None
                 # gleichzeitige Änderung eines anderen: feldweise zusammenführen statt überschreiben
-                if row and not gel and not row[7] and row[6] and 'vorher' in ch:
-                    try:
-                        daten, z = zusammenfuehren(ch.get('vorher'), json.loads(row[6]), daten)
-                        zusammen += z
-                    except ValueError:
-                        pass
+                z = 0
+                if hat_alt and not gel and alt is not None and 'vorher' in ch:
+                    daten, z = zusammenfuehren(ch.get('vorher'), alt, daten)
+                # Geschäftsregeln (Termin-Toleranz, Leitungsentscheidungen, Mitglieder, Projektplan)
+                grund = regeln.pruefen(cur, user, typ, oid, projekt or (row[4] if row else None), daten, alt, hat_alt)
+                if grund:
+                    ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
+                    continue
+                zusammen += z
+                ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
                 txt = None if gel else json.dumps(daten, ensure_ascii=False, separators=(',', ':'))
                 if row:
                     cur.execute('UPDATE objekte SET daten = ?, geloescht = ?, privat = ?, besitzer = ?, projekt = ?, version = ?, geaendert = jetzt_utc(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ? AND bereich = ?',
@@ -200,7 +242,7 @@ def push(user, changes):
     if neu_msg:
         import benachrichtigung
         benachrichtigung.neue_nachrichten(neu_msg)
-    return {'version': last, 'n': n, 'abgelehnt': abgelehnt, 'zusammengefuehrt': zusammen}
+    return {'version': last, 'n': n, 'abgelehnt': abgelehnt, 'zusammengefuehrt': zusammen, 'gruende': gruende[:5], 'zurueck': zurueck[:200]}
 
 
 # ---------- Lesen ----------
