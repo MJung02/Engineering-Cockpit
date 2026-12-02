@@ -1,276 +1,247 @@
-# Engineering Cockpit – Produkt-, Markt- und Code-Analyse
+# Engineering Cockpit – Produkt-, Markt- und Code-Analyse (2. Fassung)
 
-Stand 02.12.2026 · Grundlage: Codebasis `github_upload/` (82 Commits seit 16.11.2026), Doku (`ANFORDERUNGEN.md`, `USER_STORIES.md`, `PLATTFORM_KONZEPT.md`, `BETRIEB.md`) und ein Live-Test der echten App (Server + PostgreSQL lokal, Browser).
+Stand 02.12.2026, nach der Umsetzungsrunde (Commits `9db37d3` bis `17cefb7`). Die 1. Fassung liegt in der Git-Historie dieser Datei.
 
 > **Ehrlich vorweg**
-> - Das **100-Nutzer-Panel**, das **Investoren-Panel** und die **CEO-Stimmen** sind **simuliert** (KI-Personas auf Basis von Code und Doku). Sie ersetzen keine echten Interviews. Sie zeigen, *wo* man echte Nutzer zuerst fragen sollte.
-> - Die CEO-Abschnitte geben **Denkmuster** wieder, die diese Personen öffentlich vertreten. Es sind **keine echten Zitate**.
-> - Wettbewerber-Angaben stammen aus allgemeinem Marktwissen und sind nicht tagesaktuell recherchiert. Preise und Funktionen vor einer Entscheidung prüfen.
-> - Live getestet: Registrierung, Startseite, „Meine Arbeit“, Aufgabe anlegen per Enter, Speichern am Server. Nicht live getestet: Gantt, Berichte, Exporte, Desktop-App mit Outlook.
+> - **Simuliert** sind das 100-Nutzer-Panel, das Investoren-Panel und die CEO-Stimmen: KI-Personas auf Basis von Code, Doku und Live-Test. Sie ersetzen keine echten Interviews. Die CEO-Abschnitte geben öffentlich bekannte **Denkmuster** wieder, **keine Zitate**.
+> - Wettbewerber-Angaben stammen aus allgemeinem Marktwissen, nicht aus einer tagesaktuellen Recherche.
+> - **Live getestet** (echte App, Server und PostgreSQL lokal):
+>   - Registrierung und alle sechs Hauptbereiche
+>   - Projekt anlegen, Aufgaben per Enter, Abhaken
+>   - Gleichzeitiges Bearbeiten (Abgleich mit Ausgangsstand)
+>   - Profil › Meine Daten (Export, Konto löschen) und Profil › Firma (Firmenbereich anlegen)
+>   - Impressum und Datenschutz, Handy-Ansicht mit 500 px Breite
+> - **Nicht live getestet:** Gantt-Bearbeitung, Berichte und Exporte, Desktop-App mit Outlook, kompletter Docker-Aufbau mit Caddy und KI, echter SMTP-Versand.
+> - **Automatisch getestet:** 41 Server-Tests gegen PostgreSQL, bei jedem Push auf GitHub.
 
 ---
 
-## Kurzfazit
+## Was sich seit der 1. Fassung geändert hat
 
-Engineering Cockpit ist **fachlich erstaunlich tief** für sein Alter. Es denkt in der Sprache von Ingenieuren im Maschinen- und Anlagenbau: Quality Gates, V-Modell, Lasten- und Pflichtenheft, LPA, AKV, Stacey-Matrix, Earned Value, Lessons Learned. Diese Tiefe ist der Burggraben.
-
-Gleichzeitig ist das Fundament **noch ein Prototyp mit Server dahinter**:
-- eine 2,2-MB-Quelldatei
-- eine echte App, die über 203 Text-Ersetzungen aus dem Entwurf gebaut wird
-- Geschäftsregeln, die nur im Browser gelten
-- keine automatisierten Tests im Repo
-
-Für Pilotkunden reicht das. Für Konzerne und viele Mandanten reicht es nicht.
-
-**Größte Chance:** „Das Projekt-Cockpit für den technischen Mittelstand, das die Sprache der Ingenieure spricht, DSGVO-sicher, mit KI ohne Cloud.“
-
-**Größtes Risiko:** Funktionsbreite wächst schneller als Fundament und Zielgruppenschärfe.
+| Befund der 1. Fassung | Jetzt |
+|---|---|
+| Abgleich liest Daten aller Mandanten | ✅ Filter in PostgreSQL mit Indizes je Sichtbarkeitsweg |
+| Firmendaten bei firmenübergreifenden Projekten sichtbar, Firmen überschreiben sich bei gleicher Kennung | ✅ Bereich je Firma bzw. Privatperson als Teil des Schlüssels. 8 Mandanten-Tests, u. a. zwei Firmen und eine Privatperson in einem Projekt |
+| Keine automatischen Tests | ✅ 41 Tests, GitHub Action bei jedem Push, Bau der Oberfläche wird mitgeprüft |
+| Keine Mails | ✅ SMTP: Passwort-Link direkt an die Person, Einladungen, Benachrichtigungen mit Ruhezeit-Sammelmail |
+| Gleichzeitiges Bearbeiten überschreibt | ✅ Drei-Wege-Abgleich feldweise (Titel von A + Termin von B bleiben beide) |
+| Kein Anmeldeschutz | ✅ Drosselung je IP und E-Mail; echte IP hinter Caddy |
+| Kein DSGVO-Export und keine Löschung | ✅ Profil › Meine Daten: Export als JSON, Konto selbst löschen (Teamarbeit bleibt anonymisiert) |
+| Kein Impressum, keine Datenschutzerklärung | ✅ Öffentliche Seiten, Pflege in der Verwaltung, Vorlagen mit Platzhaltern |
+| Firmen nur über den Betreiber | ✅ Profil › Firma: Firmenbereich selbst anlegen (abschaltbar) |
+| Betrieb von Hand | ✅ Docker: PostgreSQL, Caddy (HTTPS), KI-Dienst, tägliche Sicherung; fertiges Image auf GHCR |
+| 1,47 MB Erstladung | ✅ gzip: `app.js` 1.025 KB → 322 KB |
+| *neu gefunden:* Enter im Projekt-Assistenten klickte „Lieber mit Freigabe einreichen“ | ✅ behoben: außerhalb des Feldes zählen nur Hauptknöpfe |
+| Geschäftsregeln nur im Browser | ❌ offen |
+| 2,2-MB-Quelldatei, 203 Text-Ersetzungen | ❌ offen |
+| Automatisierungen, Integrationen, Importe | ❌ offen |
 
 ---
 
 ## Phase 1 – Wettbewerbs-Benchmark
 
-### 1.1 Was Engineering Cockpit heute schon besser kann
+### 1.1 Wo Engineering Cockpit vorn liegt
 
-| Stärke | Warum das zählt |
-|---|---|
-| **Vorgehensmodelle als echte Struktur** (Wasserfall, V-Modell, Scrum, Kanban, Liste) inkl. **Stacey-Matrix** im Projekt-Assistenten | Jira und Monday bieten Vorlagen, aber kein Modell, das Board, Phasen, Gates und Module umbaut. |
-| **Quality Gates mit Gate-Unterlagen per Knopfdruck** (Checkliste, Stand, Risiken, Entscheidungsvorlage als Folien) | Spart pro Gate Stunden Folienbau. Bei Jira, Monday und Asana gibt es das nicht. |
-| **Gliederungsnummern** (P1, M1.2, QG2.1, T2.2.1), Meilensteine als Termin *oder* Zeitraum, Grenzen im Gantt | Entspricht der Denkweise in Lastenheft und Terminplan, ähnlich MS Project. |
-| **Statusbericht mit Ampeln und Prognose (Earned Value)**, „Was hat sich seit letzter Woche geändert?“ automatisch | Der Wochenbericht schreibt sich fast selbst. Gibt es sonst nur in MS Project und teuren PPM-Tools. |
-| **Word und PowerPoint mit Firmenvorlage und Platzhaltern** (`{{Projekt}}`, `{{Ampel}}`, `{{PlanIst}}`) | Lenkungskreise leben in PowerPoint. Monday und Asana exportieren Tabellen, keine fertigen Decks. |
-| **Ressourcenkonflikte über alle Projekte** inkl. Grundlast aus der Linie und Abwesenheiten | Realistischer als die meisten Auslastungsansichten, weil die Linientätigkeit mitzählt. |
-| **Lessons Learned, die wiederkommen** (Vorschlag beim Anlegen und passend zur nächsten Phase) | Wissensmanagement, das tatsächlich genutzt wird. Ein echtes Alleinstellungsmerkmal. |
-| **Termine verschieben mit Regeln** (Arbeitstag ≠ Zusage, Toleranz, Freigabe durch PL) | Löst einen echten Konflikt zwischen Ingenieur und Projektleitung. Kein Wettbewerber trennt das so sauber. |
-| **AKV, RACI, Rechnungsfreigabe nach AKV-Grenze, Change Requests mit Nachtrag** | Brücke zu Controlling und Einkauf, die in Jira und Asana fehlt. |
-| **KI lokal auf dem eigenen Server**, je Firma abschaltbar; **MCP-Server und REST-API** | Datensouveränität ist im deutschen Mittelstand ein Kaufargument. MCP ist ein Zukunftsthema, das Wettbewerber erst nachrüsten. |
-| **Outlook ohne IT-Freigabe** (Desktop-App über COM): Termine, Fokuszeit, Mail-Antwortentwürfe | Pragmatisch. In Konzernen dauert eine Graph-Freigabe Monate. |
-| **Schlanke Oberfläche, schnell**: echte App lädt lokal in 83 ms, 249 DOM-Knoten auf der Startseite | Weniger Ballast als ClickUp und Monday. |
+- **Fachsprache der Ingenieure**:
+  - Vorgehensmodelle als echte Struktur (V-Modell, Scrum, Kanban, Wasserfall), dazu die Stacey-Matrix im Assistenten
+  - Quality Gates mit Gate-Unterlagen auf Knopfdruck
+  - Gliederungsnummern (P1, M1.2, QG2.1)
+  - Lessons Learned, die bei passenden neuen Projekten wieder vorgeschlagen werden
+- **Berichte, die sich selbst schreiben**: Statusbericht mit Ampel und Prognose (Earned Value), „Was hat sich geändert?“, PowerPoint und Word mit Firmenvorlage und Platzhaltern, Lenkungskreis-Deck.
+- **Termin-Regeln**: Arbeitstag ≠ Zusage, Toleranz, Freigabe durch die Projektleitung, Ressourcenkonflikte über Projekte inklusive Grundlast.
+- **Datensouveränität als Produkt**: eigener Server oder Cloud per Docker, KI lokal statt beim Cloud-Anbieter und je Firma abschaltbar, DSGVO-Selbstbedienung, nur ein notwendiges Cookie.
+- **Plattform für gemischte Teams**: Privatkunden, kleine Firmen und Konzerne auf einer Instanz; Projekte über Firmengrenzen per Einladungslink, mit sauberer Trennung der Firmendaten. Das bieten die Wettbewerber so nicht ohne Gast-Lizenzen und Workspace-Wechsel.
+- **Tempo**: Bereichswechsel in wenigen Millisekunden, 140–250 DOM-Knoten je Ansicht, keine JS-Fehler im Rundgang.
 
 ### 1.2 Wo der Marktstandard vorn liegt
 
-| Lücke | Wer es besser kann | Schwere |
-|---|---|---|
-| **Automatisierungen** („wenn Status X, dann Y“) ohne Programmieren | Monday, Jira, ClickUp, Asana | hoch |
-| **Integrationen**: Slack und Teams als Kanal, GitHub und GitLab, Jira-Sync, ERP (SAP), PLM (Teamcenter, Windchill), Zapier/Make | alle; Jira mit Marketplace | hoch |
-| **Benachrichtigungen per E-Mail und Push**, Zusammenfassungen | alle | hoch |
-| **Mobile Apps** (iOS/Android, offline) | Monday, Asana, ClickUp, Jira | mittel |
-| **Echte Terminplanungs-Engine**: Kapazitätsabgleich (Leveling), Basisplan, Kalender je Ressource, Vorgangsarten | MS Project | mittel |
-| **Rechte serverseitig** auf Feld- und Workflow-Ebene; SAML, SCIM, Audit-Export | Jira, Monday Enterprise, Asana Enterprise | hoch (Konzern) |
-| **Mehrbenutzer-Bearbeitung ohne Überschreiben** (Echtzeit, Konflikte) | Monday, Asana, ClickUp | hoch |
-| **Eigene Berichte und Dashboards** frei zusammenstellen, Abfragesprache (JQL) | Jira, Monday | mittel |
-| **Vorlagen-Ökosystem und Marketplace** | Monday, ClickUp, Jira | mittel |
-| **Zertifizierungen** (ISO 27001, SOC 2, TISAX für Automotive) | alle Großen | hoch (Konzern) |
+- **Automatisierungen ohne Code** (Monday, Jira, ClickUp, Asana).
+- **Integrationen und Marketplace**: Teams/Slack als Kanal, GitHub/GitLab, Jira-Sync, ERP und PLM, Zapier.
+- **Importe** aus MS Project, Jira und Monday als Umstiegshilfe.
+- **Mobile Apps**: Bei Engineering Cockpit ist etwa ein Drittel der Tippflächen kleiner als 32 px, und es gibt keinen Offline-Betrieb.
+- **Regeln und Rechte serverseitig**, SAML/SCIM, Audit-Export, Zertifizierungen (ISO 27001, TISAX).
+- **Echte Terminplanungs-Engine** (Kapazitätsabgleich, Basispläne) bei MS Project.
 
 ### 1.3 Vergleichsmatrix
 
 Legende: ● stark · ◐ vorhanden, ausbaufähig · ○ fehlt.
-Gap: 🟢 EC vorn · 🟡 gleichauf oder kleine Lücke · 🔴 deutliche Lücke.
+Gap: 🟢 EC vorn · 🟡 gleichauf oder kleine Lücke · 🔴 deutliche Lücke. Δ = Änderung seit der 1. Fassung.
 
-| Feature | Jira | Monday | Asana | ClickUp | MS Project | **Engineering Cockpit** | Gap |
-|---|---|---|---|---|---|---|---|
-| Aufgaben, Listen, Board | ● | ● | ● | ● | ◐ | ● | 🟡 |
-| Gantt mit Abhängigkeiten, kritischer Pfad | ◐ | ◐ | ◐ | ◐ | ● | ● | 🟢 |
-| Phasen, Meilensteine, **Quality Gates** | ○ | ◐ | ◐ | ◐ | ◐ | ● | 🟢 |
-| Vorgehensmodelle (V-Modell, Scrum, Kanban, Wasserfall) | ◐ (agil) | ◐ | ◐ | ◐ | ◐ (klassisch) | ● | 🟢 |
-| Statusbericht mit Prognose (EVM) | ○ | ◐ | ◐ | ◐ | ● | ● | 🟢 |
-| PowerPoint/Word mit Firmenvorlage | ○ | ○ | ○ | ○ | ◐ | ● | 🟢 |
-| Ressourcen, Kapazität über Projekte | ◐ | ● | ◐ | ◐ | ● | ● | 🟡 |
-| Kapazitätsabgleich (Leveling), Basispläne | ○ | ○ | ○ | ○ | ● | ◐ | 🔴 |
-| Risiken, Change Requests, Offene Punkte, Entscheidungslog | ◐ | ◐ | ◐ | ◐ | ○ | ● | 🟢 |
-| Lessons Learned mit Vorschlägen | ○ | ○ | ○ | ○ | ○ | ● | 🟢 |
-| Zeiterfassung | ◐ (Add-on) | ● | ◐ | ● | ◐ | ◐ | 🟡 |
-| Automatisierungen ohne Code | ● | ● | ● | ● | ○ | ○ | 🔴 |
-| Integrationen / Marketplace | ● | ● | ● | ● | ◐ | ◐ (REST, MCP, LPA-Konzept) | 🔴 |
-| Benachrichtigungen Mail/Push | ● | ● | ● | ● | ◐ | ◐ (nur Glocke in der App) | 🔴 |
-| Mobile App | ● | ● | ● | ● | ○ | ◐ (responsive Web) | 🟡 |
-| Echtzeit-Zusammenarbeit, Konfliktlösung | ● | ● | ● | ● | ◐ | ◐ (Abgleich, letzter Stand gewinnt) | 🔴 |
-| KI-Assistent | ● (Cloud) | ● (Cloud) | ● (Cloud) | ● (Cloud) | ◐ | ● (**lokal**, je Firma abschaltbar) | 🟢 |
-| SSO, Rollen, Gäste | ● | ● | ● | ● | ● | ◐ (SSO je Firma, Rollen je Projekt, Gäste) | 🟡 |
-| SAML/SCIM, Audit-Export, Zertifizierungen | ● | ● | ● | ● | ● | ○ / ◐ (Verlauf, CSV) | 🔴 |
-| On-Premise / eigener Server | ◐ (Data Center) | ○ | ○ | ○ | ● | ● (Docker) | 🟢 |
-| Preis-Einstieg, Einfachheit | ◐ | ● | ● | ◐ | ○ | ● | 🟢 |
+| Feature | Jira | Monday | Asana | ClickUp | MS Project | **Engineering Cockpit** | Gap | Δ |
+|---|---|---|---|---|---|---|---|---|
+| Aufgaben, Listen, Board, Schnellerfassung | ● | ● | ● | ● | ◐ | ● (Enter überall) | 🟡 | ↑ |
+| Gantt, Abhängigkeiten, kritischer Pfad | ◐ | ◐ | ◐ | ◐ | ● | ● | 🟢 | |
+| Phasen, Meilensteine, Quality Gates | ○ | ◐ | ◐ | ◐ | ◐ | ● | 🟢 | |
+| Vorgehensmodelle | ◐ | ◐ | ◐ | ◐ | ◐ | ● | 🟢 | |
+| Statusbericht mit Prognose, PowerPoint/Word | ○ | ◐ | ◐ | ◐ | ◐ | ● | 🟢 | |
+| Risiken, Change Requests, Entscheidungslog, Lessons Learned | ◐ | ◐ | ◐ | ◐ | ○ | ● | 🟢 | |
+| Ressourcen über Projekte | ◐ | ● | ◐ | ◐ | ● | ● | 🟡 | |
+| Kapazitätsabgleich, Basispläne | ○ | ○ | ○ | ○ | ● | ◐ | 🔴 | |
+| Benachrichtigungen per Mail | ● | ● | ● | ● | ◐ | ● (mit Ruhezeit-Sammelmail) | 🟡 | ↑↑ |
+| Gleichzeitiges Bearbeiten | ● | ● | ● | ● | ◐ | ◐ (feldweises Zusammenführen, keine Live-Cursor) | 🟡 | ↑ |
+| Automatisierungen ohne Code | ● | ● | ● | ● | ○ | ○ | 🔴 | |
+| Integrationen, Importe | ● | ● | ● | ● | ◐ | ◐ (REST, MCP, Excel-Import, Outlook) | 🔴 | |
+| Mobile | ● | ● | ● | ● | ○ | ◐ (responsiv, kleine Tippflächen) | 🔴 | |
+| KI-Assistent | ● Cloud | ● Cloud | ● Cloud | ● Cloud | ◐ | ● lokal, je Firma abschaltbar | 🟢 | ↑ |
+| Mandanten, firmenübergreifende Projekte | ◐ | ◐ | ◐ | ◐ | ○ | ● (Bereiche, Einladungslink, Gäste) | 🟢 | ↑↑ |
+| DSGVO-Selbstbedienung (Export, Löschen) | ◐ | ◐ | ◐ | ◐ | ◐ | ● | 🟢 | ↑↑ |
+| SSO, SAML/SCIM, Audit, Zertifizierungen | ● | ● | ● | ● | ● | ◐ (OIDC je Firma, Verlauf) / ○ | 🔴 | |
+| Selbst betreiben (Docker/On-Prem) | ◐ | ○ | ○ | ○ | ● | ● (ein Befehl, Image auf GHCR) | 🟢 | ↑ |
 
 ---
 
-## Phase 2 – 100-Nutzer-Simulation
+## Phase 2 – 100-Nutzer-Simulation (2. Runde)
 
-**Methode** (angelehnt an *synthetic-user-feedback* und *synthetic-consumer-research*): sieben Zielgruppen mit realistischer Verteilung. Jede Gruppe geht ihren Alltag im Cockpit durch.
+Gleiche Gruppen wie in Runde 1. **Kaufabsicht 1–5, simuliert**, jetzt auf dem Stand nach der Umsetzung:
 
-Die **Kaufabsicht** ist auf einer Skala 1–5 angegeben, im Stil der *Semantic Similarity Rating*-Methode: Freitext-Reaktion → Skalenwert. Alle Werte sind **simuliert**.
-
-| Gruppe | n | Kaufabsicht (Ø, simuliert) | Kernaussage |
-|---|---|---|---|
-| Projektingenieure (Konstruktion, Elektro, SW) | 22 | 3,9 | „Endlich ein Tool, das Gates und V-Modell versteht. Aber ich will Mails, nicht noch eine Glocke.“ |
-| Teamleiter / Abteilungsleiter | 15 | 4,1 | „Ressourcenkonflikte über Projekte sind Gold. Ich brauche das als Wochenmail.“ |
-| Projektleiter / PMO (klassisch) | 13 | 4,3 | „Statusbericht und PowerPoint auf Knopfdruck sparen mir einen halben Tag pro Woche.“ |
-| Fertigungsplaner / AV | 12 | 3,0 | „Gut für Projekte, aber meine Welt ist das ERP. Ohne SAP-Anbindung doppelt pflegen.“ |
-| Instandhalter / Schichtleiter | 12 | 2,8 | „Kanban mit ‚Störung melden‘ ist nett. Am Handy mit Handschuhen zu klein, kein Offline.“ |
-| IT-Projektmanager | 12 | 2,9 | „Scrum ist ordentlich, aber ohne Git-/Jira-Anbindung bleibt das Team in Jira.“ |
-| Geschäftsführer KMU (10–250 MA) | 7 | 3,8 | „Portfolio und Lenkungskreis-Deck überzeugen. Was kostet es, wer hostet, wer haftet?“ |
-| Sachbearbeiter, weniger technikaffin | 7 | 2,6 | „Viele Begriffe (QG, AKV, Stacey). ‚Meine Aufgaben‘ ist einfach, der Rest schüchtert ein.“ |
-| **Gesamt** | **100** | **3,5** | Stark bei PL/PMO und Teamleitung, schwach in der operativen Fläche (AV, Instandhaltung, Sachbearbeitung). |
+| Gruppe | n | Runde 1 | **Runde 2** | Was die Bewertung bewegt |
+|---|---|---|---|---|
+| Projektingenieure | 22 | 3,9 | **4,1** | Mails statt nur Glocke; Enter überall. Wunsch: Datum und Person aus dem Text erkennen („morgen @Keller“) |
+| Teamleiter | 15 | 4,1 | **4,2** | Mail-Benachrichtigung. Fehlt: Wochenmail mit Ressourcenkonflikten |
+| Projektleitung / PMO | 13 | 4,3 | **4,4** | Gleichzeitiges Bearbeiten ohne Datenverlust. Fehlt: Import aus MS Project |
+| Fertigungsplaner / AV | 12 | 3,0 | **3,0** | Unverändert: ohne ERP-Anbindung doppelte Pflege |
+| Instandhalter | 12 | 2,8 | **2,8** | Unverändert: kleine Tippflächen, kein Offline |
+| IT-Projektmanager | 12 | 2,9 | **3,0** | Docker und REST/MCP gefallen. Fehlt: Git/Jira-Anbindung |
+| Geschäftsführer KMU | 7 | 3,8 | **4,2** | Firma selbst anlegen, DSGVO, eigener Server, Impressum. Fehlt: Preise, AV-Vertrag |
+| Sachbearbeiter | 7 | 2,6 | **2,7** | Schnellerfassung leichter. Weiter: Fachbegriffe, viele Optionen |
+| **Gesamt** | **100** | 3,5 | **3,7** | Fortschritt bei Vertrauen und Betrieb, nicht bei der operativen Fläche |
 
 ### Was ist richtig gut?
-- **Enter-zum-Bestätigen und Schnellerfassung**: im Live-Test zwei Aufgaben hintereinander nur mit Tastatur, gespeichert, Cursor bleibt im Feld.
-- **Erster Start**: leere, aufgeräumte Startseite mit „Erste Schritte (0 von 5)“ statt überladenem Demo-Dashboard.
-- **Statusbericht, Gate-Unterlagen, Lenkungskreis-Deck**: lösen das größte Zeitproblem der Projektleitung.
-- **Termin-Logik mit Toleranz und Freigabe**: „Ich darf meinen Arbeitstag schieben, die Zusage nicht.“ Das verstehen alle sofort.
-- **Lessons Learned beim Anlegen**: macht Erfahrung nutzbar statt Archiv.
-- **Einladungslinks** (Rolle, Gültigkeit, Domain, Gast): Lieferanten und Kunden ohne IT-Ticket einbinden.
+- **Schnellerfassung**: Tippen, Enter, nächste Aufgabe. Im Live-Test zwei Aufgaben hintereinander ohne Maus.
+- **Projekt in einem Schritt**: Name eingeben, Enter, das Projekt ist angelegt und geöffnet. Das Vorgehensmodell lässt sich später ändern.
+- **Pflichtfeld-Prüfung** verständlich („Bitte einen Namen eingeben.“).
+- **Datenschutz zum Anfassen**: Export und Konto löschen ohne Support-Ticket.
+- **Gemeinsames Arbeiten**: Kunde oder Lieferant per Link ins Projekt, ohne dass er Firmendaten sieht.
 
 ### Funktioniert, hakt aber in der Bedienung
-- **Fachbegriffe ohne Erklärung** (QG, AKV, Stacey, LPA, TG2.1) überfordern Gelegenheitsnutzer → Tooltips und „einfache Sprache“-Modus.
-- **Sehr viele Optionen pro Ansicht** (Meine Arbeit: 5 Reiter × 5 Ansichten × 4 Filter × Sortierung). Mächtig, aber die Standard-Ansicht sollte weniger zeigen.
-- **Drag & Drop am Handy**: Es gibt Ausweichknöpfe („⇄ Tippen zum Verschieben“), aber Instandhaltung braucht große Ziele und Offline-Fähigkeit.
-- **„Abwesenheit“ als Reiter in Meine Arbeit** wirkt deplatziert, gehört ins Profil bzw. Team.
-- **Glocke als einziger Benachrichtigungsweg**: Wer die App nicht offen hat, verpasst Freigaben.
+- **Projekt-Assistent**: 27 Knöpfe auf der ersten Seite (Vorgehensmodell, Vorlagen, Mitglieder, Hinweise). Für die erste Nutzung zu viel. Besser: „Name + Anlegen“ zuerst, alles Weitere aufklappbar.
+- **Tippflächen**: 5 von 15 (Start) bis 8 von 18 (Projekte) unter 32 px.
+- **Fachbegriffe** (QG, AKV, Stacey, LPA) ohne Tooltip; einfache Sprache als Profiloption fehlt.
+- **Benachrichtigungseinstellungen**: Die Schalter gibt es, aber „Tagesübersicht um 7:00“ und Push-Nachrichten haben noch keine Funktion dahinter.
 
 ### Was geht gar nicht (Blocker)
-- **Keine E-Mail-Benachrichtigungen**, Passwort vergessen nur über den Admin → bei Privatkunden ein Abbruchgrund.
-- **Geschäftsregeln nur im Browser** (Termin-Toleranz, Gate-Regeln, Rechnungsfreigabe nach AKV): Über die API kann jedes Projektmitglied sie umgehen. Für Konzerne mit Compliance ein K.-o.-Kriterium. (`server/store.py`, `push()` prüft nur, *wer* schreiben darf, nicht *was*.)
-- **Gleichzeitiges Bearbeiten**: Ganze Objekte werden ersetzt. Zwei Personen an derselben Aufgabe → einer verliert Änderungen (vermutet aus dem Datenmodell, Test empfohlen).
-- **Kein Import aus Jira, MS Project (.mpp/.xml), Monday** → Umstieg zu teuer.
+- **Geschäftsregeln nur im Browser**: Termin-Toleranz, Gate-Regeln und Rechnungsfreigabe lassen sich über die API umgehen (`server/store.py`, `push()` prüft Rechte, nicht Inhalte). Für Konzerne K.-o.
+- **Kein Import** aus MS Project, Jira oder Monday → der Umstieg kostet zu viel.
+- **Instandhaltung am Handy**: kleine Ziele, kein Offline.
 
 ### Was muss anders umgesetzt werden
-- **Rollenbasierte Startoberfläche**: Instandhalter sehen Kanban und „Störung melden“, PL sieht Portfolio. Nicht jeder alles.
-- **Benachrichtigungen als Regelwerk** („Mail mich bei Freigaben, Rest als Wochenzusammenfassung“).
-- **Begriffe**: Klartext zuerst, Fachkürzel in Klammern („Quality Gate (QG)“).
-- **Ein Weg zum Anlegen**: „+ Neu“ global plus Inline-Felder überall gleich.
+- **Rollenbasierter Start** (Instandhaltung: Kanban und „Störung melden“; Geschäftsführung: Portfolio).
+- **Projekt-Assistent zweistufig**: schnell anlegen, dann „Projekt einrichten“ als Checkliste im Projekt.
+- **Tagesübersicht per Mail** tatsächlich verschicken (die Einstellung existiert).
 
 ### Was fehlt zwingend für den produktiven Einsatz
-1. E-Mail-Versand (Einladung, Passwort, Freigaben, Wochenzusammenfassung)
-2. Serverseitige Validierung und Rechte auf Geschäftsregeln
-3. Import aus MS Project, Excel-Vorlagen der Firma, Jira
-4. Teams- und Slack-Kanalnachrichten, Webhooks
-5. Datenexport und Löschung je Person bzw. Firma (DSGVO), AV-Vertrag, Impressum
-6. Sicherung und Wiederherstellung je Firma
+1. Serverseitige Geschäftsregeln
+2. Import MS Project (XML) und Excel-Vorlagen
+3. Teams- und Slack-Kanal, ausgehende Webhooks
+4. AV-Vertrag als Dokument, Preise, Bezahlung
+5. Überwachung (Fehler- und Verfügbarkeitsmeldungen an dich als Betreiber)
 
 ---
 
-## Phase 3 – Deal Tank / Shark Tank
+## Phase 3 – Deal Tank (2. Runde)
 
-**Pitch (simuliert):** *„Ich bin Manuel Jung, Gründer von Engineering Cockpit. Ingenieure im Maschinen- und Anlagenbau verwalten Projekte heute in Excel, MS Project und PowerPoint. Jira ist ihnen zu softwarelastig, Monday zu bunt und zu flach. Engineering Cockpit spricht ihre Sprache: Quality Gates, V-Modell, Lessons Learned, Statusbericht auf Knopfdruck, KI auf dem eigenen Server. Ich frage nach 400.000 € für 10 %.“*
+**Pitch (simuliert):** *„Engineering Cockpit ist das Projekt-Tool, das Quality Gates und V-Modell versteht, mit KI auf eurem eigenen Server. Privatkunden, kleine Firmen und Konzerne arbeiten in gemeinsamen Projekten, ohne dass Firmendaten über die Grenze gehen. Der Betrieb läuft mit einem Docker-Befehl, DSGVO-Selbstbedienung ist eingebaut. Ich frage nach 400.000 € für 10 %.“*
 
 ### Die 10 härtesten Investoren-Fragen
 
-1. **Wer genau zahlt?** Projektleitung, Abteilung, IT oder Geschäftsführung? Wer unterschreibt bei 50 Lizenzen?
-2. **Warum wechselt jemand von MS Project + PowerPoint?** Wechselkosten sind Gewohnheit, nicht Geld. Was ist der *eine* Moment, der überzeugt?
-3. **Burggraben gegen Monday und Jira:** Monday kann morgen eine „Quality Gate“-Vorlage bauen. Was davon ist *nicht* kopierbar?
-4. **Fokus:** Privatkunden, KMU *und* Konzerne gleichzeitig? Das sind drei Vertriebsmodelle.
-5. **Traction:** Wie viele zahlende Nutzer, wie viele aktive pro Woche? (Heute: keine Daten.)
-6. **Technische Skalierung:** Der Abgleich liest die neuesten Einträge *aller* Mandanten und filtert in Python. Was passiert bei 1.000 Firmen?
-7. **Sicherheit:** Regeln nur im Browser, ein Server-Admin, keine Zertifizierung. Wie kommen Sie bei einem Konzern durch den Security-Fragebogen?
-8. **Team:** Ein Entwickler, 82 Commits in 2,5 Wochen. Beeindruckendes Tempo, aber Busfaktor 1. Wer betreibt das nachts?
-9. **Wartbarkeit:** 2,2 MB in einer Quelldatei, 425 Zustandsfelder, 203 Text-Patches für den Build. Wie schnell ist ein neuer Entwickler produktiv?
-10. **Preis und Marge:** Lokale KI auf CPU braucht 4–8 GB RAM pro Instanz. Was kostet ein Kunde im Betrieb, was zahlt er?
+1. **Wer ist der erste zahlende Kunde, und was zahlt er?** Es gibt weiterhin kein Preismodell und keine Bezahlfunktion.
+2. **Warum wechselt eine Projektleitung von MS Project + PowerPoint?** Ohne MS-Project-Import bleibt der Umstieg Handarbeit.
+3. **Moat gegen Monday:** Gate-Vorlagen sind kopierbar. Ist die Datensouveränität (lokale KI, Docker) der eigentliche Burggraben, und reicht der für Privatkunden?
+4. **Privat, KMU und Konzern:** Technisch geht das jetzt. Aber welcher Vertriebskanal erreicht alle drei?
+5. **Traction:** aktive Nutzer pro Woche? Heute nicht messbar, es gibt keine Produkt-Kennzahlen.
+6. **Sicherheit:** Regeln im Browser, kein Penetrationstest, keine Zertifizierung. Wie besteht ihr den Security-Fragebogen eines Konzerns?
+7. **Wartbarkeit:** 203 Text-Ersetzungen auf eine 2,2-MB-Datei. Wie arbeitet ein zweiter Entwickler daran?
+8. **Kosten je Kunde:** KI auf CPU, 4–8 GB RAM. Ab wie vielen Firmen braucht es GPU-Rechner, was kostet das?
+9. **Betrieb rund um die Uhr:** Wer bemerkt einen Ausfall nachts? Es gibt noch kein Monitoring.
+10. **Mobile:** Instandhaltung und Fertigung sind große Zielgruppen. Wann kommt eine brauchbare Handy-Bedienung?
 
 ### Die Investoren reagieren (gekürzt)
 
-> **Victor (Tech, Skalierung):** „Die Fachlichkeit ist ein echter Vorsprung. Aber das Fundament ist ein Prototyp mit Server. Ich will sehen, dass die Mandantentrennung in der Datenbank sitzt, nicht im Python-Filter.“
+> **Victor (Skalierung):** „Letztes Mal habe ich gesagt: Mandantentrennung in die Datenbank. Das ist passiert, mit Tests. Jetzt will ich die Geschäftsregeln auf dem Server sehen.“
 >
-> **Sterling (Zahlen):** „Projektmanagement ist ein Haifischbecken, die Großen geben Milliarden für Vertrieb aus. Ihr Kostenvorteil ist null, Ihr Vertriebsvorteil die Nische. Zeigen Sie mir 10 zahlende Mittelständler, dann reden wir.“
+> **Sterling (Zahlen):** „Docker-Image, Sicherung, Mail. Betriebsfertig. Aber ich sehe keine Preisliste und keinen Bezahlknopf. Ohne Umsatz kein Deal.“
 >
-> **Nina (Product-Market-Fit):** „Projektleiter würden das *heute* nutzen, der Statusbericht allein ist es wert. Aber Sie verkaufen an alle. Gehen Sie in *eine* Branche: Sondermaschinenbau.“
+> **Nina (Product-Market-Fit):** „Projekt anlegen mit Name und Enter, Daten selbst löschen, Kunden ins Projekt holen: Das fühlt sich wie ein Produkt an. Machen Sie aus 27 Knöpfen im Assistenten 3.“
 >
-> **Sasha (Technik, Sicherheit):** „Lokale KI und MCP sind clever und zeitgemäß. Aber wenn die Freigaberegeln nur im Browser gelten, ist das bei einem Audit sofort durch. Das ist reparierbar, muss aber vor dem ersten Konzern passieren.“
+> **Sasha (Technik):** „Mandanten-Tests, Drosselung, DSGVO und ein ehrlicher Abgleich beim gleichzeitigen Bearbeiten. Solide Arbeit. Ich bin dabei, wenn ein externer Sicherheitstest folgt.“
 >
-> **Malik (Marke):** „‚Engineering Cockpit‘ ist ehrlich, aber austauschbar. ‚Das Projekt-Tool, das Gates versteht‘ ist die Geschichte. Bauen Sie eine Community von Projektleitern.“
+> **Malik (Marke):** „‚Projekt-Tool mit eigener KI, eure Daten bleiben bei euch.‘ Das verkauft sich im Mittelstand. Holen Sie sich drei Referenzkunden mit Logo.“
 >
-> **Gloria (Bauchgefühl):** „Ich mag Gründer, die so schnell liefern. Aber Sie wollen Privatkunden *und* Konzerne, und wer alles will, kriegt nichts. Und aus diesem Grund bin ich raus.“
+> **Gloria (Bauchgefühl):** „Sie liefern in Tagen, was andere in Quartalen schaffen. Aber Sie sind allein, und wenn Sie krank werden, steht alles. Und aus diesem Grund bin ich raus.“
 
 ### Scorecard
 
-| Kategorie | Score | Begründung |
-|---|---|---|
-| Problem & Markt | **7/10** | Echtes, teures Problem (Statusberichte, Gate-Vorbereitung, Ressourcenkonflikte). Markt groß, aber hart umkämpft. |
-| Produkt & Funktionsumfang | **8/10** | Außergewöhnlich tief für das Alter, nahe an echten Abläufen im Anlagenbau. |
-| UX | **6/10** | Schnell und aufgeräumt beim Start, dann viele Optionen und Fachbegriffe. Mobile Nutzung eingeschränkt. |
-| Code-Reife & Architektur | **4/10** | Monolithische Quelldatei, Build per Text-Patch, keine automatischen Tests, Regeln clientseitig. Server solide und schlank (3.300 Zeilen). |
-| Skalierbarkeit & Sicherheit | **4/10** | Docker, Postgres, HTTPS, Datentrennung Stufe 1–2 vorhanden. Pull über alle Mandanten, keine Serverregeln, keine Zertifizierung. |
-| Differenzierung / Moat | **7/10** | Fachlogik und Datensouveränität (lokale KI, On-Prem) sind schwer schnell zu kopieren, aber nicht unmöglich. |
-| Geschäftsmodell | **5/10** | Freemium, Seats und Dedicated möglich. Preis, Zielkunde und Vertriebsweg sind nicht festgelegt. |
-| Traction | **2/10** | Noch keine zahlenden Nutzer bekannt. Testrunden mit Feedback-Funktion sind ein guter Anfang. |
-| Team & Tempo | **6/10** | Sehr hohes Liefertempo, guter Produktinstinkt. Busfaktor 1. |
-| **Gesamt** | **5,4/10** | |
+| Kategorie | Runde 1 | **Runde 2** | Begründung |
+|---|---|---|---|
+| Problem & Markt | 7 | **7** | unverändert |
+| Produkt & Funktionsumfang | 8 | **8** | Breite gleich, Alltag robuster |
+| UX | 6 | **6,5** | Enter überall, Projekt in einem Schritt; Assistent überladen, kleine Tippflächen |
+| Code-Reife & Architektur | 4 | **5** | Server sauber (3.900 Zeilen, 9 Testdateien, CI). Oberfläche weiter monolithisch, 203 Patches |
+| Skalierbarkeit & Sicherheit | 4 | **6** | SQL-Filter, Mandanten-Schlüssel, Drosselung, HTTPS, Backups. Offen: Regeln im Browser, Monitoring, Pentest |
+| Differenzierung / Moat | 7 | **7,5** | Datensouveränität plus firmenübergreifende Projekte als klare Geschichte |
+| Geschäftsmodell | 5 | **5** | Betrieb fertig, Preise und Bezahlung fehlen |
+| Traction | 2 | **2** | weiterhin keine zahlenden Nutzer |
+| Team & Tempo | 6 | **6** | sehr hohes Tempo, Busfaktor 1 |
+| **Gesamt** | 5,4 | **5,9** | |
 
-**Urteil:** Zwei von fünf Investoren wären *mit Bedingung* dabei (Nina, Sasha). Bedingung: Fokus auf eine Nische, drei zahlende Pilotkunden, serverseitige Regeln. Drei sind raus, wegen Traction, Fokus und Wettbewerb.
+**Urteil:** Drei von sechs Investoren wären jetzt mit Bedingungen dabei: Nina, Sasha und Malik.
+- **Bedingungen:** Preismodell mit Bezahlfunktion, drei Referenzkunden, Geschäftsregeln auf dem Server.
+- **Raus:** Sterling (kein Umsatz), Gloria (Busfaktor) und Victor bis zu den Serverregeln.
 
 ---
 
 ## Phase 4 – First-Principles- und CEO-Review
 
-### Musks 5-Schritte-Algorithmus (simulierte Anwendung)
+### Musks 5-Schritte-Algorithmus (simulierte Anwendung, Stand jetzt)
 
-**1. Anforderungen hinterfragen** (jede Anforderung braucht einen Namen, keine Abteilung):
-- 425 Zustandsfelder, 430 Anforderungen, 296 User Stories. Welche davon hat ein *zahlender* Kunde verlangt?
-- Fünf Sprachen vor dem ersten Kunden? Fünf Vorgehensmodelle und vier Detailstufen pro Modell?
-- Privat, KMU und Konzern gleichzeitig: Das ist die teuerste Anforderung im ganzen Projekt.
-
-**2. Teile und Prozesse streichen** („wenn ihr nicht 10 % wieder hinzufügen müsst, habt ihr zu wenig gestrichen“):
-- **Entwurf und echte App zusammenlegen**: Eine Quelle mit Schalter `REAL` statt 203 Text-Patches.
-- Wenig genutzte Module (Qualifikationsmatrix, Zertifikate, Rechnungen) standardmäßig **aus**, auf Wunsch an.
-- Sprachen außer Deutsch und Englisch einfrieren, bis ein Kunde zahlt.
-- Den Reiter „Abwesenheit“ aus „Meine Arbeit“ ins Profil verschieben.
-
-**3. Vereinfachen und optimieren**: Ziel ist, die drei häufigsten Handgriffe zehnmal schneller zu machen.
-- *Aufgabe erfassen*: Ein Feld überall, Enter (erledigt), dazu Datum und Person aus dem Text erkennen („morgen“, „@Keller“; die Regeln gibt es schon im Assistenten).
-- *Status melden*: Der Wochenstatus kommt fertig per Mail, mit „Passt“ oder „Ändern“.
-- *Gate vorbereiten*: ein Klick zu Unterlagen, Einladung und Protokollvorlage (fast vorhanden).
-
-**4. Zykluszeit beschleunigen**:
-- Automatische Tests und CI bei jedem Push. Heute hängt jede Änderung am manuellen Selbsttest.
-- Schneller Release-Weg: Docker-Image bei jedem Tag automatisch bauen und auf Staging ausrollen.
-
-**5. Automatisieren**, erst jetzt und erst danach:
-- Regeln („Wenn Gate bestanden, dann nächste Phase aktivieren und Team benachrichtigen“).
-- Mails zu Aufgaben (gibt es teilweise schon), Abgleich mit ERP-Terminen.
+1. **Anforderungen hinterfragen:** 425 Zustandsfelder sind unverändert. Die neuen Funktionen dieser Runde (Mail, DSGVO, Firma anlegen) hat jemand konkret gebraucht. Das ist der richtige Maßstab. Gilt er auch für die Schalter „Push-Nachrichten“ und „Tagesübersicht“, die nichts tun? → umsetzen oder ausblenden.
+2. **Streichen:** Im Projekt-Assistenten alles außer Name und „Anlegen“ hinter „Mehr Optionen“. Die Schalter ohne Funktion ausblenden.
+3. **Vereinfachen:** Datum und Person direkt aus dem Aufgabentext („morgen“, „@Keller“); die Regeln gibt es schon im Assistenten.
+4. **Zykluszeit:** ✅ CI bei jedem Push, ✅ Image automatisch. Nächster Hebel: Staging-Server, auf den jedes grüne Image automatisch geht.
+5. **Automatisieren:** erst jetzt die Regel-Engine (Gate bestanden → nächste Phase, Team benachrichtigen) und die Tagesübersicht per Mail.
 
 ### Weitere CEO-Perspektiven (simuliert, nach öffentlich bekannten Denkmustern)
 
-| Person | Leitfrage | Rat an Engineering Cockpit |
+| Person | Leitfrage | Rat jetzt |
 |---|---|---|
-| **Paul Graham** (Do things that don't scale) | „Wer *liebt* das Produkt heute?“ | 10 Projektleiter persönlich betreuen, wöchentlich mit ihnen sprechen. Nicht 100 lauwarme Nutzer. |
-| **Jeff Bezos** (Kundenbesessenheit, Working Backwards) | „Wie lautet die Pressemitteilung?“ | „Projektleiter im Anlagenbau sparen 4 Stunden pro Woche beim Reporting.“ Alles, was das nicht stützt, warten lassen. |
-| **Tobi Lütke** (Plattform, Händler zuerst) | „Was können andere *auf* dir bauen?“ | REST und MCP sind der Anfang. Vorlagen-Marktplatz für Gate-Checklisten und Branchenvorlagen (VDMA, Automotive). |
-| **Jensen Huang** (beschleunigtes Rechnen, Plattform-Ökosystem) | „Wo ist die KI der Kern, nicht die Beigabe?“ | KI auf eigenen Projektdaten: Prognose von Verzug aus Lessons Learned und Historie. Lokale Modelle auf GPU als Premium für Firmen. |
-| **Sam Altman** (Tempo, KI-native Produkte) | „Was wäre, wenn die KI 80 % der Verwaltung übernimmt?“ | Statusbericht, Protokoll, Mail-Antwort und Risikoliste als *Agent* mit Freigabe statt als Formular. |
+| **Paul Graham** | „Wer liebt es?“ | Das Produkt ist betriebsbereit. Jetzt 10 Projektleiter persönlich onboarden und jede Woche sprechen, bevor weitere Funktionen kommen. |
+| **Jeff Bezos** | „Pressemitteilung zuerst“ | „Projektleiter im Anlagenbau sparen 4 Stunden pro Woche beim Reporting, ihre Daten bleiben im Haus.“ Dafür fehlt nur noch: Import aus MS Project. |
+| **Tobi Lütke** | „Was bauen andere auf dir?“ | Webhooks und ein Vorlagen-Marktplatz (Gate-Checklisten je Branche). REST und MCP sind die Basis. |
+| **Jensen Huang** | „Wo ist KI der Kern?“ | Der KI-Dienst ist austauschbar und kann auf eine GPU umziehen. Als Nächstes: Verzugsprognose aus Projekthistorie und Lessons Learned. |
+| **Sam Altman** | „Agent statt Formular“ | Statusbericht, Gate-Unterlagen und Mail-Antworten als Entwurf, den die KI vorbereitet und der Mensch freigibt. Die Mail-Antwortentwürfe sind der erste Schritt. |
 
 ---
 
-## Abschluss – Priorisierte Roadmap
+## Abschluss – Priorisierte Roadmap (aktualisiert)
 
-### 1. Quick Wins (Tage, hoher Nutzen)
+### 1. Quick Wins (Tage)
 
 | # | Maßnahme | Wo im Code |
 |---|---|---|
-| Q1 | **Pull im SQL filtern** statt über alle Mandanten: `WHERE projekt IN (meine) OR besitzer = ? OR empfaenger = ? …` und Index auf `(projekt, version)` | `server/store.py`, `pull()`; `server/db.py` (Index) |
-| Q2 | **Test-Suite ins Repo und in CI**: die Postgres- und KI-Tests aus der Umstellung als `server/tests/` mit GitHub Action bei jedem Push | neu `server/tests/`, `.github/workflows/test.yml` |
-| Q3 | **E-Mail-Versand (SMTP)** für Einladung, Passwort vergessen, Freigaben | `server/main.py` (`passwort-vergessen`, `einladungen`), neu `server/mail.py` |
-| Q4 | **Anmeldung drosseln** (Rate Limit bei `anmelden`, `registrieren`, `passwort-vergessen`) | `server/main.py` |
-| Q5 | **Konfliktschutz beim Speichern**: Client schickt bekannte `version` mit, Server lehnt veraltete Stände ab (optimistic locking) | `server/store.py`, `push()`; `entwurf/real/sync.js` |
-| Q6 | **Komprimierung** ohne Caddy (lokaler Betrieb): `GZipMiddleware`; 1,47 MB → ca. 300 KB | `server/main.py` |
-| Q7 | **Test für firmenübergreifende Sichtbarkeit** (zwei Firmen, ein gemeinsames Projekt) | `server/store.py`, `sichtbar()` und `kreis()` |
-| Q8 | **Fachbegriffe als Tooltip und Klartext** (QG, AKV, Stacey, LPA) | `entwurf/Main.dc.html` (Beschriftungen) |
-| Q9 | Raw-String-Warnung im Build beheben | `entwurf/build_real.py:533` |
+| Q1 | **Tagesübersicht per Mail um 7:00** (die Einstellung `notif.digest` gibt es schon): überfällig, heute fällig, Freigaben | `server/benachrichtigung.py` (neben `warteschlange_senden`), `server/main.py` `_mail_loop` |
+| Q2 | **Schalter ohne Funktion ausblenden** (Push, Teams-Kanal) oder als „kommt bald“ kennzeichnen | `entwurf/Main.dc.html` (Benachrichtigungen, `notif`) bzw. `entwurf/build_real.py` |
+| Q3 | **Projekt-Assistent: Schnellanlage** – Name + Anlegen oben, Vorgehensmodell/Vorlage/Mitglieder unter „Mehr Optionen“ | `entwurf/Main.dc.html` (Assistent „Neues Projekt“) |
+| Q4 | **Tippflächen ≥ 44 px auf dem Handy** per Media-Query für Buttons und Eingaben | CSS in `entwurf/build_real.py` (Block `CSS`) |
+| Q5 | **Tooltips für Fachbegriffe** (QG, AKV, Stacey, LPA, EVM) | `entwurf/Main.dc.html` |
+| Q6 | **Monitoring für den Betreiber**: `/api/v1/gesund` (DB, KI, Mail) + externer Uptime-Check; Fehler aus `clientfehler.log` in der Verwaltung anzeigen | `server/main.py`, `entwurf/real/admin.html` (`SEC.betrieb`) |
+| Q7 | **Datum und Person aus dem Aufgabentext** („morgen @Keller“) in der Schnellerfassung | `entwurf/real/reset.js` (Regeln aus `ecAsk`/`ecDmIso` wiederverwenden) |
+| Q8 | `datetime.utcnow()` ersetzen (Deprecation) | `server/auth.py:40`, `server/main.py` |
 
-### 2. Architektur- und UX-Umbauten (Wochen bis Monate)
+### 2. Architektur- und UX-Umbauten (Wochen)
 
-1. **Eine Quelle statt Entwurf + 203 Patches**: `Main.dc.html` in Module bzw. Komponenten aufteilen (Projekt, Gantt, Berichte, Meine Arbeit …). Der Unterschied „Entwurf vs. echt“ wird ein Schalter im Code statt Textersetzung. Danach ein moderner Build (z. B. Vite) mit Code-Splitting.
-2. **Geschäftsregeln auf den Server**: Aufgaben, Termine, Gates, Freigaben und Rechnungen bekommen serverseitige Prüfungen (Schema je `typ`, Regeln für Verschieben, Freigabe, AKV-Grenzen). Der Browser zeigt sie nur noch an.
-3. **Mandanten-Spalte und Row-Level-Security in PostgreSQL** (`bereich_id` laut Plattform-Konzept). Die Datenbank selbst verhindert, dass Firma A Daten von Firma B liest.
-4. **Daten als JSONB mit Indizes** statt Text, Kernfelder (Status, Fälligkeit, Verantwortlich, Projekt) als echte Spalten → schnelle Berichte und Filter.
-5. **Benachrichtigungs-Zentrale**: je Ereignis wählbar (Glocke, Mail, Teams), Wochenzusammenfassung.
-6. **Rollenbasierte Oberfläche**: Instandhaltung, Projektleitung, Geschäftsführung mit eigenem Start und weniger Optionen; „einfache Sprache“ als Profil-Einstellung.
-7. **Echtzeit-Updates** (WebSocket/Server-Sent Events) statt Abfrage im Intervall.
+1. **Geschäftsregeln auf den Server**: Schema je `typ`, Termin-Toleranz, Gate-Freigaben, AKV-Grenzen in `server/store.py` prüfen, mit Tests wie bei den Mandanten.
+2. **Eine Quelle statt Entwurf + 203 Ersetzungen**: `Main.dc.html` in Module aufteilen, „Entwurf/echt“ als Schalter im Code, Vite-Build mit Code-Splitting.
+3. **Row-Level-Security in PostgreSQL** zusätzlich zum `bereich` (die Datenbank selbst erzwingt die Trennung).
+4. **Kernfelder als Spalten** (Status, Fälligkeit, Verantwortlich) neben JSONB → schnelle Berichte, Tagesübersicht, Automatisierungen.
+5. **Echtzeit** (Server-Sent Events) statt Abruf im Intervall.
+6. **Rollenbasierter Start** und „einfache Sprache“.
 
 ### 3. Strategische Erweiterungen (Monate)
 
-1. **Zielgruppe schärfen**: Start im Sondermaschinen- und Anlagenbau (KMU 50–500 MA), danach Automotive-Zulieferer (LPA, TISAX) und Konzerne als Dedicated-Instanz.
-2. **Importe und Integrationen**: MS Project (XML), Jira, Excel-Vorlagen; Teams und Slack; GitHub/GitLab; ERP-Termine (SAP) und PLM-Freigaben als Konnektoren; ausgehende Webhooks.
-3. **Automatisierungen ohne Code**: Auslöser → Bedingung → Aktion, mit Vorlagen für Gates, Freigaben und Eskalationen.
-4. **Enterprise-Paket**: SAML, SCIM, Audit-Export, Datenhaltung in der EU, ISO 27001 bzw. TISAX, Verfügbarkeitszusage (SLA), Dedicated-Instanz pro Konzern (der Docker-Aufbau macht das heute schon möglich).
-5. **KI als Agent auf eigenen Daten**: Verzugsprognose aus Historie und Lessons Learned, Statusbericht und Gate-Unterlagen als Entwurf zur Freigabe, MCP für externe Assistenten. Lokale GPU-KI als Premium-Option.
-6. **Vorlagen-Marktplatz**: Gate-Checklisten, Projektvorlagen und Berichtsvorlagen je Branche, auch von Kunden geteilt.
-7. **Mobile App** (zuerst Instandhaltung und Freigaben, offline-fähig).
-8. **Preismodell festlegen** (Vorschlag zum Prüfen): Privat kostenlos (bis 3 Projekte), Team ca. 8–12 €/Nutzer/Monat, Business mit SSO und KI ca. 15–20 €, Enterprise und Dedicated auf Anfrage.
+1. **Preise und Bezahlung**: Privat kostenlos, Team und Business pro Nutzer, Dedicated-Instanz für Konzerne. Bezahlung z. B. über Stripe oder Paddle (Paddle übernimmt die Umsatzsteuer).
+2. **Import MS Project (XML), Jira, Excel-Vorlagen** → Umstieg in Minuten.
+3. **Automatisierungen ohne Code** und **Webhooks**; Teams und Slack als Kanal.
+4. **Enterprise-Paket**: SAML/SCIM, Audit-Export, externer Penetrationstest, ISO 27001 bzw. TISAX, Verfügbarkeitszusage (SLA).
+5. **Mobile/Offline** für Instandhaltung und Freigaben (PWA mit Offline-Speicher als erster Schritt).
+6. **KI-Agent auf Projektdaten**: Verzugsprognose, Statusbericht und Gate-Unterlagen als Entwurf zur Freigabe; GPU-KI als Premium.
+7. **Zweite Person im Team** (Busfaktor) und drei Referenzkunden mit Logo.
