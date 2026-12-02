@@ -4,7 +4,8 @@ Wer sieht was (der Server entscheidet, nie die Oberfläche):
   privat         -> nur der Besitzer
   empfaenger     -> nur Empfänger und Ersteller (Nachrichten, Aufgaben ohne Projekt)
   projekt        -> nur Mitglieder dieses Projekts (Tabelle projekt_mitglied)
-  sonst          -> der Ersteller und alle, die mit ihm ein gemeinsames Projekt haben
+  sonst          -> nur der eigene Bereich: alle Mitglieder derselben Firma, bei Privatpersonen nur die Person selbst
+                    (nie firmenfremde Projektpartner; der Bereich ist Teil des Schlüssels, Firmen überschreiben sich nie)
 Schreiben in ein Projekt dürfen nur dessen Mitglieder; ein neues Projekt legt den Ersteller als Owner an.
 Kommt jemand neu in ein Projekt (oder zu meinem Projekt hinzu), bekommt der Betroffene beim nächsten Abruf alles neu.
 """
@@ -47,6 +48,13 @@ def kreis(cur, uid):
         out |= {r[0] for r in cur.fetchall()}
     cur.execute('SELECT DISTINCT b.benutzer_id FROM projekt_mitglied a JOIN projekt_mitglied b ON a.projekt = b.projekt WHERE a.benutzer_id = ?', uid)
     return {r[0] for r in cur.fetchall()} | out
+
+
+def bereich_von(cur, uid):
+    """Bereich einer Person: ihre Firma, sonst ihr Privatbereich."""
+    cur.execute('SELECT firma_id FROM benutzer WHERE id = ?', uid)
+    f = cur.fetchone()
+    return f[0] if f and f[0] else 'u:' + uid
 
 
 def mitglied_dazu(cur, projekt, uid, rolle=None):
@@ -94,8 +102,10 @@ def _pmem_abgleichen(cur, projekt, daten, user):
 def push(user, changes):
     """changes: [{typ, id, daten (None = gelöscht), projekt?, privat?, an?}] -> {version, n, abgelehnt}"""
     n, abgelehnt, last = 0, 0, None
+    neu_msg = []  # neue Nachrichten -> nach dem Speichern auch per Mail
     with db.tx() as cur:
         meine = projekte_von(cur, user['id'])
+        mein_bereich = bereich_von(cur, user['id'])
         # neue Projekte zuerst, dann Mitgliederlisten, dann der Rest (sonst wird die erste Aufgabe eines neuen Projekts abgewiesen)
         rang = {'proj': 0, 'pmem': 1}
         changes = sorted(changes, key=lambda c: rang.get(c.get('typ'), 2) if isinstance(c, dict) else 3)
@@ -107,11 +117,15 @@ def push(user, changes):
             daten = ch.get('daten')
             gel = daten is None
             privat = 1 if ch.get('privat') else 0
-            cur.execute('SELECT besitzer, privat, empfaenger, ersteller, projekt FROM objekte WHERE typ = ? AND id = ?', typ, oid)
-            row = cur.fetchone()
             projekt = ch.get('projekt') if isinstance(ch.get('projekt'), str) and ch.get('projekt') else None
             if typ in ('proj', 'pmem'):
                 projekt = oid
+            an0 = ch.get('an') if isinstance(ch.get('an'), str) and len(ch.get('an')) <= 40 else None
+            # vorhandener Eintrag: zuerst im eigenen Bereich, sonst ohne Bereich (Projekt, privat, Empfänger)
+            cur.execute("SELECT besitzer, privat, empfaenger, ersteller, projekt, bereich FROM objekte WHERE typ = ? AND id = ? AND bereich IN (?, '') ORDER BY bereich DESC LIMIT 1",
+                        typ, oid, mein_bereich)
+            row = cur.fetchone()
+            bereich = row[5] if row else ('' if (privat or projekt or an0) else mein_bereich)
             # private Objekte darf nur der Besitzer ändern
             if row and row[1] and row[0] and row[0] != user['id']:
                 abgelehnt += 1; continue
@@ -129,53 +143,66 @@ def push(user, changes):
                 _warn('Änderung abgelehnt (kein Mitglied von %s): %s|%s von %s' % (pk, typ, oid[:40], user['id'])); abgelehnt += 1
                 break
             else:
-                an = ch.get('an') if isinstance(ch.get('an'), str) and len(ch.get('an')) <= 40 else None
+                an = an0
                 if typ == 'msg' and row and row[2]:
                     an = row[2]  # Empfänger einer Nachricht ändert sich nie
                 besitzer = user['id'] if privat else (row[0] if row else user['id'])
                 ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
                 txt = None if gel else json.dumps(daten, ensure_ascii=False, separators=(',', ':'))
                 if row:
-                    cur.execute('UPDATE objekte SET daten = ?, geloescht = ?, privat = ?, besitzer = ?, projekt = ?, version = ?, geaendert = jetzt_utc(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ?',
-                                txt, 1 if gel else 0, privat, besitzer, projekt or (row[4] if gel else None), ver, user['id'], an if not gel else row[2], typ, oid)
+                    cur.execute('UPDATE objekte SET daten = ?, geloescht = ?, privat = ?, besitzer = ?, projekt = ?, version = ?, geaendert = jetzt_utc(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ? AND bereich = ?',
+                                txt, 1 if gel else 0, privat, besitzer, projekt or (row[4] if gel else None), ver, user['id'], an if not gel else row[2], typ, oid, bereich)
                 else:
                     if gel:
                         continue
                     # Neu anlegen; hat ein gleichzeitiger Speichervorgang (zweiter Tab) den Eintrag gerade angelegt, stattdessen aktualisieren
-                    cur.execute('''INSERT INTO objekte (typ, id, projekt, besitzer, privat, daten, geloescht, version, geaendert_von, empfaenger, ersteller)
-                                   VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)
-                                   ON CONFLICT (typ, id) DO UPDATE SET daten = EXCLUDED.daten, geloescht = 0, privat = EXCLUDED.privat,
+                    cur.execute('''INSERT INTO objekte (typ, id, projekt, besitzer, privat, daten, geloescht, version, geaendert_von, empfaenger, ersteller, bereich)
+                                   VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)
+                                   ON CONFLICT (typ, id, bereich) DO UPDATE SET daten = EXCLUDED.daten, geloescht = 0, privat = EXCLUDED.privat,
                                        projekt = EXCLUDED.projekt, version = EXCLUDED.version, geaendert = jetzt_utc(),
                                        geaendert_von = EXCLUDED.geaendert_von, empfaenger = EXCLUDED.empfaenger''',
-                                typ, oid, projekt, besitzer, privat, txt, ver, user['id'], an, user['id'])
+                                typ, oid, projekt, besitzer, privat, txt, ver, user['id'], an, user['id'], bereich)
                 cur.execute('INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES (?, ?, ?, ?, ?, ?)',
                             typ, oid, ver, 'loeschen' if gel else ('neu' if not row else 'aendern'), user['id'], txt)
+                if typ == 'msg' and not row and not gel and an:
+                    neu_msg.append((an, daten, user['id']))
                 if neues_projekt:
                     mitglied_dazu(cur, oid, user['id'], 'Owner'); meine.add(oid)
                 if typ == 'pmem' and not gel:
                     _pmem_abgleichen(cur, oid, daten, user); meine = projekte_von(cur, user['id'])
                 n += 1
                 last = ver
+    if neu_msg:
+        import benachrichtigung
+        benachrichtigung.neue_nachrichten(neu_msg)
     return {'version': last, 'n': n, 'abgelehnt': abgelehnt}
 
 
 # ---------- Lesen ----------
 
-def sichtbar(r, uid, meine, kr):
+def sichtbar(r, uid, meine, mein_bereich):
+    """Zweite Prüfung in Python (die erste macht die SQL-Abfrage in pull)."""
     if r['privat']:
         return r['besitzer'] == uid
     if r['empfaenger'] and not r['projekt']:
         return uid in (r['empfaenger'], r['ersteller'])
     if r['projekt']:
         return r['projekt'] in meine
-    return (r['ersteller'] or r['besitzer']) in kr
+    return bool(r.get('bereich')) and r['bereich'] == mein_bereich
+
+
+# Sichtbarkeit als SQL (gleiche Regeln wie sichtbar); Parameter: uid, meine (Liste), uid, uid, mein_bereich
+SICHTBAR_SQL = '''((privat = 1 AND besitzer = ?)
+    OR (privat = 0 AND projekt IS NOT NULL AND projekt = ANY(?))
+    OR (privat = 0 AND projekt IS NULL AND empfaenger IS NOT NULL AND (empfaenger = ? OR ersteller = ?))
+    OR (privat = 0 AND projekt IS NULL AND empfaenger IS NULL AND bereich <> '' AND bereich = ?))'''
 
 
 def pull(user, seit=0):
     uid = user['id']
     with db.tx() as cur:
         meine = projekte_von(cur, uid)
-        kr = kreis(cur, uid)
+        mein_bereich = bereich_von(cur, uid)
         seit = int(seit or 0)
         # neue Mitgliedschaft bei mir oder in meinen Projekten: alles Sichtbare neu schicken
         if seit and meine:
@@ -183,13 +210,15 @@ def pull(user, seit=0):
             mv = cur.execute(q, *meine).fetchone()[0]
             if mv and mv > seit:
                 seit = 0
-        cur.execute('SELECT typ, id, daten, geloescht, privat, besitzer, empfaenger, ersteller, projekt, geaendert_von, geaendert, version FROM objekte WHERE version > ? ORDER BY version LIMIT ?', seit, MAX_PULL)
+        # nur Sichtbares aus der Datenbank holen (nicht alle Mandanten lesen und in Python filtern)
+        cur.execute('SELECT typ, id, daten, geloescht, privat, besitzer, empfaenger, ersteller, projekt, bereich, geaendert_von, geaendert, version FROM objekte '
+                    'WHERE version > ? AND ' + SICHTBAR_SQL + ' ORDER BY version LIMIT ?', seit, uid, list(meine), uid, uid, mein_bereich, MAX_PULL)
         rs = db.rows(cur)
         maxv = cur.execute('SELECT COALESCE(MAX(version), 0) FROM objekte').fetchone()[0]
         mmax = cur.execute('SELECT COALESCE(MAX(version), 0) FROM projekt_mitglied').fetchone()[0]
     out = []
     for r in rs:
-        if not sichtbar(r, uid, meine, kr):
+        if not sichtbar(r, uid, meine, mein_bereich):
             continue
         if r['geloescht']:
             out.append({'typ': r['typ'], 'id': r['id'], 'geloescht': True, 'version': r['version']})
@@ -202,7 +231,7 @@ def pull(user, seit=0):
 def darf_datei(cur, uid, projekt, hochgeladen_von):
     if projekt:
         return projekt in projekte_von(cur, uid)
-    return hochgeladen_von in kreis(cur, uid)
+    return hochgeladen_von == uid or bereich_von(cur, hochgeladen_von) == bereich_von(cur, uid)
 
 
 # ---------- Übernahme des Altbestands (einmalig beim Start) ----------
@@ -247,6 +276,20 @@ def migrieren():
             if ow in by_k:
                 cur.execute("UPDATE objekte SET empfaenger = ? WHERE typ = 'task' AND id = ?", by_k[ow], oid)
     _warn('Altbestand übernommen:', n, 'Mitgliedschaften')
+    return n
+
+
+def bereiche_setzen():
+    """Altbestand: gemeinsame Einträge ohne Projekt bekommen den Bereich ihres Erstellers (Firma oder Privatperson).
+    Läuft bei jedem Start, ändert nur Einträge ohne Bereich."""
+    with db.tx() as cur:
+        cur.execute("""UPDATE objekte o SET bereich = COALESCE(
+                           (SELECT b.firma_id FROM benutzer b WHERE b.id = COALESCE(o.ersteller, o.besitzer)),
+                           'u:' || COALESCE(o.ersteller, o.besitzer, 'unbekannt'))
+                       WHERE o.bereich = '' AND o.projekt IS NULL AND o.empfaenger IS NULL AND o.privat = 0 AND o.typ NOT IN ('proj', 'pmem')""")
+        n = cur.rowcount
+    if n:
+        _warn('Altdaten ihrem Bereich zugeordnet:', n)
     return n
 
 

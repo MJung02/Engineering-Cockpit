@@ -8,7 +8,8 @@ import secrets
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-INI = os.path.join(HERE, 'cockpit.ini')
+# Pfad der Einstellungsdatei; COCKPIT_INI für Tests oder Container mit festem Pfad
+INI = os.environ.get('COCKPIT_INI') or os.path.join(HERE, 'cockpit.ini')
 
 _DEFAULTS = {
     # PostgreSQL (im Docker-Betrieb kommen die Werte als COCKPIT_DB_HOST usw. aus docker-compose.yml)
@@ -31,6 +32,21 @@ _DEFAULTS = {
     'session_days': '14',
     # 1 = Sitzungs-Cookie nur über HTTPS (hinter Caddy/Reverse Proxy einschalten)
     'cookie_secure': '0',
+    # 1 = hinter Reverse Proxy (Caddy): echte IP aus X-Forwarded-For; 0 = Anfragen kommen direkt
+    'proxy': '0',
+    # Schutz vor Durchprobieren bei Anmeldung, Registrierung, Passwort (0 = aus, nur für Tests)
+    'rate_limit': '1',
+    # öffentliche Adresse für Links in Mails, z. B. https://cockpit.firma.de
+    'basis_url': '',
+    # Mailversand (leer = aus): Server, Port, starttls | ssl | aus, Anmeldung, Absender
+    'smtp_host': '',
+    'smtp_port': '587',
+    'smtp_tls': 'starttls',
+    'smtp_user': '',
+    'smtp_password': '',
+    'smtp_absender': '',
+    # Zeitzone für Ruhezeit und Tagesübersicht
+    'zeitzone': 'Europe/Berlin',
     'secret': '',
 }
 

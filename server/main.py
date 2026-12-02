@@ -20,10 +20,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
+from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 
 import auth  # noqa: E402
 import db  # noqa: E402
 import firmen  # noqa: E402
+import mail  # noqa: E402
+import schutz  # noqa: E402
 import ki  # noqa: E402
 import schnittstelle as sst  # noqa: E402
 import sso  # noqa: E402
@@ -35,6 +38,7 @@ WEB = os.path.join(ROOT, 'web')
 MAX_FILE = 50 * 1024 * 1024
 
 app = FastAPI(title='Engineering Cockpit', version=VERSION, docs_url='/api/v1/docs', openapi_url='/api/v1/openapi.json')
+app.add_middleware(GZipMiddleware, minimum_size=1000)  # app.js 1 MB -> ca. 250 KB
 
 
 # ---------- Hilfen ----------
@@ -71,7 +75,7 @@ def _set_cookie(resp: Response, tok, days):
 
 @app.get('/api/v1/status')
 def status():
-    return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber(), 'sso': sso.aktive(), 'ssoAlle': sso.alle()}
+    return {'version': VERSION, 'ersterStart': auth.user_count() == 0, 'heute': dt.date.today().isoformat(), 'firma': db.get_setting('firma', '') or '', 'freigeber': freigeber(), 'sso': sso.aktive(), 'ssoAlle': sso.alle(), 'mail': mail.aktiv()}
 
 
 def freigeber(u=None):
@@ -95,7 +99,8 @@ def freigeber(u=None):
 
 
 @app.post('/api/v1/auth/registrieren')
-def registrieren(resp: Response, body: dict = Body(...)):
+def registrieren(resp: Response, request: Request, body: dict = Body(...)):
+    schutz.pruefen('registrieren_ip', schutz.ip(request))
     email = (body.get('email') or '').strip()
     name = (body.get('name') or '').strip()
     pw = body.get('passwort') or ''
@@ -138,7 +143,9 @@ def registrieren(resp: Response, body: dict = Body(...)):
 
 
 @app.post('/api/v1/auth/anmelden')
-def anmelden(resp: Response, body: dict = Body(...)):
+def anmelden(resp: Response, request: Request, body: dict = Body(...)):
+    schutz.pruefen('anmelden_ip', schutz.ip(request))
+    schutz.pruefen('anmelden_mail', (body.get('email') or '').strip()[:200])
     u = auth.find_user(email=(body.get('email') or '').strip())
     if not u or not u['aktiv'] or not auth.check_pw(body.get('passwort') or '', u['pw_hash']):
         time.sleep(0.6)
@@ -296,12 +303,24 @@ def admin_sso_set(body: dict = Body(...), u=Depends(admin_user)):
 # ---------- Passwort vergessen (ohne Mailversand: Admin erzeugt einen einmaligen Link) ----------
 
 VERGESSEN_TEXT = 'Wenn es zu dieser E-Mail ein Konto gibt, bekommt ein Admin jetzt Bescheid und schickt dir einen Link zum Zurücksetzen (z. B. per Teams).'
+VERGESSEN_MAIL = 'Wenn es zu dieser E-Mail ein Konto gibt, kommt gleich eine Mail mit einem Link zum Zurücksetzen (gilt 24 Stunden). Bitte auch im Spam-Ordner nachsehen.'
 
 
 @app.post('/api/v1/auth/passwort-vergessen')
-def passwort_vergessen(body: dict = Body(...)):
+def passwort_vergessen(request: Request, body: dict = Body(...)):
+    email = (body.get('email') or '').strip()[:200]
+    schutz.pruefen('passwort_ip', schutz.ip(request))
+    schutz.pruefen('passwort_mail', email)
     time.sleep(0.4)  # gleiche Antwortzeit, ob es das Konto gibt oder nicht
-    u = auth.find_user(email=(body.get('email') or '').strip()[:200])
+    u = auth.find_user(email=email)
+    if mail.aktiv():
+        # mit Mailversand: Link direkt an die Person, kein Admin nötig
+        if u and u['aktiv']:
+            tok = auth.reset_link(u['id'], u['id'])
+            mail.senden(u['email'], 'Passwort zurücksetzen – Engineering Cockpit',
+                        'Hallo ' + u['name'] + ',\n\nmit diesem Link setzt du ein neues Passwort (gilt %d Stunden, nur einmal):\n%s/#neues-passwort=%s\n\n'
+                        'Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.' % (auth.RESET_STUNDEN, mail.basis_url(), tok))
+        return {'ok': True, 'hinweis': VERGESSEN_MAIL}
     if u and u['aktiv'] and auth.reset_request(u['id']):
         now = dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z'
         msgs = []
@@ -405,7 +424,16 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
     if want and (not isinstance(want, str) or not 6 <= len(want) <= 64 or not all(c.isalnum() or c in '-_' for c in want) or auth.get_invite(want)):
         want = None
     code = auth.create_invite(u['id'], rolle, body.get('projekt'), body.get('projektRolle'), body.get('tage', 7), body.get('max', 1), body.get('domain'), code=want, firma_id=fid)
-    return {'code': code}
+    # optional gleich per Mail verschicken (bis zu 20 Adressen)
+    an = [x.strip() for x in str(body.get('an') or '').replace(';', ',').split(',') if '@' in x][:20]
+    gesendet = 0
+    if an and mail.aktiv():
+        wo = ('im Projekt „' + str(body.get('projektName') or body['projekt']) + '“') if body.get('projekt') else 'im Engineering Cockpit'
+        for x in an:
+            gesendet += mail.senden(x, u['name'] + ' lädt dich ins Engineering Cockpit ein',
+                                    'Hallo,\n\n' + u['name'] + ' lädt dich ein, ' + wo + ' mitzuarbeiten.\n\nZum Annehmen diesen Link öffnen:\n'
+                                    + mail.basis_url() + '/#einladung=' + code + '\n\nDer Link gilt ' + str(body.get('tage', 7)) + ' Tage.')
+    return {'code': code, 'gesendet': gesendet, 'mail': mail.aktiv()}
 
 
 @app.post('/api/v1/einladungen/{code}/annehmen')
@@ -504,6 +532,10 @@ async def sync_beacon(request: Request):
 
 @app.post('/api/v1/dateien')
 async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends(current_user)):
+    if projekt:
+        with db.tx() as cur:
+            if projekt not in store.projekte_von(cur, u['id']):
+                raise HTTPException(403, 'Hochladen in ein Projekt dürfen nur dessen Mitglieder.')
     data = await datei.read()
     if len(data) > MAX_FILE:
         raise HTTPException(413, 'Datei zu groß (max. 50 MB).')
@@ -916,6 +948,17 @@ def _backup_loop():
         time.sleep(3600)
 
 
+def _mail_loop():
+    """Gesammelte Benachrichtigungen (Ruhezeit) morgens verschicken."""
+    import benachrichtigung
+    while True:
+        try:
+            benachrichtigung.warteschlange_senden()
+        except Exception as e:
+            print('Mail-Warteschlange:', e)
+        time.sleep(300)
+
+
 @app.exception_handler(HTTPException)
 def http_err(request: Request, exc: HTTPException):
     return JSONResponse({'fehler': exc.detail}, status_code=exc.status_code)
@@ -953,7 +996,9 @@ def main():
     sst.migrieren()
     store.migrieren()
     store.projekt_zuordnen()
+    store.bereiche_setzen()
     threading.Thread(target=_backup_loop, daemon=True).start()
+    threading.Thread(target=_mail_loop, daemon=True).start()
     print('Engineering Cockpit', VERSION, 'läuft auf http://localhost:' + CFG['port'], '(im Netz: http://' + os.environ.get('COMPUTERNAME', 'rechner') + ':' + CFG['port'] + ')')
     uvicorn.run(app, host=CFG['host'], port=int(CFG['port']), log_level='warning')
 

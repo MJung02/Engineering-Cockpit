@@ -98,13 +98,14 @@ def _sichtbare(user, typen):
     uid = user['id']
     with db.tx() as cur:
         meine = store.projekte_von(cur, uid)
-        kr = store.kreis(cur, uid)
-        q = 'SELECT typ, id, daten, privat, besitzer, empfaenger, ersteller, projekt FROM objekte WHERE geloescht = 0 AND typ IN (' + ','.join('?' * len(typen)) + ')'
-        cur.execute(q, *typen)
+        mb = store.bereich_von(cur, uid)
+        q = ('SELECT typ, id, daten, privat, besitzer, empfaenger, ersteller, projekt, bereich FROM objekte WHERE geloescht = 0 AND typ = ANY(?) AND '
+             + store.SICHTBAR_SQL)
+        cur.execute(q, list(typen), uid, list(meine), uid, uid, mb)
         rs = db.rows(cur)
     out = []
     for r in rs:
-        if store.sichtbar(r, uid, meine, kr) and r['daten']:
+        if store.sichtbar(r, uid, meine, mb) and r['daten']:
             try:
                 r['d'] = json.loads(r['daten'])
             except ValueError:

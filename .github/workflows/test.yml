@@ -1,0 +1,45 @@
+# Server-Tests gegen PostgreSQL bei jedem Push und Pull Request
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      COCKPIT_TEST_DB_HOST: localhost
+      COCKPIT_TEST_DB_PORT: '5432'
+      COCKPIT_TEST_DB_USER: postgres
+      COCKPIT_TEST_DB_PASSWORD: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r server/requirements.txt pytest httpx
+      - run: python -m pytest server/tests -q
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Oberfläche aus der Quelle bauen und Syntax prüfen (alle Ersetzungen müssen greifen)
+      - run: python entwurf/build_real.py
+      - run: node --check web/app.js && node --check web/sync.js && node --check web/boot.js
+      - run: node --check desktop/main.js && node --check desktop/outlook.js && node --check desktop/preload.js

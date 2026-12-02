@@ -35,6 +35,15 @@ services:
       # fester Schlüssel, sonst enden alle Anmeldungen bei jedem Neustart des Containers
       COCKPIT_SECRET: ${COCKPIT_SECRET:?COCKPIT_SECRET in .env setzen}
       COCKPIT_COOKIE_SECURE: "1"
+      COCKPIT_PROXY: "1"
+      COCKPIT_BASIS_URL: https://${COCKPIT_DOMAIN:-localhost}
+      # Mailversand (Einladungen, Passwort vergessen); leer = aus
+      COCKPIT_SMTP_HOST: ${SMTP_HOST:-}
+      COCKPIT_SMTP_PORT: ${SMTP_PORT:-587}
+      COCKPIT_SMTP_TLS: ${SMTP_TLS:-starttls}
+      COCKPIT_SMTP_USER: ${SMTP_USER:-}
+      COCKPIT_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      COCKPIT_SMTP_ABSENDER: ${SMTP_ABSENDER:-}
       # KI-Dienst (Container „ki“); kann auch auf einen eigenen Rechner mit GPU oder zu einem OpenAI-kompatiblen Anbieter zeigen
       KI_URL: ${KI_URL:-http://ki:8080}
       KI_API_KEY: ${KI_API_KEY:-}
