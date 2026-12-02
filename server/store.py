@@ -99,9 +99,27 @@ def _pmem_abgleichen(cur, projekt, daten, user):
 
 # ---------- Schreiben ----------
 
+def zusammenfuehren(basis, theirs, mine):
+    """Drei-Wege-Abgleich für Objekte (dict): Felder, die ich gegenüber meinem Ausgangsstand geändert habe,
+    kommen von mir, alle anderen vom neueren Stand auf dem Server. Sonst (keine dicts) gewinnt mein Stand."""
+    if not (isinstance(basis, dict) and isinstance(theirs, dict) and isinstance(mine, dict)) or theirs == basis:
+        return mine, False
+    out = dict(theirs)
+    for k in set(mine) | set(basis):
+        if mine.get(k, _FEHLT) != basis.get(k, _FEHLT):
+            if k in mine:
+                out[k] = mine[k]
+            else:
+                out.pop(k, None)
+    return out, True
+
+
+_FEHLT = object()
+
+
 def push(user, changes):
     """changes: [{typ, id, daten (None = gelöscht), projekt?, privat?, an?}] -> {version, n, abgelehnt}"""
-    n, abgelehnt, last = 0, 0, None
+    n, abgelehnt, last, zusammen = 0, 0, None, 0
     neu_msg = []  # neue Nachrichten -> nach dem Speichern auch per Mail
     with db.tx() as cur:
         meine = projekte_von(cur, user['id'])
@@ -122,7 +140,7 @@ def push(user, changes):
                 projekt = oid
             an0 = ch.get('an') if isinstance(ch.get('an'), str) and len(ch.get('an')) <= 40 else None
             # vorhandener Eintrag: zuerst im eigenen Bereich, sonst ohne Bereich (Projekt, privat, Empfänger)
-            cur.execute("SELECT besitzer, privat, empfaenger, ersteller, projekt, bereich FROM objekte WHERE typ = ? AND id = ? AND bereich IN (?, '') ORDER BY bereich DESC LIMIT 1",
+            cur.execute("SELECT besitzer, privat, empfaenger, ersteller, projekt, bereich, daten, geloescht FROM objekte WHERE typ = ? AND id = ? AND bereich IN (?, '') ORDER BY bereich DESC LIMIT 1",
                         typ, oid, mein_bereich)
             row = cur.fetchone()
             bereich = row[5] if row else ('' if (privat or projekt or an0) else mein_bereich)
@@ -148,6 +166,13 @@ def push(user, changes):
                     an = row[2]  # Empfänger einer Nachricht ändert sich nie
                 besitzer = user['id'] if privat else (row[0] if row else user['id'])
                 ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
+                # gleichzeitige Änderung eines anderen: feldweise zusammenführen statt überschreiben
+                if row and not gel and not row[7] and row[6] and 'vorher' in ch:
+                    try:
+                        daten, z = zusammenfuehren(ch.get('vorher'), json.loads(row[6]), daten)
+                        zusammen += z
+                    except ValueError:
+                        pass
                 txt = None if gel else json.dumps(daten, ensure_ascii=False, separators=(',', ':'))
                 if row:
                     cur.execute('UPDATE objekte SET daten = ?, geloescht = ?, privat = ?, besitzer = ?, projekt = ?, version = ?, geaendert = jetzt_utc(), geaendert_von = ?, empfaenger = ? WHERE typ = ? AND id = ? AND bereich = ?',
@@ -175,7 +200,7 @@ def push(user, changes):
     if neu_msg:
         import benachrichtigung
         benachrichtigung.neue_nachrichten(neu_msg)
-    return {'version': last, 'n': n, 'abgelehnt': abgelehnt}
+    return {'version': last, 'n': n, 'abgelehnt': abgelehnt, 'zusammengefuehrt': zusammen}
 
 
 # ---------- Lesen ----------

@@ -143,7 +143,10 @@
   }
   function pushInner() {
     var snap = snapshot(), changes = [];
-    Object.keys(snap).forEach(function (k) { var e = snap[k], j = ser(e); if (sent[k] !== j) changes.push({ e: e, j: j }); });
+    Object.keys(snap).forEach(function (k) { var e = snap[k], j = ser(e); if (sent[k] !== j) {
+      // Ausgangsstand mitschicken: hat jemand anderes inzwischen gespeichert, führt der Server feldweise zusammen
+      if (sent[k]) { try { var v = JSON.parse(sent[k])[0]; if (v && typeof v === 'object' && !Array.isArray(v)) { e = Object.assign({}, e, { vorher: v }); } } catch (er) { /* ohne Ausgangsstand */ } }
+      changes.push({ e: e, j: j }); } });
     changes = changes.concat(msgs(changes));
     Object.keys(sent).forEach(function (k) { if (!snap[k] && sent[k] !== null) { var p = k.split('|'); changes.push({ e: { typ: p[0], id: p.slice(1).join('|'), daten: null }, j: null }); } });
     if (!changes.length) return Promise.resolve();

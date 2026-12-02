@@ -92,3 +92,29 @@ def test_verwaltung(admin):
     a, _ = admin
     assert a.get('/api/v1/admin/uebersicht').status_code == 200
     assert a.post('/api/v1/admin/sicherung').status_code == 200
+
+
+def test_gleichzeitig_bearbeiten_fuehrt_zusammen():
+    a, ua = neuer_nutzer()
+    a.post('/api/v1/sync', json={'aenderungen': [{'typ': 'proj', 'id': 'PKON', 'daten': {'name': 'K'}}]})
+    code = a.post('/api/v1/einladungen', json={'projekt': 'PKON', 'tage': 7, 'max': 1}).json()['code']
+    b, ub = neuer_nutzer(einladung=code)
+    basis = {'title': 'Pumpe auslegen', 'due': '2026-12-10', 'prio': 'Mittel'}
+    a.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': basis}]})
+    # A ändert den Titel, B (vom gleichen Ausgangsstand) den Termin
+    a.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': dict(basis, title='Pumpe auslegen (Rev. B)'), 'vorher': basis}]})
+    r = b.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': dict(basis, due='2026-12-17'), 'vorher': basis}]}).json()
+    assert r['zusammengefuehrt'] == 1
+    t = objekte(a)[0][('task', 'TKON')]['daten']
+    assert t == {'title': 'Pumpe auslegen (Rev. B)', 'due': '2026-12-17', 'prio': 'Mittel'}
+
+
+def test_zusammenfuehren_regeln():
+    m, z = store.zusammenfuehren({'a': 1, 'b': 1}, {'a': 2, 'b': 1, 'c': 3}, {'a': 1, 'b': 5})
+    assert m == {'a': 2, 'b': 5, 'c': 3} and z
+    m, z = store.zusammenfuehren({'a': 1, 'x': 1}, {'a': 2, 'x': 1}, {'a': 1})  # x von mir gelöscht
+    assert m == {'a': 2} and z
+    m, z = store.zusammenfuehren({'a': 1}, {'a': 1}, {'a': 9})  # niemand sonst hat geändert
+    assert m == {'a': 9} and not z
+    m, z = store.zusammenfuehren([1], [2], [3])  # Listen: mein Stand
+    assert m == [3] and not z
