@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-02 09:51 */
+/* Engineering Cockpit – App, Stand 2026-12-02 10:21 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -25,18 +25,25 @@ if (typeof document !== 'undefined' && !window.__ecKeys) { window.__ecKeys = tru
     const tag = t.tagName, ty = String(t.type || 'text').toLowerCase();
     if (tag === 'TEXTAREA') { if (!(e.ctrlKey || e.metaKey)) return; }
     else if (tag !== 'INPUT' || (e.ctrlKey || e.metaKey) || !['text', 'search', 'email', 'number', 'date', 'time', 'datetime-local', 'url', 'tel', 'password'].includes(ty) || t.id === 'suche') return;
-    const OK = /hinzuf|anlegen|speichern|übernehmen|erstellen|eintragen|hinzu\b|^\s*\+|^\s*ok\s*$|^\s*✓|bestätigen|senden|einreichen|anmelden|registrieren|weiter/i;
+    // eindeutige Bestätigung (überall bis zum Dialogrand) vor schwachen Knöpfen („+“, „OK“ – nur direkt neben dem Feld)
+    const STARK = /hinzuf|anlegen|speichern|übernehmen|erstellen|eintragen|bestätigen|senden|einreichen|anmelden|registrieren|weiter/i;
+    const SCHWACH = /hinzu\b|^\s*\+|^\s*ok\s*$|^\s*✓/i;
     const NEIN = /löschen|entfernen|abbrechen|schließen|✕|×|zurück/i;
     const sichtbar = b => !b.disabled && b.offsetParent !== null;
-    let c = t.parentElement;
-    for (let i = 0; c && i < 5; i++, c = c.parentElement) {
-      const nach = [...c.querySelectorAll('button')].filter(b => sichtbar(b) && (t.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
-      if (!nach.length) continue;
-      const txt = b => (b.textContent || b.getAttribute('aria-label') || '').trim();
-      const ziel = nach.find(b => OK.test(txt(b)) && !NEIN.test(txt(b))) || (nach.length === 1 && !NEIN.test(txt(nach[0])) ? nach[0] : null);
-      if (ziel) { e.preventDefault(); ziel.click(); setTimeout(() => { if (document.contains(t) && !t.disabled) t.focus(); }, 0); }
-      return;
+    const txt = b => (b.textContent || b.getAttribute('aria-label') || '').trim();
+    // Hauptknopf = farbiger Hintergrund mit heller Schrift (z. B. „Projekt anlegen“), nicht Nebenaktionen wie „Lieber mit Freigabe einreichen“
+    const rgb = v => (String(v).match(/[\d.]+/g) || []).map(Number);
+    const haupt = b => { const cs = getComputedStyle(b), f = rgb(cs.color), g = rgb(cs.backgroundColor); const hell = x => x.length >= 3 && x[0] + x[1] + x[2] > 600;
+      return hell(f) && g.length >= 3 && (g.length < 4 || g[3] > 0.5) && !hell(g); };
+    let c = t.parentElement, ziel = null;
+    for (let i = 0; c && i < 8 && !ziel; i++, c = c.parentElement) {
+      const nach = [...c.querySelectorAll('button')].filter(b => sichtbar(b) && !NEIN.test(txt(b)) && (t.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+      // direkt neben dem Feld: nach Text; weiter außen: nur ein Hauptknopf
+      if (nach.length) ziel = i <= 1 ? (nach.find(b => STARK.test(txt(b))) || nach.find(b => SCHWACH.test(txt(b))) || (nach.length === 1 ? nach[0] : null))
+        : (nach.find(b => haupt(b) && STARK.test(txt(b))) || null);
+      if (c.getAttribute && (c.getAttribute('role') === 'dialog' || c.tagName === 'FORM')) break;
     }
+    if (ziel) { e.preventDefault(); ziel.click(); setTimeout(() => { if (document.contains(t) && !t.disabled) t.focus(); }, 0); }
   });
 }
 const PCODE = { 'SM42 Schraubstation': 'SM42', 'Retrofit Linie 2': 'RL2', 'Prüfstand Drehmoment': 'PD', 'Instandhaltung Halle 2': 'IH', 'Ohne Projekt': 'ICH', 'MES-Anbindung Halle 1': 'MES' }, KCNT = {};
