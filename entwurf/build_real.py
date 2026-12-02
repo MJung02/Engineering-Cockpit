@@ -624,6 +624,7 @@ LOGIN = '''<div id="login" hidden>
     <div id="lg-msg" role="alert"></div>
     <button id="lg-go" type="submit">Weiter</button>
     <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
+    <p class="lg-alt" style="font-size:12px">Mit der Registrierung gilt die <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a></p>
     <div id="lg-sso" hidden></div>
     <p class="lg-foot">Engineering Cockpit · Version 1.0</p>
   </form>

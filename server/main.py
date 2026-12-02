@@ -18,7 +18,7 @@ import uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile  # noqa: E402
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 
@@ -27,6 +27,7 @@ import db  # noqa: E402
 import datenschutz  # noqa: E402
 import firmen  # noqa: E402
 import mail  # noqa: E402
+import recht  # noqa: E402
 import schutz  # noqa: E402
 import ki  # noqa: E402
 import schnittstelle as sst  # noqa: E402
@@ -984,6 +985,29 @@ def http_err(request: Request, exc: HTTPException):
 
 
 # ---------- Oberfläche ----------
+
+@app.get('/impressum', response_class=HTMLResponse)
+def impressum_seite():
+    return HTMLResponse(recht.seite('impressum'), headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/datenschutz', response_class=HTMLResponse)
+def datenschutz_seite():
+    return HTMLResponse(recht.seite('datenschutz'), headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/api/v1/admin/recht')
+def recht_lesen(u=Depends(admin_user)):
+    return {k: {'text': recht.lesen(k), 'vorlage': recht.VORLAGEN[k]} for k in recht.SCHLUESSEL}
+
+
+@app.post('/api/v1/admin/recht')
+def recht_setzen(body: dict = Body(...), u=Depends(admin_user)):
+    for k in recht.SCHLUESSEL:
+        if isinstance(body.get(k), str):
+            recht.speichern(k, body[k])
+    return {'ok': True}
+
 
 @app.get('/')
 def index():

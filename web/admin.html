@@ -63,7 +63,7 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
   const SEC = {};
   function navBuild() {
     const g = [];
-    if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['ki', '🧠', 'KI auf dem Server'], ['betrieb', '🛠', 'Betrieb und Sicherung']]]);
+    if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['ki', '🧠', 'KI auf dem Server'], ['betrieb', '🛠', 'Betrieb und Sicherung'], ['recht', '§', 'Impressum und Datenschutz']]]);
     if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_org', '🧭', 'Organigramm und Vertretung'], ['f_urlaub', '🏖', 'Urlaub, KI und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
     $('nav').innerHTML = g.map(([t, items]) => '<div class="grp">' + esc(t) + '</div>' + items.map(([k, ic, l]) => '<button data-k="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + ic + '</span>' + esc(l) + '<span class="n" data-n="' + k + '" hidden></span></button>').join('')).join('');
     document.querySelectorAll('nav [data-k]').forEach(b => b.onclick = () => go(b.dataset.k));
@@ -112,6 +112,17 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
       (l.length ? l.map(q => '<tr><td>' + esc(q.name) + '</td><td>' + esc(q.email) + '</td><td>' + dt(q.am) + '</td><td><button class="b p" data-pwq="' + q.benutzer + '">Link erzeugen</button></td></tr>').join('') : '<tr><td colspan="4" class="mu">Keine offenen Anfragen.</td></tr>') + '</tbody></table></section>';
     document.querySelectorAll('[data-pwq]').forEach(el => el.onclick = () => pwLink(el.dataset.pwq)); });
   SEC.pw = pwSec('Passwort-Anfragen');
+  SEC.recht = () => api('GET', 'admin/recht').then(d => {
+    const feld = k => '<textarea id="r-' + k + '" rows="18" style="width:100%;box-sizing:border-box;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace">' + esc(d[k].text || d[k].vorlage) + '</textarea>';
+    $('main').innerHTML = '<section><h2>Impressum und Datenschutz</h2><p class="mu">Öffentlich ohne Anmeldung unter <a href="/impressum" target="_blank">/impressum</a> und <a href="/datenschutz" target="_blank">/datenschutz</a>, verlinkt auf der Anmeldeseite. ' +
+      'Die Vorlagen enthalten [Platzhalter] – bitte ausfüllen und rechtlich prüfen lassen. Format: Leerzeile = Absatz, „# “ = Überschrift, „## “ = Zwischenüberschrift, „- “ = Aufzählung.</p>' +
+      (d.impressum.text && d.datenschutz.text ? '' : '<p class="mu" style="color:#A33F06">Noch nicht gespeichert: Die Seiten zeigen bis dahin „noch nicht ausgefüllt“.</p>') +
+      '<h3>Impressum</h3>' + feld('impressum') + '<h3>Datenschutzerklärung</h3>' + feld('datenschutz') +
+      '<div class="row" style="margin-top:12px"><button class="b p" id="r-go">Speichern</button></div></section>';
+    $('r-go').onclick = () => { const t = ['impressum', 'datenschutz'].map(k => $('r-' + k).value);
+      if (t.some(x => /\[[^\]]{3,}\]/.test(x)) && !confirm('Es stehen noch [Platzhalter] im Text. Trotzdem speichern und veröffentlichen?')) return;
+      api('POST', 'admin/recht', { impressum: t[0], datenschutz: t[1] }).then(() => say('Gespeichert und veröffentlicht.')).catch(e => say(e.message, 1)); };
+  });
   SEC.f_pw = pwSec('Passwort-Anfragen der Firma');
 
   // Anmeldung: Plattform (Google, Apple, Facebook, Microsoft privat) bzw. Firma (Microsoft Entra)
