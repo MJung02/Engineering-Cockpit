@@ -89,3 +89,61 @@ def warteschlange_senden(erzwingen=False):
         mail.senden(email, '%d neue Nachricht%s – Engineering Cockpit' % (len(L), '' if len(L) == 1 else 'en'),
                     'Hallo ' + name + ',\n\nwährend der Ruhezeit ist Folgendes eingegangen:\n\n' + '\n\n'.join(teile))
     return len(je)
+
+
+# ---------- Tagesübersicht (Profil › Benachrichtigungen › „Tagesübersicht um 7:00“) ----------
+
+def _tag(iso):
+    return iso[8:10] + '.' + iso[5:7] + '.' if iso else ''
+
+
+def tagesuebersicht_fuer(u, heute=None):
+    """Text der Tagesübersicht für eine Person oder None, wenn nichts ansteht."""
+    import schnittstelle
+    heute = heute or _jetzt().date()
+    h, bis = heute.isoformat(), (heute + dt.timedelta(days=5)).isoformat()
+    offen = [a for a in schnittstelle.aufgaben(u, nur_offen=True, nur_meine=True, limit=1000) if a['faellig']]
+    ueber = [a for a in offen if a['faellig'] < h]
+    heut = [a for a in offen if a['faellig'] == h]
+    bald = [a for a in offen if h < a['faellig'] <= bis]
+    if not (ueber or heut or bald):
+        return None
+    zeile = lambda a: '- ' + (a['titel'] or '(ohne Titel)') + (' · ' + a['projekt'] if a['projekt'] else '') + ' (' + _tag(a['faellig']) + ')'
+    teile = []
+    for titel, liste in (('Überfällig', ueber), ('Heute fällig', heut), ('Die nächsten Tage', bald)):
+        if liste:
+            teile.append('%s (%d)\n%s' % (titel, len(liste), '\n'.join(zeile(a) for a in liste[:15]) + ('\n- … und %d weitere' % (len(liste) - 15) if len(liste) > 15 else '')))
+    return ('%d überfällig, %d heute' % (len(ueber), len(heut)),
+            'Hallo ' + u['name'] + ',\n\ndein Tag im Engineering Cockpit:\n\n' + '\n\n'.join(teile) + '\n\nIm Cockpit öffnen: ' + mail.basis_url() + '/')
+
+
+def tagesuebersicht(erzwingen=False):
+    """Einmal pro Werktag ab 7:00 an alle, die „Tagesübersicht“ eingeschaltet haben (Standard: an)."""
+    if not mail.aktiv():
+        return 0
+    t = _jetzt()
+    if not erzwingen and (t.weekday() >= 5 or t.hour < 7 or db.get_setting('tagesuebersicht_am', '') == t.date().isoformat()):
+        return 0
+    db.set_setting('tagesuebersicht_am', t.date().isoformat())
+    import auth
+    n = 0
+    for u in auth.all_users():
+        if not u.get('aktiv') or not u.get('email') or u['email'].endswith('@invalid'):
+            continue
+        with db.tx() as cur:
+            r = cur.execute("SELECT daten FROM objekte WHERE typ = 'pref' AND id = ? AND privat = 1 AND geloescht = 0", u['id'] + ':notif').fetchone()
+        try:
+            pref = json.loads(r[0]) if r and r[0] else {}
+        except ValueError:
+            pref = {}
+        if pref.get('mail') is False or pref.get('digest') is False:
+            continue
+        try:
+            inhalt = tagesuebersicht_fuer(auth.find_user(uid=u['id']), t.date())
+        except Exception as ex:
+            print('Tagesübersicht für', u['id'], 'fehlgeschlagen:', str(ex)[:160], file=sys.stderr)
+            continue
+        if inhalt:
+            mail.senden(u['email'], 'Dein Tag: ' + inhalt[0] + ' – Engineering Cockpit', inhalt[1])
+            n += 1
+    return n

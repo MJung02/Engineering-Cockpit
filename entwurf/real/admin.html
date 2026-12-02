@@ -168,8 +168,15 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
       '<h3>Wo die KI im Cockpit hilft</h3><p class="mu">Projekt › Übersicht › „KI-Zusammenfassung“. Weitere Aufgaben stehen auf dem Server bereit (Antwortentwurf, Text glätten, Protokoll, Risiken) und werden nach und nach in der Oberfläche angeschlossen.</p></section>';
     $('k-t').onclick = () => { $('k-ts').textContent = 'fragt das Modell …'; api('POST', 'ki/text', { aufgabe: 'test' }).then(r => { $('k-ts').textContent = ''; say('Antwort in ' + String(r.dauer).replace('.', ',') + ' s: „' + r.text + '“'); go('ki'); }).catch(e => { $('k-ts').textContent = ''; say(e.message, 1); }); };
   });
-  SEC.betrieb = () => Promise.all([api('GET', 'admin/einstellungen'), api('GET', 'admin/sicherungen')]).then(([s, bk]) => {
-    $('main').innerHTML = '<section><h2>Betrieb und Sicherung</h2><h3>Registrierung</h3><label class="row"><input type="checkbox" id="b-reg"' + (s.offeneRegistrierung ? ' checked' : '') + ' style="height:auto"> Jeder darf sich ohne Einladungslink ein Privatkonto anlegen</label>' +
+  SEC.betrieb = () => Promise.all([api('GET', 'admin/einstellungen'), api('GET', 'admin/sicherungen'), api('GET', 'admin/zustand')]).then(([s, bk, z]) => {
+    const ampel = (ok, txt) => '<span style="color:' + (ok ? '#107C10' : '#B42318') + '">' + (ok ? '●' : '●') + '</span> ' + esc(txt);
+    const zustand = '<h3>Zustand</h3><p>' + ampel(true, 'Datenbank ' + z.datenbank) + ' · ' + ampel(z.ki.verfuegbar, 'KI ' + (z.ki.verfuegbar ? (z.ki.modell || 'bereit') : (z.ki.fehler || 'aus'))) + ' · ' +
+      ampel(z.mail, z.mail ? 'Mailversand an' + (z.mail_warteschlange ? ' (' + z.mail_warteschlange + ' gesammelt)' : '') : 'kein Mailversand (SMTP)') + ' · Version ' + esc(z.version) + '</p>' +
+      '<p class="mu">Für eine Ausfall-Meldung von außen (z. B. UptimeRobot, Better Stack): <code>' + esc(location.origin) + '/api/v1/gesund</code> überwachen.</p>' +
+      '<h3>Fehler in der Oberfläche</h3>' + (z.fehler.length ? '<table><thead><tr><th>Zeit</th><th>Wer</th><th>Meldung</th><th>Ansicht</th></tr></thead><tbody>' +
+        z.fehler.slice(0, 15).map(f => '<tr><td>' + esc((f.zeit || '').replace('T', ' ')) + '</td><td>' + esc(f.wer || '–') + '</td><td>' + esc((f.msg || '').slice(0, 140)) + '</td><td>' + esc([f.screen, f.ptab].filter(Boolean).join(' › ')) + '</td></tr>').join('') + '</tbody></table>'
+        : '<p class="mu">Keine Fehler gemeldet.</p>');
+    $('main').innerHTML = '<section><h2>Betrieb und Sicherung</h2>' + zustand + '<h3>Registrierung</h3><label class="row"><input type="checkbox" id="b-reg"' + (s.offeneRegistrierung ? ' checked' : '') + ' style="height:auto"> Jeder darf sich ohne Einladungslink ein Privatkonto anlegen</label>' +
       '<h3>Sicherung</h3><p class="mu">Der Server sichert täglich alle Daten (die letzten 30 bleiben). ' + (bk.length ? 'Letzte: ' + esc(bk[0]) + ' · ' + bk.length + ' vorhanden.' : 'Noch keine.') + '</p><button class="b" id="b-bk">Jetzt sichern</button>' +
       '<h3>Daten aus v2.0 übernehmen</h3><p class="mu">Liest Projekte, Aufgaben, Phasen und Zeiten aus der v2.0-Datenbank (nur lesend) und legt sie für dich an. Bereits Übernommenes wird nicht doppelt angelegt.</p><button class="b" id="b-v2">v2.0-Projekte übernehmen</button> <span class="mu" id="b-v2s"></span></section>';
     $('b-reg').onchange = e => api('POST', 'admin/einstellungen', { offeneRegistrierung: e.target.checked }).then(() => say(e.target.checked ? 'Registrierung ohne Link ist an.' : 'Registrierung nur mit Einladungslink.'));

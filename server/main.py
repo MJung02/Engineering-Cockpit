@@ -342,7 +342,7 @@ def passwort_vergessen(request: Request, body: dict = Body(...)):
                         'Wenn du das nicht angefordert hast, ignoriere diese Mail. Dein Passwort bleibt dann unverändert.' % (auth.RESET_STUNDEN, mail.basis_url(), tok))
         return {'ok': True, 'hinweis': VERGESSEN_MAIL}
     if u and u['aktiv'] and auth.reset_request(u['id']):
-        now = dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z'
+        now = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         msgs = []
         for a in auth.all_users():
             # Bescheid bekommen: Firmen-Admins der eigenen Firma, sonst (Privatperson) der Haupt-Admin
@@ -838,7 +838,7 @@ def firma_gruenden(body: dict = Body(...), u=Depends(current_user)):
         raise HTTPException(400, str(e))
     firmen.zuordnen(u['id'], f['id'], 'admin')
     # Haupt-Admin informieren (Glocke)
-    jetzt = dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z'
+    jetzt = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     msgs = []
     for a in auth.all_users():
         if auth.ist_hauptadmin(a) and a['id'] != u['id']:
@@ -1005,6 +1005,7 @@ def _mail_loop():
     while True:
         try:
             benachrichtigung.warteschlange_senden()
+            benachrichtigung.tagesuebersicht()
         except Exception as e:
             print('Mail-Warteschlange:', e)
         time.sleep(300)
@@ -1016,6 +1017,40 @@ def http_err(request: Request, exc: HTTPException):
 
 
 # ---------- Oberfläche ----------
+
+@app.get('/api/v1/gesund')
+def gesund():
+    """Für Uptime-Checks (ohne Anmeldung): 200 = Datenbank erreichbar, sonst 503. Keine vertraulichen Angaben."""
+    out = {'version': VERSION, 'datenbank': False, 'mail': mail.aktiv()}
+    try:
+        with db.tx() as cur:
+            cur.execute('SELECT 1').fetchone()
+        out['datenbank'] = True
+    except Exception:
+        return JSONResponse(out, status_code=503)
+    return out
+
+
+@app.get('/api/v1/admin/zustand')
+def admin_zustand(u=Depends(admin_user)):
+    """Betrieb auf einen Blick: Datenbank, KI, Mail, Sicherung, letzte Fehlermeldungen aus der Oberfläche."""
+    fehler = []
+    p = os.path.join(DATA_DIR, 'clientfehler.log')
+    if os.path.exists(p):
+        with open(p, encoding='utf-8', errors='replace') as f:
+            for z in f.readlines()[-30:]:
+                try:
+                    fehler.append(json.loads(z))
+                except ValueError:
+                    pass
+    bk = sorted((x for x in os.listdir(BACKUP_DIR) if x.startswith('cockpit_')), reverse=True)
+    with db.tx() as cur:
+        groesse = cur.execute('SELECT pg_size_pretty(pg_database_size(current_database()))').fetchone()[0]
+        warte = cur.execute('SELECT COUNT(*) FROM mail_warteschlange').fetchone()[0]
+    k = ki.status()
+    return {'version': VERSION, 'datenbank': groesse, 'ki': {'verfuegbar': k.get('verfuegbar'), 'modell': k.get('modell'), 'fehler': k.get('fehler')},
+            'mail': mail.aktiv(), 'mail_warteschlange': warte, 'sicherung_letzte': bk[0] if bk else None, 'fehler': list(reversed(fehler))}
+
 
 @app.get('/impressum', response_class=HTMLResponse)
 def impressum_seite():

@@ -37,7 +37,7 @@ def kuerzel_of(name: str) -> str:
 
 
 def _now():
-    return dt.datetime.utcnow()
+    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)  # UTC ohne Zeitzone (wie in der Datenbank)
 
 
 def _tok_hash(tok: str) -> str:
