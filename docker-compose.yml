@@ -35,11 +35,34 @@ services:
       # fester Schlüssel, sonst enden alle Anmeldungen bei jedem Neustart des Containers
       COCKPIT_SECRET: ${COCKPIT_SECRET:?COCKPIT_SECRET in .env setzen}
       COCKPIT_COOKIE_SECURE: "1"
+      # KI-Dienst (Container „ki“); kann auch auf einen eigenen Rechner mit GPU oder zu einem OpenAI-kompatiblen Anbieter zeigen
+      KI_URL: ${KI_URL:-http://ki:8080}
+      KI_API_KEY: ${KI_API_KEY:-}
+      KI_MODELL_NAME: ${KI_MODELL_NAME:-}
+      KI_PARALLEL: ${KI_PARALLEL:-2}
     # kein Port nach außen: erreichbar nur über Caddy
     expose:
       - "8080"
     volumes:
       - cockpitdaten:/daten   # Anhänge, tägliche JSON-Sicherungen, server.log
+
+  # Lokales Sprachmodell (llama.cpp). Lädt das Modell beim ersten Start von Hugging Face (ca. 2–5 GB) ins Volume „kimodelle“.
+  # Keine Daten verlassen den Server. Ohne KI: Dienst weglassen (docker compose up -d db cockpit caddy).
+  ki:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    command: ["-hf", "${KI_MODELL_HF:-bartowski/Phi-3.5-mini-instruct-GGUF:Q4_K_M}", "--host", "0.0.0.0", "--port", "8080",
+              "-c", "${KI_KONTEXT:-8192}", "--parallel", "${KI_PARALLEL:-2}", "--threads", "${KI_THREADS:-4}"]
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - kimodelle:/models
+    expose:
+      - "8080"
+    deploy:
+      resources:
+        limits:
+          memory: ${KI_RAM:-6g}
 
   caddy:
     image: caddy:2-alpine
@@ -58,6 +81,7 @@ services:
       - caddyconfig:/config
 
 volumes:
+  kimodelle:
   caddydaten:
   caddyconfig:
   pgdaten:

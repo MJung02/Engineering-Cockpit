@@ -26,7 +26,11 @@ docker compose up -d --build
 - Update: `git pull && docker compose up -d --build`. Das Schema wird beim Start ergänzt.
 - Sicherung zusätzlich: `docker compose exec db pg_dump -U cockpit cockpit > cockpit.sql`.
 - Die Domain muss per DNS auf den Server zeigen, Port 80 und 443 offen. Das Sitzungs-Cookie ist im Docker-Betrieb auf `secure` gestellt.
-- Die lokale KI (llama.cpp) ist im Image noch nicht enthalten.
+- **KI:** Container `ki` (llama.cpp-Server, offizielles Image). Er lädt das Modell beim ersten Start von Hugging Face ins Volume `kimodelle` (Standard Phi-3.5-mini, 2,4 GB; einstellbar mit `KI_MODELL_HF`). Keine Daten verlassen den Server.
+  - RAM: ca. 4 GB für Phi-3.5-mini, ca. 8 GB für ein 7B-Modell. Auf CPU dauert ein Entwurf 10–40 s; `KI_PARALLEL` Aufträge laufen gleichzeitig.
+  - Mehr Last: den KI-Dienst auf einen eigenen Rechner mit GPU legen und im Cockpit `KI_URL` darauf zeigen lassen. Jeder OpenAI-kompatible Dienst geht (`KI_API_KEY`, `KI_MODELL_NAME`).
+  - Firmen schalten die KI für ihre Mitarbeiter in der Verwaltung aus (Meine Firma › Urlaub, KI und Feiertage). Dann gehen keine Texte an die KI und die Desktop-App liest keine Mails.
+  - Ohne KI starten: `docker compose up -d db cockpit caddy`.
 - Ohne Docker: PostgreSQL installieren und die Werte `db_host`, `db_port`, `db_name`, `db_user`, `db_password` in `server/cockpit.ini` setzen.
 - Übernahme aus v2.0 (MS SQL Server) bleibt möglich: `pip install pyodbc`, ODBC-Treiber, `v2_db_server` in `cockpit.ini`.
 

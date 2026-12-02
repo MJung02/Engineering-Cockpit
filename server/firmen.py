@@ -11,7 +11,7 @@ import db
 REGIONEN = [('NW', 'Nordrhein-Westfalen'), ('HE', 'Hessen'), ('BW', 'Baden-Württemberg'), ('BY', 'Bayern'), ('TH', 'Thüringen'), ('SN', 'Sachsen'), ('NI', 'Niedersachsen'),
             ('RP', 'Rheinland-Pfalz'), ('BE', 'Berlin'), ('HH', 'Hamburg'), ('ST', 'Sachsen-Anhalt'), ('BB', 'Brandenburg'), ('MV', 'Mecklenburg-Vorpommern'), ('SH', 'Schleswig-Holstein'),
             ('SL', 'Saarland'), ('HB', 'Bremen'), ('AT', 'Österreich'), ('CZ', 'Tschechien'), ('CH', 'Schweiz')]
-STANDARD = {'freigeber': '', 'urlaub': True, 'feiertage': ['NW', 'HE', 'BW', 'TH', 'SN', 'AT', 'CZ'], 'domains': '', 'org': {}, 'pfrei': 'bl'}
+STANDARD = {'freigeber': '', 'urlaub': True, 'ki': True, 'feiertage': ['NW', 'HE', 'BW', 'TH', 'SN', 'AT', 'CZ'], 'domains': '', 'org': {}, 'pfrei': 'bl'}
 
 
 def _cfg(raw):
@@ -213,6 +213,8 @@ def aendern(fid, name=None, aktiv=None, einstellungen=None):
             cfg['freigeber'] = str(einstellungen['freigeber'] or '').strip()[:80]
         if 'urlaub' in einstellungen:
             cfg['urlaub'] = bool(einstellungen['urlaub'])
+        if 'ki' in einstellungen:  # KI-Hilfe (Server-KI, Mail-Entwürfe) für die ganze Firma an/aus
+            cfg['ki'] = bool(einstellungen['ki'])
         if 'feiertage' in einstellungen and isinstance(einstellungen['feiertage'], list):
             ok = {k for k, _ in REGIONEN}
             cfg['feiertage'] = [x for x in einstellungen['feiertage'] if x in ok]

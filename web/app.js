@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-02 09:14 */
+/* Engineering Cockpit – App, Stand 2026-12-02 09:22 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -6008,6 +6008,7 @@ function ecMailWann(iso) { if (!iso) return ''; const d = new Date(iso); return 
 function ecMailLoad(app) {
   if (!window.ecDesktop || !window.ecDesktop.outlook || !window.ecDesktop.outlook.mails || ecMB.busy) return;
   const P = app.state.kiPref || {}; if (!P.outlook || !P.drafts || P.replies === false) return;
+  if (window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.ki === false) { ecMB.list = []; ecMB.err = 'Die KI-Hilfe ist für deine Firma ausgeschaltet.'; return; }
   ecMB.busy = true;
   window.ecDesktop.outlook.mails(7, 25).then(r => {
     ecMB.busy = false; ecMB.at = Date.now();

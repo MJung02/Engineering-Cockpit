@@ -604,13 +604,27 @@ def mcp_get():
     return Response(status_code=405, headers={'Allow': 'POST'})
 
 
+def ki_nutzer(u=Depends(current_user)):
+    """KI nur, wenn die Firma der Person sie nicht abgeschaltet hat (Datenschutz-Vorgabe der Firma)."""
+    if u.get('firma_id'):
+        f = firmen.hole(u['firma_id'])
+        if f and not f['einstellungen'].get('ki', True):
+            raise HTTPException(403, 'Die KI-Hilfe ist für deine Firma ausgeschaltet.')
+    return u
+
+
 @app.get('/api/v1/ki/status')
 def ki_status(u=Depends(current_user)):
-    return ki.status()
+    st = ki.status()
+    if u.get('firma_id'):
+        f = firmen.hole(u['firma_id'])
+        if f and not f['einstellungen'].get('ki', True):
+            st = dict(st, verfuegbar=False, fehler='Die KI-Hilfe ist für deine Firma ausgeschaltet.', firma_aus=True)
+    return st
 
 
 @app.post('/api/v1/ki/protokoll')
-def ki_protokoll(body: dict = Body(...), u=Depends(current_user)):
+def ki_protokoll(body: dict = Body(...), u=Depends(ki_nutzer)):
     """Besprechungs-Mitschrift → Beschlüsse, Informationen, Maßnahmen (wer, bis wann)."""
     try:
         return ki.protokoll(str(body.get('notizen') or ''), body.get('teilnehmer') or [], str(body.get('datum') or ''))
@@ -619,7 +633,7 @@ def ki_protokoll(body: dict = Body(...), u=Depends(current_user)):
 
 
 @app.post('/api/v1/ki/risiken')
-def ki_risiken(body: dict = Body(...), u=Depends(current_user)):
+def ki_risiken(body: dict = Body(...), u=Depends(ki_nutzer)):
     try:
         return ki.risiken(str(body.get('projekt') or ''), body.get('vorhanden') or [])
     except ki.KiFehler as e:
@@ -627,7 +641,7 @@ def ki_risiken(body: dict = Body(...), u=Depends(current_user)):
 
 
 @app.post('/api/v1/ki/aufgabe')
-def ki_aufgabe(body: dict = Body(...), u=Depends(current_user)):
+def ki_aufgabe(body: dict = Body(...), u=Depends(ki_nutzer)):
     """Freitext → Titel, Datum, Person einer Aufgabe."""
     try:
         return ki.aufgabe(str(body.get('text') or ''))
@@ -636,7 +650,7 @@ def ki_aufgabe(body: dict = Body(...), u=Depends(current_user)):
 
 
 @app.post('/api/v1/ki/text')
-def ki_text(body: dict = Body(...), u=Depends(current_user)):
+def ki_text(body: dict = Body(...), u=Depends(ki_nutzer)):
     """KI-Auftrag: aufgabe = zusammenfassung | antwort | glaetten | protokoll | risiken | test."""
     try:
         return ki.ausfuehren(str(body.get('aufgabe') or ''), str(body.get('eingabe') or ''))

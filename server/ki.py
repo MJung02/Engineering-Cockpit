@@ -1,13 +1,17 @@
-"""KI im Cockpit-Server: eingebettetes Modell (llama-cpp-python + GGUF-Datei).
+"""KI im Cockpit-Server. Zwei Wege:
 
-Das Modell wird beim ersten Auftrag geladen und bleibt im Speicher.
-Aufträge laufen nacheinander (eine Sperre), damit der Server nicht überläuft.
-Modelldatei: Umgebungsvariable KI_MODELL, sonst die erste .gguf in models/
-(im Repo-Ordner oder eine Ebene darüber). Die Datei gehört NICHT ins Repo.
+1. KI-Dienst (Docker, Plattform): KI_URL zeigt auf eine OpenAI-kompatible Schnittstelle, z. B. den
+   llama.cpp-Server im Container „ki“ (docker-compose.yml) oder einen gehosteten Anbieter (KI_API_KEY, KI_MODELL_NAME).
+   Bis zu KI_PARALLEL Aufträge laufen gleichzeitig; der Dienst kann auf einen eigenen Rechner (GPU) umziehen.
+2. Eingebettet (Arbeitsplatz-PC): llama-cpp-python lädt eine GGUF-Datei im Server-Prozess, Aufträge nacheinander.
+   Modelldatei: KI_MODELL, sonst die erste .gguf in models/. Die Datei gehört NICHT ins Repo.
 """
+import json
 import os
 import threading
 import time
+import urllib.error
+import urllib.request
 
 from config import ROOT
 
@@ -25,8 +29,15 @@ CTX = int(os.environ.get('KI_CTX', '4096'))
 THREADS = int(os.environ.get('KI_THREADS', str(max(1, (os.cpu_count() or 4) - 1))))
 MAX_EINGABE = 9000  # Zeichen; passt mit Antwort in 4096 Token
 
+# KI-Dienst über HTTP (OpenAI-kompatibel); leer = eingebettetes Modell
+KI_URL = os.environ.get('KI_URL', '').strip().rstrip('/')
+KI_API_KEY = os.environ.get('KI_API_KEY', '').strip()
+KI_MODELL_NAME = os.environ.get('KI_MODELL_NAME', '').strip()
+PARALLEL = max(1, int(os.environ.get('KI_PARALLEL', '2'))) if KI_URL else 1
+TIMEOUT = int(os.environ.get('KI_TIMEOUT', '180'))
+
 _modell = None
-_sperre = threading.Lock()
+_sperre = threading.BoundedSemaphore(PARALLEL)
 _lade_sperre = threading.Lock()
 _stat = {'auftraege': 0, 'letzte_dauer': None, 'fehler': None, 'laedt': False, 'beschaeftigt': False}
 
@@ -43,7 +54,34 @@ def modell_pfad():
     return None
 
 
+def _http(pfad, daten=None, timeout=TIMEOUT):
+    h = {'Content-Type': 'application/json'}
+    if KI_API_KEY:
+        h['Authorization'] = 'Bearer ' + KI_API_KEY
+    req = urllib.request.Request(KI_URL + pfad, data=json.dumps(daten).encode('utf-8') if daten is not None else None, headers=h)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8') or '{}')
+
+
+def _dienst_status():
+    st = {'backend': 'dienst', 'url': KI_URL, 'parallel': PARALLEL, 'verfuegbar': False, 'modell': KI_MODELL_NAME or None,
+          'auftraege': _stat['auftraege'], 'letzte_dauer': _stat['letzte_dauer'], 'fehler': _stat['fehler'], 'beschaeftigt': _stat['beschaeftigt']}
+    try:
+        ms = _http('/v1/models', timeout=3).get('data') or []
+        st['verfuegbar'] = True
+        if not st['modell'] and ms:
+            st['modell'] = os.path.basename(str(ms[0].get('id') or ''))
+    except urllib.error.HTTPError as e:
+        st['laedt'] = e.code == 503  # llama.cpp lädt das Modell noch
+        st['fehler'] = 'KI-Dienst lädt das Modell …' if e.code == 503 else 'KI-Dienst meldet HTTP %d' % e.code
+    except Exception as e:
+        st['fehler'] = 'KI-Dienst nicht erreichbar (%s)' % str(e)[:80]
+    return st
+
+
 def status():
+    if KI_URL:
+        return _dienst_status()
     p = modell_pfad()
     da = bool(p and os.path.exists(p))
     return {
@@ -140,11 +178,21 @@ def ausfuehren(aufgabe, eingabe='', warten=120):
     t0 = time.time()
     _stat['beschaeftigt'] = True
     try:
-        m = _laden()
-        r = m.create_chat_completion(
-            messages=[{'role': 'system', 'content': SYSTEM},
-                      {'role': 'user', 'content': anweisung + ('\n\n' + eingabe if eingabe else '')}],
-            max_tokens=max_tok, temperature=0.3, stop=['\n\n\n', '<|end|>', '<|user|>', '<|assistant|>'])
+        nachrichten = [{'role': 'system', 'content': SYSTEM},
+                       {'role': 'user', 'content': anweisung + ('\n\n' + eingabe if eingabe else '')}]
+        stop = ['\n\n\n', '<|end|>', '<|user|>', '<|assistant|>']
+        if KI_URL:
+            auftrag = {'messages': nachrichten, 'max_tokens': max_tok, 'temperature': 0.3, 'stop': stop}
+            if KI_MODELL_NAME:
+                auftrag['model'] = KI_MODELL_NAME
+            try:
+                r = _http('/v1/chat/completions', auftrag)
+            except urllib.error.HTTPError as e:
+                raise KiFehler('Der KI-Dienst lädt das Modell noch. Bitte in einer Minute nochmal.' if e.code == 503 else 'Der KI-Dienst meldet einen Fehler (HTTP %d).' % e.code)
+            except (urllib.error.URLError, TimeoutError, OSError):
+                raise KiFehler('Der KI-Dienst ist nicht erreichbar.')
+        else:
+            r = _laden().create_chat_completion(messages=nachrichten, max_tokens=max_tok, temperature=0.3, stop=stop)
         text = _aufraeumen(aufgabe, r['choices'][0]['message']['content'] or '')
         _stat['fehler'] = None
     except KiFehler as e:
@@ -161,7 +209,7 @@ def ausfuehren(aufgabe, eingabe='', warten=120):
     _stat['letzte_dauer'] = d
     if not text:
         raise KiFehler('Die KI hat keine Antwort geliefert.')
-    return {'text': text, 'dauer': d, 'modell': status()['modell']}
+    return {'text': text, 'dauer': d, 'modell': KI_MODELL_NAME or (os.path.basename(modell_pfad() or '') if not KI_URL else 'KI-Dienst')}
 
 
 PROT_ANWEISUNG = (
