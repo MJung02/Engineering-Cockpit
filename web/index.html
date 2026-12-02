@@ -78,7 +78,14 @@ body{background:#FFFFFF}
 .ec-no-abs .ec-abs{display:none!important}
 body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 @media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
-.ec-l1 .ec-thead,.ec-l1 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr)!important}.ec-l1 .ec-thead>:nth-child(n+4),.ec-l1 .ec-trow>:nth-child(n+4){display:none!important}.ec-l1 .ec-tlist,.ec-l2 .ec-tlist{min-width:0!important}.ec-l2 .ec-thead,.ec-l2 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr) 150px 130px!important}.ec-l2 .ec-thead>:nth-child(5),.ec-l2 .ec-thead>:nth-child(6),.ec-l2 .ec-thead>:nth-child(7),.ec-l2 .ec-trow>:nth-child(5),.ec-l2 .ec-trow>:nth-child(6),.ec-l2 .ec-trow>:nth-child(7){display:none!important}.lg-firm-hint{padding:10px 12px;border-radius:10px;border:1px solid #C19C00;background:rgba(193,156,0,.08);font-size:13px;line-height:1.45;margin-bottom:10px}</style>
+.ec-l1 .ec-thead,.ec-l1 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr)!important}.ec-l1 .ec-thead>:nth-child(n+4),.ec-l1 .ec-trow>:nth-child(n+4){display:none!important}.ec-l1 .ec-tlist,.ec-l2 .ec-tlist{min-width:0!important}.ec-l2 .ec-thead,.ec-l2 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr) 150px 130px!important}.ec-l2 .ec-thead>:nth-child(5),.ec-l2 .ec-thead>:nth-child(6),.ec-l2 .ec-thead>:nth-child(7),.ec-l2 .ec-trow>:nth-child(5),.ec-l2 .ec-trow>:nth-child(6),.ec-l2 .ec-trow>:nth-child(7){display:none!important}.lg-firm-hint{padding:10px 12px;border-radius:10px;border:1px solid #C19C00;background:rgba(193,156,0,.08);font-size:13px;line-height:1.45;margin-bottom:10px}/* Touch-Geräte: Tippflächen mindestens 44 px (Handschuhe, Werkhalle); Desktop bleibt kompakt */
+@media (pointer: coarse) {
+  button, [role="tab"], select, a.lg-link, summary { min-height: 44px !important; }
+  button { min-width: 44px !important; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea { min-height: 44px !important; font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 22px !important; height: 22px !important; }
+}
+</style>
 <script>window.EC_REAL = true; (function () { var d = new Date(); window.EC_TODAY = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(); window.__dcProps = {"accent": "#0F6CBD", "dark": false, "density": "normal"};</script>
 </head>
 <body>
@@ -5891,6 +5898,12 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             <div><button onClick="{{pnw.back}}" style="border: 0; background: transparent; padding: 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Projekte</button>
               <h1 style="margin: 4px 0 0; font-size: 28px; font-weight: 700">Neues Projekt</h1>
               <div style="color: {{t.muted}}; margin-top: 4px">Klein anfangen, jederzeit erweitern. Die Stufe lässt sich später in den Projekteinstellungen erhöhen oder senken, ohne dass Daten verloren gehen.</div></div>
+            <section aria-label="Schnell anlegen" style="padding: 16px 18px; border-radius: 12px; background: {{t.soft}}; border: 1px solid {{accent}}; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px">
+              <div style="flex: 1 1 320px"><label for="pn-schnell" style="display: block; font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Projektname</label><input id="pn-schnell" type="text" value="{{pnw.name}}" onInput="{{pnw.setName}}" placeholder="z. B. Retrofit Presse 3" style="width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box"></div>
+              <button onClick="{{pnw.create}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Projekt anlegen</button>
+              <div style="flex-basis: 100%; font-size: 12px; color: {{t.muted}}">Name eingeben, Enter – fertig. Vorgehensmodell, Vorlage, Team und Steuerung sind optional: unten anpassen oder später im Projekt.</div>
+              <sc-if value="{{pnw.hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="flex-basis: 100%; font-size: 13px; font-weight: 700; color: #C50F1F">{{pnw.err}}</div></sc-if>
+            </section>
             <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}"><h2 style="margin: 0 0 10px; font-size: 16px">1 · Wie wollt ihr arbeiten?</h2>
               <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 6px">Unsicher, welches Vorgehensmodell passt? Die Hilfe ordnet dein Vorhaben mit zwei Fragen in die Stacey-Matrix ein und schlägt ein Vorgehen vor.</div><button onClick="{{pnw.stToggle}}" style="margin-bottom: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{accent}}; background: transparent; color: {{t.text}}; font-weight: 600; cursor: pointer">{{pnw.stBtn}}</button>
               <sc-if value="{{pnw.stOpen}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}"><div style="max-width: 420px"><div style="display: flex; gap: 8px"><div style="writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 600; color: {{t.muted}}; text-align: center">Anforderungen: klar → unklar</div><div style="flex: 1; min-width: 0"><div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px"><sc-for list="{{pnw.stGrid}}" as="psg" hint-placeholder-count="25"><button onClick="{{psg.pick}}" aria-label="{{psg.aria}}" aria-pressed="{{psg.sel}}" style="min-height: 34px; border-radius: 5px; border: 2px solid {{psg.ring}}; background: {{psg.bg}}; color: #242424; font-size: 10px; font-weight: 600; cursor: pointer; padding: 0; overflow: hidden">{{psg.mark}}</button></sc-for></div><div style="margin-top: 4px; text-align: center; font-size: 11px; font-weight: 600; color: {{t.muted}}">Lösung / Technik: bekannt → neu</div></div></div></div>
@@ -7458,9 +7471,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-12-02_1021"></script>
-<script src="app.js?v=2026-12-02_1021"></script>
-<script src="sync.js?v=2026-12-02_1021"></script>
-<script src="boot.js?v=2026-12-02_1021"></script>
+<script src="dc-runtime.js?v=2026-12-02_1458"></script>
+<script src="app.js?v=2026-12-02_1458"></script>
+<script src="sync.js?v=2026-12-02_1458"></script>
+<script src="boot.js?v=2026-12-02_1458"></script>
 </body>
 </html>

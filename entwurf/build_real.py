@@ -549,6 +549,9 @@ code = sub(code, "toOutlook: () => updM({ note: 'Würde jetzt als Entwurf in Out
            "toOutlook: () => (window.ecDesktop ? window.ecDesktop.outlook.mail({ an: m.mail.to || '', betreff: m.mail.subject || '', text: m.mail.body || '' }).then(r => updM({ note: r && r.fehler ? 'Outlook: ' + r.fehler : 'Der Entwurf ist in Outlook geöffnet: prüfen und senden.' })) : updM({ note: (" + REAL + ") ? 'In Outlook öffnen geht in der Desktop-App. Im Browser: „Im Mailprogramm öffnen“.' : 'Würde jetzt als Entwurf in Outlook › Entwürfe liegen (Vorschau: simuliert, kein Outlook angebunden). Nutze „Im Mailprogramm öffnen“, um ihn wirklich zu öffnen.' })),")
 code = sub(code, "' Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.' }); }",
            "' ' + (window.ecDesktop ? 'Der Outlook-Termin öffnet sich zum Prüfen und Einladen.' : ((" + REAL + ") ? 'Den Outlook-Termin legt die Desktop-App an.' : 'Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.')) }); if (window.ecDesktop && typeof ecMeetToOutlook === 'function') ecMeetToOutlook(m); }")
+# Benachrichtigungen: nur Schalter mit echter Funktion (Mail, Tagesübersicht, Ruhezeit); Push/Teams/Erwähnungs-Bündelung kommen später
+code = sub(code, "      notif: [['mail', 'Mail bei neuen Aufgaben und Freigaben'], ['push', 'Push aufs Handy'], ['teams', 'Teams-Nachricht'], ['mention', '@Erwähnungen sofort, alles andere gesammelt'], ['digest', 'Tagesübersicht um 7:00'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende']]",
+           "      notif: (" + REAL + " ? [['mail', 'Mail bei neuen Aufgaben, Erwähnungen und Freigaben'], ['digest', 'Tagesübersicht per Mail um 7:00 (werktags: überfällig, heute, die nächsten Tage)'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende: Mails sammeln und morgens schicken']] : [['mail', 'Mail bei neuen Aufgaben und Freigaben'], ['push', 'Push aufs Handy'], ['teams', 'Teams-Nachricht'], ['mention', '@Erwähnungen sofort, alles andere gesammelt'], ['digest', 'Tagesübersicht um 7:00'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende']])")
 code = sub(code, "calNote: s.cal.outlook ?", "calNote: (" + REAL + " && typeof ecOlNote === 'function') ? ecOlNote() : s.cal.outlook ?")
 code = sub(code, "cal: [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden'], ", "cal: (" + REAL + " ? [] : [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden']]).concat([")
 code = sub(code, "['ical', 'Zusätzlich iCal-Abo für andere Kalender']].map(([k, l]) => tg(s.cal[k], l,", "['ical', 'Zusätzlich iCal-Abo für andere Kalender']]).map(([k, l]) => tg(s.cal[k], l,")
@@ -670,6 +673,14 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </style>'''
 CSS = CSS.replace('</style>', '.ec-l1 .ec-thead,.ec-l1 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr)!important}.ec-l1 .ec-thead>:nth-child(n+4),.ec-l1 .ec-trow>:nth-child(n+4){display:none!important}.ec-l1 .ec-tlist,.ec-l2 .ec-tlist{min-width:0!important}.ec-l2 .ec-thead,.ec-l2 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr) 150px 130px!important}.ec-l2 .ec-thead>:nth-child(5),.ec-l2 .ec-thead>:nth-child(6),.ec-l2 .ec-thead>:nth-child(7),.ec-l2 .ec-trow>:nth-child(5),.ec-l2 .ec-trow>:nth-child(6),.ec-l2 .ec-trow>:nth-child(7){display:none!important}</style>', 1)
 CSS = CSS.replace('</style>', '.lg-firm-hint{padding:10px 12px;border-radius:10px;border:1px solid #C19C00;background:rgba(193,156,0,.08);font-size:13px;line-height:1.45;margin-bottom:10px}</style>', 1)
+CSS = CSS.replace('</style>', '''/* Touch-Geräte: Tippflächen mindestens 44 px (Handschuhe, Werkhalle); Desktop bleibt kompakt */
+@media (pointer: coarse) {
+  button, [role="tab"], select, a.lg-link, summary { min-height: 44px !important; }
+  button { min-width: 44px !important; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea { min-height: 44px !important; font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 22px !important; height: 22px !important; }
+}
+</style>''')
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)
 LOGO = _lm.group(1) if _lm else ''
 if LOGO:

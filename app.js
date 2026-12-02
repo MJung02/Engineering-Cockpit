@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Entwurf, Stand 02.12.2026 10:21 */
+/* Engineering Cockpit – Entwurf, Stand 02.12.2026 14:58 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -45,6 +45,28 @@ if (typeof document !== 'undefined' && !window.__ecKeys) { window.__ecKeys = tru
     }
     if (ziel) { e.preventDefault(); ziel.click(); setTimeout(() => { if (document.contains(t) && !t.disabled) t.focus(); }, 0); }
   });
+  // Fachbegriffe erklären: Elemente mit QG, AKV, Stacey … bekommen einen Tooltip (nur title, die Struktur bleibt unverändert)
+  const GLOSSAR = [
+    [/\b(QG\d[\d.]*|Quality Gates?)\b/, 'Quality Gate: Prüfpunkt am Ende einer Phase. Erst nach der Freigabe geht es in die nächste Phase.'],
+    [/\bAKV\b/, 'AKV: Aufgaben, Kompetenzen, Verantwortung – wer was entscheiden und bis zu welchem Betrag freigeben darf.'],
+    [/\bRACI\b/, 'RACI: Wer macht es (Responsible), wer entscheidet (Accountable), wer wird gefragt (Consulted), wer informiert (Informed).'],
+    [/\bStacey/, 'Stacey-Matrix: Hilft bei der Wahl des Vorgehens – wie klar sind Anforderungen und Technik? Klar: Wasserfall; unklar: agil.'],
+    [/\bLPA\b/, 'LPA (Layered Process Audit): Prozessaudits auf mehreren Führungsebenen; Maßnahmen kommen als Aufgaben ins Cockpit.'],
+    [/\b(EVM|Earned Value|Termintreue|Kostentreue)\b/, 'Earned Value: vergleicht Plan, tatsächlich Erreichtes und Kosten und rechnet daraus eine Prognose für Ende und Gesamtkosten.'],
+    [/\bWIP\b/, 'WIP-Limit (Work in Progress): höchstens so viele Karten gleichzeitig in dieser Spalte – erst fertig machen, dann Neues anfangen.'],
+    [/\bV-Modell\b/, 'V-Modell: links von Anforderungen bis Umsetzung, rechts die passenden Tests je Ebene bis zur Abnahme.'],
+    [/\b(Change Requests?|CR\d+)\b/, 'Change Request: Änderungsantrag mit Folgen für Kosten und Termine; nach Genehmigung als Nachtrag in den Finanzen.'],
+    [/\bLastenheft\b/, 'Lastenheft: Was der Auftraggeber will (Anforderungen).'],
+    [/\bPflichtenheft\b/, 'Pflichtenheft: Wie der Auftragnehmer die Anforderungen umsetzt.'],
+    [/\bBurndown\b/, 'Burndown: Wie viel Arbeit im Sprint noch offen ist, Tag für Tag.']];
+  let glTimer = 0;
+  const glossar = () => { glTimer = 0;
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n, k = 0;
+    while ((n = w.nextNode()) && k < 4000) { k++;
+      const v = n.nodeValue; if (!v || v.length > 300 || !/[A-ZÄÖÜ]/.test(v)) continue;
+      const el = n.parentElement; if (!el || el.title || el.closest('input,textarea,script,style,[contenteditable]')) continue;
+      const g = GLOSSAR.find(([re]) => re.test(v)); if (g) el.title = g[1]; } };
+  new MutationObserver(() => { if (!glTimer) glTimer = setTimeout(glossar, 400); }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
 const PCODE = { 'SM42 Schraubstation': 'SM42', 'Retrofit Linie 2': 'RL2', 'Prüfstand Drehmoment': 'PD', 'Instandhaltung Halle 2': 'IH', 'Ohne Projekt': 'ICH', 'MES-Anbindung Halle 1': 'MES' }, KCNT = {};
 const LNK_SEED = { t12: [['blockiert durch', 't1']] };
@@ -55,6 +77,36 @@ const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00']
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
 const CHK_SEED = { t1: [['Schutztürkreis K3 prüfen', true], ['Schutztürkreis K7 prüfen', false], ['Anmerkungen ins PDF', false], ['Freigabe an T. Brandt', false]], t3: [['Testfälle aus Lastenheft', true], ['Simulation PLCSIM', true], ['Test an der Maschine', false]] };
 const PROJCOL = { 'SM42 Schraubstation': '#0F6CBD', 'Retrofit Linie 2': '#0E7A6E', 'Instandhaltung Halle 2': '#A33F06', 'Team Automatisierung': '#5B2D90' };
+// Schnellerfassung: Termin und Person aus dem Titel („Angebot prüfen morgen @Keller“, „Bericht bis Freitag“, „Abnahme 12.12.“)
+function ecQuickParse(title) {
+  let t = ' ' + String(title || '') + ' ', due = null, owner = null;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const tag = n => { const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); d.setDate(d.getDate() + n); return d; };
+  const weg = re => { t = t.replace(re, ' '); };
+  const WT = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+  let m;
+  if ((m = /\s(?:bis |am )?(\d{1,2})\.(\d{1,2})\.(\d{2,4})?(?=[\s,;])/i.exec(t))) {
+    let y = m[3] ? +m[3] : TODAY.getFullYear(); if (y < 100) y += 2000;
+    let d = new Date(y, +m[2] - 1, +m[1]); if (!m[3] && d < tag(0)) d = new Date(y + 1, +m[2] - 1, +m[1]);
+    if (d.getMonth() === +m[2] - 1) { due = iso(d); weg(m[0]); }
+  }
+  if (!due && (m = /\s(?:bis |am )?(übermorgen|morgen|heute)(?=[\s,;.!?])/i.exec(t))) { due = iso(tag({ heute: 0, morgen: 1, 'übermorgen': 2 }[m[1].toLowerCase()])); weg(m[0]); }
+  if (!due && (m = /\s(?:bis |am )?(?:nächsten |kommenden )?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)(?=[\s,;.!?])/i.exec(t))) {
+    const z = WT.indexOf(m[1].toLowerCase()), n = ((z - TODAY.getDay() + 7) % 7) || 7; due = iso(tag(n)); weg(m[0]); }
+  if (!due && (m = /\s(?:bis )?(?:nächste|kommende) woche(?=[\s,;.!?])/i.exec(t))) { due = iso(tag(((1 - TODAY.getDay() + 7) % 7) || 7)); weg(m[0]); }
+  if (!due && (m = /\sin (\d{1,3}) tag(?:en)?(?=[\s,;.!?])/i.exec(t))) { due = iso(tag(+m[1])); weg(m[0]); }
+  if ((m = /\s@([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß.-]*(?:\s[A-ZÄÖÜ][\wäöüß-]+)?)/.exec(t))) {
+    // echte Benutzer zuerst (im Cockpit-Server), sonst die bekannten Personen der Vorlage; Name, Kürzel oder Namensteil
+    const echte = (typeof window !== 'undefined' && Array.isArray(window.EC_USERS) && window.EC_USERS.length) ? window.EC_USERS : null;
+    const leute = echte ? echte.map(u => ({ k: u.ich ? 'Du' : u.kuerzel, n: (u.name || '') + ' ' + u.kuerzel })) : Object.keys(typeof AV === 'object' ? AV : {}).map(k => ({ k, n: k }));
+    const tok = m[1].toLowerCase().replace(/\.$/, ''), teile = p => p.n.toLowerCase().split(/[\s.]+/).filter(Boolean);
+    const p0 = leute.find(p => p.k.toLowerCase() === tok || p.n.toLowerCase().trim() === tok) || leute.find(p => tok.split(/[\s.]+/).filter(Boolean).every(w => teile(p).includes(w)));
+    const hit = ['ich', 'du', 'mich', 'mir'].includes(tok) ? 'Du' : (p0 ? p0.k : null);
+    if (hit) { owner = hit; weg(m[0]); }
+  }
+  t = t.replace(/\s{2,}/g, ' ').trim();
+  return { title: t || String(title || '').trim(), due, owner };
+}
 const AV = { 'Du': '#5B2D90', 'T. Brandt': '#0E6E7A', 'S. Keller': '#A33F06', 'L. Wagner': '#0F6CBD', 'M. Yilmaz': '#8A3707', 'J. Novak': '#2B5797', 'R. Fischer': '#6B4E16', 'K. Weber': '#0E6E7A', 'A. Schulz': '#5C2E91', 'D. Petrov': '#A4262C', 'P. Hoffmann': '#33691E', 'N. Becker': '#004E8C', 'E. Lang': '#8E562E', 'F. Roth': '#5B5FC7', 'System': '#5C5C5C', 'Kunde': '#3B3A39', 'H. Lorenz': '#4A4A8C' };
 function ini(n) { return n === 'Du' ? 'DU' : (n === 'System' ? 'EC' : n.split(/[ .]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase()); }
 
@@ -1586,7 +1638,8 @@ class Component extends DCLogic {
     const target = bks.find(x => x.key !== key && x.cat === 'offen') || bks.find(x => x.key !== key), moved = TASKS.filter(x => x.proj === projName && this.bucketOf(x) === key);
     const bk = Object.assign({}, this.state.bk); moved.forEach(x => { bk[x.id] = target.key; });
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
-  quickTask(o) { const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
+  quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; o.title = qp.title;
+    const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
     const x = { id, title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am 13.11.', est: o.h || 2, co: [] };
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }

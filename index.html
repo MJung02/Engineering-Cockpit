@@ -5459,6 +5459,12 @@ input,textarea,select{font-size:16px!important}
             <div><button onClick="{{pnw.back}}" style="border: 0; background: transparent; padding: 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Projekte</button>
               <h1 style="margin: 4px 0 0; font-size: 28px; font-weight: 700">Neues Projekt</h1>
               <div style="color: {{t.muted}}; margin-top: 4px">Klein anfangen, jederzeit erweitern. Die Stufe lässt sich später in den Projekteinstellungen erhöhen oder senken, ohne dass Daten verloren gehen.</div></div>
+            <section aria-label="Schnell anlegen" style="padding: 16px 18px; border-radius: 12px; background: {{t.soft}}; border: 1px solid {{accent}}; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px">
+              <div style="flex: 1 1 320px"><label for="pn-schnell" style="display: block; font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Projektname</label><input id="pn-schnell" type="text" value="{{pnw.name}}" onInput="{{pnw.setName}}" placeholder="z. B. Retrofit Presse 3" style="width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box"></div>
+              <button onClick="{{pnw.create}}" style="height: 40px; padding: 0 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Projekt anlegen</button>
+              <div style="flex-basis: 100%; font-size: 12px; color: {{t.muted}}">Name eingeben, Enter – fertig. Vorgehensmodell, Vorlage, Team und Steuerung sind optional: unten anpassen oder später im Projekt.</div>
+              <sc-if value="{{pnw.hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="flex-basis: 100%; font-size: 13px; font-weight: 700; color: #C50F1F">{{pnw.err}}</div></sc-if>
+            </section>
             <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}"><h2 style="margin: 0 0 10px; font-size: 16px">1 · Wie wollt ihr arbeiten?</h2>
               <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 6px">Unsicher, welches Vorgehensmodell passt? Die Hilfe ordnet dein Vorhaben mit zwei Fragen in die Stacey-Matrix ein und schlägt ein Vorgehen vor.</div><button onClick="{{pnw.stToggle}}" style="margin-bottom: 8px; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{accent}}; background: transparent; color: {{t.text}}; font-weight: 600; cursor: pointer">{{pnw.stBtn}}</button>
               <sc-if value="{{pnw.stOpen}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; margin-bottom: 10px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}"><div style="max-width: 420px"><div style="display: flex; gap: 8px"><div style="writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; font-weight: 600; color: {{t.muted}}; text-align: center">Anforderungen: klar → unklar</div><div style="flex: 1; min-width: 0"><div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px"><sc-for list="{{pnw.stGrid}}" as="psg" hint-placeholder-count="25"><button onClick="{{psg.pick}}" aria-label="{{psg.aria}}" aria-pressed="{{psg.sel}}" style="min-height: 34px; border-radius: 5px; border: 2px solid {{psg.ring}}; background: {{psg.bg}}; color: #242424; font-size: 10px; font-weight: 600; cursor: pointer; padding: 0; overflow: hidden">{{psg.mark}}</button></sc-for></div><div style="margin-top: 4px; text-align: center; font-size: 11px; font-weight: 600; color: {{t.muted}}">Lösung / Technik: bekannt → neu</div></div></div></div>
@@ -7022,8 +7028,8 @@ input,textarea,select{font-size:16px!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=02.12.2026_1021"></script>
-<script src="app.js?v=02.12.2026_1021"></script>
+<script src="dc-runtime.js?v=02.12.2026_1458"></script>
+<script src="app.js?v=02.12.2026_1458"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};
