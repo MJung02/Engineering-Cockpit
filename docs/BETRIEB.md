@@ -21,11 +21,11 @@ cp .env.example .env        # POSTGRES_PASSWORD und COCKPIT_SECRET eintragen
 docker compose up -d --build
 ```
 
-- Zwei Container: `db` (PostgreSQL 17) und `cockpit` (Server + Oberfläche, Port 8080).
+- Drei Container: `db` (PostgreSQL 17), `cockpit` (Server + Oberfläche) und `caddy` (HTTPS auf Port 80/443, Zertifikat automatisch für `COCKPIT_DOMAIN`).
 - Daten liegen in den Volumes `pgdaten` (Datenbank) und `cockpitdaten` (Anhänge, tägliche JSON-Sicherung, Protokoll).
 - Update: `git pull && docker compose up -d --build`. Das Schema wird beim Start ergänzt.
 - Sicherung zusätzlich: `docker compose exec db pg_dump -U cockpit cockpit > cockpit.sql`.
-- Vor den Container gehört für den Betrieb im Internet ein Reverse Proxy mit HTTPS (z. B. Caddy oder nginx). Danach das Sitzungs-Cookie auf `secure` stellen.
+- Die Domain muss per DNS auf den Server zeigen, Port 80 und 443 offen. Das Sitzungs-Cookie ist im Docker-Betrieb auf `secure` gestellt.
 - Die lokale KI (llama.cpp) ist im Image noch nicht enthalten.
 - Ohne Docker: PostgreSQL installieren und die Werte `db_host`, `db_port`, `db_name`, `db_user`, `db_password` in `server/cockpit.ini` setzen.
 - Übernahme aus v2.0 (MS SQL Server) bleibt möglich: `pip install pyodbc`, ODBC-Treiber, `v2_db_server` in `cockpit.ini`.

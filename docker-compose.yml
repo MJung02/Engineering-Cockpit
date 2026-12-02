@@ -1,7 +1,9 @@
 # Engineering Cockpit 3 mit PostgreSQL
 #   1. .env.example nach .env kopieren und Passwort + Schlüssel setzen
 #   2. docker compose up -d --build
-#   3. http://<server>:8080 öffnen; die erste Person, die sich registriert, wird Admin
+#   3. https://<COCKPIT_DOMAIN> öffnen; die erste Person, die sich registriert, wird Admin
+#   Caddy holt das HTTPS-Zertifikat selbst (Let's Encrypt). Dafür muss die Domain per DNS auf den Server zeigen
+#   und Port 80/443 offen sein. Ohne Domain: COCKPIT_DOMAIN=localhost (eigenes Zertifikat, Browser warnt).
 services:
   db:
     image: postgres:17-alpine
@@ -32,11 +34,31 @@ services:
       COCKPIT_DB_PASSWORD: ${POSTGRES_PASSWORD}
       # fester Schlüssel, sonst enden alle Anmeldungen bei jedem Neustart des Containers
       COCKPIT_SECRET: ${COCKPIT_SECRET:?COCKPIT_SECRET in .env setzen}
-    ports:
-      - "${COCKPIT_PORT:-8080}:8080"
+      COCKPIT_COOKIE_SECURE: "1"
+    # kein Port nach außen: erreichbar nur über Caddy
+    expose:
+      - "8080"
     volumes:
       - cockpitdaten:/daten   # Anhänge, tägliche JSON-Sicherungen, server.log
 
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - cockpit
+    environment:
+      COCKPIT_DOMAIN: ${COCKPIT_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydaten:/data
+      - caddyconfig:/config
+
 volumes:
+  caddydaten:
+  caddyconfig:
   pgdaten:
   cockpitdaten:

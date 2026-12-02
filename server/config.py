@@ -29,6 +29,8 @@ _DEFAULTS = {
     'v2_db_user': '',
     'v2_db_password': '',
     'session_days': '14',
+    # 1 = Sitzungs-Cookie nur über HTTPS (hinter Caddy/Reverse Proxy einschalten)
+    'cookie_secure': '0',
     'secret': '',
 }
 

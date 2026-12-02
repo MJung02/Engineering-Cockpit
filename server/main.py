@@ -63,7 +63,8 @@ def hauptadmin_pruefen(u):
 
 
 def _set_cookie(resp: Response, tok, days):
-    resp.set_cookie(auth.COOKIE, tok, max_age=days * 86400, httponly=True, samesite='lax', path='/')
+    # hinter HTTPS (Caddy) nur über verschlüsselte Verbindungen senden: COCKPIT_COOKIE_SECURE=1
+    resp.set_cookie(auth.COOKIE, tok, max_age=days * 86400, httponly=True, secure=CFG['cookie_secure'] == '1', samesite='lax', path='/')
 
 
 # ---------- Anmeldung ----------
