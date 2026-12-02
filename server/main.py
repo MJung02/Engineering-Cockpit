@@ -819,6 +819,37 @@ def admin_firmen(u=Depends(admin_user)):
     return firmen.alle()
 
 
+@app.post('/api/v1/firma/gruenden')
+def firma_gruenden(body: dict = Body(...), u=Depends(current_user)):
+    """Selbstbedienung: Eine Privatperson legt einen Firmenbereich an und wird dessen Admin.
+    Domains (für Microsoft-SSO) bestätigt danach der Haupt-Admin der Plattform."""
+    if db.get_setting('firmen_selbst', '1') != '1':
+        raise HTTPException(403, 'Firmenbereiche legt auf dieser Plattform der Betreiber an. Bitte dort anfragen.')
+    if u.get('firma_id'):
+        raise HTTPException(400, 'Du gehörst schon zu einer Firma.')
+    if u['rolle'] == 'gast':
+        raise HTTPException(403, 'Gäste können keine Firma anlegen.')
+    name = (body.get('name') or '').strip()
+    if len(name) < 2:
+        raise HTTPException(400, 'Bitte den Namen der Firma eingeben.')
+    try:
+        f = firmen.anlegen(name[:120], '')
+    except firmen.DomainFehler as e:
+        raise HTTPException(400, str(e))
+    firmen.zuordnen(u['id'], f['id'], 'admin')
+    # Haupt-Admin informieren (Glocke)
+    jetzt = dt.datetime.utcnow().isoformat(timespec='seconds') + 'Z'
+    msgs = []
+    for a in auth.all_users():
+        if auth.ist_hauptadmin(a) and a['id'] != u['id']:
+            mid = 'fg' + uuid.uuid4().hex[:12]
+            msgs.append({'typ': 'msg', 'id': mid, 'an': a['id'], 'daten': {'id': mid, 'an': a['kuerzel'], 'von': u['kuerzel'], 'typ': 'system', 'at': jetzt, 'ctx': 'Verwaltung', 'ref': {},
+                         'titel': 'Neue Firma: ' + f['name'], 'text': u['name'] + ' (' + u['email'] + ') hat den Firmenbereich „' + f['name'] + '“ angelegt. Domains für Microsoft-SSO bestätigst du unter Verwaltung › Firmen.'}})
+    if msgs:
+        store.push(u, msgs)
+    return {'ok': True, 'firma': f}
+
+
 @app.post('/api/v1/admin/firmen')
 def admin_firma_neu(body: dict = Body(...), u=Depends(admin_user)):
     name = (body.get('name') or '').strip()

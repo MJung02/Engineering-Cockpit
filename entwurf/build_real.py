@@ -342,8 +342,8 @@ API_SEC = r'''              <sc-if value="{{pcat.is.api}}" hint-placeholder-val=
               </section></sc-if>
 '''
 # --- Einstellungen › API und MCP: eigene Schlüssel für andere Programme und KI-Assistenten ---
-code = sub(code, "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']];", "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat(" + REAL + " ? [['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);")
-code = sub(code, "      pcat, kto, vnodes,", "      pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), vnodes,")
+code = sub(code, "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']];", "['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat(" + REAL + " ? [['firma', 'Firma', '🏢'], ['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);")
+code = sub(code, "      pcat, kto, vnodes,", "      pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), fgr: (typeof ecFirmaVals === 'function' ? ecFirmaVals(this) : {}), vnodes,")
 DSG_SEC = r'''              <sc-if value="{{pcat.is.daten}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 14px">
                 <h2 style="margin: 0; font-size: 16px">Meine Daten</h2>
                 <div style="display: flex; flex-direction: column; gap: 8px">
@@ -359,7 +359,17 @@ DSG_SEC = r'''              <sc-if value="{{pcat.is.daten}}" hint-placeholder-va
                 </div>
               </section></sc-if>
 '''
-tpl = sub(tpl, '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">', API_SEC + DSG_SEC + '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">')
+FIRMA_SEC = r'''              <sc-if value="{{pcat.is.firma}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
+                <h2 style="margin: 0; font-size: 16px">Firma</h2>
+                <sc-if value="{{fgr.drin}}" hint-placeholder-val="{{false}}"><div style="font-size: 14px">Du gehörst zur Firma <b>{{fgr.name}}</b> ({{fgr.rolle}}). Mitarbeiter, Einladungen, Microsoft-Anmeldung, Organigramm und Freigaben verwalten Firmen-Admins unter <b>Verwaltung</b> (oben rechts über dein Profilbild).</div></sc-if>
+                <sc-if value="{{fgr.frei}}" hint-placeholder-val="{{true}}">
+                  <div style="font-size: 13px; color: {{t.muted}}">Du nutzt das Cockpit als Privatperson. Mit einem Firmenbereich bekommt dein Team gemeinsame Teams, Freigabewege, Abwesenheiten, Organigramm und Anmeldung mit dem Firmenkonto (Microsoft). Du wirst Admin der Firma und lädst Kollegen per Link ein. Deine bisherigen Projekte bleiben erhalten.</div>
+                  <input type="text" aria-label="Name der Firma" placeholder="Name der Firma, z. B. Muster Anlagenbau GmbH" value="{{fgr.wert}}" onInput="{{fgr.setWert}}" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; max-width: 420px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><button onClick="{{fgr.go}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Firmenbereich anlegen</button><span role="status" style="font-size: 13px; color: #B42318">{{fgr.msg}}</span></div>
+                </sc-if>
+              </section></sc-if>
+'''
+tpl = sub(tpl, '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">', API_SEC + DSG_SEC + FIRMA_SEC + '              <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}">')
 
 # --- Assistent (Chat): echte Datumsangaben, sauberer Aufgabentitel, freie Fragen an die KI auf dem Server ---
 code = sub(code, "const WD = { montag: '2026-11-16'", "const WD = " + REAL + " ? ecWD() : { montag: '2026-11-16'")

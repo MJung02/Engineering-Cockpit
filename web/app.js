@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-02 09:50 */
+/* Engineering Cockpit – App, Stand 2026-12-02 09:51 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -3421,7 +3421,7 @@ class Component extends DCLogic {
     const tg = (on, label, go) => ({ label, checked: on ? 'true' : 'false', track: on ? GREEN : t.strong, justify: on ? 'flex-end' : 'flex-start', go });
     const SKILL_SUG = ['EPLAN', 'Python', 'Hydraulik', 'Siemens S7-1500', 'Risikobeurteilung (CE)', 'Englisch verhandlungssicher'].filter(k => !(k in PF.levels));
     // Einstellungen: Rubriken links, eine Rubrik rechts
-    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);
+    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['firma', 'Firma', '🏢'], ['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);
     const pcatCur = PCATS.some(c => c[0] === s.prfCat) ? s.prfCat : 'profil';
     const pcat = { is: Object.assign({}, ...PCATS.map(([k]) => ({ [k]: pcatCur === k }))), list: PCATS.map(([k, l, ic]) => ({ label: l, icon: ic, cur: pcatCur === k ? 'page' : 'false', bg: pcatCur === k ? t.soft : 'transparent', fw: pcatCur === k ? '700' : '500', line: pcatCur === k ? accent : 'transparent', go: () => this.setState({ prfCat: k, profMsg: '' }) })) };
     const ktoS = s.ktoPw || {}, me0 = (typeof window !== 'undefined' && window.ecMe) || {}, setKto = k => e => this.setState({ ktoPw: Object.assign({}, this.state.ktoPw, { [k]: e && e.target ? e.target.value : '', msg: '' }) });
@@ -5024,7 +5024,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), fgr: (typeof ecFirmaVals === 'function' ? ecFirmaVals(this) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -6069,6 +6069,24 @@ function ecDsgVals(app) {
         .then(r => r.json().then(j => [r.ok, j]))
         .then(([ok, j]) => { if (!ok) return app.setState({ dsgMsg: j.fehler || j.detail || 'Löschen fehlgeschlagen.' }); try { localStorage.clear(); } catch (e) { /* egal */ } location.replace(location.pathname); })
         .catch(() => app.setState({ dsgMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+    }
+  };
+}
+
+// ---------- Profil › Firma: Firmenbereich selbst anlegen ----------
+function ecFirmaVals(app) {
+  const s = app.state, f = (window.ecMe && window.ecMe.firma) || null;
+  return {
+    drin: !!f, frei: !f, name: f ? f.name : '', rolle: f ? (f.rolle === 'admin' ? 'Admin' : 'Mitglied') : '',
+    wert: s.fgrName || '', msg: s.fgrMsg || '',
+    setWert: e => app.setState({ fgrName: e && e.target ? e.target.value : '', fgrMsg: '' }),
+    go: () => {
+      const n = (s.fgrName || '').trim(); if (n.length < 2) return app.setState({ fgrMsg: 'Bitte den Namen der Firma eingeben.' });
+      if (!window.confirm('Firmenbereich „' + n + '“ anlegen? Du wirst Admin dieser Firma.')) return;
+      fetch('api/v1/firma/gruenden', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n }) })
+        .then(r => r.json().then(j => [r.ok, j]))
+        .then(([ok, j]) => (ok ? location.reload() : app.setState({ fgrMsg: j.fehler || j.detail || 'Anlegen fehlgeschlagen.' })))
+        .catch(() => app.setState({ fgrMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
     }
   };
 }

@@ -990,3 +990,21 @@ function ecDsgVals(app) {
     }
   };
 }
+
+// ---------- Profil › Firma: Firmenbereich selbst anlegen ----------
+function ecFirmaVals(app) {
+  const s = app.state, f = (window.ecMe && window.ecMe.firma) || null;
+  return {
+    drin: !!f, frei: !f, name: f ? f.name : '', rolle: f ? (f.rolle === 'admin' ? 'Admin' : 'Mitglied') : '',
+    wert: s.fgrName || '', msg: s.fgrMsg || '',
+    setWert: e => app.setState({ fgrName: e && e.target ? e.target.value : '', fgrMsg: '' }),
+    go: () => {
+      const n = (s.fgrName || '').trim(); if (n.length < 2) return app.setState({ fgrMsg: 'Bitte den Namen der Firma eingeben.' });
+      if (!window.confirm('Firmenbereich „' + n + '“ anlegen? Du wirst Admin dieser Firma.')) return;
+      fetch('api/v1/firma/gruenden', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n }) })
+        .then(r => r.json().then(j => [r.ok, j]))
+        .then(([ok, j]) => (ok ? location.reload() : app.setState({ fgrMsg: j.fehler || j.detail || 'Anlegen fehlgeschlagen.' })))
+        .catch(() => app.setState({ fgrMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+    }
+  };
+}
