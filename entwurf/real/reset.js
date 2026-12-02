@@ -889,8 +889,8 @@ function ecOlLoad(app) {
 function ecOlInit(app) {
   if (!window.ecDesktop || ecOLs.started) return '';
   ecOLs.started = true; document.body.classList.add('ec-desktop');
-  setTimeout(() => ecOlLoad(app), 0); setInterval(() => ecOlLoad(app), 5 * 60e3);
-  window.addEventListener('focus', () => { if (Date.now() - ecOLs.at > 60e3) ecOlLoad(app); });
+  setTimeout(() => { ecOlLoad(app); ecMailLoad(app); }, 0); setInterval(() => { ecOlLoad(app); ecMailLoad(app); }, 5 * 60e3);
+  window.addEventListener('focus', () => { if (Date.now() - ecOLs.at > 60e3) ecOlLoad(app); if (Date.now() - ecMB.at > 60e3) ecMailLoad(app); });
   return '';
 }
 function ecOutlookMap() { return ecOL; }
@@ -913,4 +913,62 @@ function ecMeetToOutlook(m) {
 function ecOlNote() {
   if (window.ecDesktop) return ecOLs.err ? 'Desktop-App: ' + ecOLs.err : 'Verbunden mit Outlook auf diesem PC' + (ecOLs.version ? ' (Version ' + ecOLs.version + ')' : '') + '. „Mein Tag“ zeigt deine Termine; ins Outlook schreibt das Cockpit nur auf deinen Klick.';
   return 'Outlook gibt es in der Desktop-App „Engineering Cockpit“: dort zeigt „Mein Tag“ deine Termine, Fokuszeiten und Besprechungen landen in Outlook, Mail-Entwürfe öffnen sich dort. Im Browser ist Outlook ausgeblendet. Download: ' + EC_DL;
+}
+
+// ---------- Outlook-Mails → KI-Antwortentwürfe (nur Desktop-App, nur mit „KI-Hilfe mit Outlook“) ----------
+// Die App liest ungelesene Mails (7 Tage), überspringt Newsletter und automatische Mails, ordnet sie einem Projekt zu
+// und lässt die KI auf dem Server nacheinander einen Entwurf schreiben. Gesendet wird nie automatisch.
+const ecMB = { list: [], err: '', at: 0, busy: false, dr: {} };
+const EC_AUTO_VON = /no-?reply|do-?not-?reply|newsletter|news@|notification|notify|benachrichtigung|mailer-daemon|postmaster|@microsoft\.com|microsoftonline|power ?apps|power ?automate|sharepoint|yammer|linkedin|xing|marketing|bounce/i;
+const EC_AUTO_BETR = /newsletter|abwesenheit|out of office|automatische antwort|automatic reply|unzustellbar|undeliverable|delivery status|abonnement|unsubscribe|webinar/i;
+function ecMailAuto(m) { return (m.klasse && !/^IPM\.Note/i.test(m.klasse)) || EC_AUTO_VON.test((m.von || '') + ' ' + (m.adresse || '')) || EC_AUTO_BETR.test(m.betreff || '') || /abmelden|unsubscribe|abbestellen/i.test(String(m.text || '').slice(-1500)); }
+function ecMailWann(iso) { if (!iso) return ''; const d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function ecMailLoad(app) {
+  if (!window.ecDesktop || !window.ecDesktop.outlook || !window.ecDesktop.outlook.mails || ecMB.busy) return;
+  const P = app.state.kiPref || {}; if (!P.outlook || !P.drafts || P.replies === false) return;
+  ecMB.busy = true;
+  window.ecDesktop.outlook.mails(7, 25).then(r => {
+    ecMB.busy = false; ecMB.at = Date.now();
+    if (!r || r.fehler) { ecMB.err = (r && r.fehler) || 'Outlook antwortet nicht.'; app.setState({ olRev: Date.now() }); return; }
+    ecMB.list = (Array.isArray(r.mails) ? r.mails : (r.mails ? [r.mails] : [])).filter(m => m && m.id && !ecMailAuto(m));
+    ecMB.err = ''; app.setState({ olRev: Date.now() }); ecMailKi(app);
+  }, () => { ecMB.busy = false; });
+}
+let ecMailKiLaeuft = false;
+function ecMailKi(app) {
+  if (ecMailKiLaeuft) return;
+  const m = ecMB.list.find(x => !ecMB.dr[x.id] && !(app.state.drState || {})['m:' + x.id]); if (!m) return;
+  ecMailKiLaeuft = true; ecMB.dr[m.id] = { busy: true }; app.setState({ olRev: Date.now() });
+  let u = null; try { u = ecFindProj(app, (m.betreff || '') + ' ' + String(m.text || '').slice(0, 3000)); } catch (e) { u = null; }
+  let fakten = ''; try { fakten = u ? ecProjFakten(app, u) : ecMeineFakten(app); } catch (e) { fakten = ''; }
+  const eingabe = 'E-Mail von ' + (m.von || m.adresse || 'unbekannt') + ' am ' + ecMailWann(m.zeit) + '\nBetreff: ' + (m.betreff || '') + '\n\n' + String(m.text || '').slice(0, 3500)
+    + (fakten ? '\n\nFakten aus dem Cockpit (nur diese verwenden):\n' + fakten : '');
+  const fertig = (text, err) => { ecMB.dr[m.id] = { text: text || '', err: err || '', proj: u ? u.name : '' }; ecMailKiLaeuft = false; app.setState({ olRev: Date.now() }); setTimeout(() => ecMailKi(app), 200); };
+  fetch('api/v1/ki/text', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aufgabe: 'mailantwort', eingabe }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => (ok && j.text ? fertig(j.text) : fertig('', j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.')))
+    .catch(() => fertig('', 'Server nicht erreichbar.'));
+}
+function ecMailDrafts(app) {
+  if (!window.ecDesktop) return [];
+  return ecMB.list.map(m => {
+    const d = ecMB.dr[m.id], warte = !d || d.busy, vn = String(m.von || '').replace(/^.*,\s*/, '').split(' ')[0] || '';
+    const text = warte ? '' : (d.text || ('Hallo ' + vn + ',\n\n[bitte ergänzen]\n\nViele Grüße'));
+    return { id: 'm:' + m.id, olId: m.id, kind: 'Antwort auf Mail', icon: '✉', ch: 'mail', pref: 'replies',
+      to: (m.von || '') + (m.adresse && m.adresse !== m.von ? ' <' + m.adresse + '>' : ''),
+      subject: /^(aw|re|antw|wg|fw):/i.test(m.betreff || '') ? m.betreff : 'AW: ' + (m.betreff || '(ohne Betreff)'),
+      why: (warte ? '⏳ Die KI schreibt gerade den Entwurf … ' : (d.err ? 'KI nicht verfügbar (' + d.err + '), Vorlage zum Ausfüllen. ' : ''))
+        + (d && d.proj ? 'Passt zu Projekt „' + d.proj + '“.' : 'Ungelesene Mail, keinem Projekt zugeordnet.'),
+      orig: { from: (m.von || '') + (m.adresse ? ' <' + m.adresse + '>' : ''), when: ecMailWann(m.zeit), subject: m.betreff || '', text: String(m.text || '').trim().slice(0, 1500) },
+      vars: [['Entwurf', text]] };
+  });
+}
+function ecMailOpen(app, d, text, done) {
+  app.setState({ drMsg: 'Öffne die Antwort in Outlook …' });
+  window.ecDesktop.outlook.antworten({ id: d.olId, text }).then(r => (r && r.fehler ? app.setState({ drMsg: 'Outlook: ' + r.fehler })
+    : done('outlook', 'Die Antwort auf „' + d.orig.subject + '“ ist in Outlook geöffnet, dein Text steht über der Originalmail. Dort prüfen und selbst senden.')));
+}
+function ecMailNote() {
+  if (!window.ecDesktop) return 'Antwortentwürfe auf deine Mails gibt es in der Desktop-App „Engineering Cockpit“: Sie liest deine ungelesenen Outlook-Mails, die KI schreibt einen Vorschlag, und „In Outlook öffnen“ öffnet die Antwort auf die Originalmail. Download: ' + EC_DL;
+  return (ecMB.err ? 'Outlook: ' + ecMB.err + ' ' : '') + 'Die Desktop-App liest deine ungelesenen Mails der letzten 7 Tage aus Outlook (ohne Newsletter und automatische Mails). Die KI auf dem Cockpit-Server schreibt einen Vorschlag mit Fakten aus deinen Projekten; fehlende Angaben stehen als [bitte ergänzen] drin. „In Outlook öffnen“ öffnet die Antwort auf die Originalmail. Senden kannst nur du.';
 }

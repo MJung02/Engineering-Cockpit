@@ -1,7 +1,7 @@
 {
   "name": "engineering-cockpit-desktop",
   "productName": "Engineering Cockpit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Engineering Cockpit als Desktop-App mit Outlook-Anbindung",
   "main": "main.js",
   "author": "Manuel Jung",
@@ -32,17 +32,21 @@
       "package.json"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.png"
     },
     "mac": {
       "target": [
         {
           "target": "dmg",
-          "arch": ["universal"]
+          "arch": [
+            "universal"
+          ]
         }
       ],
       "category": "public.app-category.productivity",
-      "identity": null
+      "identity": null,
+      "icon": "build/icon.png"
     },
     "dmg": {
       "artifactName": "Engineering-Cockpit-${version}-mac.dmg"

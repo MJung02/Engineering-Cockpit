@@ -30,6 +30,28 @@ if ($in.ort) { $a.Location = [string]$in.ort }
 if ($in.text) { $a.Body = [string]$in.text }
 if ($in.kategorie) { $a.Categories = [string]$in.kategorie }
 if ($in.anzeigen) { $a.Display($false); Ausgabe @{ ok = $true; angezeigt = $true } } else { $a.Save(); Ausgabe @{ ok = $true; id = $a.EntryID } }`,
+  // ungelesene Mails im Posteingang (nur lesen; nichts wird als gelesen markiert)
+  mails: `
+$ns = $ol.GetNamespace('MAPI'); $box = $ns.GetDefaultFolder(6)
+$seit = (Get-Date).AddDays(-[int]$in.tage).ToString('g')
+$f = $box.Items.Restrict("[Unread] = true AND [ReceivedTime] >= '$seit'"); $f.Sort('[ReceivedTime]', $true)
+$out = @(); $n = 0
+foreach ($x in $f) { if ($x.Class -ne 43) { continue }; $n++; if ($n -gt [int]$in.max) { break }
+  $adr = [string]$x.SenderEmailAddress
+  if ($x.SenderEmailType -eq 'EX') { try { $adr = [string]$x.Sender.GetExchangeUser().PrimarySmtpAddress } catch {} }
+  $txt = [string]$x.Body; if ($txt.Length -gt 6000) { $txt = $txt.Substring(0, 6000) }
+  $out += @{ id = [string]$x.EntryID; von = [string]$x.SenderName; adresse = $adr; betreff = [string]$x.Subject; text = $txt;
+             zeit = $x.ReceivedTime.ToString('s'); an = [string]$x.To; cc = [string]$x.CC; klasse = [string]$x.MessageClass } }
+Ausgabe @{ ok = $true; mails = $out }`,
+  // Antwort auf die Originalmail öffnen, Entwurfstext oben; senden nur die Person selbst
+  antworten: `
+$m = $ol.GetNamespace('MAPI').GetItemFromID([string]$in.id)
+$r = if ($in.alle) { $m.ReplyAll() } else { $m.Reply() }
+$h = [string]$r.HTMLBody; $i = $h.IndexOf('<body', [StringComparison]::OrdinalIgnoreCase)
+if ($i -ge 0) { $j = $h.IndexOf('>', $i); $h = $h.Insert($j + 1, [string]$in.html) } else { $h = [string]$in.html + $h }
+$r.HTMLBody = $h
+$r.Display($false)
+Ausgabe @{ ok = $true }`,
   mail: `
 $m = $ol.CreateItem(0)
 if ($in.an) { $m.To = [string]$in.an }
@@ -53,11 +75,18 @@ function rufe(aktion, daten) {
 // Eingaben prüfen, bevor sie zu Outlook gehen
 const iso = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?)?$/.test(v);
 const txt = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+// Entwurfstext als HTML-Absatz (maskiert), damit er über dem zitierten Original steht
+const htmlAbsatz = t => '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">' +
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '<br>') + '</div><br>';
 module.exports = {
   status: () => rufe('status'),
   termine: a => (iso(a && a.von) && iso(a && a.bis) ? rufe('termine', { von: a.von, bis: a.bis }) : Promise.resolve({ fehler: 'Zeitraum ungültig.' })),
   termin: a => (a && iso(a.start) && iso(a.ende) && txt(a.titel, 250)
     ? rufe('termin', { titel: txt(a.titel, 250), start: a.start, ende: a.ende, ort: txt(a.ort, 250), text: txt(a.text, 20000), kategorie: txt(a.kategorie, 100), anzeigen: !!a.anzeigen })
     : Promise.resolve({ fehler: 'Termin unvollständig (Titel, Beginn, Ende).' })),
+  mails: a => rufe('mails', { tage: Math.min(30, Math.max(1, +(a && a.tage) || 7)), max: Math.min(50, Math.max(1, +(a && a.max) || 25)) }),
+  antworten: a => (a && typeof a.id === 'string' && /^[0-9A-Fa-f]{20,600}$/.test(a.id)
+    ? rufe('antworten', { id: a.id, alle: !!a.alle, html: htmlAbsatz(txt(a.text, 50000)) })
+    : Promise.resolve({ fehler: 'Mail nicht gefunden.' })),
   mail: a => rufe('mail', { an: txt(a && a.an, 1000), betreff: txt(a && a.betreff, 500), text: txt(a && a.text, 100000) })
 };

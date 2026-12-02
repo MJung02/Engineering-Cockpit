@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('ecDesktop', {
     status: () => ipcRenderer.invoke('ol:status'),
     termine: (von, bis) => ipcRenderer.invoke('ol:termine', { von, bis }),
     termin: t => ipcRenderer.invoke('ol:termin', t),
-    mail: m => ipcRenderer.invoke('ol:mail', m)
+    mail: m => ipcRenderer.invoke('ol:mail', m),
+    mails: (tage, max) => ipcRenderer.invoke('ol:mails', { tage, max }),
+    antworten: a => ipcRenderer.invoke('ol:antworten', a)
   }
 });

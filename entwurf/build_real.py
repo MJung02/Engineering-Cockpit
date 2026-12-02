@@ -46,7 +46,10 @@ code = sub(code, "const days = [['Fr 13.11.', '2026-11-13'], ['Mo 16.11.', '2026
 code = sub(code, "const MEET = {", "const MEET = " + REAL + " ? (typeof ecMeetMap === 'function' ? ecMeetMap() : {}) : {")
 code = sub(code, "const OUTLOOK = {", "const OUTLOOK = " + REAL + " ? (typeof ecOutlookMap === 'function' ? ecOutlookMap() : {}) : {")
 code = sub(code, "const MTG = [", "const MTG = " + REAL + " ? [] : [")
-code = sub(code, "    const DRAFTS = [", "    const DRAFTS = " + REAL + " ? [] : [")  # KI-Mailentwürfe erst mit echter Mail-Anbindung
+code = sub(code, "    const DRAFTS = [", "    const DRAFTS = " + REAL + " ? (typeof ecMailDrafts === 'function' ? ecMailDrafts(this) : []) : [")  # echte Mails aus Outlook (Desktop-App)
+code = sub(code, "    const CH = { mail: ['In Outlook als Entwurf', 'Direkt senden'],", "    const CH = { mail: " + REAL + " ? ['In Outlook öffnen', null] : ['In Outlook als Entwurf', 'Direkt senden'],")
+code = sub(code, "        if (d.ch === 'mail') return done('outlook', '„' + d.subject + '“ würde jetzt in Outlook › Entwürfe liegen", "        if (d.ch === 'mail' && d.olId && window.ecDesktop) return ecMailOpen(this, d, textNow(), done);\n        if (d.ch === 'mail') return done('outlook', '„' + d.subject + '“ würde jetzt in Outlook › Entwürfe liegen")
+code = sub(code, "      note: 'Die KI auf dem Cockpit-Server liest neue Mails zu deinen Projekten (über Microsoft Graph)", "      note: (" + REAL + " && typeof ecMailNote === 'function') ? ecMailNote() : 'Die KI auf dem Cockpit-Server liest neue Mails zu deinen Projekten (über Microsoft Graph)")
 code = sub(code, "{ label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') }", "(" + REAL + " ? (() => { const A = Object.values(s.antraege || {}).filter(a => a && ['eingereicht', 'bewertung', 'rueckfrage'].includes(a.status)); return { label: 'Offene Anträge', value: A.length, sub: A.length ? A.filter(a => a.an === 'Du').length + ' warten auf deine Entscheidung' : 'keine offenen Anträge', color: accentText, ring: t.border, pressed: 'false', go: () => this.setState({ screen: 'eingang' }) }; })() : { label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') })")
 code = sub(code, "const KWS = [", "const KWS = " + REAL + " ? ecKws() : [")
 code = sub(code, "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso)", "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso && (!" + REAL + " || !['sm42', 'rl2', 'pd', 'ih'].includes(this.pkOfNode(n.id))))")
@@ -585,7 +588,7 @@ _old = "    if (window.console) console.error(er);\n"
 assert _rt.count(_old) == 1
 _rt = _rt.replace(_old, _old + "    try { window.__ecErrN = (window.__ecErrN || 0) + 1; var k0 = String(er && er.message || er); window.__ecErrSeen = window.__ecErrSeen || {}; if (window.__ecErrN <= 5 && !window.__ecErrSeen[k0]) { window.__ecErrSeen[k0] = 1; var a0 = window.dcApp, s0 = a0 && a0.state || {}; var p0 = s0.proj || s0.upSel || ''; fetch('api/v1/clientfehler', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg: k0.slice(0, 500), stack: String(er && er.stack || '').slice(0, 2500), screen: s0.screen, proj: p0, ptab: s0.ptab, upTab: s0.upTab, planV: (s0.upPlanV || {})[p0], mview: JSON.stringify(s0.mview || {}).slice(0, 400), panel: JSON.stringify(s0.panel || null).slice(0, 200), url: location.hash }) }).catch(function () {}); } } catch (e2) { /* Meldung ist nur Hilfe */ }\n")
 io.open(os.path.join(OUT, 'dc-runtime.js'), 'w', encoding='utf-8', newline='\n').write(_rt)
-for f in ('sync.js', 'boot.js', 'admin.html'):
+for f in ('sync.js', 'boot.js', 'admin.html', 'favicon.png'):
     shutil.copy(os.path.join(E, 'real', f), os.path.join(OUT, f))
 vend = os.path.join(ROOT, 'vendor')
 if os.path.isdir(vend):
@@ -651,6 +654,7 @@ html = '''<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engineering Cockpit</title>
+<link rel="icon" type="image/png" href="favicon.png">
 ''' + helmet.strip() + '\n' + CSS + '''
 <script>window.EC_REAL = true; (function () { var d = new Date(); window.EC_TODAY = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(); window.__dcProps = ''' + json.dumps(props) + ''';</script>
 </head>

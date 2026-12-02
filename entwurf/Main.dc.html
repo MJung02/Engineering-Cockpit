@@ -7036,7 +7036,29 @@ const BUCKET = { 'Backlog': '#5C5C5C', 'Fokus': '#0F6CBD', 'Warten auf': '#A33F0
 if (typeof document !== 'undefined' && !window.__ecKeys) { window.__ecKeys = true;
   document.addEventListener('keydown', e => { if (!(e.ctrlKey || e.metaKey) || e.altKey || String(e.key).toLowerCase() !== 'm') return; e.preventDefault();
     if (e.shiftKey) { const b = document.querySelector('[aria-label="KI-Assistent"]'); if (b) b.click(); return; }
-    const f = document.getElementById('suche'); if (f) { f.focus(); if (f.select) f.select(); } }); }
+    const f = document.getElementById('suche'); if (f) { f.focus(); if (f.select) f.select(); } });
+  // Enter bestätigt Eingaben: in einem einzeiligen Feld klickt Enter den passenden Knopf daneben (Hinzufügen, Anlegen, Speichern …),
+  // in mehrzeiligen Feldern Strg/Cmd+Enter. Felder mit eigenem Enter-Handler (Chat, Retro, Kanban …) bleiben unberührt.
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented || e.altKey || e.shiftKey) return;
+    const t = e.target; if (!t || !t.tagName || (t.__h && t.__h.keydown)) return;
+    const tag = t.tagName, ty = String(t.type || 'text').toLowerCase();
+    if (tag === 'TEXTAREA') { if (!(e.ctrlKey || e.metaKey)) return; }
+    else if (tag !== 'INPUT' || (e.ctrlKey || e.metaKey) || !['text', 'search', 'email', 'number', 'date', 'time', 'datetime-local', 'url', 'tel', 'password'].includes(ty) || t.id === 'suche') return;
+    const OK = /hinzuf|anlegen|speichern|übernehmen|erstellen|eintragen|hinzu\b|^\s*\+|^\s*ok\s*$|^\s*✓|bestätigen|senden|einreichen|anmelden|registrieren|weiter/i;
+    const NEIN = /löschen|entfernen|abbrechen|schließen|✕|×|zurück/i;
+    const sichtbar = b => !b.disabled && b.offsetParent !== null;
+    let c = t.parentElement;
+    for (let i = 0; c && i < 5; i++, c = c.parentElement) {
+      const nach = [...c.querySelectorAll('button')].filter(b => sichtbar(b) && (t.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (!nach.length) continue;
+      const txt = b => (b.textContent || b.getAttribute('aria-label') || '').trim();
+      const ziel = nach.find(b => OK.test(txt(b)) && !NEIN.test(txt(b))) || (nach.length === 1 && !NEIN.test(txt(nach[0])) ? nach[0] : null);
+      if (ziel) { e.preventDefault(); ziel.click(); setTimeout(() => { if (document.contains(t) && !t.disabled) t.focus(); }, 0); }
+      return;
+    }
+  });
+}
 const PCODE = { 'SM42 Schraubstation': 'SM42', 'Retrofit Linie 2': 'RL2', 'Prüfstand Drehmoment': 'PD', 'Instandhaltung Halle 2': 'IH', 'Ohne Projekt': 'ICH', 'MES-Anbindung Halle 1': 'MES' }, KCNT = {};
 const LNK_SEED = { t12: [['blockiert durch', 't1']] };
 const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['13.11. 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };

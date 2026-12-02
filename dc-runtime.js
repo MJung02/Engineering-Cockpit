@@ -64,7 +64,7 @@
 
   function setEv(el, ev) {
     el.__h = ev; el.__l = el.__l || {};
-    for (var k in ev) if (!el.__l[k]) { el.__l[k] = 1; (function (type) { el.addEventListener(type, function (e) { var h = el.__h && el.__h[type]; if (typeof h === 'function') { try { h(e); } catch (er) { report(er); } } }); })(k); }
+    for (var k in ev) if (!el.__l[k]) { el.__l[k] = 1; (function (type) { el.addEventListener(type, function (e) { var h = el.__h && el.__h[type]; if (type === 'click' && el.getAttribute && el.getAttribute('data-confirm') && !window.confirm(el.getAttribute('data-confirm'))) return; if (typeof h === 'function') { try { h(e); } catch (er) { report(er); } } }); })(k); }
   }
   function setAttrs(el, at, fresh) {
     var isVal = (el.localName === 'input' && el.type !== 'file') || el.localName === 'textarea';

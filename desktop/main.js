@@ -46,7 +46,7 @@ function menue() {
     { label: 'Ansicht', submenu: [{ role: 'zoomIn', label: 'Größer' }, { role: 'zoomOut', label: 'Kleiner' }, { role: 'resetZoom', label: 'Normale Größe' }, { role: 'togglefullscreen', label: 'Vollbild' }] },
     { label: 'Hilfe', submenu: [
       { label: 'Nach Updates suchen', click: () => updatesPruefen(true) },
-      { label: 'Über Engineering Cockpit', click: () => dialog.showMessageBox(fenster, { title: 'Engineering Cockpit', message: 'Engineering Cockpit Desktop ' + app.getVersion(), detail: 'Server: ' + konf.server + '\nOutlook-Anbindung: klassisches Outlook für Windows' }) }] }
+      { label: 'Über Engineering Cockpit', click: () => dialog.showMessageBox(fenster, { title: 'Engineering Cockpit', message: 'Engineering Cockpit Desktop ' + app.getVersion(), detail: 'Server: ' + konf.server + '\nOutlook-Anbindung: klassisches Outlook für Windows (Termine, ungelesene Mails, Antwortentwürfe)' }) }] }
   ]));
 }
 
@@ -68,6 +68,8 @@ ipcMain.handle('ol:status', nurVomServer(() => outlook.status()));
 ipcMain.handle('ol:termine', nurVomServer(a => outlook.termine(a)));
 ipcMain.handle('ol:termin', nurVomServer(a => outlook.termin(a)));
 ipcMain.handle('ol:mail', nurVomServer(a => outlook.mail(a)));
+ipcMain.handle('ol:mails', nurVomServer(a => outlook.mails(a)));
+ipcMain.handle('ol:antworten', nurVomServer(a => outlook.antworten(a)));
 ipcMain.handle('setup:get', () => ({ server: konf.server || '' }));
 ipcMain.handle('setup:set', (e, url) => {
   let u; try { u = new URL(String(url).trim()); } catch (er) { return { fehler: 'Bitte eine Adresse wie https://cockpit.firma.de eingeben.' }; }

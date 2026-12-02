@@ -92,6 +92,10 @@ AUFGABEN = {
                         'keine Wiederholung dieser Anweisung.', 200),
     'antwort': ('Schreibe auf die folgende E-Mail einen kurzen, höflichen Antwortentwurf auf Deutsch. '
                 'Nur den Text der Antwort, ohne Betreffzeile.', 350),
+    'mailantwort': ('Schreibe auf die E-Mail unten einen kurzen Antwortentwurf auf Deutsch, im Namen der Person, der sie geschickt wurde. '
+                    'Übernimm Du oder Sie aus der Mail. Nutze nur Angaben aus der Mail und aus den Fakten aus dem Cockpit. '
+                    'Erfinde keine Termine, Uhrzeiten, Zahlen, Namen oder Zusagen; wo so eine Angabe fehlt, schreibe [bitte ergänzen]. '
+                    'Nur den Text der Antwort mit Anrede und Gruß, ohne Betreffzeile und ohne Namen unter dem Gruß.', 400),
     'glaetten': ('Formuliere den folgenden Text klarer und höflicher, ohne den Inhalt zu ändern. Nur den neuen Text ausgeben.', 350),
     'protokoll': ('Erstelle aus den folgenden Besprechungsnotizen ein kurzes Protokoll mit den Abschnitten '
                   'Ergebnisse, Entscheidungen und Aufgaben (wer, was, bis wann). Aufzählungen mit "- " sind hier erlaubt.', 500),
