@@ -1,0 +1,25 @@
+# Render-Blueprint: Engineering Cockpit als Docker-Webdienst (kostenloser Tarif, Region Frankfurt).
+# Datenbank: PostgreSQL bei Neon (kostenlos, EU) – Verbindungsadresse beim Anlegen als DATABASE_URL eintragen.
+# Render: Dashboard › New › Blueprint › dieses Repository wählen.
+# Hinweise kostenloser Tarif: schläft nach ca. 15 Min. ohne Besuch (erster Aufruf ~1 Min.), hochgeladene Dateien
+# gehen bei Neustart verloren, keine KI. Nur Testdaten verwenden.
+services:
+  - type: web
+    name: engineering-cockpit
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/gesund
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false            # beim Anlegen eintragen: Neon › Connection string (mit ?sslmode=require)
+      - key: COCKPIT_SECRET
+        generateValue: true    # fester Schlüssel für Anmeldungen
+      - key: COCKPIT_COOKIE_SECURE
+        value: "1"
+      - key: COCKPIT_PROXY
+        value: "1"
+      - key: COCKPIT_DATA_DIR
+        value: /tmp/cockpit-daten

@@ -155,6 +155,8 @@ SCHEMA = [
 
 
 def _verbinden(dbname=None, autocommit=False):
+    if CFG.get('database_url') and not dbname:
+        return psycopg.connect(CFG['database_url'], autocommit=autocommit, connect_timeout=10)
     return psycopg.connect(host=CFG['db_host'], port=CFG['db_port'], dbname=dbname or CFG['db_name'],
                            user=CFG['db_user'], password=CFG['db_password'], autocommit=autocommit, connect_timeout=10)
 
@@ -164,7 +166,7 @@ def ensure_database():
     try:
         _verbinden().close()
     except psycopg.OperationalError as e:
-        if 'does not exist' not in str(e):
+        if CFG.get('database_url') or 'does not exist' not in str(e):  # mit Verbindungsadresse legt der Anbieter die Datenbank an
             raise
         c = _verbinden('postgres', autocommit=True)
         try:

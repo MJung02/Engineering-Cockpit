@@ -13,6 +13,9 @@ INI = os.environ.get('COCKPIT_INI') or os.path.join(HERE, 'cockpit.ini')
 
 _DEFAULTS = {
     # PostgreSQL (im Docker-Betrieb kommen die Werte als COCKPIT_DB_HOST usw. aus docker-compose.yml)
+    # Alternativ eine Verbindungsadresse (Neon, Render, Supabase …): postgresql://user:pass@host/db?sslmode=require
+    # Auch als DATABASE_URL (ohne COCKPIT_) gelesen. Gesetzt hat sie Vorrang vor db_host/db_port/…
+    'database_url': '',
     'db_host': 'localhost',
     'db_port': '5432',
     'db_name': 'cockpit',
@@ -71,6 +74,13 @@ def _load():
             f.write('# Einstellungen Engineering Cockpit. Nach Änderungen den Server neu starten.\n')
             cp.write(f)
     out = {k: os.environ.get('COCKPIT_' + k.upper(), sec.get(k, v)) for k, v in _DEFAULTS.items()}
+    # Hosting-Plattformen (Render, Heroku, Railway …) geben Datenbank, Port und öffentliche Adresse eigen vor
+    if not out['database_url'] and os.environ.get('DATABASE_URL'):
+        out['database_url'] = os.environ['DATABASE_URL']
+    if os.environ.get('PORT'):
+        out['port'] = os.environ['PORT']
+    if not out['basis_url'] and os.environ.get('RENDER_EXTERNAL_URL'):
+        out['basis_url'] = os.environ['RENDER_EXTERNAL_URL']
     return out
 
 
