@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 03.12.2026 08:37 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 03.12.2026 08:43 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4151,6 +4151,9 @@ class Component extends DCLogic {
         return { examples: (more ? L1.slice(0, 4) : L1).map(exTpl), exHead: q ? L0.length + (L0.length === 1 ? ' Vorlage passt' : ' Vorlagen passen') + ' zu „' + s.exQ.trim() + '“' : 'Vorlage (optional) · ' + L0.length + ' für ' + (P_FAM.find(f => f[0] === curFam) || ['', '', ''])[2],
           exQ: s.exQ || '', setExQ: e => this.setState({ exQ: e && e.target ? e.target.value : '' }), exMore: more > 0, exMoreLabel: 'Alle ' + L1.length + ' anzeigen', exAllGo: () => this.setState({ exAll: true }), exLess: !!s.exAll && !q && L1.length > 4, exLessGo: () => this.setState({ exAll: false }), exNone: !L0.length }; })(),
       name: nw.name, setName: e => this.setState({ newP: Object.assign({}, this.state.newP || NW0, { name: e && e.target ? e.target.value : '', err: '' }) }),
+      // Projektkürzel wie beim Anlegen (Anfangsbuchstaben der ersten zwei Wörter) – live anzeigen wie Jiras Schlüssel
+      kurzText: (() => { const n = (nw.name || '').trim(), w = n.split(/\s+/); return n ? 'Kürzel: ' + (w.length > 1 ? w[0][0] + w[1][0] : n.slice(0, 2)).toUpperCase() + ' – steht vor jeder Aufgabe (z. B. ' + (w.length > 1 ? w[0][0] + w[1][0] : n.slice(0, 2)).toUpperCase() + '-1)' : 'Das Kürzel entsteht aus dem Namen.'; })(),
+      importGo: () => this.setState({ screen: 'import', panel: null }),
       start: nw.start, setStart: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) setNw({ start: v }); },
       colors: PCOLORS.map(c => ({ c, pressed: nw.color === c ? 'true' : 'false', ring: nw.color === c ? t.text : 'transparent', go: () => setNw({ color: c }) })),
       people: nw.members.map(n => ({ label: n === 'Du' ? 'Du (Projektleitung)' : n, x: n !== 'Du', rm: n + ' entfernen', go: () => { if (n === 'Du') return; setNw({ members: nw.members.filter(m => m !== n) }); } })),
@@ -4178,7 +4181,7 @@ class Component extends DCLogic {
         const u = { key, name, code, color: nw.color, tpl: nw.tpl, model: TP.model, stufe: nwStufe, mods: nw.mods, start: nw.start, members: nw.members.slice(), nodes, risks: [], costs: [], budget: nwStufe >= 3 ? 50000 : 0, reqs: [], archived: false };
         if (s.erst && s.erst.type === 'firma') u.pending = true;
         if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }
-        this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'projekt' : 'pn', proj: key, ptab: 'uebersicht', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
+        this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'projekt' : 'pn', proj: key, ptab: (nodes.length && !/scrum|kanban/.test(TP.fam || '')) ? 'planung' : 'aufgaben', upView: 'board', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
 
     const upCur = UP.find(u => u.key === (s.screen === 'projekt' && UP.some(x => x.key === s.proj) ? s.proj : s.upSel)) || null;
     // eigene Projekte: Baum aus Phasen und Meilensteinen im globalen Knotenmodell anmelden (Detail, Gantt-Logik, Gates)
