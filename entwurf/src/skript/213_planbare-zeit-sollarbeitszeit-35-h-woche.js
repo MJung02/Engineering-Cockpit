@@ -6,7 +6,7 @@
     const goal5 = s.goal5 !== undefined ? s.goal5 : 'Safety-Zuhaltung und Rezeptverwaltung abnahmebereit';
     const sp5 = { goal: goal5, setGoal: e => this.setState({ goal5: e && e.target ? e.target.value : '' }), started: !!s.s5, notStarted: !s.s5,
       hasMsg: !!s.sp5Msg, msg: s.sp5Msg || '', msgColor: s.s5 ? GREEN : RED, goBoard: () => this.setState({ sview: 'board', boardMsg: '' }),
-      boardName: s.s5 ? 'Sprint 5' : 'Sprint 4', boardGoal: s.s5 ? goal5 : 'HMI-Grundbedienung und Not-Halt über Safety-SPS lauffähig', chip: s.s5 ? 'Sprint 5 · 16.11.–27.11. · Tag 1 von 10' : 'Sprint 4 · 02.11.–13.11. · endet heute',
+      boardName: s.s5 ? 'Sprint 5' : 'Sprint 4', boardGoal: s.s5 ? goal5 : 'HMI-Grundbedienung und Not-Halt über Safety-SPS lauffähig', chip: s.s5 ? 'Sprint 5 · 16.11.–27.11. · Tag 1 von 10' : 'Sprint 4 · 02.11.–' + TODAY_DM + ' · endet heute',
       start: () => { const g = (goal5 || '').trim(), sum = s.plan5.reduce((a, id) => a + STORIES[id].sp, 0);
         if (!g) return this.setState({ sp5Msg: 'Ohne Sprintziel geht es nicht: Was soll am Ende des Sprints erreicht sein? Ein Satz reicht.' });
         if (!sum) return this.setState({ sp5Msg: 'Noch keine Story eingeplant. Links aus dem Backlog mit „+“ in den Sprint holen.' });
@@ -32,7 +32,7 @@
     const bx = i => 24 + i * 30, by = v => 140 - v / spTot * 120;
     const actualVals = [26, 26, 26, 26, 21, 21, 21, 21, 21, Math.min(rest, 21)];
     if (doneSp < 5) actualVals[9] = rest;
-    const burn = { rest: String(rest), total: String(spTot), from: s.s5 ? '16.11.' : '02.11.', to: s.s5 ? '27.11.' : '13.11.',
+    const burn = { rest: String(rest), total: String(spTot), from: s.s5 ? '16.11.' : '02.11.', to: s.s5 ? '27.11.' : TODAY_DM,
       ideal: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => bx(i) + ',' + by(spTot - spTot * i / 9)).join(' '),
       actual: (s.s5 ? [spTot, rest] : actualVals).map((v, i) => bx(i) + ',' + by(v)).join(' '),
       aria: (s.s5 ? 'Burndown Sprint 5, Tag 1: Rest ' : 'Burndown Sprint 4: Rest ') + rest + ' von ' + spTot + ' Story Points' };

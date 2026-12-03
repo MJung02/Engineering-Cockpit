@@ -59,7 +59,7 @@
             <div style="display: flex; flex-direction: column; gap: 20px">
             <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; border-left: 6px solid #8764B8">
               <h2 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px">Neue Aufgaben für dich <span style="font-weight: 600; font-size: 13px; color: {{t.muted}}">{{reqMeCount}}</span></h2>
-              <div style="font-size: 13px; color: {{t.muted}}; margin: 2px 0 8px">Von Kollegen aus deinem Team nimmst du selbst an. Von außerhalb deines Teams gibt dein Chef H. Lorenz frei. Im Projekt gelten die Projektrollen, da ist nichts freizugeben.</div>
+              <div style="font-size: 13px; color: {{t.muted}}; margin: 2px 0 8px">Von Kollegen aus deinem Team nimmst du selbst an. Von außerhalb deines Teams gibt dein Chef {{ecChef}} frei. Im Projekt gelten die Projektrollen, da ist nichts freizugeben.</div>
               <sc-for list="{{reqMe}}" as="rq" hint-placeholder-count="2">
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 56px; padding: 6px 0; border-bottom: 1px solid {{t.border}}">
                   <span style="width: 32px; height: 32px; border-radius: 50%; background: {{rq.av}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{rq.ini}}</span>

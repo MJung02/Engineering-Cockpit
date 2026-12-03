@@ -4,17 +4,17 @@
     const fmtH = v => (Math.round(v * 10) / 10).toLocaleString('de-DE');
     const needGap = (name, needs) => { const out = []; String(needs).split(',').forEach(part => { const m = part.trim().match(/^(.+?)\s*≥\s*(\d)/); if (!m) return; const si = TM.skills.indexOf(m[1].trim()); if (si < 0) return; const lv = (TM.levels[name] || [])[si] || 0; if (lv < +m[2]) out.push(m[1].trim() + ' Stufe ' + lv + ' statt ' + m[2]); }); return out; };
     const tp_WDN = ['Mo', 'Di', 'Mi', 'Do', 'Fr'], tp_WDNAME = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'], tp_NWEEKS = 26;
-    const tp_kwOf = w => (w <= 6 ? 47 + w : w - 6);
+    const tp_kwOf = w => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (m0 => { const d = new Date(m0); d.setDate(d.getDate() + 7 * w); return ecKw(d); })(ecMonday(TODAY)) : (w <= 6 ? 47 + w : w - 6));
     const tp_HOL = { '2026-12-24': 'Betriebsruhe', '2026-12-25': 'Weihnachten', '2026-12-28': 'Betriebsruhe', '2026-12-29': 'Betriebsruhe', '2026-12-30': 'Betriebsruhe', '2026-12-31': 'Betriebsruhe', '2027-01-01': 'Neujahr', '2027-03-26': 'Karfreitag', '2027-03-29': 'Ostermontag', '2027-05-06': 'Christi Himmelfahrt' };
     const tp_PDAYS = []; for (let w = 0; w < tp_NWEEKS; w++) for (let di = 0; di < 5; di++) { const iso = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (m0 => new Date(Date.UTC(m0.getFullYear(), m0.getMonth(), m0.getDate() + w * 7 + di)))(ecMonday(TODAY)) : new Date(Date.UTC(2026, 10, 16 + w * 7 + di))).toISOString().slice(0, 10);
       tp_PDAYS.push({ w, di, iso, label: tp_WDN[di] + ' ' + iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.', mon: (+iso.slice(0, 4) - 2026) * 12 + (+iso.slice(5, 7)) - 12, hol: holAt(iso, 'NW'), holAny: SITES.map(([k, l]) => [k, holAt(iso, k)]).filter(z => z[1]) }); }
     const tp_ihWin = s.team === 'instandhaltung';
     const siteOf = n => (s.siteBy || {})[n] || SITE0[n] || 'NW';
     const tp_holOf = (d, n) => { const h = n ? holAt(d.iso, siteOf(n)) : d.hol; return h && !(tp_ihWin && h === 'Betriebsruhe') ? h : null; };
-    const tp_ABS = { 'Du': [['2027-02-08', '2027-02-12', 'Urlaub']], 'S. Keller': [['2027-02-22', '2027-02-26', 'Urlaub']], 'J. Novak': [['2027-04-06', '2027-04-09', 'Urlaub']], 'M. Yilmaz': [['2027-01-18', '2027-01-20', 'Schulung KUKA']],
+    const tp_ABS = (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : { 'Du': [['2027-02-08', '2027-02-12', 'Urlaub']], 'S. Keller': [['2027-02-22', '2027-02-26', 'Urlaub']], 'J. Novak': [['2027-04-06', '2027-04-09', 'Urlaub']], 'M. Yilmaz': [['2027-01-18', '2027-01-20', 'Schulung KUKA']],
       'D. Petrov': [['2027-03-01', '2027-03-12', 'Urlaub']], 'A. Schulz': [['2027-01-25', '2027-01-29', 'Urlaub']], 'R. Fischer': [['2027-04-19', '2027-04-23', 'Urlaub']], 'K. Weber': [['2027-02-15', '2027-02-16', 'Schulung Schaltberechtigung']],
       'L. Wagner': [['2027-03-15', '2027-03-19', 'Urlaub']], 'T. Brandt': [['2027-02-01', '2027-02-03', 'Messe']], 'P. Hoffmann': [['2027-05-10', '2027-05-14', 'Urlaub']], 'E. Lang': [['2027-04-12', '2027-04-16', 'Urlaub']], 'F. Roth': [['2027-01-11', '2027-01-15', 'Urlaub']] };
-    const tp_awayOf = (name, loads, d) => { if (d.w + 1 < loads.length && loads[d.w + 1] === 0) return 'Urlaub'; const ab = (tp_ABS[name] || []).concat((s.absAdd || []).filter(x => x[3] === name)).find(([f, u]) => d.iso >= f && d.iso <= u); return ab ? ab[2] : null; };
+    const tp_awayOf = (name, loads, d) => { if (!(typeof EC_REAL !== 'undefined' && EC_REAL) && d.w + 1 < loads.length && loads[d.w + 1] === 0) return 'Urlaub'; const ab = (tp_ABS[name] || []).concat((s.absAdd || []).filter(x => x[3] === name)).find(([f, u]) => d.iso >= f && d.iso <= u); return ab ? ab[2] : null; };
     const tp_pctOf = (name, loads, d) => (d.w + 1 < loads.length ? loads[d.w + 1] : baseM(loads, Math.max(0, d.mon))) + (d.mon >= 0 ? demOn(name, d.mon) : 0);
     const tp_firstWd = ym => { const x = tp_PDAYS.find(d => !tp_holOf(d) && d.iso.slice(0, 7) === ym); return x ? x.iso : null; };
     const tp_recOn = (r, d) => { const sub = String(r[1]).toLowerCase(), f = r[4], mo = +d.iso.slice(5, 7), day = +d.iso.slice(8, 10);
@@ -142,7 +142,7 @@
       kpis: [
         { label: 'Im Team-Eingang', value: String(openInbox), color: t.text },
         { label: 'Störungen offen', value: String(TM.inbox.filter(it => it.type === 'Störung' && !s.claimed[it.id]).length), color: RED },
-        { label: 'Ø Auslastung KW 46', value: avgLoad + ' %', color: avgLoad > 100 ? RED : t.text },
+        { label: 'Ø Auslastung ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '', value: avgLoad + ' %', color: avgLoad > 100 ? RED : t.text },
         { label: 'Zertifikate ≤ 60 Tage', value: String(expiring), color: expiring ? '#8A3707' : t.text }
       ],
       heat, inbox, skills: TM.skills,

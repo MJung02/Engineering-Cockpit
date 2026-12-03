@@ -30,7 +30,7 @@
       const amp = x.key === 'pd' ? [pdAmp, x.amp[1], x.amp[2]] : x.amp;
       const g = gap[x.key] || 0;
       const res = g ? { label: '! ' + g + ' h/Wo fehlen', bg: RED, fg: '#FFFFFF', bd: RED, text: RED, title: gapTeams[x.key].join(', ') } : { label: '✓ Gedeckt', bg: GREEN, fg: '#FFFFFF', bd: GREEN, text: GREEN, title: 'Bedarf vollständig eingeplant' };
-      const move = dir => () => { const o = s.porder.slice(), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; this.setState({ porder: o, rMsg: x.name + ' steht jetzt auf Priorität ' + (j + 1) + '.' }); };
+      const move = dir => () => { const o = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPorder(this) : s.porder).slice(), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; this.setState({ porder: o, rMsg: x.name + ' steht jetzt auf Priorität ' + (j + 1) + '.' }); };
       const overB = x.budget[0] > x.budget[1];
       return {
         key: x.key, rank: i + 1, code: x.code, name: x.name, color: x.color, model: x.key === 'tl3' ? ((s.ko && s.ko.model) || 'offen') : x.model, pl: x.key === 'tl3' ? s.zt.pl : x.pl,
@@ -63,11 +63,11 @@
       { label: 'Budget gesamt', value: Math.round(sumB[0] / sumB[1] * 100) + ' %', sub: sumB[0] + ' von ' + sumB[1] + ' T€ verbraucht', color: t.text, ring: t.border, pressed: 'false', go: () => this.setState({ rview: 'portfolio', rFilter: 'alle' }) },
       ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (() => { const A = Object.values(s.antraege || {}).filter(a => a && ['eingereicht', 'bewertung', 'rueckfrage'].includes(a.status)); return { label: 'Offene Anträge', value: A.length, sub: A.length ? A.filter(a => a.an === 'Du').length + ' warten auf deine Entscheidung' : 'keine offenen Anträge', color: accentText, ring: t.border, pressed: 'false', go: () => this.setState({ screen: 'eingang' }) }; })() : { label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') })
     ];
-    const rp = d => pct(Math.max(0, Math.min(100, dd(R0, D(d)) / RSPAN * 100)));
-    const rMonths = RMON.map((label, i) => ({ label, left: pct(dd(R0, new Date(2026, 5 + i, 1)) / RSPAN * 100) }));
+    const rp = d => pct(Math.max(0, Math.min(100, dd(R0, D(d)) / dd(R0, R1) * 100)));
+    const rMonths = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecRoadMonths() : RMON.map((label, i) => ({ label, left: pct(dd(R0, new Date(2026, 5 + i, 1)) / dd(R0, R1) * 100) }));
     const roadRows = portAll.map(r => {
       const x = PORTK[r.key], endD = x.end || '2027-07-01';
-      const w = dd(D(x.start), D(endD)) / RSPAN * 100;
+      const w = dd(D(x.start), D(endD)) / dd(R0, R1) * 100;
       return { name: r.rank + '. ' + x.name, color: x.color, light: x.color + '33', bdStyle: x.end ? 'solid' : 'dashed', left: rp(x.start), width: pct(Math.max(w, 1)),
         done: x.end ? r.progress : '0%', title: x.name + ': ' + fmt(D(x.start)) + D(x.start).getFullYear() + ' bis ' + (x.end ? fmt(D(x.end)) + D(x.end).getFullYear() : 'laufend') + ' · ' + r.progress + ' erledigt',
         open: () => PROJ_OPEN[x.key] ? this.openProject(x.key) : this.setState({ rMsg: x.name + ' startet am ' + fmt(D(x.start)) + D(x.start).getFullYear() + '. Die Planung legt die Projektleitung nach dem Kick-off an.' }),

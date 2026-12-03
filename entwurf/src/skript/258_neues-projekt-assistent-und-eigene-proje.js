@@ -2,7 +2,7 @@
     // Neues Projekt (Assistent) und eigene Projekte
     TASKS.forEach(x => this.kenn(x));
     const fE = v => (Math.round(v * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-    const NW0 = { tpl: 'leer', name: '', start: '2026-11-23', color: PCOLORS[0], members: ['Du'], stufe: null, mods: {}, err: '' };
+    const NW0 = { tpl: 'leer', name: '', start: (typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY_ISO : '2026-11-23', color: PCOLORS[0], members: ['Du'], stufe: null, mods: {}, err: '' };
     const nw = Object.assign({}, NW0, s.newP || {}), setNw = patch => this.setState({ newP: Object.assign({}, nw, patch, { err: '' }) });
     const UTPL = {}; (s.userTpl || []).forEach(ut => { if (ut.base && P_TPL[ut.base]) { UTPL[ut.key] = Object.assign({}, P_TPL[ut.base], { icon: '★', name: ut.name, desc: 'Aus Wissen › Vorlagen, gepflegt vom Team' }); return; } const tree = ut.nodes || PTREE_OF[ut.from] || [], ph = tree.filter(n => n.type === 'phase'), f0 = ph.length ? ph[0].start : '2026-01-01';
       UTPL[ut.key] = { icon: '★', name: ut.name, desc: 'Deine Vorlage' + (ut.from ? ' aus „' + PNAME_OF[ut.from] + '“' : '') + ', ohne Zeiten, Kommentare und Personen', stufe: ut.stufe, model: ut.model, phases: ph.map(n => [n.name, Math.max(0, dd(D(f0), D(n.start))), Math.max(1, dd(D(f0), D(n.end))), null]), tasks: [] }; });
@@ -10,7 +10,7 @@
     const famOf = k => { const x = ALLTPL[k]; if (!x) return 'liste'; if (x.fam) return x.fam; const m0 = String(x.model || ''); return /scrum/i.test(m0) ? 'scrum' : (/v-modell/i.test(m0) ? 'v' : (/kanban/i.test(m0) ? 'kanban' : (/wasserfall|gate/i.test(m0) ? 'wf' : 'liste'))); };
     const curFam = famOf(nw.tpl);
     const TP = ALLTPL[nw.tpl] || P_TPL.leer, nwStufe = nw.stufe || TP.stufe, nwPs = { stufe: nwStufe, mods: nw.mods };
-    const PPL = ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz', 'J. Novak', 'K. Weber', 'R. Fischer', 'E. Lang'];
+    const PPL = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ['Du'].concat((window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel)) : ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz', 'J. Novak', 'K. Weber', 'R. Fischer', 'E. Lang'];
     const UP = s.uprojs || [];
     const pnw = {
       open: () => this.setState({ screen: 'pnew', panel: null, newP: Object.assign({}, NW0) }), back: () => this.setState({ screen: 'projekte' }),
@@ -57,8 +57,8 @@
       antrag: () => this.setState({ screen: 'antrag', aStep: 1, panel: null, aMsg: '' }),
       create: () => { const name = nw.name.trim(); if (!name) return this.setState({ newP: Object.assign({}, nw, { err: 'Bitte einen Namen eingeben.' }) });
         if (PK_OF[name] || UP.some(u => u.name === name)) return this.setState({ newP: Object.assign({}, nw, { err: 'Ein Projekt „' + name + '“ gibt es schon.' }) });
-        const key = 'u' + UP.length + '_' + (s.rev || 0), words = name.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
-        const nodes = []; TP.phases.forEach(([pn2, a, b, g], i) => { nodes.push({ id: key + 'p' + i, name: pn2, type: 'phase', start: addDays(nw.start, a), end: addDays(nw.start, b) }); if (g) nodes.push({ id: key + 'g' + i, name: g, type: 'gate', start: addDays(nw.start, b), end: addDays(nw.start, b), checks: ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }); });
+        const key = (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : 'u' + UP.length + '_' + (s.rev || 0), words = name.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+        const nodes = []; (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' ? [] : TP.phases).forEach(([pn2, a, b, g], i) => { nodes.push({ id: key + 'p' + i, name: pn2, type: 'phase', start: addDays(nw.start, a), end: addDays(nw.start, b) }); if (g) nodes.push({ id: key + 'g' + i, name: g, type: 'gate', start: addDays(nw.start, b), end: addDays(nw.start, b), checks: ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }); });
         PK_OF[name] = key; PL_OF[key] = 'Du'; PMEMBERS[key] = nw.members.map(m => [m, m === 'Du' ? 'Owner' : 'Bearbeiter']);
         TP.tasks.forEach((tt, i) => { const id = key + 't' + i, ph = TP.phases[Math.min(TP.phases.length - 1, Math.floor(i * TP.phases.length / Math.max(1, TP.tasks.length)))];
           const x = { id, title: tt, proj: name, due: addDays(nw.start, ph ? ph[2] : 7 * (i + 1)), bucket: 'Backlog', prio: 'Mittel', owner: nw.members[i % nw.members.length], mine: nw.members[i % nw.members.length] === 'Du', ms: null, desc: 'Aus Vorlage ' + TP.name, est: 4, co: [] };
@@ -68,6 +68,6 @@
         const u = { key, name, code, color: nw.color, tpl: nw.tpl, model: TP.model, stufe: nwStufe, mods: nw.mods, start: nw.start, members: nw.members.slice(), nodes, risks: [], costs: [], budget: nwStufe >= 3 ? 50000 : 0, reqs: [], archived: false };
         if (s.erst && s.erst.type === 'firma') u.pending = true;
         if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }
-        this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: 'pn', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
+        this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'projekt' : 'pn', proj: key, ptab: 'uebersicht', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
 
     const upCur = UP.find(u => u.key === (s.screen === 'projekt' && UP.some(x => x.key === s.proj) ? s.proj : s.upSel)) || null;

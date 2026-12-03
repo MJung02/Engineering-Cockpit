@@ -1,13 +1,13 @@
 
     // Besprechungen: Mitschrift → Protokoll → Aufgaben
-    const MTG = [
-      { id: 'mt1', day: '2026-11-13', time: '09:30', title: 'Daily SM42', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller'], agenda: [], notes: '' },
-      { id: 'mt2', day: '2026-11-13', time: '13:00', title: 'Abstimmung Lieferant Servoantriebe', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', 'H. Lorenz', 'Rexroth (extern)'], agenda: ['Liefertermin AB 2026-118', 'Mehrpreis 6 %', 'Inbetriebnahme und Doku'],
-        notes: 'Liefertermin laut AB 2026-118 bestätigt: KW 50\nBeschluss: Servo-Inbetriebnahme erst nach dem FAT\nT. Brandt passt Stromlaufplan =S1 an bis 20.11.\nDu klärst den Mehrpreis 6 % mit dem Einkauf bis 18.11.\nRexroth schickt die Inbetriebnahme-Doku bis 27.11.\nH. Lorenz gibt die Nachtragsbestellung frei' },
-      { id: 'mt3', day: '2026-11-13', time: '15:30', title: '1:1 mit H. Lorenz', proj: 'Ohne Projekt', who: ['Du', 'H. Lorenz'], agenda: ['Auslastung KW 47–49', 'Schulung Safety'], notes: '' },
+    const MTG = (typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : [
+      { id: 'mt1', day: TODAY_ISO, time: '09:30', title: 'Daily SM42', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller'], agenda: [], notes: '' },
+      { id: 'mt2', day: TODAY_ISO, time: '13:00', title: 'Abstimmung Lieferant Servoantriebe', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', (window.EC_CHEF || 'Geschäftsleitung'), 'Rexroth (extern)'], agenda: ['Liefertermin AB 2026-118', 'Mehrpreis 6 %', 'Inbetriebnahme und Doku'],
+        notes: 'Liefertermin laut AB 2026-118 bestätigt: KW 50\nBeschluss: Servo-Inbetriebnahme erst nach dem FAT\nT. Brandt passt Stromlaufplan =S1 an bis 20.11.\nDu klärst den Mehrpreis 6 % mit dem Einkauf bis 18.11.\nRexroth schickt die Inbetriebnahme-Doku bis 27.11.\n' + (window.EC_CHEF || 'Geschäftsleitung') + ' gibt die Nachtragsbestellung frei' },
+      { id: 'mt3', day: TODAY_ISO, time: '15:30', title: '1:1 mit ' + (window.EC_CHEF || 'Geschäftsleitung') + '', proj: 'Ohne Projekt', who: ['Du', (window.EC_CHEF || 'Geschäftsleitung')], agenda: ['Auslastung KW 47–49', 'Schulung Safety'], notes: '' },
       { id: 'mt4', day: '2026-11-16', time: '09:00', title: 'Gate-Review G2', proj: 'SM42 Schraubstation', who: ['Du', 'Geschäftsführung', 'T. Brandt', 'L. Wagner'], agenda: ['Checkliste G2 (4 von 5)', 'Stromlaufplan offen', 'Entscheidung'], notes: '' }];
     Object.values(s.mtgBy || {}).filter(m => m && (m.who || []).includes('Du')).forEach(m => MTG.push(m)); MTG.sort((a, b) => (a.day + a.time < b.day + b.time ? -1 : 1));
-    const mtP = s.mtProt || {}, mtN = s.mtNotes || {}, mtCur = MTG.find(m => m.id === s.mtSel) || MTG[1];
+    const mtP = s.mtProt || {}, mtN = s.mtNotes || {}, mtCur = MTG.find(m => m.id === s.mtSel) || MTG[1] || MTG[0] || EC_LEER_MTG;
     const notesOf = m => (mtN[m.id] !== undefined ? mtN[m.id] : m.notes);
     const parseDue = (line) => { const mm = line.match(/bis\s+(\d{1,2})\.(\d{1,2})\./); if (!mm) return null; const mo = +mm[2]; return (mo >= 11 ? '2026' : '2027') + '-' + String(mo).padStart(2, '0') + '-' + String(+mm[1]).padStart(2, '0'); };
     const parseProt = m => { const dec = [], info = [], acts = [];
@@ -36,18 +36,18 @@
         save: () => { const G = this.state.mtF || {}; if (!(G.title || '').trim()) return this.setState({ mtMsg: 'Bitte einen Titel eingeben.' }); if (!/^\d{4}-\d\d-\d\d$/.test(G.day || '')) return this.setState({ mtMsg: 'Bitte einen Tag wählen.' });
           const id = 'mt' + Date.now().toString(36), ext = String(G.extern || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => x + ' (extern)');
           const m = { id, day: G.day, time: G.time || '09:00', title: G.title.trim(), proj: G.proj || 'Ohne Projekt', who: (G.who || ['Du']).concat(ext), agenda: String(G.agenda || '').split('\n').map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean), notes: '' };
-          this.setState({ mtgBy: Object.assign({}, this.state.mtgBy, { [id]: m }), mtF: null, mtSel: id, mtMsg: 'Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + ' ' + m.time + ' angelegt' + (m.who.length > 1 ? '; ' + (m.who.length - 1) + ' Teilnehmer sehen sie in „Besprechungen“.' : '.') + ' Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.' }); } }; })();
+          this.setState({ mtgBy: Object.assign({}, this.state.mtgBy, { [id]: m }), mtF: null, mtSel: id, mtMsg: 'Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + ' ' + m.time + ' angelegt' + (m.who.length > 1 ? '; ' + (m.who.length - 1) + ' Teilnehmer sehen sie in „Besprechungen“.' : '.') + ' ' + (window.ecDesktop ? 'Der Outlook-Termin öffnet sich zum Prüfen und Einladen.' : (((typeof EC_REAL !== 'undefined' && EC_REAL)) ? 'Den Outlook-Termin legt die Desktop-App an.' : 'Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.')) }); if (window.ecDesktop && typeof ecMeetToOutlook === 'function') ecMeetToOutlook(m); } }; })();
     const mt = {
       new: mtNew, none: !MTG.length,
       list: MTG.map(m => { const on = m.id === mtCur.id, p2 = mtP[m.id], open = p2 ? p2.acts.filter(a => !a.task).length : 0;
-        return { title: m.title, when: (m.day === '2026-11-13' ? 'heute ' : fmt(D(m.day)) + ' ') + m.time + (m.proj !== 'Ohne Projekt' ? ' · ' + m.proj : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
-          status: !p2 ? (notesOf(m) ? 'Mitschrift vorhanden, noch kein Protokoll' : (m.day > '2026-11-13' ? 'Steht noch an · Tagesordnung bereit' : 'Noch keine Mitschrift')) : (p2.sent ? '✓ Protokoll versendet' : 'Protokoll im Entwurf') + (open ? ' · ' + open + ' Maßnahmen offen' : ''),
+        return { title: m.title, when: (m.day === TODAY_ISO ? 'heute ' : fmt(D(m.day)) + ' ') + m.time + (m.proj !== 'Ohne Projekt' ? ' · ' + m.proj : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+          status: !p2 ? (notesOf(m) ? 'Mitschrift vorhanden, noch kein Protokoll' : (m.day > TODAY_ISO ? 'Steht noch an · Tagesordnung bereit' : 'Noch keine Mitschrift')) : (p2.sent ? '✓ Protokoll versendet' : 'Protokoll im Entwurf') + (open ? ' · ' + open + ' Maßnahmen offen' : ''),
           stColor: p2 && p2.sent ? GREEN : (p2 ? '#A33F06' : t.muted), go: () => this.setState({ mtSel: m.id, mtMsg: '' }) }; }),
       hasMsg: !!s.mtMsg, msg: s.mtMsg || '',
       cur: { title: mtCur.title, when: fmt(D(mtCur.day)) + ' ' + mtCur.time, proj: mtCur.proj, people: mtCur.who.map(n => ({ name: n, ini: ini(n.replace(' (extern)', '')), av: AV[n] || '#5C5C5C' })),
         hasAgenda: mtCur.agenda.length > 0, agenda: mtCur.agenda, notes: notesOf(mtCur), ph: 'z. B. „Beschluss: …“, „Max prüft den Greifer bis Freitag“',
         setNotes: e => this.setState({ mtNotes: Object.assign({}, this.state.mtNotes, { [mtCur.id]: e && e.target ? e.target.value : '' }) }),
-        ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); const pr = parseProt(mtCur); const keep = prot ? prot.acts.filter(a => a.task) : [];
+        ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecKiProt(this, mtCur, notesOf(mtCur), parseProt(mtCur), prot, (pr, msg) => setProt(mtCur.id, pr, msg), addDaysIso(mtCur.day, 7)); const pr = parseProt(mtCur); const keep = prot ? prot.acts.filter(a => a.task) : [];
           setProt(mtCur.id, Object.assign(pr, { acts: keep.concat(pr.acts.filter(a => !keep.some(k => k.text === a.text))) }), '✨ Protokoll erstellt: ' + pr.dec.length + ' Beschlüsse, ' + pr.acts.length + ' Maßnahmen, ' + pr.info.length + ' Informationen. Prüfe Wer und Bis, dann als Aufgaben anlegen.'); },
         addAct: () => { const p0 = prot || { dec: [], info: [], acts: [], sent: false }; setProt(mtCur.id, Object.assign({}, p0, { acts: p0.acts.concat([{ text: '', who: 'Du', due: addDaysIso(mtCur.day, 7), task: null }]) }), ''); },
         hasProt: !!prot, hasDec: !!prot && prot.dec.length > 0, dec: prot ? prot.dec : [], hasInfo: !!prot && prot.info.length > 0, info: prot ? prot.info : [],

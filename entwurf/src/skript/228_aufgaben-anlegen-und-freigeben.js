@@ -4,7 +4,7 @@
     const tLoad = k => { const ms = TEAMS[k].members.filter(m => m[2][1] > 0); return Math.round(ms.reduce((acc, m) => acc + m[2][1], 0) / Math.max(1, ms.length)); };
     const tOpen = k => TEAMS[k].inbox.concat((s.teamAdd || {})[k] || []).filter(it => !s.claimed[it.id]).length;
     const bossOf = BOSS[target], inProj = nts.proj !== 'Ohne Projekt';
-    const mode = toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));
+    const mode = ((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA) ? (!forOther || toTeam ? 'ich' : 'projekt') : toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));
     const selfApproved = mode !== 'extern' && mode !== 'team' && mode !== 'teamq';
     const ldBefore = toTeam ? tLoad(ntTk) : LOAD47[target], ldAfter = Math.round(ldBefore + nts.h / PLAN_H * 100 / (toTeam ? ntT.members.length : 1));
     const setNt = patch => () => this.setState({ nt: Object.assign({}, nts, patch) });
@@ -43,7 +43,7 @@
       needChips: ['egal'].concat(ntT.skills).map(sk => { const on = (nts.need || 'egal') === sk; return { label: sk === 'egal' ? 'keine Vorgabe' : sk + ' ≥ 3', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: setNt({ need: sk }) }; }),
       more: !!nts.more, moreOpen: nts.more ? 'true' : 'false', moreIcon: nts.more ? '▾' : '▸', moreToggle: setNt({ more: !nts.more }),
       moreSum: [(nts.rep || 'nie') !== 'nie' ? '🔁 ' + nts.rep : 'einmalig', (nts.co || []).length ? '👥 ' + nts.co.join(', ') : ''].filter(Boolean).join(' · '),
-      forBtns: [['ich', 'Ich'], ['andere', 'Eine Person'], ['team', 'Ein Team']].map(([k, label]) => ({ label, pressed: nts.who === k ? 'true' : 'false', bg: nts.who === k ? t.surface : 'transparent', fg: nts.who === k ? t.text : t.muted, go: setNt({ who: k }) })),
+      forBtns: [['ich', 'Ich'], ['andere', 'Eine Person']].concat(((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA) ? [] : [['team', 'Ein Team']]).map(([k, label]) => ({ label, pressed: nts.who === k ? 'true' : 'false', bg: nts.who === k ? t.surface : 'transparent', fg: nts.who === k ? t.text : t.muted, go: setNt({ who: k }) })),
       pq: nts.pq || '', setPq: e => this.setState({ nt: Object.assign({}, this.state.nt, { pq: e && e.target ? e.target.value : '' }) }),
       pqInfo: (q0 => q0 ? (h0 => h0 + ' Treffer' + (h0 > 8 ? ', die ersten 8. Genauer suchen, z. B. mit Abteilung.' : ''))(NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).length) : 'Vorschläge: dein Umfeld. Die Suche findet alle 500 Kollegen nach Name oder Abteilung.')((nts.pq || '').trim().toLowerCase()),
       people: ((q0 => q0 ? NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).slice(0, 8) : NT_PEOPLE.concat(nts.person && !NT_PEOPLE.includes(nts.person) ? [nts.person] : []))((nts.pq || '').trim().toLowerCase())).map(n => Object.assign(pick(nts.person === n, n, { person: n }), { name: n, ini: ini(n), av: AV[n] || accent, boss: (TEAM_OF[n] === TEAM_OF['Du'] ? 'Dein Team' : 'Team ' + TEAM_OF[n]) + ' · Chef: ' + (BOSS[n] === 'Du' ? 'du' : BOSS[n]), load: (LOAD47[n] || 50) + ' %', loadColor: (LOAD47[n] || 50) >= 90 ? '#A33F06' : t.text })),
@@ -86,7 +86,7 @@
             mvMsg: n.kindLabel + ' „' + nodeTitle + '“ angelegt' + (par ? ' in „' + par.name + '“' : '') + ', ' + (nKind === 'phase' ? fmt(D(n.start)) + ' bis ' + fmt(D(n.end)) : 'Termin ' + fmt(D(n.end))) + ' · alle Projektmitglieder sehen es sofort.' + fitMsg });
         }
         const title = (nts.title || '').trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
-        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am 13.11.', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
+        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
         if (toTeam) { const due = nts.due || '2026-11-20', id = 'tq' + (s.rev || 0) + '_' + s.sent.length, need = nts.need && nts.need !== 'egal' ? nts.need + ' ≥ 3' : 'keine Vorgabe';
           const it = { id, type: 'Von dir', typeBg: '#5B2D90', title, needs: need, due: due.slice(8, 10) + '.' + due.slice(5, 7) + '.', dueIso: due, h: +nts.h || 4, suggest: 'Teamleitung ' + ntT.lead + ' verteilt', sug: ntT.lead, proj: nts.proj, from: 'Du', repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null };
           return this.setState({ rev: (s.rev || 0) + 1, teamAdd: Object.assign({}, s.teamAdd, { [ntTk]: ((s.teamAdd || {})[ntTk] || []).concat([it]) }),
@@ -110,17 +110,17 @@
         const rt = s.reqTxt[q.id] ? ': „' + s.reqTxt[q.id] + '“' : '';
         note = a === 'an' ? 'Steht jetzt in deiner Liste und zählt in deine Kapazität: KW 47 86 % → 100 %.' : (a === 'ab' ? q.from + ' wurde informiert' + rt + ' und kann die Aufgabe jemand anderem geben.' : (a === 'termin' ? q.from + ' bekommt deinen Vorschlag zur Bestätigung' + rt + '.' : ''));
       } else if (q.kind === 'extern') {
-        chip = Object.assign({}, waitChip, { label: 'Wartet auf Freigabe H. Lorenz' });
+        chip = Object.assign({}, waitChip, { label: 'Wartet auf Freigabe ' + (window.EC_CHEF || 'Geschäftsleitung') + '' });
         if (!s.reqObj[q.id]) acts = [Object.assign({ label: 'Einwand schreiben …', go: openCmp('rq:' + q.id + ':einwand') }, btnS)];
-        else note = 'Einwand an H. Lorenz und ' + q.from + ' gesendet: „' + s.reqObj[q.id] + '“';
+        else note = 'Einwand an ' + (window.EC_CHEF || 'Geschäftsleitung') + ' und ' + q.from + ' gesendet: „' + s.reqObj[q.id] + '“';
       } else {
         chip = Object.assign({}, okChip, { label: '✓ Im Projekt zugewiesen' });
         note = 'Projektaufgabe nach Projektrolle, keine Freigabe nötig. Zählt in deinen Projektanteil Retrofit Linie 2.';
       }
       const RQC = {
         termin: { title: 'Welcher Termin passt dir, und warum?', chips: ['26.11. passt mir', '04.12. passt mir', 'Erst nach der FAT', 'Nur mit 2 h statt ' + q.h + ' h'], send: 'Vorschlag senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'termin' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
-        ab: { title: 'Warum lehnst du ab? ' + q.from + ' sieht deine Begründung.', chips: ['Kapazität in KW 47 voll', 'Fehlende Qualifikation', 'Gehört zu einem anderen Team', 'Bitte erst mit H. Lorenz abstimmen'], send: 'Ablehnen und senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'ab' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
-        einwand: { title: 'Dein Einwand an H. Lorenz und ' + q.from, chips: ['Termin zu knapp', 'Kapazität in KW 47 voll', 'Andere Person besser geeignet', 'Inhalt unklar, bitte Rücksprache'], send: 'Einwand senden', onSend: v => this.setState({ reqObj: Object.assign({}, this.state.reqObj, { [q.id]: v }) }) } };
+        ab: { title: 'Warum lehnst du ab? ' + q.from + ' sieht deine Begründung.', chips: ['Kapazität in KW 47 voll', 'Fehlende Qualifikation', 'Gehört zu einem anderen Team', 'Bitte erst mit ' + (window.EC_CHEF || 'Geschäftsleitung') + ' abstimmen'], send: 'Ablehnen und senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'ab' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
+        einwand: { title: 'Dein Einwand an ' + (window.EC_CHEF || 'Geschäftsleitung') + ' und ' + q.from, chips: ['Termin zu knapp', 'Kapazität in KW 47 voll', 'Andere Person besser geeignet', 'Inhalt unklar, bitte Rücksprache'], send: 'Einwand senden', onSend: v => this.setState({ reqObj: Object.assign({}, this.state.reqObj, { [q.id]: v }) }) } };
       const ck = Object.keys(RQC).find(k => s.cmpOpen === 'rq:' + q.id + ':' + k);
       if (ck) acts = [];
       return { title: q.title, from: q.from, ini: ini(q.from), av: AV[q.from] || accent, proj: q.proj, h: q.h + ' h', due: q.due, chip, acts, note, hasNote: !!note, cmp: ck ? cmp('rq:' + q.id + ':' + ck, RQC[ck]) : noCmp };

@@ -1,6 +1,6 @@
 
     // Übertrag: an anderen Tagen eingeplant? Dann hier nur zeigen, wenn dort nicht geschafft oder ein Rest offen ist.
-    const nowOf = iso => (iso < '2026-11-13' ? 99 : (iso === '2026-11-13' ? NOW : -1));
+    const nowOf = iso => (iso < TODAY_ISO ? 99 : (iso === TODAY_ISO ? NOW : -1));
     const elsewhere = id => { let info = null; Object.keys(s.dayPlan || {}).filter(d => d !== dIso).forEach(d => (s.dayPlan[d] || []).filter(p => p.id === id).forEach(p => { info = info || []; info.push(Object.assign({ day: d }, p)); })); return info; };
     const carry = id => { const ps = elsewhere(id); if (!ps) return { show: true, note: '' }; if (ps.some(p => p.day > dIso)) return { show: false };
       if (this.isDone(TASK[id])) return { show: false };

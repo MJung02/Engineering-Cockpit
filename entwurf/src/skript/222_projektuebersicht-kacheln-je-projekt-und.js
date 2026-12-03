@@ -2,9 +2,9 @@
     // Projektübersicht: Kacheln je Projekt und Person
     const OV_ALL = ['brief', 'ms', 'next', 'overdue', 'team', 'mine', 'budget', 'log', 'themen', 'ki'];
     const OV_T = { brief: 'Projektsteckbrief', ms: 'Meilensteine nach Termin', next: 'Nächste Meilensteine', overdue: 'Überfällig im Projekt', team: 'Team und Projektanteile', mine: 'Meine Aufgaben hier', budget: 'Budget', log: 'Letzte Aktivität', themen: 'Themen', ki: 'KI-Zusammenfassung' };
-    const ovS = Object.assign({ order: OV_ALL, hidden: { mine: true, budget: true, log: true, themen: true, ki: true }, size: { brief: 2 } }, s.ovBy[OVK] || {});
+    const ovS = Object.assign({ order: OV_ALL, hidden: Object.assign({ mine: true, budget: true, log: true, themen: true }, (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : { ki: true }), size: { brief: 2 } }, s.ovBy[OVK] || {});
     const OSZ = [['1 1 300px', 'schmal'], ['2 1 460px', 'mittel'], ['1 1 100%', 'ganze Breite']];
-    const setOv = patch => { const cur = Object.assign({ order: OV_ALL, hidden: { mine: true, budget: true, log: true, themen: true, ki: true }, size: { brief: 2 } }, (this.state.ovBy || {})[OVK] || {}); const p2 = typeof patch === 'function' ? patch(cur) : patch; this.setState({ ovBy: Object.assign({}, this.state.ovBy, { [OVK]: Object.assign({}, cur, p2) }) }); };
+    const setOv = patch => { const cur = Object.assign({ order: OV_ALL, hidden: Object.assign({ mine: true, budget: true, log: true, themen: true }, (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : { ki: true }), size: { brief: 2 } }, (this.state.ovBy || {})[OVK] || {}); const p2 = typeof patch === 'function' ? patch(cur) : patch; this.setState({ ovBy: Object.assign({}, this.state.ovBy, { [OVK]: Object.assign({}, cur, p2) }) }); };
     const ovw = {};
     OV_ALL.forEach(k => { const sz = ovS.size[k] !== undefined ? ovS.size[k] : 0, hot = s.dragOver === 'ov|' + k;
       ovw[k] = { order: ovS.order.indexOf(k), disp: ovS.hidden[k] ? 'none' : 'block', flex: OSZ[sz][0], sizeLabel: OSZ[sz][1], border: hot ? '3px solid ' + accent : '1px solid ' + t.border, draggable: 'true',
@@ -20,7 +20,7 @@
     const ovx = { edit: !!s.ovEdit, editLabel: s.ovEdit ? 'Fertig' : 'Übersicht anpassen', toggle: () => this.setState({ ovEdit: !s.ovEdit }), palette: ovPal, noPalette: ovPal.length === 0,
       reset: () => { const o = Object.assign({}, s.ovBy); delete o[OVK]; this.setState({ ovBy: o }); },
       mine: myHere, noMine: myHere.length === 0, themes: (this.themesOf(OVK) || []).map(k => { const th = THEMES.find(z => z[0] === k); return { label: th ? th[1] : k, color: th ? th[2] : t.strong }; }), logTop: log.slice(0, 4),
-      kiDone: !!s.kiSum[OVK], kiNot: !s.kiSum[OVK], kiText, kiRun: () => this.setState({ kiSum: Object.assign({}, s.kiSum, { [OVK]: true }) }), goFin: () => this.setState({ ptab: 'finanzen' }) };
+      kiDone: !!s.kiSum[OVK] && s.kiBusy !== OVK, kiNot: !s.kiSum[OVK] && s.kiBusy !== OVK, kiBusy: s.kiBusy === OVK, kiErr: s.kiErr || '', kiHasErr: !!s.kiErr && s.kiBusy !== OVK, kiText: (s.kiSum[OVK] && s.kiSum[OVK].text) || kiText, kiMeta: s.kiSum[OVK] && s.kiSum[OVK].am ? 'Erstellt ' + s.kiSum[OVK].am + (s.kiSum[OVK].dauer ? ' · ' + String(s.kiSum[OVK].dauer).replace('.', ',') + ' s' : '') + '. ' : '', kiRun: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecKiSum(this, OVK, kiText) : this.setState({ kiSum: Object.assign({}, s.kiSum, { [OVK]: true }) })), goFin: () => this.setState({ ptab: 'finanzen' }) };
     const hMax = OVK !== 'sm42' ? PFIN[OVK].hmax : 320;
     const hours = (OVK !== 'sm42' ? PFIN[OVK].hours : [['Du', 260, 50], ['T. Brandt', 230, 30], ['S. Keller', 110, 30], ['L. Wagner', 170, 20]]).map(([name, ok, pre]) => ({ name, ok: pct(ok / hMax * 100), pre: pct(pre / hMax * 100), total: (ok + pre) + ' h' }));
     const INVS = { bezahlt: { label: '✓ Bezahlt', bg: GREEN, fg: '#FFFFFF', bd: GREEN }, plan: { label: 'Im Plan', bg: t.surface, fg: t.text, bd: t.strong }, bestellt: { label: 'Bestellt', bg: '#8A3707', fg: '#FFFFFF', bd: '#8A3707' }, pruefung: { label: 'In Prüfung', bg: accent, fg: '#FFFFFF', bd: accent }, entwurf: { label: 'Entwurf', bg: t.surface, fg: t.text, bd: t.strong } };

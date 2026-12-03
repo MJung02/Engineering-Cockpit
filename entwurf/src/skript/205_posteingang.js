@@ -12,7 +12,7 @@
       unread: this.isUnread(m), fw: this.isUnread(m) ? 700 : 500, hasResult: !!s.result[m.id],
       bg: s.inSel === m.id ? t.hl : 'transparent', open: () => this.openInbox(m.id)
     }));
-    const sel = INB[s.inSel] || INBOX[0];
+    const sel = INB[s.inSel] || INBOX[0] || EC_LEER_MAIL;
     const res = s.result[sel.id];
     let actions = [];
     if (sel.id === 'i1') actions = [['Bestanden', 'Gate G2 bestanden', primaryBtn], ['Mit Auflagen', 'Bestanden mit Auflage: Stromlaufplan bis 18.11. freigeben', secondaryBtn], ['Nicht bestanden', 'Gate G2 nicht bestanden', secondaryBtn]];
@@ -23,6 +23,7 @@
     if (sel.id === 'i5') actions = [['Ins Team-Board', null, primaryBtn]];
     if (sel.id === 'i6') actions = [['Task öffnen', null, primaryBtn], ['Regel bearbeiten', null, secondaryBtn]];
     if (sel.id === 'i7') actions = [['Schulung planen', 'Aufgabe „Safety-Auffrischung buchen“ angelegt', primaryBtn]];
+    if (sel.ec) actions = (sel.acts || []).map(([l, tx, k]) => [l, tx, k === 'p' ? primaryBtn : secondaryBtn]);
     const IBNEED = {
       'i1|Mit Auflagen': { title: 'Welche Auflage, bis wann, wer?', chips: ['Stromlaufplan bis 18.11. freigeben', 'Verantwortlich: T. Brandt', 'Nachweis im Gate-Protokoll'], send: 'Mit Auflage bestehen', gate: 'auflage', res: v => 'Bestanden mit Auflage: „' + v + '“. Die Auflage ist als Aufgabe angelegt, das Gate bleibt gelb, bis sie erledigt ist.' },
       'i1|Nicht bestanden': { title: 'Warum nicht bestanden, und was muss bis zum Nachtermin passieren?', chips: ['Stromlaufplan fehlt', 'Nachtermin 24.11.', 'Bestellung Schaltschrankteile bleibt gestoppt'], send: 'Nicht bestanden senden', gate: 'nein', res: v => 'Nicht bestanden: „' + v + '“. T. Brandt ist informiert, der Nachtermin wird geplant.' },
@@ -31,7 +32,7 @@
       'i3|Rückfrage stellen': { title: 'Deine Rückfrage an M. Yilmaz', chips: ['Welche Einsparung erwartest du pro Jahr?', 'Gibt es schon ein Angebot?', 'Wer aus der Instandhaltung macht mit?'], send: 'Rückfrage senden', res: v => 'Rückfrage an M. Yilmaz gesendet: „' + v + '“' },
       'i3|Zurückstellen': { title: 'Bis wann und warum?', chips: ['bis 01.02.2027', 'nach der Budgetrunde', 'zusammen mit Retrofit Linie 3 prüfen'], send: 'Zurückstellen', res: v => 'Zurückgestellt: „' + v + '“' },
       'i3|Ablehnen': { title: 'Begründung an M. Yilmaz', chips: ['Kein Budget 2027', 'Passt nicht zum Fokus Kosteneinsparung', 'Bitte mit einem ähnlichen Antrag zusammenlegen'], send: 'Ablehnen und senden', res: v => 'Abgelehnt: „' + v + '“. M. Yilmaz ist informiert.' },
-      'i4|Antworten': { title: 'Antwort an ' + sel.from, ph: 'Antwort schreiben, @ für Personen und Teams', chips: ['Erledige ich bis Montag', '@T. Brandt bitte übernehmen'], send: 'Antwort senden', res: v => 'Antwort gesendet: „' + v + '“' } };
+      'i4|Antworten': { title: 'Antwort an ' + sel.from, ph: 'Antwort schreiben, @ für Personen und Teams', chips: ['Erledige ich bis Montag', '@T. Brandt bitte übernehmen'], send: 'Antwort senden', res: v => 'Antwort gesendet: „' + v + '“' } }; if ((typeof EC_REAL !== 'undefined' && EC_REAL) && sel.ec && sel.needs) Object.assign(IBNEED, sel.needs);
     const ibOpenL = typeof s.cmpOpen === 'string' && s.cmpOpen.indexOf('ib:' + sel.id + ':') === 0 ? s.cmpOpen.slice(('ib:' + sel.id + ':').length) : null;
     const IBL0 = { ki: 'oben', split: 'neben', listW: 1, side: 'links', dense: 'normal', listH: 'frei' }, ibs = Object.assign({}, IBL0, s.ibl || {});
     const setIbl = patch => () => this.setState({ ibl: Object.assign({}, ibs, patch) });
@@ -54,9 +55,11 @@
       typeLabel: sel.typeLabel, typeBg: ITYPE_BG[sel.type], title: sel.title, body: sel.body, quote: sel.quote || '',
       isGate: sel.id === 'i1', isTaskReq: sel.id === 'i8', isTime: sel.id === 'i2', isAntrag: sel.id === 'i3', isMention: sel.type === 'erwaehnung',
       hasResult: !!res, result: res || '', showActions: !res && !(sel.id === 'i3' && s.ztOpen) && !ibOpenL,
-      cmp: ibOpenL ? cmp('ib:' + sel.id + ':' + ibOpenL, Object.assign({}, IBNEED[sel.id + '|' + ibOpenL], { onSend: v => { const nd = IBNEED[sel.id + '|' + ibOpenL]; this.decide(sel.id, nd.res(v)); if (nd.gate) this.setState({ gateRes: Object.assign({}, this.state.gateRes, { m23: { r: nd.gate, text: v, by: 'Du', when: '13.11.' } }) }); } })) : noCmp,
+      cmp: ibOpenL ? cmp('ib:' + sel.id + ':' + ibOpenL, Object.assign({}, IBNEED[sel.id + '|' + ibOpenL], { onSend: v => { const nd = IBNEED[sel.id + '|' + ibOpenL]; this.decide(sel.id, nd.res(v)); if (nd.gate) this.setState({ gateRes: Object.assign({}, this.state.gateRes, { m23: { r: nd.gate, text: v, by: 'Du', when: TODAY_DM } }) }); } })) : noCmp,
       actions: actions.map(([label, text, b]) => ({ label: IBNEED[sel.id + '|' + label] ? label + ' …' : label, bg: b.bg, fg: b.fg, bd: b.bd, go: () => {
         if (IBNEED[sel.id + '|' + label]) return this.setState({ cmpOpen: 'ib:' + sel.id + ':' + label, cmpErr: null });
+        if (sel.ec && sel.act && sel.act(this, label)) return;
+        if (sel.ec && /öffnen$/.test(label)) return sel.go(this);
         if (label === 'Genehmigen und Projekt anlegen') return this.setState({ ztOpen: true });
         if (label === 'Zum Task') return this.openTask('t11', 'eingang');
         if (label === 'Ins Team-Board') return this.setState({ screen: 'teams', team: 'automatisierung' });

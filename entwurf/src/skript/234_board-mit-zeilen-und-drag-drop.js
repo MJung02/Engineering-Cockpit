@@ -8,7 +8,7 @@
             if (!x.story) return c === 'Product Backlog' ? this.setState({ boardMsg: '„' + x.title + '“ ist eine Aufgabe, keine Story, und bleibt im Sprint.' }) : this.bucketTo(id, { 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' }[c]);
             if (c === 'Product Backlog' || !x.ms) return this.setState({ boardMsg: STORIES[x.story].key + ': Stories wechseln nur über die Sprint-Planung zwischen Product Backlog und Sprint.' });
             this.storyTo(x.story, c); } }
-      : { cols: (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => this.bucketTo(id, c) };
+      : { cols: (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => { const bk1 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === c) : null; const kbB = typeof ecKbBlock === 'function' ? ecKbBlock(this, mvPk, TASK[id], c) : ''; if (kbB) return this.setState({ boardMsg: kbB }); if (bk1 && bk1.lim && TASKS.filter(x => x.proj === PNAME_OF[mvPk] && this.bucketOf(x) === c).length >= bk1.lim) return this.setState({ boardMsg: 'WIP-Limit „' + bk1.name + '“ erreicht (' + bk1.lim + '). Erst eine Karte weiterziehen oder abschließen, dann eine neue beginnen.' }); this.bucketTo(id, c); } };
     const colNames = BOARD.cols.map(c => c[0]);
     const bkEdit = !!(mvProj && mvPk !== 'rl2' && mvPk !== 'ih');
     const RLB = { 'Product Backlog': 'Backlog', 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' };
@@ -32,7 +32,7 @@
         left: () => ci > 0 && BOARD.to(x.id, colNames[ci - 1]), right: () => ci < colNames.length - 1 && BOARD.to(x.id, colNames[ci + 1]), leftOp: ci === 0 ? '0.3' : '1', rightOp: ci === colNames.length - 1 ? '0.3' : '1',
         leftLabel: x.title + ' nach ' + (colNames[ci - 1] || '–'), rightLabel: x.title + ' nach ' + (colNames[ci + 1] || '–'), ...cardMeta(x) }; };
     const mvLanes = laneList.map(ln => {
-      const items = ctxTasks.filter(ln.test);
+      const items = ctxWeek.filter(ln.test);
       return { title: ln.title, ini: ln.ini, av: ln.av, showTitle: laneMode !== 'keine', sub: items.filter(x => !this.isDone(x)).length + ' offen',
         cells: colNames.map(cn => { const key = mvCtx + '|' + ln.key + '|' + cn, hot = s.dragOver === key;
           return { bg: hot ? t.soft : t.surface2, bd: hot ? accent : t.border, bdStyle: hot ? 'dashed' : 'solid', over: this.dragOver(key),
@@ -42,11 +42,11 @@
               save: qaSave(qk, { proj: qaProj(ln.key), bucket: mvPk === 'rl2' && mvProj ? RLB[cn] : cn, owner: laneMode === 'person' ? ln.key : 'Du', due: '2026-11-20' }) }; })() }; }) };
     });
     const mvCols = BOARD.cols.map(([cn, color, label]) => {
-      const items = ctxTasks.filter(x => BOARD.colOf(x) === cn), h = items.reduce((a, x) => a + estOf(x), 0);
+      const items = ctxWeek.filter(x => BOARD.colOf(x) === cn), h = items.reduce((a, x) => a + estOf(x), 0);
       let hint = '', hc = t.muted;
       if (cn === 'Fokus' && !mvProj) { hint = h.toLocaleString('de-DE') + ' h von ' + PLAN_DAY.toLocaleString('de-DE') + ' h heute'; if (h > PLAN_DAY) hc = RED; }
       else if (mvPk === 'rl2' && mvProj) hint = items.reduce((a, x) => a + (x.story ? STORIES[x.story].sp : 0), 0) + ' SP';
-      else hint = h.toLocaleString('de-DE') + ' h Aufwand';
+      else { const bk0 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === cn) : null; if (bk0 && bk0.lim) { hint = 'WIP-Limit ' + items.length + ' / ' + bk0.lim; if (items.length >= bk0.lim) hc = RED; } else hint = h.toLocaleString('de-DE') + ' h Aufwand'; }
       const ed = bkEdit; return { name: label || cn, color, count: items.length, hint, hintColor: hc, editable: ed, fixed: !ed,
         rename: e => this.bkRename(mvPk, cn, e && e.target ? e.target.value : (label || cn)), left: () => this.bkMove(mvPk, cn, -1), right: () => this.bkMove(mvPk, cn, 1), del: () => this.bkDel(mvPk, cn, PNAME_OF[mvPk]) };
     });

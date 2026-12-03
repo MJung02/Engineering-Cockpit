@@ -14,7 +14,7 @@ class Component extends DCLogic {
       nt: { who: 'ich', person: 'M. Yilmaz', proj: 'Ohne Projekt', h: 4, due: '2026-11-20', co: [], rep: 'nie', kind: 'aufgabe', title: '', ctx: null, parent: null, date: '2026-11-27', dur: 14, owner: 'Du', check: 'Konstruktionsfreigabe' },
       arbTab: 'aufgaben', panelW: 420, panelMax: false, descEdit: null, themeMode: 'system', accentOv: null, densOv: null, profMsg: '', prof: { title: 'Projektingenieur Automatisierung', site: 'Werk 1', phone: '+49 2722 62-0', pic: '#5B2D90', photo: false, levels: { 'TIA Portal': 3, 'Safety': 3, 'KUKA': 1, 'Profinet': 2, 'WinCC': 2, 'Projektmanagement': 3 }, extra: [], certs: [['Safety-Schulung (TÜV)', '2027-01-05']], hours: 35, days: [true, true, true, true, true], share: 80, start: '07:00', deputy: 'S. Keller' }, notif: { mail: true, push: true, teams: false, digest: true, quiet: true, mention: true }, cal: { outlook: true, block: true, ical: false, fokusFree: true }, kiPref: { outlook: true, drafts: true, replies: true, mails: true, termine: true, status: true, wissen: true, team: true }, drState: {}, drSlot: {}, drMsg: '', drVar: {}, q: '', drIdx: 0, kmState: {}, kmIdx: 0, kmMsg: '', tpH: 'woche', tpKi: false, tdKi: false, tpW: 0, tpZoom: 'w1', teamAdd: {}, tdPlan: {}, tdSel: null, recurAdd: {}, pSub: 'details', akte: {}, akMsg: '', akTyp: 'Notiz', akH: 1, akD: 'heute', akWho: 'Du', akSup: 'Würth', akSupQ: '', supAdd: [], akView: null, akKind: 'Material', akAmt: '', akBeleg: false, nodeCo: { m42: ['T. Brandt'], m23: ['T. Brandt', 'L. Wagner'] }, invAdd: {}, coOv: { t12: ['L. Wagner'], t5: ['S. Keller'], t10: ['Du'], t3: ['S. Keller'] }, kiSkip: {},
       txt: {}, cmpOpen: null, cmpErr: null, reqTxt: {}, gateRes: {}, wait: { t2: { who: 'Lieferant', why: 'Angebot Servoantriebe, angefragt am 04.11.', until: '18.11.', since: '04.11.' }, t12: { who: 'L. Wagner', why: 'Überarbeiteter Pneumatikplan, Ventilinsel neu dimensionieren', until: '16.11.', since: '10.11.' } }, waitAsk: null, waitEdit: null, waitDraft: {}, comments: {}, pMsg: '',
-      tplan: {}, tpSel: null, planOv: {}, dueTol: {}, dueWhy: {}, calMove: false, calPick: null, calMsg: '', dueReq: { t12: { from: '2026-11-12', to: '2026-11-19', why: 'Der überarbeitete Pneumatikplan kommt erst am 17.11. vom Konstrukteur.', by: 'S. Keller', pl: 'Du', st: 'offen', rule: '7 Tage später, ohne Freigabe gehen 3' } }, tpMsg: '', meetDay: {}, weekMsg: '', daySel: '2026-11-13', daySel2: null, dayMsg: '', dayPlan: { '2026-11-13': [{ id: 't2', start: 7, h: 0.5 }, { id: 't3', start: 8.5, h: 1 }] }, ovBy: {}, ovEdit: false, kiSum: {}, kiUse: { mail: true, status: true, risiko: true, ll: true, sum: true }, sent: [], reqObj: {}, reqAns: {},
+      tplan: {}, tpSel: null, planOv: {}, dueTol: {}, dueWhy: {}, calMove: false, calPick: null, calMsg: '', dueReq: { t12: { from: '2026-11-12', to: '2026-11-19', why: 'Der überarbeitete Pneumatikplan kommt erst am 17.11. vom Konstrukteur.', by: 'S. Keller', pl: 'Du', st: 'offen', rule: '7 Tage später, ohne Freigabe gehen 3' } }, tpMsg: '', meetDay: {}, weekMsg: '', daySel: TODAY_ISO, daySel2: null, dayMsg: '', dayPlan: { TODAY_ISO: [{ id: 't2', start: 7, h: 0.5 }, { id: 't3', start: 8.5, h: 1 }] }, ovBy: {}, ovEdit: false, kiSum: {}, kiUse: { mail: true, status: true, risiko: true, ll: true, sum: true }, sent: [], reqObj: {}, reqAns: {},
       aStep: 1, aClar: 1, aTech: 2, aTeams: { auto: true }, aEff: 1, aStartI: 1, aSent: false, aAnswered: false, aMsg: '',
       ztOpen: false, tl3: false, zt: { pl: 'M. Yilmaz', model: 'Scrum', vorlage: 'Scrum Standard', rank: 4 },
       adview: 'org', orgSel: 'auto', orgOf: Object.assign({}, ORG_INIT), orgMove: null, orgHist: [], adMsg: '',
@@ -34,7 +34,7 @@ class Component extends DCLogic {
   kbNew(col, o) { const C = this.kbColsOf(), def = C.find(c => c[0] === col), inCol = Object.values(this.state.kb).filter(c => c === col).length;
     if (def && def[2] && inCol >= def[2]) return this.setState({ kbMsg: 'WIP-Limit „' + def[1] + '“ erreicht (' + inCol + ' von ' + def[2] + '). Neue Aufträge erst in „' + C[0][1] + '“ anlegen oder einen abschließen.', kbOk: false });
     const id = 'kn' + Date.now().toString(36), k = { id, type: o.type, title: o.title, anlage: o.anlage || '–', cls: o.exp ? 'Expedite' : 'Standard', owner: o.owner, col, age: 0 };
-    KB.push(k); const x = { id: 'ik' + id, title: o.title, proj: 'Instandhaltung Halle 2', due: o.exp ? '2026-11-13' : '2026-11-20', bucket: 'Backlog', prio: o.exp ? 'Hoch' : 'Niedrig', owner: o.owner, mine: o.owner === 'Du', ms: null, kb: id, est: IH_EST[o.type] || 2, desc: o.type + ' an ' + (o.anlage || 'Anlage offen') + '. Serviceklasse: ' + k.cls + '.' };
+    KB.push(k); const x = { id: 'ik' + id, title: o.title, proj: 'Instandhaltung Halle 2', due: o.exp ? TODAY_ISO : '2026-11-20', bucket: 'Backlog', prio: o.exp ? 'Hoch' : 'Niedrig', owner: o.owner, mine: o.owner === 'Du', ms: null, kb: id, est: IH_EST[o.type] || 2, desc: o.type + ' an ' + (o.anlage || 'Anlage offen') + '. Serviceklasse: ' + k.cls + '.' };
     TASKS.push(x); TASK[x.id] = x;
     this.setState({ kb: Object.assign({}, this.state.kb, { [id]: col }), kbAdd: null, kbMsg: o.type + ' „' + o.title + '“ in „' + (def ? def[1] : col) + '“ angelegt' + (o.owner !== 'Du' ? ', zugewiesen an ' + o.owner : '') + '. Klick auf den Titel öffnet die Details.', kbOk: true, rev: (this.state.rev || 0) + 1 }); }
   moveKb(id, dir) {
@@ -71,8 +71,8 @@ class Component extends DCLogic {
     return { t, accent, accentText: dark ? '#9CC9F5' : accent };
   }
 
-  isDone(task) { if (task.story) return this.state.sst[task.story] === 'Done'; if (task.kb) return this.state.kb[task.kb] === 'erledigt'; const d = this.state.done[task.id]; return d === undefined ? task.bucket === 'Erledigt' : d; }
-  bucketOf(task) { if (task.story) return task.ms ? SST_BUCKET[this.state.sst[task.story]] : 'Backlog'; if (task.kb) return KB_BUCKET[this.state.kb[task.kb]] || 'Backlog'; if (this.isDone(task)) { const o2 = this.state.bk[task.id]; return o2 && this.catOf(task, o2) === 'fertig' ? o2 : this.doneKey(task); } const o = this.state.bk[task.id]; if (o && this.bucketsOf(this.pkOf(task)).some(b => b.key === o)) return o; return task.bucket === 'Erledigt' ? 'Fokus' : task.bucket; }
+  isDone(task) { if (!task) return false; if (task.story) return this.state.sst[task.story] === 'Done'; if (task.kb) return this.state.kb[task.kb] === 'erledigt'; const d = this.state.done[task.id]; return d === undefined ? task.bucket === 'Erledigt' : d; }
+  bucketOf(task) { if (!task) return 'Backlog'; if (task.story) return task.ms ? SST_BUCKET[this.state.sst[task.story]] : 'Backlog'; if (task.kb) return KB_BUCKET[this.state.kb[task.kb]] || 'Backlog'; if (this.isDone(task)) { const o2 = this.state.bk[task.id]; return o2 && this.catOf(task, o2) === 'fertig' ? o2 : this.doneKey(task); } const o = this.state.bk[task.id]; if (o && this.bucketsOf(this.pkOf(task)).some(b => b.key === o)) return o; return task.bucket === 'Erledigt' ? 'Fokus' : task.bucket; }
   toggleFocus(id) {
     const x = TASK[id]; if (this.isDone(x)) return;
     if (x.story) return x.ms ? this.storyTo(x.story, this.bucketOf(x) === 'Fokus' ? 'To Do' : 'In Arbeit') : this.setState({ boardMsg: STORIES[x.story].key + ' liegt im Product Backlog.' });
@@ -90,7 +90,7 @@ class Component extends DCLogic {
     if (x.story) return this.storyTo(x.story, { Backlog: 'To Do', Fokus: 'In Arbeit', 'Warten auf': 'Review', Erledigt: 'Done' }[b]);
     if (x.kb) return this.kbTo(x.kb, { Backlog: 'geplant', Fokus: 'arbeit', 'Warten auf': 'teile', Erledigt: 'erledigt' }[b]);
     const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done), oldB = this.bucketName(x, this.bucketOf(x));
-    done[id] = this.catOf(x, b) === 'fertig'; bk[id] = b; if (done[id] && !x.doneAt) x.doneAt = TODAY_ISO_EC(); if (!done[id]) x.doneAt = null;
+    done[id] = this.catOf(x, b) === 'fertig'; bk[id] = b; if (typeof ecKbTrack === 'function') ecKbTrack(this, x, b); if (done[id] && !x.doneAt) x.doneAt = TODAY_ISO_EC(); if (!done[id]) x.doneAt = null;
     this.setState({ bk, done }); this.logH('t:' + id, 'Bucket', oldB, this.bucketName(x, b));
     const bl = this.catOf(x, b) === 'aktiv' ? this.blockersOf(id) : []; if (bl.length) this.setState({ boardMsg: '⛔ „' + x.title + '“ ist blockiert durch ' + bl.map(o => '„' + TASK[o].title + '“').join(', ') + '. Trotzdem verschoben.', pMsg: '⛔ Blockiert durch ' + bl.map(o => this.kenn(TASK[o])).join(', ') + '.' });
     if (this.catOf(x, b) === 'wartet' && !(this.state.wait || {})[id]) { const sc = this.state.screen; this.setState({ waitAsk: id, pMsg: '', panel: { kind: 'task', id, from: sc === 'projekt' ? 'aufgaben' : sc } }); }
@@ -146,7 +146,7 @@ class Component extends DCLogic {
     const K = this.pptKit({ foot: name + ' · Gate-Review „' + n.name + '“' }), dd = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
     const before = D0.tasks.filter(x => { const m = /(\d\d)\.(\d\d)\.(\d{4})/.exec(x.due); return m && (m[3] + '-' + m[2] + '-' + m[1]) <= n.end; }), late = before.filter(x => x.late), hiR = D0.risks.filter(r => r.sc >= 12), opLate = D0.opl.filter(o => o.late);
     const rec = late.length || opLate.length || hiR.length ? 'Mit Auflage bestehen' : 'Bestanden'; let sl;
-    K.title('Gate-Review: ' + n.name, name + (ph ? ' · Phase ' + ph.name : '') + ' · Termin ' + dd(n.end), 'Entscheidung durch: ' + (n.owner || 'Projektleitung') + ' · Unterlage erzeugt am 13.11.2026');
+    K.title('Gate-Review: ' + n.name, name + (ph ? ' · Phase ' + ph.name : '') + ' · Termin ' + dd(n.end), 'Entscheidung durch: ' + (n.owner || 'Projektleitung') + ' · Unterlage erzeugt am ' + TODAY_DE + '');
     sl = K.S(); K.head(sl, 'Gate-Checkliste'); sl.addTable(K.TB((n.checks && n.checks.length ? n.checks : ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet']).map(c0 => [c0, '☐ ja   ☐ nein', '']), ['Kriterium', 'Erfüllt', 'Nachweis / Bemerkung']), K.tOpt({ colW: [6.3, 2.2, 3.8], rowH: 0.5 }));
     sl = K.S(); K.head(sl, 'Stand bis zum Gate'); K.bul(sl, [(ph ? 'Phase „' + ph.name + '“: ' + dd(ph.start) + ' – ' + dd(ph.end) : 'Ohne Phase'), before.length + ' Aufgaben bis zum Gate offen, davon ' + late.length + ' überfällig', D0.opl.length + ' offene Punkte (' + opLate.length + ' überfällig)', hiR.length + ' hoch bewertete Risiken', 'Status gesamt: ' + D0.amp], { x: 0.5, y: 1.2, w: 5.6, h: 4.5 });
     if (before.length) sl.addTable(K.TB(before.slice(0, 10).map(x => [x.title, x.who, { text: x.due, options: { color: x.late ? 'C50F1F' : '242424' } }]), ['Offen bis zum Gate', 'Wer', 'Fällig']), K.tOpt({ x: 6.4, w: 6.4, fontSize: 11, colW: [3.9, 1.4, 1.1] }));
@@ -159,8 +159,8 @@ class Component extends DCLogic {
     sl.addText('Nach dem Termin: Entscheidung im Cockpit am Gate eintragen (Bestanden / Mit Auflage / Nicht bestanden). Auflagen werden offene Punkte.', { x: 0.5, y: 6.3, w: 12.3, h: 0.4, fontSize: 11, color: '808080', fontFace: K.fB });
     const out = await K.p.write({ outputType: 'blob' }); this.dlBlob(out, (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_Gate_' + n.name.replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 30) + '.pptx'); return 6; }
   async pptBoard(t, accent) { await this.loadLibs(); const s = this.state, pks = Object.keys(PNAME_OF).concat((s.uprojs || []).map(u => u.key)).filter((k, i, a) => a.indexOf(k) === i && !(((s.psetBy || {})[k]) || {}).archived);
-    const L = pks.map(pk => { const M = this.modX(pk, '', t, accent, () => true); return M.ppt ? M.ppt.deckData() : null; }).filter(Boolean), K = this.pptKit({ foot: 'Lenkungskreis Bereich Technik · Stand 13.11.2026' }), AC = { 'grün': '107C10', gelb: 'B07B00', rot: 'C50F1F' };
-    K.title('Lenkungskreis Bereich Technik', L.length + ' Projekte · Stand 13.11.2026', 'Erzeugt aus dem Engineering Cockpit');
+    const L = pks.map(pk => { const M = this.modX(pk, '', t, accent, () => true); return M.ppt ? M.ppt.deckData() : null; }).filter(Boolean), K = this.pptKit({ foot: 'Lenkungskreis Bereich Technik · Stand ' + TODAY_DE + '' }), AC = { 'grün': '107C10', gelb: 'B07B00', rot: 'C50F1F' };
+    K.title('Lenkungskreis Bereich Technik', L.length + ' Projekte · Stand ' + TODAY_DE + '', 'Erzeugt aus dem Engineering Cockpit');
     let sl = K.S(); K.head(sl, 'Portfolio auf einen Blick'); sl.addTable(K.TB(L.map(d => [d.name, { text: d.amp, options: { bold: true, color: 'FFFFFF', fill: { color: AC[d.amp] || '808080' }, align: 'center' } }].concat(d.lights.map(l => ({ text: l.v, options: { color: l.c } }))).concat([String(d.openCount) + ' / ' + d.lateCount])), ['Projekt', 'Gesamt', 'Termine', 'Kosten', 'Risiken', 'Offen / überfällig']), K.tOpt({ colW: [3.2, 1.2, 2.2, 2.4, 2.1, 1.2], fontSize: 11 }));
     L.forEach(d => { const sl2 = K.S(); K.head(sl2, d.name); sl2.addShape(K.p.ShapeType.ellipse, { x: 10.6, y: 0.4, w: 0.45, h: 0.45, fill: { color: AC[d.amp] || '808080' } }); sl2.addText(d.sub, { x: 0.5, y: 0.95, w: 12, h: 0.35, fontSize: 12, color: '606060', fontFace: K.fB });
       d.lights.forEach((l, i) => { sl2.addShape(K.p.ShapeType.rect, { x: 0.5 + i * 4.2, y: 1.45, w: 0.1, h: 0.8, fill: { color: l.c } }); sl2.addText([{ text: l.l + '\n', options: { fontSize: 11, color: '606060' } }, { text: l.v, options: { fontSize: 14, bold: true } }], { x: 0.7 + i * 4.2, y: 1.45, w: 3.8, h: 0.8, fontFace: K.fB }); });
@@ -168,7 +168,7 @@ class Component extends DCLogic {
     const all = Array.from(new Set([].concat(...pks.map(k => (PMEMBERS[k] || []).map(m => m[0]))))), cf = this.resConf(all, null, t, accent);
     sl = K.S(); K.head(sl, 'Ressourcenkonflikte im Bereich (KW 47–52)'); if (cf.rows.length) sl.addTable(K.TB(cf.rows.slice(0, 10).map(r => [r.name, r.kw, { text: r.load, options: { bold: true, color: String(r.col).replace('#', '') } }, r.parts.map(x => x.label).join(' · ')]), ['Person', 'Woche', 'Auslastung', 'Zusammensetzung']), K.tOpt({ colW: [2.4, 2.2, 1.4, 6.3], fontSize: 11 })); else K.bul(sl, ['Keine Konflikte in den nächsten 6 Wochen.'], { x: 0.5, y: 1.3, w: 12, h: 1 });
     sl = K.S(); K.head(sl, 'Entscheidungsbedarf für den Lenkungskreis'); K.bul(sl, [].concat(...L.map(d => String(d.entsch || '').split('\n').map(x => x.replace(/^[•\-]\s*/, '')).filter(x => x && x !== 'keiner').map(x => d.name + ': ' + x))).slice(0, 12), { x: 0.5, y: 1.2, w: 12.3, h: 5.5, fontSize: 15 });
-    const out = await K.p.write({ outputType: 'blob' }); this.dlBlob(out, 'Lenkungskreis_Bereich_Technik_2026-11-13.pptx'); return L.length + 4; }
+    const out = await K.p.write({ outputType: 'blob' }); this.dlBlob(out, 'Lenkungskreis_Bereich_Technik_' + TODAY_ISO + '.pptx'); return L.length + 4; }
   depsOf() { if (!this._depDef) this._depDef = {}; const D0 = this._depDef;
     Object.keys(PTREE_OF).forEach(pk => { if (D0[pk]) return; D0[pk] = this.depDefault(PTREE_OF[pk]); });
     const all = Object.assign({}, DEP_SEED); Object.keys(D0).forEach(pk => Object.assign(all, D0[pk])); return Object.assign(all, this.state.deps || {}); }
@@ -206,12 +206,12 @@ class Component extends DCLogic {
     return M; }
   erStartPatch(invite) { const s = this.state, keys = ['quick', 'heute', 'ueber', 'woche', 'kal', 'proj', 'ms', 'notiz', 'tipps'], hide = {}; keys.forEach(k => { hide[k] = true; });
     return { erst: { stage: 'login', tasks: [], projects: [], tiles: [], note: '', baseU: (s.uprojs || []).map(u => u.key), invite: invite || null, pend: {} }, erVia: null, erF: {}, erMsg: '', panel: null, wnOpen: false, fbOpen: false, navOpen: false, invOpen: false, lay: Object.assign({}, s.lay, { erstart: { hide } }), layOpen: null }; }
-  invEncode(o) { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
+  invEncode(o) { if ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecSync) window.ecSync.invite(o); try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
   invDecode(tok) { try { let b = String(tok).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { return null; } }
-  invBase() { try { return location.origin + location.pathname; } catch (e) { return 'https://mjung02.github.io/Engineering-Cockpit/'; } }
+  invBase() { try { return location.origin + location.pathname.replace(/index\.html$/, ''); } catch (e) { return 'https://mjung02.github.io/Engineering-Cockpit/'; } }
   invCheck(iv) { if (!iv) return 'Dieser Einladungslink ist ungültig.'; const own = (this.state.invites || []).find(x => x.code === iv.c);
     if (own && own.st === 'widerrufen') return 'Diese Einladung wurde widerrufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
-    if (iv.exp && iv.exp < '2026-11-13') return 'Diese Einladung ist am ' + iv.exp.slice(8, 10) + '.' + iv.exp.slice(5, 7) + '. abgelaufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
+    if (iv.exp && iv.exp < TODAY_ISO) return 'Diese Einladung ist am ' + iv.exp.slice(8, 10) + '.' + iv.exp.slice(5, 7) + '. abgelaufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
     if (own && own.max && own.uses >= own.max) return 'Diese Einladung wurde schon ' + own.uses + '× genutzt und ist aufgebraucht.'; return ''; }
   invOpenLink(link) { const m = /#einladung=([A-Za-z0-9_-]+)/.exec(String(link || '')); const iv = m ? this.invDecode(m[1]) : null; this.setState(this.erStartPatch(iv || { bad: true })); }
   invJoin(iv, email) { const s = this.state, U = s.uprojs || [], dom = (String(email).split('@')[1] || '').toLowerCase();
@@ -221,7 +221,7 @@ class Component extends DCLogic {
     if (iv.s === 'projekt') { let u = U.find(x => x.key === iv.k);
       if (u) { PMEMBERS[u.key] = (PMEMBERS[u.key] || []).filter(m => m[0] !== email).concat([[email, iv.r]]); out.msg = 'Du bist dem Projekt „' + u.name + '“ als ' + iv.r + ' beigetreten.'; out.patch = { screen: 'pn', upSel: u.key, upTab: 'uebersicht' }; out.join = { key: u.key }; }
       else { const key = 'inv' + iv.c, words = iv.n.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : iv.n.slice(0, 2)).toUpperCase();
-        u = { key, name: iv.n, code, color: '#0E7A6E', tpl: 'leer', model: 'Geteiltes Projekt', stufe: 1, mods: {}, start: '2026-11-13', members: ['Du'], nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false, invited: { by: iv.by, role: iv.r } };
+        u = { key, name: iv.n, code, color: '#0E7A6E', tpl: 'leer', model: 'Geteiltes Projekt', stufe: 1, mods: {}, start: TODAY_ISO, members: ['Du'], nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false, invited: { by: iv.by, role: iv.r } };
         PK_OF[iv.n] = key; PMEMBERS[key] = [[iv.by, 'Owner'], ['Du', iv.r]];
         out.patch = { uprojs: U.concat([u]), screen: 'pn', upSel: key, upTab: 'uebersicht' }; out.join = { key };
         out.msg = 'Du bist „' + iv.n + '“ als ' + iv.r + ' beigetreten. Im Entwurf ohne Server kommen die Inhalte von ' + iv.by + ' nicht mit; im echten Tool siehst du hier sofort Aufgaben, Plan und Dateien.'; } }
@@ -289,7 +289,7 @@ class Component extends DCLogic {
   iaOf(pk) { const s = this.state, ps = (s.psetBy || {})[pk] || {}, U = (s.uprojs || []).find(u => u.key === pk); return ps.ia !== undefined ? ps.ia : ((U && U.ia) || IA0[pk] || ''); }
   resConf(people, focus, t, accent) { const s = this.state, RED = '#C50F1F', AMB = '#B07B00', est = x => EST[x.id] || x.est || 1, hF = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' h';
     const W = [0, 1, 2, 3, 4, 5].map(i => { const a = this.isoAdd('2026-11-16', i * 7); return { a, e: this.isoAdd(a, 6), kw: 47 + i }; });
-    const AB = [], abBy = Object.assign({}, ABW_SEED, s.abwBy || {}); Object.keys(abBy).forEach(k => (abBy[k] || []).forEach(x => AB.push(x)));
+    const AB = [], abBy = Object.assign({}, ABW_SEED, s.abwBy || {}); Object.keys(abBy).forEach(k => (Array.isArray(abBy[k]) ? abBy[k] : []).forEach(x => { if (x && typeof x === 'object') AB.push(x); }));
     const ord = (s.porder || []).concat(Object.keys(PNAME_OF)), rank = pk => { const i = ord.indexOf(pk); return i < 0 ? 99 : i; };
     const PC = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#8A3707', '#107C10'], pcol = pk => PC[Math.max(0, Object.keys(PNAME_OF).indexOf(pk)) % PC.length];
     const weekOf = (n, w) => { const tw = TASKS.filter(x => !this.isDone(x) && this.ownerOf(x) === n && x.due && x.due >= w.a && x.due <= w.e); let off = 0;
@@ -468,7 +468,7 @@ class Component extends DCLogic {
   modX(pk, tab, t, accent, on) { const s = this.state, U = (s.uprojs || []).find(u => u.key === pk), name = this.pnm(pk), RED = '#C50F1F', GRN = '#107C10', AMB = '#B07B00';
     if (!pk || !name) return { is: {}, msg: '', hasMsg: false };
     const tasks = TASKS.filter(x => x.proj === name), open = tasks.filter(x => !this.isDone(x)), mem = (PMEMBERS[pk] || []).filter(m => m[0] !== 'Kunde' && !m[4]).map(m => m[0]);
-    const pad = v => String(v).padStart(2, '0'), now = () => { const d = new Date(); return '13.11. ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    const pad = v => String(v).padStart(2, '0'), now = () => { const d = new Date(); return '' + TODAY_DM + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
     const save = (patch, msg, log) => { const p = Object.assign({}, patch, { mxMsg: msg || '' }); if (log) p.audBy = Object.assign({}, this.state.audBy, { [pk]: (((this.state.audBy || {})[pk]) || []).concat([[now(), 'Du'].concat(log)]) }); this.setState(p); };
     const chip = (sel, label, go) => ({ label, pressed: sel ? 'true' : 'false', ring: sel ? accent : t.border, bg: sel ? t.soft : t.surface, go });
     const fE = v => Math.round(v).toLocaleString('de-DE') + ' €', hF = v => (Math.round(v * 100) / 100).toLocaleString('de-DE') + ' h', fd = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
@@ -489,7 +489,12 @@ class Component extends DCLogic {
       owners: mem.slice(0, 8).map(n => chip((F.ro || 'Du') === n, n, () => setFv('ro', n))),
       add: () => { const F2 = this.state.mxF || {}, tt = (F2.rt || '').trim(); if (!tt) return this.setState({ mxMsg: 'Erst beschreiben, was schiefgehen kann.' });
         const r = { id: 'r' + Date.now(), t: tt, w: F2.rw || 3, a: F2.ra || 3, m: (F2.rm || '').trim(), o: F2.ro || 'Du', st: 'offen' };
-        save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R.concat([r]) }), mxF: Object.assign({}, F2, { rt: '', rm: '' }) }, 'Risiko erfasst, Bewertung ' + (r.w * r.a) + (r.w * r.a >= 12 ? ' (hoch). Bitte eine Maßnahme festlegen.' : '.'), ['Risiko „' + r.t + '“', 'angelegt', '', 'W' + r.w + '×A' + r.a]); } };
+        save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R.concat([r]) }), mxF: Object.assign({}, F2, { rt: '', rm: '' }) }, 'Risiko erfasst, Bewertung ' + (r.w * r.a) + (r.w * r.a >= 12 ? ' (hoch). Bitte eine Maßnahme festlegen.' : '.'), ['Risiko „' + r.t + '“', 'angelegt', '', 'W' + r.w + '×A' + r.a]); },
+      kiGo: () => { const up = (this.state.uprojs || []).find(x => x.key === pk); ecKiRisk(this, pk, 'Projekt: ' + (PNAME_OF[pk] || (up && up.name) || pk) + (up ? '\nVorgehen: ' + (up.model || '') + (up.desc ? '\nBeschreibung: ' + up.desc : '') + ((up.nodes || []).length ? '\nPhasen und Meilensteine: ' + up.nodes.map(n => n && (n.name || n.t)).filter(Boolean).slice(0, 15).join(', ') : '') : ''), R.map(r => r.t)); },
+      kiBusy: s.kiBusy === 'risk:' + pk, kiErr: (s.rkErr || {})[pk] || '', hasKiErr: !!(s.rkErr || {})[pk] && s.kiBusy !== 'risk:' + pk, hasSug: ((s.rkSug || {})[pk] || []).length > 0,
+      sug: ((s.rkSug || {})[pk] || []).map((r, i) => { const v = r.w * r.a, drop = () => this.setState({ rkSug: Object.assign({}, this.state.rkSug, { [pk]: ((this.state.rkSug || {})[pk] || []).filter((z, k) => k !== i) }) });
+        return { title: r.t, sub: (r.m ? 'Maßnahme: ' + r.m + ' · ' : '') + 'Wahrscheinlichkeit ' + r.w + ' × Auswirkung ' + r.a, score: String(v), bg: rc(v), drop,
+          take: () => { const R2 = this.risksOf(pk), nr = { id: 'r' + Date.now(), t: r.t, w: r.w, a: r.a, m: r.m || '', o: 'Du', st: 'offen' }; save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R2.concat([nr]) }) }, 'Risiko übernommen, Bewertung ' + v + '.', ['Risiko „' + r.t + '“', 'angelegt (KI-Vorschlag)', '', 'W' + r.w + '×A' + r.a]); drop(); } }; }) };
     for (let a = 5; a >= 1; a--) for (let w = 1; w <= 5; w++) { const n = R.filter(r => r.st !== 'geschlossen' && r.w === w && r.a === a).length; risk.grid.push({ n: n ? String(n) : '', bg: rc(w * a), op: n ? '1' : '0.22', aria: 'Wahrscheinlichkeit ' + w + ', Auswirkung ' + a + ': ' + n + ' Risiken' }); }
     // Zeiten
     const tk = x => 't:' + x.id, timesOf = x => (((AKTE_SEED[tk(x)] || {}).times) || []).concat((((s.akte || {})[tk(x)] || {}).times) || []);
@@ -501,10 +506,10 @@ class Component extends DCLogic {
       tasks: open.slice(0, 8).map(x => chip(!!selT && selT.id === x.id, x.title.length > 34 ? x.title.slice(0, 32) + '…' : x.title, () => setFv('zt', x.id))), noTasks: !open.length,
       hs: [0.5, 1, 2, 4, 8].map(v => chip((F.zh || 1) === v, v.toLocaleString('de-DE') + ' h', () => setFv('zh', v))), note: F.zn || '', setNote: setF('zn'),
       book: () => { const F2 = this.state.mxF || {}, x = tasks.find(y => y.id === F2.zt) || open[0]; if (!x) return this.setState({ mxMsg: 'Keine offene Aufgabe zum Buchen.' });
-        const h = F2.zh || 1, k = tk(x), cur = Object.assign({ doku: [], files: [], times: [], inv: [] }, (this.state.akte || {})[k] || {}); cur.times = cur.times.concat([['13.11.', 'Du', h, (F2.zn || '').trim()]]);
+        const h = F2.zh || 1, k = tk(x), cur = Object.assign({ doku: [], files: [], times: [], inv: [] }, (this.state.akte || {})[k] || {}); cur.times = cur.times.concat([[TODAY_DM, 'Du', h, (F2.zn || '').trim()]]);
         save({ akte: Object.assign({}, this.state.akte, { [k]: cur }), mxF: Object.assign({}, F2, { zn: '' }) }, hF(h) + ' auf „' + x.title + '“ gebucht. Steht auch an der Aufgabe unter Zeiten.', ['Zeit „' + x.title + '“', 'gebucht', '', hF(h)]); },
-      wz: wz ? 'Wochenzettel KW 46: ' + wz : 'Wochenzettel KW 46: noch nicht eingereicht', wzLabel: wz ? 'Zurückziehen' : 'Wochenzettel einreichen',
-      wzGo: () => save({ wzBy: Object.assign({}, this.state.wzBy, { [pk]: wz ? '' : 'eingereicht, wartet auf Freigabe durch ' + sponsor }) }, wz ? 'Wochenzettel zurückgezogen.' : 'Wochenzettel eingereicht. Die Freigabe landet im Posteingang von ' + sponsor + '.', ['Wochenzettel KW 46', 'Status', wz ? 'eingereicht' : 'offen', wz ? 'zurückgezogen' : 'eingereicht']) };
+      wz: wz ? 'Wochenzettel ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + ': ' + wz : 'Wochenzettel ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + ': noch nicht eingereicht', wzLabel: wz ? 'Zurückziehen' : 'Wochenzettel einreichen',
+      wzGo: () => save({ wzBy: Object.assign({}, this.state.wzBy, { [pk]: wz ? '' : 'eingereicht, wartet auf Freigabe durch ' + sponsor }) }, wz ? 'Wochenzettel zurückgezogen.' : 'Wochenzettel eingereicht. Die Freigabe landet im Posteingang von ' + sponsor + '.', ['Wochenzettel ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '', 'Status', wz ? 'eingereicht' : 'offen', wz ? 'zurückgezogen' : 'eingereicht']) };
     // Kapazität
     const PCT = n => { const m = (PMEMBERS[pk] || []).find(x => x[0] === n), p = m && m[3] ? parseInt(m[3], 10) : NaN; return isNaN(p) ? 20 : p; };
     const RR = mem.map(n => { const my = open.filter(x => this.ownerOf(x) === n), hrs = my.filter(x => !x.due || x.due <= '2026-12-11').reduce((a, x) => a + est(x), 0), cap = 40 * PCT(n) / 100 * 4, load = cap ? Math.round(hrs / cap * 100) : 0; return { n, my, hrs, cap, load, tot: LOAD47[n] || 70 }; });
@@ -523,14 +528,14 @@ class Component extends DCLogic {
       t: F.ct || '', setT: setF('ct'), why: F.cw || '', setWhy: setF('cw'), cost: F.cc || '', setCost: setF('cc'), days: F.cd || '', setDays: setF('cd'),
       arts: ['Umfang', 'Termin', 'Kosten', 'Qualität'].map(k => chip((F.ca || 'Umfang') === k, k, () => setFv('ca', k))), open: !!s.crNew, toggle: () => this.setState({ crNew: !s.crNew }), btn: s.crNew ? 'Abbrechen' : '+ Change Request',
       add: () => { const F2 = this.state.mxF || {}; if (!(F2.ct || '').trim()) return this.setState({ mxMsg: 'Kurz beschreiben, was sich ändern soll.' });
-        const c = { id: 'CR-' + pad(C.length + 1), t: F2.ct.trim(), art: F2.ca || 'Umfang', cost: parseFloat(String(F2.cc || '0').replace(/\./g, '').replace(',', '.')) || 0, days: parseInt(F2.cd || '0', 10) || 0, why: (F2.cw || '').trim(), st: 'eingereicht', by: 'Du', d: '13.11.' };
+        const c = { id: 'CR-' + pad(C.length + 1), t: F2.ct.trim(), art: F2.ca || 'Umfang', cost: parseFloat(String(F2.cc || '0').replace(/\./g, '').replace(',', '.')) || 0, days: parseInt(F2.cd || '0', 10) || 0, why: (F2.cw || '').trim(), st: 'eingereicht', by: 'Du', d: TODAY_DM };
         setC(C.concat([c]), c.id + ' eingereicht. Die Freigabe liegt jetzt bei ' + sponsor + '.', [c.id + ' „' + c.t + '“', 'eingereicht', '', c.art], { mxF: Object.assign({}, F2, { ct: '', cw: '', cc: '', cd: '' }), crNew: false }); },
       sm42: pk === 'sm42', openOld: () => this.setState({ panel: { kind: 'crs', id: 'crs', from: 'planung' } }) };
     // Statusbericht
     const SB = Object.assign({ amp: null, erreicht: null, naechst: null, entsch: null, sent: [] }, ((s.sbBy || {})[pk]) || {}), setSB = p => this.setState({ sbBy: Object.assign({}, this.state.sbBy, { [pk]: Object.assign({}, SB, p) }) });
     const FB = pk === 'sm42' ? [['', 480000], ['', 212400]] : (typeof PFIN !== 'undefined' && PFIN[pk] ? PFIN[pk].B : null);
     const budget = U ? (U.budget || 0) : (FB ? FB[0][1] : 0), cost = U ? (U.costs || []).reduce((a, c) => a + c[1], 0) : (FB ? FB[1][1] : 0);
-    const ovd = open.filter(x => x.due && x.due < '2026-11-13').length, hiR = R.filter(r => r.st !== 'geschlossen' && sc(r) >= 12).length, AC = { 'grün': GRN, gelb: AMB, rot: RED };
+    const ovd = open.filter(x => x.due && x.due < TODAY_ISO).length, hiR = R.filter(r => r.st !== 'geschlossen' && sc(r) >= 12).length, AC = { 'grün': GRN, gelb: AMB, rot: RED };
     const autoA = ovd > 2 || hiR > 1 || (budget && cost > budget) ? 'rot' : (ovd || hiR ? 'gelb' : 'grün'), amp = SB.amp || autoA;
     const dDone = tasks.filter(x => this.isDone(x)).slice(-4).map(x => '• ' + x.title).join('\n') || '• noch nichts abgeschlossen';
     const dNext = open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 3).map(x => '• ' + x.title + ' (bis ' + fd(x.due) + ')').join('\n') || '• –';
@@ -541,7 +546,7 @@ class Component extends DCLogic {
       erreicht: SB.erreicht !== null ? SB.erreicht : dDone, naechst: SB.naechst !== null ? SB.naechst : dNext, entsch: SB.entsch !== null ? SB.entsch : dEnt,
       setE: e => setSB({ erreicht: e && e.target ? e.target.value : '' }), setN: e => setSB({ naechst: e && e.target ? e.target.value : '' }), setD: e => setSB({ entsch: e && e.target ? e.target.value : '' }),
       reset: () => setSB({ amp: null, erreicht: null, naechst: null, entsch: null }), to: 'Geht an ' + sponsor + ' und erscheint im Portfolio unter Berichte › Statusbericht.',
-      send: () => save({ sbBy: Object.assign({}, this.state.sbBy, { [pk]: Object.assign({}, SB, { sent: SB.sent.concat([{ d: '13.11.2026', amp }]) }) }) }, 'Statusbericht (Ampel ' + amp + ') an ' + sponsor + ' gesendet.', ['Statusbericht', 'gesendet', '', 'Ampel ' + amp]),
+      send: () => save({ sbBy: Object.assign({}, this.state.sbBy, { [pk]: Object.assign({}, SB, { sent: SB.sent.concat([{ d: '' + TODAY_DE + '', amp }]) }) }) }, 'Statusbericht (Ampel ' + amp + ') an ' + sponsor + ' gesendet.', ['Statusbericht', 'gesendet', '', 'Ampel ' + amp]),
       pdf: () => this.setState({ mxMsg: 'Der Bericht würde jetzt als PDF erzeugt, mit Logo, Ampeln und den drei Textfeldern.' }),
       hist: SB.sent.slice().reverse().map(x => ({ text: x.d + ' · Ampel ' + x.amp + ' · von dir gesendet', c: AC[x.amp] })), noHist: !SB.sent.length };
     // Audit
@@ -575,22 +580,22 @@ class Component extends DCLogic {
     // Offene Punkte und Entscheidungen
     const OP = ((s.oplBy || {})[pk]) || OPL_SEED[pk] || [], DC = ((s.decBy || {})[pk]) || DEC_SEED[pk] || [], of = s.oplF || 'offen';
     const setOP = (l, msg, log, extra) => save(Object.assign({ oplBy: Object.assign({}, this.state.oplBy, { [pk]: l }) }, extra || {}), msg, log);
-    const OPv = OP.filter(o => of === 'alle' || (of === 'offen' ? o.st === 'offen' : o.st === 'offen' && o.due < '2026-11-13'));
-    const opl = { items: OPv.map(o => { const late = o.st === 'offen' && o.due < '2026-11-13'; return { id: o.id, title: o.t, done: o.st === 'erledigt', strike: o.st === 'erledigt' ? 'line-through' : 'none', sub: o.who + ' · bis ' + fd(o.due) + (o.src ? ' · aus ' + o.src : ''), col: late ? RED : t.muted, late, lateTxt: late ? 'überfällig' : '',
+    const OPv = OP.filter(o => of === 'alle' || (of === 'offen' ? o.st === 'offen' : o.st === 'offen' && o.due < TODAY_ISO));
+    const opl = { items: OPv.map(o => { const late = o.st === 'offen' && o.due < TODAY_ISO; return { id: o.id, title: o.t, done: o.st === 'erledigt', strike: o.st === 'erledigt' ? 'line-through' : 'none', sub: o.who + ' · bis ' + fd(o.due) + (o.src ? ' · aus ' + o.src : ''), col: late ? RED : t.muted, late, lateTxt: late ? 'überfällig' : '',
         mark: o.st === 'erledigt' ? '✓' : '', ring: o.st === 'erledigt' ? GRN : t.strong, bg: o.st === 'erledigt' ? GRN : t.surface, aria: (o.st === 'erledigt' ? 'Wieder öffnen: ' : 'Erledigt: ') + o.t,
         toggle: () => setOP(OP.map(x => (x.id === o.id ? Object.assign({}, x, { st: x.st === 'erledigt' ? 'offen' : 'erledigt' }) : x)), o.id + (o.st === 'erledigt' ? ' wieder offen.' : ' erledigt.'), [o.id + ' „' + o.t + '“', 'Status', o.st, o.st === 'erledigt' ? 'offen' : 'erledigt']),
         canTask: o.st === 'offen' && !o.task, hasTask: !!o.task,
         task: () => { const id = 'opk' + (s.rev || 0) + '_' + TASKS.length, x = { id, title: o.t, proj: name, due: o.due, bucket: 'Backlog', prio: 'Mittel', owner: o.who, mine: o.who === 'Du', ms: null, desc: 'Aus offenem Punkt ' + o.id + (o.src ? ' (' + o.src + ')' : ''), est: 2, co: [] }; TASKS.push(x); TASK[id] = x;
           setOP(OP.map(z => (z.id === o.id ? Object.assign({}, z, { task: id }) : z)), o.id + ' ist jetzt eine Aufgabe für ' + o.who + '.', [o.id + ' „' + o.t + '“', 'Aufgabe angelegt', '', o.who], { rev: (this.state.rev || 0) + 1 }); },
         openTask: () => (o.task ? this.openTask(o.task, U ? 'pn' : 'projekt') : null) }; }),
-      empty: !OPv.length, count: OP.filter(o => o.st === 'offen').length + ' offen · ' + OP.filter(o => o.st === 'offen' && o.due < '2026-11-13').length + ' überfällig',
+      empty: !OPv.length, count: OP.filter(o => o.st === 'offen').length + ' offen · ' + OP.filter(o => o.st === 'offen' && o.due < TODAY_ISO).length + ' überfällig',
       filters: [['offen', 'Offen'], ['ueber', 'Überfällig'], ['alle', 'Alle']].map(([k, l]) => chip(of === k, l, () => this.setState({ oplF: k }))),
       t: F.ot || '', setT: setF('ot'), due: F.od || '2026-11-27', setDue: setF('od'), whos: mem.slice(0, 8).map(n => chip((F.ow || 'Du') === n, n, () => setFv('ow', n))),
       add: () => { const F2 = this.state.mxF || {}; if (!(F2.ot || '').trim()) return this.setState({ mxMsg: 'Kurz beschreiben, was offen ist.' }); const o = { id: 'OP-' + pad(OP.length + 1), t: F2.ot.trim(), who: F2.ow || 'Du', due: F2.od || '2026-11-27', st: 'offen', src: 'von Hand' };
         setOP(OP.concat([o]), o.id + ' angelegt, ' + o.who + ' bis ' + fd(o.due) + '.', [o.id + ' „' + o.t + '“', 'angelegt', '', o.who], { mxF: Object.assign({}, F2, { ot: '' }) }); },
       decs: DC.slice().reverse().map(d => ({ id: d.id, title: d.t, why: d.why, hasWhy: !!d.why, sub: d.d + ' · ' + d.by + (d.src ? ' · ' + d.src : '') })), decEmpty: !DC.length, decCount: DC.length + (DC.length === 1 ? ' Entscheidung' : ' Entscheidungen'),
       dt: F.dt || '', setDt: setF('dt'), dw: F.dw || '', setDw: setF('dw'),
-      decAdd: () => { const F2 = this.state.mxF || {}; if (!(F2.dt || '').trim()) return this.setState({ mxMsg: 'Was wurde entschieden?' }); const d = { id: 'E-' + pad(DC.length + 1), t: F2.dt.trim(), why: (F2.dw || '').trim(), by: 'Du', d: '13.11.', src: 'von Hand' };
+      decAdd: () => { const F2 = this.state.mxF || {}; if (!(F2.dt || '').trim()) return this.setState({ mxMsg: 'Was wurde entschieden?' }); const d = { id: 'E-' + pad(DC.length + 1), t: F2.dt.trim(), why: (F2.dw || '').trim(), by: 'Du', d: TODAY_DM, src: 'von Hand' };
         save({ decBy: Object.assign({}, this.state.decBy, { [pk]: DC.concat([d]) }), mxF: Object.assign({}, F2, { dt: '', dw: '' }) }, d.id + ' im Entscheidungslog. Es lässt sich nicht mehr ändern, nur durch eine neue Entscheidung ersetzen.', [d.id + ' „' + d.t + '“', 'entschieden', '', 'Du']); } };
     // Projektabschluss
     const CL = Object.assign({ abn: null, ll: [], closed: '' }, ((s.clBy || {})[pk]) || {}), setCL = (p, msg, log, extra) => save(Object.assign({ clBy: Object.assign({}, this.state.clBy, { [pk]: Object.assign({}, CL, p) }) }, extra || {}), msg, log);
@@ -600,7 +605,7 @@ class Component extends DCLogic {
     const llG = CL.ll.filter(l => l.k === 'gut').length, llV = CL.ll.filter(l => l.k === 'verbessern').length, llOk = llG > 0 && llV > 0, abnOk = !!CL.abn && CL.abn.res !== 'nein';
     const nodesP = []; const wP = l => (l || []).forEach(x => { nodesP.push(x); wP(x.children); }); wP(PTREE_OF[pk]); const endPlan = nodesP.reduce((a, n) => (n.end > a ? n.end : a), '0000');
     const blM = ((Object.assign({}, typeof BL_SEED !== 'undefined' ? BL_SEED : {}, s.blBy || {}))[pk] || {}).map || {}, endBase = Object.values(blM).reduce((a, v) => (v && v[1] > a ? v[1] : a), '0000');
-    const pvi = (() => { const TD = '2026-11-13', lv = nodesP.filter(n => n.type !== 'gate' && !(n.children || []).length && n.start && n.end); if (!lv.length) return { has: false, none: true, sum: '–', notYet: 'Plan gegen Ist: Sobald Phasen oder Meilensteine mit Terminen geplant sind, vergleicht das Cockpit hier Plan und Ist.' };
+    const pvi = (() => { const TD = TODAY_ISO, lv = nodesP.filter(n => n.type !== 'gate' && !(n.children || []).length && n.start && n.end); if (!lv.length) return { has: false, none: true, sum: '–', notYet: 'Plan gegen Ist: Sobald Phasen oder Meilensteine mit Terminen geplant sind, vergleicht das Cockpit hier Plan und Ist.' };
       const dur = n => Math.max(1, this.dayDiff(n.end, n.start) + 1), fAt = (n, iso) => Math.max(0, Math.min(1, (this.dayDiff(iso, n.start) + 1) / dur(n)));
       let sD = 0, sP = 0, sE = 0; lv.forEach(n => { const d = dur(n), f = fAt(n, TD), st = this.nodeStatus(n), ts = (n.tasks || []).map(id => TASK[id]).filter(Boolean), tE = ts.reduce((a, x) => a + est(x), 0);
         const e = st === 'erledigt' ? 1 : (ts.length && tE ? ts.filter(x => this.isDone(x)).reduce((a, x) => a + est(x), 0) / tE : (st === 'ueberfaellig' ? 0.5 : f)); sD += d; sP += d * f; sE += d * Math.min(1, e); });
@@ -626,13 +631,13 @@ class Component extends DCLogic {
       if (L1 && pvi.hasCost) { L1.v += ' · Prognose ' + fE(pvi.eac) + ' (' + (pvi.costDev > 0 ? '+' + fE(pvi.costDev) + ' über' : fE(-pvi.costDev) + ' unter') + ' Budget)'; L1.c = sev(L1.c, pvi.costDev > budget * 0.05 ? RED : (pvi.costDev > 0 ? AMB : GRN)); } }
     const chk = (okk, label, sub, act, actLabel) => ({ label, sub, mark: okk ? '✓' : '!', col: okk ? GRN : AMB, act: act || (() => {}), hasAct: !!act && !okk, actLabel: actLabel || '' });
     const close = {
-      archived, notArchived: !archived, closedTxt: archived ? 'Abgeschlossen und archiviert am ' + (CL.closed || '13.11.2026') + '. Das Projekt ist nur noch lesbar.' : '',
+      archived, notArchived: !archived, closedTxt: archived ? 'Abgeschlossen und archiviert am ' + (CL.closed || '' + TODAY_DE + '') + '. Das Projekt ist nur noch lesbar.' : '',
       abnDone: !!CL.abn, abnTxt: CL.abn ? 'Abnahme am ' + fd(CL.abn.d) + ' durch ' + CL.abn.who + ': ' + (ABR.find(x => x[0] === CL.abn.res) || ['', ''])[1] + (CL.abn.rest ? ' · Restpunkte als offene Punkte angelegt' : '') : '',
-      abnD: F.cd2 || '2026-11-13', setAbnD: setF('cd2'), abnWho: F.cw2 !== undefined ? F.cw2 : (PL_OF[pk] && PL_OF[pk] !== 'Du' ? PL_OF[pk] : 'Kunde'), setAbnWho: setF('cw2'), abnRest: F.cr2 || '', setAbnRest: setF('cr2'),
+      abnD: F.cd2 || TODAY_ISO, setAbnD: setF('cd2'), abnWho: F.cw2 !== undefined ? F.cw2 : (PL_OF[pk] && PL_OF[pk] !== 'Du' ? PL_OF[pk] : 'Kunde'), setAbnWho: setF('cw2'), abnRest: F.cr2 || '', setAbnRest: setF('cr2'),
       abnRes: ABR.map(([k, l]) => chip((F.cs2 || 'ok') === k, l, () => setFv('cs2', k))),
       abnSave: () => { const F2 = this.state.mxF || {}, res = F2.cs2 || 'ok', rest = (F2.cr2 || '').split('\n').map(x => x.trim()).filter(Boolean);
-        const nOP = rest.map((t0, i) => ({ id: 'OP-' + pad(OP.length + i + 1), t: 'Restpunkt: ' + t0, who: 'Du', due: this.isoAdd(F2.cd2 || '2026-11-13', 14), st: 'offen', src: 'Abnahme ' + fd(F2.cd2 || '2026-11-13') }));
-        setCL({ abn: { d: F2.cd2 || '2026-11-13', who: (F2.cw2 !== undefined ? F2.cw2 : 'Kunde') || 'Kunde', res, rest: rest.length } }, 'Abnahmeprotokoll gespeichert' + (rest.length ? ', ' + rest.length + ' Restpunkte als offene Punkte angelegt' : '') + '. Es liegt unter Dokumente.', ['Abnahme', (ABR.find(x => x[0] === res) || ['', ''])[1], '', fd(F2.cd2 || '2026-11-13')], rest.length ? { oplBy: Object.assign({}, this.state.oplBy, { [pk]: OP.concat(nOP) }) } : null); },
+        const nOP = rest.map((t0, i) => ({ id: 'OP-' + pad(OP.length + i + 1), t: 'Restpunkt: ' + t0, who: 'Du', due: this.isoAdd(F2.cd2 || TODAY_ISO, 14), st: 'offen', src: 'Abnahme ' + fd(F2.cd2 || TODAY_ISO) }));
+        setCL({ abn: { d: F2.cd2 || TODAY_ISO, who: (F2.cw2 !== undefined ? F2.cw2 : 'Kunde') || 'Kunde', res, rest: rest.length } }, 'Abnahmeprotokoll gespeichert' + (rest.length ? ', ' + rest.length + ' Restpunkte als offene Punkte angelegt' : '') + '. Es liegt unter Dokumente.', ['Abnahme', (ABR.find(x => x[0] === res) || ['', ''])[1], '', fd(F2.cd2 || TODAY_ISO)], rest.length ? { oplBy: Object.assign({}, this.state.oplBy, { [pk]: OP.concat(nOP) }) } : null); },
       checks: [chk(abnOk, 'Abnahme', CL.abn ? (CL.abn.res === 'nein' ? 'nicht abgenommen: erst Mängel beheben' : 'erfasst') : 'Abnahmeprotokoll fehlt (Schritt 1)'),
         chk(!openT, 'Offene Aufgaben', openT ? openT + ' noch offen' : 'alle erledigt', () => { open.forEach(x => { if (!this.isDone(x)) this.toggleDone(x.id); }); this.setState({ mxMsg: openT + ' Restaufgaben geschlossen. Der Verlauf hält fest, dass sie beim Abschluss geschlossen wurden.' }); }, 'Restaufgaben schließen'),
         chk(!openOP, 'Offene Punkte', openOP ? openOP + ' noch offen' : 'keine', () => this.setState({ ptab: 'opl', upTab: 'opl' }), 'Zu den offenen Punkten'),
@@ -643,7 +648,7 @@ class Component extends DCLogic {
       llKinds: [['gut', 'Lief gut'], ['verbessern', 'Verbessern']].map(([k, l]) => chip((F.lk || 'gut') === k, l, () => setFv('lk', k))),
       llT: F.lt || '', setLlT: setF('lt'), llR: F.lr || '', setLlR: setF('lr'),
       llAdd: () => { const F2 = this.state.mxF || {}; if (!(F2.lt || '').trim()) return this.setState({ mxMsg: 'Was lief gut oder was sollte besser werden?' }); const k = F2.lk || 'gut', l = { k, t: F2.lt.trim(), rec: (F2.lr || '').trim() };
-        WISSEN.push({ id: 'wl' + pk + (CL.ll.length + 1) + '_' + WISSEN.length, cat: 'Lessons Learned', kind: k, title: l.t, origin: name, okey: pk, date: '13.11.2026', author: 'Du', help: 0, tags: ['Projektabschluss'], f: [['Beobachtung', l.t], ['Empfehlung', l.rec || '–']] });
+        WISSEN.push({ id: 'wl' + pk + (CL.ll.length + 1) + '_' + WISSEN.length, cat: 'Lessons Learned', kind: k, title: l.t, origin: name, okey: pk, date: '' + TODAY_DE + '', author: 'Du', help: 0, tags: ['Projektabschluss'], f: [['Beobachtung', l.t], ['Empfehlung', l.rec || '–']] });
         setCL({ ll: CL.ll.concat([l]) }, 'Lesson Learned gespeichert und unter Wissen für alle Projekte auffindbar.', ['Lesson Learned', k === 'gut' ? 'lief gut' : 'verbessern', '', l.t], { mxF: Object.assign({}, F2, { lt: '', lr: '' }) }); },
       rep: [['Termin', 'geplantes Ende ' + (endBase !== '0000' ? fd(endBase) + ' (Baseline), ' : '') + 'aktuell ' + fd(endPlan), endBase !== '0000' && endPlan > endBase ? '+' + this.dayDiff(endPlan, endBase) + ' Tage' : 'im Plan', endBase !== '0000' && endPlan > endBase ? RED : GRN],
         ['Kosten', budget ? fE(cost) + ' von ' + fE(budget) : 'kein Budget hinterlegt', budget ? Math.round(cost / budget * 100) + ' %' : '–', budget && cost > budget ? RED : GRN],
@@ -653,19 +658,19 @@ class Component extends DCLogic {
       pdf: () => this.setState({ mxMsg: 'Abschlussbericht würde als PDF erzeugt: Plan gegen Ist, Abnahme, Lessons Learned, Entscheidungen. Ablage unter Dokumente.' }),
       canClose: abnOk && llOk && !archived, cantClose: !(abnOk && llOk) && !archived, missing: [!abnOk ? 'Abnahme' : '', !llOk ? 'Lessons Learned' : ''].filter(Boolean).join(' und '),
       warnOpen: openT + openOP + openCR > 0 ? 'Hinweis: Es ist noch etwas offen (' + [openT ? openT + ' Aufgaben' : '', openOP ? openOP + ' offene Punkte' : '', openCR ? openCR + ' Change Requests' : ''].filter(Boolean).join(', ') + '). Es wird mit archiviert und bleibt nachvollziehbar.' : '', hasWarnOpen: openT + openOP + openCR > 0,
-      doClose: () => { if (!(abnOk && llOk)) return; save({ psetBy: Object.assign({}, this.state.psetBy, { [pk]: Object.assign({}, (this.state.psetBy || {})[pk] || {}, { archived: true }) }), clBy: Object.assign({}, this.state.clBy, { [pk]: Object.assign({}, CL, { closed: '13.11.2026' }) }) }, 'Projekt abgeschlossen und archiviert. Abschlussbericht und Lessons Learned sind abgelegt; das Projekt ist nur noch lesbar.', ['Projekt', 'Status', 'laufend', 'abgeschlossen']); },
+      doClose: () => { if (!(abnOk && llOk)) return; save({ psetBy: Object.assign({}, this.state.psetBy, { [pk]: Object.assign({}, (this.state.psetBy || {})[pk] || {}, { archived: true }) }), clBy: Object.assign({}, this.state.clBy, { [pk]: Object.assign({}, CL, { closed: '' + TODAY_DE + '' }) }) }, 'Projekt abgeschlossen und archiviert. Abschlussbericht und Lessons Learned sind abgelegt; das Projekt ist nur noch lesbar.', ['Projekt', 'Status', 'laufend', 'abgeschlossen']); },
       reopen: () => save({ psetBy: Object.assign({}, this.state.psetBy, { [pk]: Object.assign({}, (this.state.psetBy || {})[pk] || {}, { archived: false }) }) }, 'Projekt wieder geöffnet.', ['Projekt', 'Status', 'abgeschlossen', 'laufend']) };
-    const soonN = nodesP.filter(n => n.end >= '2026-11-13' && n.start <= '2027-01-12'), llCtx = name + ' ' + (U ? U.model : '') + ' ' + soonN.map(n => n.name).join(' ') + ' ' + open.map(x => x.title).join(' ');
+    const soonN = nodesP.filter(n => n.end >= TODAY_ISO && n.start <= '2027-01-12'), llCtx = name + ' ' + (U ? U.model : '') + ' ' + soonN.map(n => n.name).join(' ') + ' ' + open.map(x => x.title).join(' ');
     const llDis = ((s.llDis || {})[pk]) || {}, llTk = ((s.llTaken || {})[pk]) || {};
     const llh = Object.assign(this.llUI(llCtx, pk, { dis: llDis, taken: llTk, all: !!s.llAll, takeLbl: '+ Als Aufgabe übernehmen', takenLbl: '✓ Aufgabe angelegt',
-      onTake: (w, rec, taken) => { if (taken) return; const id = 'llk' + (s.rev || 0) + '_' + TASKS.length, x = { id, title: rec.length > 90 ? w.title : rec, proj: name, due: this.isoAdd('2026-11-13', 14), bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Aus Lessons Learned „' + w.title + '“ (' + w.origin + '): ' + rec, est: 2, co: [] }; TASKS.push(x); TASK[id] = x;
+      onTake: (w, rec, taken) => { if (taken) return; const id = 'llk' + (s.rev || 0) + '_' + TASKS.length, x = { id, title: rec.length > 90 ? w.title : rec, proj: name, due: this.isoAdd(TODAY_ISO, 14), bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Aus Lessons Learned „' + w.title + '“ (' + w.origin + '): ' + rec, est: 2, co: [] }; TASKS.push(x); TASK[id] = x;
         save({ rev: (this.state.rev || 0) + 1, llTaken: Object.assign({}, this.state.llTaken, { [pk]: Object.assign({}, llTk, { [w.id]: id }) }) }, 'Aufgabe „' + x.title + '“ angelegt, fällig ' + fd(x.due) + '.', ['Lesson Learned „' + w.title + '“', 'übernommen', '', 'Aufgabe']); },
       onDis: w => this.setState({ llDis: Object.assign({}, this.state.llDis, { [pk]: Object.assign({}, llDis, { [w.id]: true }) }), mxMsg: 'Hinweis ausgeblendet. Er erscheint in diesem Projekt nicht mehr.' }) }),
       { collapsible: true, showItems: !!s.llOpenP, toggle: () => this.setState({ llOpenP: !s.llOpenP }), toggleLabel: s.llOpenP ? 'Ausblenden ▴' : 'Anzeigen ▾', sub: (s.llOpenP ? 'passend zu den nächsten 60 Tagen: ' : 'Hinweise passend zu ') + (soonN.slice(0, 3).map(n => n.name).join(', ') || name), moreGo: () => this.setState({ llAll: true }), hasDis: Object.keys(llDis).length > 0, disLabel: Object.keys(llDis).length + ' ausgeblendet · wieder zeigen', disReset: () => this.setState({ llDis: Object.assign({}, this.state.llDis, { [pk]: {} }) }) });
-    const dDE = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : ''), fileN = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_2026-11-13.csv';
+    const dDE = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : ''), fileN = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_' + TODAY_ISO + '.csv';
     const depsX = this.depsOf(), lvl = n => { let d = 0, p = PARENT[n.id]; while (p) { d++; p = PARENT[p]; } return d; };
     const exp = { open: !!s.expOpen, openA: s.expOpen ? 'true' : 'false', toggle: () => this.setState({ expOpen: !s.expOpen }),
-      tasks: () => { const ok2 = this.dlCsv(fileN('Aufgaben'), ['Titel', 'Verantwortlich', 'Fällig', 'Status', 'Bucket', 'Priorität', 'Schätzung h'], tasks.map(x => [x.title, this.ownerOf(x), dDE(x.due), this.isDone(x) ? 'erledigt' : (x.due < '2026-11-13' ? 'überfällig' : 'offen'), this.bucketOf(x), x.prio || '', est(x)]));
+      tasks: () => { const ok2 = this.dlCsv(fileN('Aufgaben'), ['Titel', 'Verantwortlich', 'Fällig', 'Status', 'Bucket', 'Priorität', 'Schätzung h'], tasks.map(x => [x.title, this.ownerOf(x), dDE(x.due), this.isDone(x) ? 'erledigt' : (x.due < TODAY_ISO ? 'überfällig' : 'offen'), this.bucketOf(x), x.prio || '', est(x)]));
         this.setState({ expOpen: false, mxMsg: ok2 ? tasks.length + ' Aufgaben als Excel-Datei heruntergeladen.' : 'Download im Browser nicht möglich.' }); },
       dates: () => { const ok2 = this.dlCsv(fileN('Termine'), ['Ebene', 'Art', 'Name', 'Beginn', 'Ende', 'Status', 'Vorgänger'], nodesP.map(n => [lvl(n), n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? (n.msPoint ? 'Meilenstein' : 'Quality Gate') : (n.kindLabel || 'Meilenstein')), '  '.repeat(lvl(n)) + n.name, n.type === 'gate' ? '' : dDE(n.start), dDE(n.end), this.nodeStatus(n), (depsX[n.id] || []).filter(id => NODE[id]).map(id => NODE[id].name).join(', ')]));
         this.setState({ expOpen: false, mxMsg: ok2 ? nodesP.length + ' Termine (Phasen, Meilensteine, Gates) als Excel-Datei heruntergeladen.' : 'Download im Browser nicht möglich.' }); },
@@ -676,29 +681,29 @@ class Component extends DCLogic {
     const chgG = {}; AUw.forEach(r => { const k = catOf(r); (chgG[k] = chgG[k] || []).push(r.obj.replace(/^(Aufgabe|Phase|Meilenstein|Quality Gate|Arbeitspaket) /, '') + (r.a && r.a !== '–' ? ' ' + r.a + ' → ' + (r.b || '') : (r.b && r.b !== '–' ? ': ' + r.b : ''))); });
     const chgOrder = ['Termine verschoben', 'Neue Risiken', 'Erledigt und entschieden', 'Entscheidungen', 'Weitere Änderungen'].filter(k => chgG[k]), chgLines = chgOrder.map(k => k + ' (' + chgG[k].length + '): ' + chgG[k].slice(0, 3).join(' · ') + (chgG[k].length > 3 ? ' …' : ''));
     const SA = Object.assign({ on: false, ch: 'mail', att: true }, ((s.sbAuto || {})[pk]) || {}), setSA = p0 => this.setState({ sbAuto: Object.assign({}, this.state.sbAuto, { [pk]: Object.assign({}, SA, p0) }) });
-    status.chg = { lines: chgOrder.map(k => ({ k, n: String(chgG[k].length), items: chgG[k].slice(0, 4).join(' · ') + (chgG[k].length > 4 ? ' …' : '') })), empty: !AUw.length, sum: AUw.length + ' Änderungen vom 06.11. bis 13.11., automatisch aus dem Verlauf zusammengefasst' };
+    status.chg = { lines: chgOrder.map(k => ({ k, n: String(chgG[k].length), items: chgG[k].slice(0, 4).join(' · ') + (chgG[k].length > 4 ? ' …' : '') })), empty: !AUw.length, sum: AUw.length + ' Änderungen vom 06.11. bis ' + TODAY_DM + ', automatisch aus dem Verlauf zusammengefasst' };
     status.auto = { on: SA.on ? 'true' : 'false', onLabel: SA.on ? '✓ Jeden Freitag 14:00 automatisch' : 'Automatisch versenden: aus', onBg: SA.on ? '#107C10' : t.surface, onFg: SA.on ? '#FFFFFF' : t.text, toggle: () => { setSA({ on: !SA.on }); this.setState({ mxMsg: !SA.on ? 'Ab jetzt jeden Freitag 14:00: Statusbericht' + (SA.att ? ' mit Präsentation' : '') + ' an ' + sponsor + (SA.ch === 'teams' ? ' im Teams-Kanal des Projekts.' : ' per E-Mail.') + ' Nächster Versand: Fr 20.11. 14:00.' : 'Automatischer Versand ausgeschaltet.' }); },
       chans: [['mail', 'E-Mail'], ['teams', 'Teams-Kanal']].map(([k, l]) => chip(SA.ch === k, l, () => setSA({ ch: k }))), att: chip(SA.att, (SA.att ? '✓ ' : '+ ') + 'Präsentation anhängen', () => setSA({ att: !SA.att })), next: SA.on ? 'Nächster Versand: Freitag 20.11.2026, 14:00 · Am Freitag 10:00 bekommst du eine Erinnerung zum Prüfen.' : '' };
     const PS0 = [['titel', 'Titel'], ['status', 'Status und Ampel'], ['gantt', 'Termine (Gantt)'], ['ms', 'Meilensteine'], ['tasks', 'Offene Aufgaben'], ['team', 'Team und Zuständigkeiten'], ['kosten', 'Kosten'], ['risk', 'Risiken'], ['opl', 'Offene Punkte und Entscheidungen'], ['next', 'Nächste Schritte'], ['chg', 'Änderungen seit letzter Woche']];
     const pSel = Object.assign({}, ...PS0.map(([k]) => ({ [k]: true })), s.pptSel || {}), TPm = s.pptTpl || null, MDL = U ? U.model : (({ sm42: 'Wasserfall', rl2: 'Scrum', pd: 'V-Modell', ih: 'Kanban' })[pk] || '');
     const deck = () => { const roleOf = n => ((PMEMBERS[pk] || []).find(m => m[0] === n) || [])[1] || '', pctOf = n => ((PMEMBERS[pk] || []).find(m => m[0] === n) || [])[3] || '–';
-      const ms = nodesP.filter(n => n.type === 'gate').sort((a, b) => (a.end < b.end ? -1 : 1)), lateT = open.filter(x => x.due < '2026-11-13'), stc2 = st => (st === 'erledigt' ? '107C10' : (st === 'ueberfaellig' ? 'C50F1F' : '242424'));
+      const ms = nodesP.filter(n => n.type === 'gate').sort((a, b) => (a.end < b.end ? -1 : 1)), lateT = open.filter(x => x.due < TODAY_ISO), stc2 = st => (st === 'erledigt' ? '107C10' : (st === 'ueberfaellig' ? 'C50F1F' : '242424'));
       const stTxt = st => ({ erledigt: 'erledigt', ueberfaellig: 'überfällig', plan: 'im Plan' })[st] || st;
-      return { name, date: '13.11.2026', today: '2026-11-13', model: MDL, sub: [MDL, 'Projektleitung ' + (PL_OF[pk] || 'Du'), nodesP.length ? fd(nodesP.reduce((a, n) => (n.start < a ? n.start : a), '9999')) + ' – ' + fd(nodesP.reduce((a, n) => (n.end > a ? n.end : a), '0000')) : ''].filter(Boolean).join(' · '),
+      return { name, date: '' + TODAY_DE + '', today: TODAY_ISO, model: MDL, sub: [MDL, 'Projektleitung ' + (PL_OF[pk] || 'Du'), nodesP.length ? fd(nodesP.reduce((a, n) => (n.start < a ? n.start : a), '9999')) + ' – ' + fd(nodesP.reduce((a, n) => (n.end > a ? n.end : a), '0000')) : ''].filter(Boolean).join(' · '),
         amp, lights: status.lights.map(l => ({ l: l.l, v: l.v, c: /^#[0-9A-Fa-f]{6}$/.test(l.c) ? l.c.slice(1) : '808080' })), erreicht: status.erreicht, naechst: status.naechst, entsch: status.entsch, sel: pSel,
         nodes: nodesP.map(n => ({ name: n.name, a: n.type === 'gate' ? n.end : n.start, b: n.end, pt: n.type === 'gate', gate: n.type === 'gate' && !n.msPoint, phase: n.type === 'phase', lvl: lvl(n), st: this.nodeStatus(n) })),
         ms: ms.map(n => ({ name: (n.msPoint ? '◆ ' : '■ ') + n.name, date: dDE(n.end), st: stTxt(this.nodeStatus(n)), col: stc2(this.nodeStatus(n)) })),
-        tasks: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ title: x.title, who: this.ownerOf(x), due: dDE(x.due), late: x.due < '2026-11-13' })), openCount: open.length, lateCount: lateT.length,
+        tasks: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ title: x.title, who: this.ownerOf(x), due: dDE(x.due), late: x.due < TODAY_ISO })), openCount: open.length, lateCount: lateT.length,
         team: mem.map(n => ({ name: n, role: roleOf(n), pct: pctOf(n), open: open.filter(x => this.ownerOf(x) === n).length })),
         budget, cost, nach: C.filter(c => c.st === 'genehmigt').reduce((a, c) => a + (c.cost || 0), 0), fE, kst: this.kstOf(pk) || '–', ia: this.iaOf(pk),
         risks: R.filter(r => r.st !== 'geschlossen').sort((a, b) => sc(b) - sc(a)).map(r => ({ sc: sc(r), c: rc(sc(r)).replace('#', ''), t: r.t, m: r.m || '–', o: r.o })),
-        opl: OP.filter(o => o.st === 'offen').map(o => ({ id: o.id, t: o.t, who: o.who, due: dDE(o.due), late: o.due < '2026-11-13' })), dec: DC.map(d => ({ id: d.id, t: d.t, d: d.d })),
-        chg: chgLines, nextLines: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 5).map(x => x.title + ' (' + this.ownerOf(x) + ', bis ' + fd(x.due) + ')').concat(ms.filter(n => n.end >= '2026-11-13').slice(0, 2).map(n => (n.msPoint ? 'Meilenstein ' : 'Gate ') + n.name + ' am ' + fd(n.end))) }; };
+        opl: OP.filter(o => o.st === 'offen').map(o => ({ id: o.id, t: o.t, who: o.who, due: dDE(o.due), late: o.due < TODAY_ISO })), dec: DC.map(d => ({ id: d.id, t: d.t, d: d.d })),
+        chg: chgLines, nextLines: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 5).map(x => x.title + ' (' + this.ownerOf(x) + ', bis ' + fd(x.due) + ')').concat(ms.filter(n => n.end >= TODAY_ISO).slice(0, 2).map(n => (n.msPoint ? 'Meilenstein ' : 'Gate ') + n.name + ' am ' + fd(n.end))) }; };
     const tokVals = () => { const d0 = deck(), L = a => a.join('\n') || '–', clean = v => String(v).replace(/^• /gm, ''); return { Projekt: name, Projektleitung: PL_OF[pk] || 'Du', Zeitraum: d0.sub.split(' · ').pop(), Modell: MDL, Datum: d0.date, Ampel: amp, Termine: status.lights[0].v, Kosten: status.lights[1].v, Risiken: status.lights[2].v,
       Erreicht: clean(status.erreicht), NaechsteSchritte: clean(status.naechst), Entscheidungsbedarf: clean(status.entsch), Meilensteine: L(d0.ms.map(m0 => m0.name.slice(2) + ' – ' + m0.date + ' – ' + m0.st)),
       OffeneAufgaben: L(d0.tasks.slice(0, 12).map(x => x.title + ' (' + x.who + ', ' + x.due + ')')), Ueberfaellig: L(d0.tasks.filter(x => x.late).map(x => x.title + ' (' + x.who + ', ' + x.due + ')')), Team: L(d0.team.map(x => x.name + ' – ' + x.role + (x.open ? ', ' + x.open + ' offen' : ''))),
       Budget: budget ? fE(budget) : '–', Ist: fE(cost), Nachtraege: fE(d0.nach), Kostenstelle: d0.kst, Innenauftrag: d0.ia || '–', Risikoliste: L(d0.risks.map(r => r.t + ' (' + r.sc + ')')), OffenePunkte: L(d0.opl.map(o => o.id + ' ' + o.t + ' (' + o.who + ', ' + o.due + ')')), Entscheidungen: L(d0.dec.map(x => x.id + ' ' + x.t + ' (' + x.d + ')')), Aenderungen: L(d0.chg || []), PlanIst: pvi.sum }; };
-    const pFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_2026-11-13.pptx', busy = m0 => this.setState({ pptBusy: true, pptMsg: m0 }), fail = e => this.setState({ pptBusy: false, pptMsg: 'Fehler: ' + (e && e.message ? e.message : e) });
+    const pFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_' + TODAY_ISO + '.pptx', busy = m0 => this.setState({ pptBusy: true, pptMsg: m0 }), fail = e => this.setState({ pptBusy: false, pptMsg: 'Fehler: ' + (e && e.message ? e.message : e) });
     const TOKS = ['Projekt', 'Projektleitung', 'Zeitraum', 'Modell', 'Datum', 'Ampel', 'Termine', 'Kosten', 'Risiken', 'Erreicht', 'NaechsteSchritte', 'Entscheidungsbedarf', 'Meilensteine', 'OffeneAufgaben', 'Ueberfaellig', 'Team', 'Budget', 'Ist', 'Nachtraege', 'Kostenstelle', 'Innenauftrag', 'Risikoliste', 'OffenePunkte', 'Entscheidungen', 'PlanIst'], br = k => '{' + '{' + k + '}' + '}';
     const ppt = { open: !!s.pptOpen, toggle: () => this.setState({ pptOpen: !s.pptOpen, expOpen: false, pptMsg: '' }), busy: !!s.pptBusy, msg: s.pptMsg || '', hasMsg: !!s.pptMsg,
       intro: 'Aus Status, Planung, Aufgaben, Team, Kosten, Risiken und offenen Punkten des Projekts. Mit deiner Vorlage übernimmt das Cockpit Farben, Schriften und Logo; Platzhalter wie ' + br('Projekt') + ' oder ' + br('OffeneAufgaben') + ' füllt es direkt in deinen eigenen Folien aus.',
@@ -714,17 +719,17 @@ class Component extends DCLogic {
       sample: () => { busy('Mustervorlage wird erzeugt …'); this.pptMake(deck(), 'Mustervorlage_mit_Platzhaltern.pptx', true).then(() => this.setState({ pptBusy: false, pptMsg: 'Mustervorlage heruntergeladen. In PowerPoint ins Firmendesign übernehmen, Platzhalter stehen lassen und als Vorlage hochladen.' })).catch(fail); },
       tokenList: TOKS.map(br).join('  '), tokHint: 'Steht ein Listen-Platzhalter wie ' + br('OffeneAufgaben') + ' allein in einer Zeile, wird er zu mehreren Zeilen; im Fließtext werden Einträge mit · getrennt.' };
     const WK = [['status', 'Statusbericht'], ['abn', 'Abnahmeprotokoll'], ['close', 'Abschlussbericht'], ['mtg', 'Besprechungsprotokoll']], wdK = s.wordKind || 'status', WT = (s.wordTpl || {})[wdK] || null, wkN = (WK.find(x => x[0] === wdK) || WK[0])[1];
-    const wBase = { Projekt: name, Projektleitung: PL_OF[pk] || 'Du', Datum: '13.11.2026', Modell: MDL || '–', Kostenstelle: this.kstOf(pk) || '–', Innenauftrag: this.iaOf(pk) || '–' };
+    const wBase = { Projekt: name, Projektleitung: PL_OF[pk] || 'Du', Datum: '' + TODAY_DE + '', Modell: MDL || '–', Kostenstelle: this.kstOf(pk) || '–', Innenauftrag: this.iaOf(pk) || '–' };
     const TOKW = { status: ['Ampel', 'Termine', 'Kosten', 'Risiken', 'PlanIst', 'Erreicht', 'NaechsteSchritte', 'Entscheidungsbedarf', 'Meilensteine', 'OffeneAufgaben', 'Risikoliste', 'OffenePunkte', 'Aenderungen'], abn: ['Abnahmedatum', 'AbgenommenDurch', 'Ergebnis', 'Restpunkte', 'Gegenstand'], close: ['Termin', 'Kostenergebnis', 'Aufgabenstand', 'PlanIst', 'Abnahme', 'LessonsGut', 'LessonsVerbessern', 'Entscheidungen'], mtg: ['Besprechung', 'Termin', 'Teilnehmer', 'Tagesordnung', 'Beschluesse', 'Massnahmen', 'Informationen'] };
-    const wFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_2026-11-13.docx', kvB = () => [['Projekt', name], ['Projektleitung', wBase.Projektleitung], ['Vorgehen', wBase.Modell], ['Kostenstelle', wBase.Kostenstelle], ['Innenauftrag', wBase.Innenauftrag]];
+    const wFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_' + TODAY_ISO + '.docx', kvB = () => [['Projekt', name], ['Projektleitung', wBase.Projektleitung], ['Vorgehen', wBase.Modell], ['Kostenstelle', wBase.Kostenstelle], ['Innenauftrag', wBase.Innenauftrag]];
     const bl = v => String(v || '').split('\n').map(x => x.replace(/^\s*[•\-*]\s*/, '').trim()).filter(Boolean), Lw = a => (a.length ? a.join('\n') : '–');
     const wRep = k => { const d0 = deck(), tv = tokVals();
       if (k === 'status') return { file: wFile('Statusbericht'), vals: Object.assign({}, wBase, tv, { Titel: 'Statusbericht' }),
-        B: [['t', 'Statusbericht'], ['st', name + ' · Stand 13.11.2026'], ['kv', kvB().concat([['Gesamtampel', amp]])], ['h', 'Ampeln'], ['tbl', ['Bereich', 'Stand'], status.lights.map(l => [l.l, l.v]), [2800, 6838]],
+        B: [['t', 'Statusbericht'], ['st', name + ' · Stand ' + TODAY_DE + ''], ['kv', kvB().concat([['Gesamtampel', amp]])], ['h', 'Ampeln'], ['tbl', ['Bereich', 'Stand'], status.lights.map(l => [l.l, l.v]), [2800, 6838]],
           ['h', 'Plan gegen Ist'], pvi.has ? ['tbl', ['Kennzahl', 'Wert'], pvi.rows, [3600, 6038]] : ['p', pvi.sum], ['h', 'Erreicht seit dem letzten Bericht'], ['b', bl(status.erreicht)], ['h', 'Nächste Schritte'], ['b', bl(status.naechst)], ['h', 'Entscheidungsbedarf beim Auftraggeber'], ['b', bl(status.entsch)],
           ['h', 'Meilensteine und Gates'], ['tbl', ['Meilenstein', 'Termin', 'Status'], d0.ms.map(m0 => [m0.name, m0.date, m0.st]), [5438, 2100, 2100]], ['h', 'Offene Aufgaben'], ['tbl', ['Aufgabe', 'Wer', 'Fällig'], d0.tasks.slice(0, 20).map(x => [x.title + (x.late ? ' (überfällig)' : ''), x.who, x.due]), [5838, 2100, 1700]],
           ['h', 'Risiken'], ['tbl', ['Risiko', 'Bewertung', 'Maßnahme'], d0.risks.map(r => [r.t, String(r.sc), r.m]), [4300, 1300, 4038]], ['h', 'Offene Punkte'], ['tbl', ['Nr.', 'Punkt', 'Wer', 'Bis'], d0.opl.map(o => [o.id, o.t, o.who, o.due]), [900, 5338, 1900, 1500]], ['h', 'Änderungen seit letzter Woche'], ['b', d0.chg || []]] };
-      if (k === 'abn') { const A = CL.abn || { d: F.cd2 || '2026-11-13', who: (F.cw2 !== undefined ? F.cw2 : 'Kunde') || 'Kunde', res: F.cs2 || 'ok' }, resL = (ABR.find(x => x[0] === A.res) || ABR[0])[1], RP = OP.filter(o => /^Abnahme/.test(o.src || ''));
+      if (k === 'abn') { const A = CL.abn || { d: F.cd2 || TODAY_ISO, who: (F.cw2 !== undefined ? F.cw2 : 'Kunde') || 'Kunde', res: F.cs2 || 'ok' }, resL = (ABR.find(x => x[0] === A.res) || ABR[0])[1], RP = OP.filter(o => /^Abnahme/.test(o.src || ''));
         const RP2 = RP.length ? RP.map(o => [o.id, o.t.replace(/^Restpunkt: /, ''), o.who, dDE(o.due)]) : bl(F.cr2).map((x, i) => [String(i + 1), x, 'Du', dDE(this.isoAdd(A.d, 14))]);
         return { file: wFile('Abnahmeprotokoll'), vals: Object.assign({}, wBase, { Titel: 'Abnahmeprotokoll', Abnahmedatum: dDE(A.d), AbgenommenDurch: A.who, Ergebnis: resL, Restpunkte: Lw(RP2.map(r => r[1] + ' (' + r[2] + ', bis ' + r[3] + ')')), Gegenstand: 'Lieferumfang laut Auftrag und Pflichtenheft „' + name + '“' }),
           B: [['t', 'Abnahmeprotokoll'], ['st', name + (CL.abn ? '' : ' · Entwurf, noch nicht gespeichert')], ['kv', [['Gegenstand', 'Lieferumfang laut Auftrag und Pflichtenheft „' + name + '“'], ['Datum der Abnahme', dDE(A.d)], ['Abgenommen durch', A.who], ['Ergebnis', resL]].concat(kvB())],
@@ -732,7 +737,7 @@ class Component extends DCLogic {
             ['h', 'Unterschriften'], ['sig', ['Auftraggeber: ' + A.who, 'Auftragnehmer: Projektleitung ' + wBase.Projektleitung]]] }; }
       if (k === 'close') { const G = CL.ll.filter(l => l.k === 'gut'), Vb = CL.ll.filter(l => l.k !== 'gut'), rp = l0 => (close.rep.find(r => r.l === l0) || { v: '–', d: '' });
         return { file: wFile('Abschlussbericht'), vals: Object.assign({}, wBase, { Titel: 'Abschlussbericht', Termin: rp('Termin').v + ' · ' + rp('Termin').d, Kostenergebnis: rp('Kosten').v + ' · ' + rp('Kosten').d, Aufgabenstand: rp('Aufgaben').v, PlanIst: pvi.sum, Abnahme: close.abnTxt || 'noch nicht erfasst', LessonsGut: Lw(G.map(l => l.t)), LessonsVerbessern: Lw(Vb.map(l => l.t + (l.rec ? ' → ' + l.rec : ''))), Entscheidungen: Lw(DC.map(x => x.id + ' ' + x.t + ' (' + x.d + ')')) }),
-          B: [['t', 'Abschlussbericht'], ['st', name + ' · ' + (archived ? 'abgeschlossen am ' + (CL.closed || '13.11.2026') : 'Entwurf, Stand 13.11.2026')], ['kv', kvB()], ['h', 'Plan gegen Ist'], ['tbl', ['Bereich', 'Ergebnis', 'Abweichung'], close.rep.map(r => [r.l, r.v, r.d]), [2000, 5138, 2500]],
+          B: [['t', 'Abschlussbericht'], ['st', name + ' · ' + (archived ? 'abgeschlossen am ' + (CL.closed || '' + TODAY_DE + '') : 'Entwurf, Stand ' + TODAY_DE + '')], ['kv', kvB()], ['h', 'Plan gegen Ist'], ['tbl', ['Bereich', 'Ergebnis', 'Abweichung'], close.rep.map(r => [r.l, r.v, r.d]), [2000, 5138, 2500]],
             ['h', 'Abnahme'], ['p', close.abnTxt || 'Noch keine Abnahme erfasst.'], ['h', 'Lessons Learned: Das lief gut'], ['b', G.map(l => l.t + (l.rec ? ' (' + l.rec + ')' : ''))], ['h', 'Lessons Learned: Das machen wir künftig besser'], ['tbl', ['Beobachtung', 'Empfehlung'], Vb.map(l => [l.t, l.rec || '–']), [4819, 4819]],
             ['h', 'Entscheidungen'], ['tbl', ['Nr.', 'Entscheidung', 'Datum'], DC.map(x => [x.id, x.t, x.d]), [900, 7038, 1700]], ['h', 'Beim Abschluss noch offen'], ['b', [openT ? openT + ' Aufgaben' : '', openOP ? openOP + ' offene Punkte' : '', openCR ? openCR + ' Change Requests' : '', openRk ? openRk + ' Risiken' : ''].filter(Boolean).concat(openT + openOP + openCR + openRk ? [] : ['nichts, alles erledigt'])]] }; }
       return { err: 'Besprechungsprotokolle erzeugst du direkt in der Besprechung: Meine Arbeit › Besprechungen › „📝 Als Word“. Die Vorlage hier gilt dafür.' }; };
@@ -786,7 +791,7 @@ class Component extends DCLogic {
     const copy = Object.assign({}, n); delete copy.children; const deps = Object.assign({}, this.state.deps || {}); const myDeps = deps[id] || []; delete deps[id]; Object.keys(deps).forEach(k => { deps[k] = (deps[k] || []).filter(z => z !== id); });
     delete NODE[id]; delete PARENT[id];
     const kind = n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? (n.msPoint ? 'Meilenstein' : 'Quality Gate') : (n.kindLabel || 'Arbeitspaket'));
-    this.setState({ deps, trash: (this.state.trash || []).concat([{ id, node: copy, kind, proj: u.key, pname: u.name, par: pid, idx: i, kids: kids.map(c => c.id), tasks: linked.map(x => x.id), preds: myDeps, when: '13.11.2026', by: 'Du' }]), panel: null, nDelAsk: null, rev: (this.state.rev || 0) + 1,
+    this.setState({ deps, trash: (this.state.trash || []).concat([{ id, node: copy, kind, proj: u.key, pname: u.name, par: pid, idx: i, kids: kids.map(c => c.id), tasks: linked.map(x => x.id), preds: myDeps, when: '' + TODAY_DE + '', by: 'Du' }]), panel: null, nDelAsk: null, rev: (this.state.rev || 0) + 1,
       pnMsg: kind + ' „' + n.name + '“ liegt im Papierkorb' + (kids.length ? '; ' + kids.length + (kids.length === 1 ? ' Unterpunkt bleibt' : ' Unterpunkte bleiben') + ' erhalten' : '') + (linked.length ? '; ' + linked.length + (linked.length === 1 ? ' Aufgabe bleibt' : ' Aufgaben bleiben') + ' bestehen' : '') + '. Wiederherstellen unter Papierkorb (oben neben der Glocke).',
       akMsg: '' }); }
   restoreNode(id) { const e = (this.state.trash || []).find(z => z.id === id && z.node); if (!e) return; const u = (this.state.uprojs || []).find(x => x.key === e.proj); if (!u) return this.setState({ trMsg: 'Das Projekt „' + e.pname + '“ gibt es nicht mehr. Erst das Projekt wiederherstellen.' });
@@ -800,7 +805,7 @@ class Component extends DCLogic {
   dateEdit(n, can) { const pt = n.type === 'gate', ok = v => /^\d{4}-\d\d-\d\d$/.test(v || '') && +v.slice(0, 4) >= 2020 && +v.slice(0, 4) <= 2100, val = e => (e && e.target ? e.target.value : '');
     return { edit: !!can, ro: !can, roTitle: can ? '' : 'Nur lesen: Termine ändern dürfen Owner und Bearbeiter.', range: !pt, a: n.start, b: n.end, aLabel: 'Beginn ' + n.name, bLabel: (pt ? 'Termin ' : 'Ende ') + n.name, bTitle: pt ? 'Termin ändern' : 'Ende ändern',
       setA: e => { const v = val(e); if (ok(v)) this.setNodeDate(n.id, 'start', v); }, setB: e => { const v = val(e); if (ok(v)) this.setNodeDate(n.id, pt ? 'start' : 'end', v); } }; }
-  planOf(x) { return ((this.state.planOv || {})[x.id]) || x.due; }
+  planOf(x) { if (!x) return null; return ((this.state.planOv || {})[x.id]) || x.due; }
   dueTolOf(pk) { const v = (this.state.dueTol || {})[pk]; return v === undefined ? 3 : v; }
   dueRule(x, iso) { const pk = this.pkOf(x), pn = pk ? this.pnm(pk) : '', proj = !!pn && x.proj === pn;
     if (!proj) return { mode: 'frei', proj: false, hint: 'Eigenes To-do: frei verschiebbar, ohne Freigabe.' };
@@ -831,15 +836,15 @@ class Component extends DCLogic {
   dueReqDrop(id) { const r = Object.assign({}, this.state.dueReq); delete r[id]; this.setState({ dueReq: r, pMsg: 'Antrag zurückgezogen. Es gilt weiter die bisherige Fälligkeit.' }); }
   coOf(x) { const o = this.state.coOv && this.state.coOv[x.id]; return o || x.co || []; }
   pkOfNode(id) { let r = id; while (PARENT[r]) r = PARENT[r]; return Object.keys(PTREE_OF).find(k => PTREE_OF[k].some(n => n.id === r)) || 'sm42'; }
-  pkOf(x) { return PK_OF[x.proj] || 'arbeit'; }
-  bucketsOf(pk) { return (this.state.bucketsBy && this.state.bucketsBy[pk]) || DEF_BUCKETS; }
+  pkOf(x) { if (!x) return 'arbeit'; return PK_OF[x.proj] || 'arbeit'; }
+  bucketsOf(pk) { return (this.state.bucketsBy && this.state.bucketsBy[pk]) || ((typeof EC_REAL !== 'undefined' && EC_REAL) && ecKanbanDef(this, pk)) || DEF_BUCKETS; }
   lblName(pk, k) { const o = ((this.state.lblNames || {})[pk] || {})[k]; return o || (this.labelsOf(pk).find(l => l[0] === k) || LABELS.find(l => l[0] === k) || ['', k])[1]; }
   kenn(x) { if (!x) return ''; if (!x.kid) { const u = (this.state.uprojs || []).find(u2 => u2.name === x.proj), c = PCODE[x.proj] || (u ? u.code : 'ICH'); KCNT[c] = (KCNT[c] || 100) + 1; x.kid = c + '-' + KCNT[c]; } return x.kid; }
-  logH(key, field, a, b) { if (a === b) return; const h = Object.assign({}, this.state.hist), l = (h[key] || HIST_SEED[key] || []).concat([['13.11. ' + ['09:12', '09:40', '10:05', '11:18', '13:30', '14:02', '15:25'][(h[key] || []).length % 7], 'Du', field, String(a), String(b)]]); h[key] = l; this.setState({ hist: h }); }
+  logH(key, field, a, b) { if (a === b) return; const h = Object.assign({}, this.state.hist), l = (h[key] || HIST_SEED[key] || []).concat([['' + TODAY_DM + ' ' + ['09:12', '09:40', '10:05', '11:18', '13:30', '14:02', '15:25'][(h[key] || []).length % 7], 'Du', field, String(a), String(b)]]); h[key] = l; this.setState({ hist: h }); }
   blockersOf(id) { const L = this.state.lnk || LNK_SEED, out = [], arr = v => (Array.isArray(v) ? v.filter(Array.isArray) : []); arr(L[id]).forEach(([ty, o]) => { if (ty === 'blockiert durch' && TASK[o] && TASKS.includes(TASK[o]) && !this.isDone(TASK[o])) out.push(o); });
     Object.keys(L).forEach(k => arr(L[k]).forEach(([ty, o]) => { if (o === id && ty === 'blockiert' && TASK[k] && TASKS.includes(TASK[k]) && !this.isDone(TASK[k])) out.push(k); })); return out; }
   trashTask(id) { const x = TASK[id], i = TASKS.indexOf(x); if (i < 0) return; TASKS.splice(i, 1); let ms = null; Object.values(NODE).forEach(n => { if (n.tasks && n.tasks.includes(id)) { ms = n.id; n.tasks = n.tasks.filter(z => z !== id); } });
-    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '13.11.2026', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Papierkorb (oben neben der Glocke), 30 Tage lang.' }); }
+    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '' + TODAY_DE + '', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Papierkorb (oben neben der Glocke), 30 Tage lang.' }); }
   restoreTask(id) { const e = (this.state.trash || []).find(z => z.id === id), x = TASK[id] || (e && e.t); if (!e || !x) return; TASK[id] = x; TASKS.push(x); if (e.ms && NODE[e.ms]) NODE[e.ms].tasks = (NODE[e.ms].tasks || []).concat([id]);
     this.logH('t:' + id, 'Wiederhergestellt', 'Papierkorb', 'aktiv'); this.setState({ trash: this.state.trash.filter(z => z.id !== id), rev: (this.state.rev || 0) + 1, trMsg: '„' + x.title + '“ ist wieder da, mit Verknüpfungen, Dateien und Verlauf.' }); }
   polishMail(raw, tone, ctx) { ctx = ctx || {}; tone = tone || 'freundlich';
@@ -884,8 +889,8 @@ class Component extends DCLogic {
     const commit = (list, msg, extra) => { PMEMBERS[pk] = list; const patch = Object.assign({ rev: (this.state.rev || 0) + 1, mbrMsg: msg, mbrMsgPk: pk }, extra || {}); if (U) patch.uprojs = (this.state.uprojs || []).map(u => (u.key === pk ? Object.assign({}, u, { members: list.filter(x => !x[4]).map(x => x[0]) }) : u)); this.setState(patch); };
     const chip = (on, go, label, hint) => ({ label, hint: hint || '', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
     const inv = s.mbrInv === pk, q = (s.mbrQ || '').trim(), ql = q.toLowerCase(), have = new Set(L.map(x => x[0])), who = s.mbrWho && !have.has(s.mbrWho) ? s.mbrWho : null, role = s.mbrRole || 'Bearbeiter', pct = s.mbrPct || '20 %';
-    const cands = Object.keys(AV).filter(n => !['System', 'Kunde'].includes(n) && !have.has(n)).map(n => ({ n, isT: false, sub: teamOf(n), color: AV[n], code: ini0(n) }))
-      .concat(TM.filter(T => !have.has('Team ' + T.name)).map(T => ({ n: 'Team ' + T.name, isT: true, sub: 'ganzes Team · ' + T.members.length + ' Personen · Leitung ' + T.lead, color: T.color, code: T.code })))
+    const cands = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel) : Object.keys(AV)).filter(n => !['System', 'Kunde'].includes(n) && !have.has(n)).map(n => ({ n, isT: false, sub: teamOf(n), color: AV[n], code: ini0(n) }))
+      .concat(((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : TM).filter(T => !have.has('Team ' + T.name)).map(T => ({ n: 'Team ' + T.name, isT: true, sub: 'ganzes Team · ' + T.members.length + ' Personen · Leitung ' + T.lead, color: T.color, code: T.code })))
       .concat(ql ? DIR.filter(d => !have.has(d[0]) && !AV[d[0]]).map(d => ({ n: d[0], isT: false, sub: d[1], color: '#5C5C5C', code: ini0(d[0]) })) : [])
       .filter(c => !ql || c.n.toLowerCase().includes(ql) || c.sub.toLowerCase().includes(ql));
     const add = (name, isT, r, p0, tm) => commit(L.concat([[name, r, tm, p0, isT]]), (isT ? name + ' ist als ' + r + ' im Projekt. Aufgaben kannst du jetzt an das ganze Team geben; die Teamleitung verteilt sie.' : name + ' ist als ' + r + ' im Projekt' + (p0 !== '–' ? ' (' + p0 + ')' : '') + '.') + ' Benachrichtigung geht per Mail raus (im Entwurf simuliert).', { mbrInv: null, mbrWho: null, mbrQ: '' });
@@ -962,7 +967,7 @@ class Component extends DCLogic {
         dev: x.dv === 0 ? '±0' : (x.dv > 0 ? '+' : '−') + Math.abs(x.dv) + ' T.', devColor: x.dv > 0 ? RED : (x.dv < 0 ? GREEN : t.muted),
         trend: x.n.done ? 'erreicht' : (x.last > 0 ? '↗ rutscht' + (R.length > 1 ? ' weiter (+' + x.last + ' T. seit ' + lastR + ')' : ' (+' + x.last + ' T.)') : (x.ups ? '→ stabil seit letztem Bericht' : (x.dv < 0 ? '↘ früher als geplant' : '→ hält'))),
         trendColor: x.n.done ? GREEN : (x.last > 0 ? RED : t.muted) })) }; }
-  applyTeams() { const s = this.state, TB = s.teamsBy || {};
+  applyTeams() { const s = this.state, TB = Object.assign({}, (typeof ecOrgTeams === 'function' ? ecOrgTeams() : {}), s.teamsBy || {});
     const wk = (() => { const m = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       return [0, 1, 2, 3, 4, 5].map(i => { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); return [iso(a), iso(b)]; }); })();
     const loadOf = n => wk.map(([A, B]) => Math.round(TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x) && x.due >= A && x.due <= B).reduce((a, x) => a + (+x.est || 0), 0) / CAP_WEEK_H * 100 + projPctOf(n).sum));
@@ -984,7 +989,7 @@ class Component extends DCLogic {
   antragDecide(id, label, text) { const a = (this.state.antraege || {})[id]; if (!a) return;
     const set = (patch, msg) => this.setState({ antraege: Object.assign({}, this.state.antraege, { [id]: Object.assign({}, a, patch) }), inMsg: msg });
     if (/^Genehmigen/.test(label)) {
-      const key = 'u' + Date.now().toString(36), words = a.titel.split(/\s+/).filter(Boolean), code = (words.length > 1 ? words[0][0] + words[1][0] : a.titel.slice(0, 2)).toUpperCase();
+      const key = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), words = a.titel.split(/\s+/).filter(Boolean), code = (words.length > 1 ? words[0][0] + words[1][0] : a.titel.slice(0, 2)).toUpperCase();
       const u = { key, name: a.titel, code, color: '#0E7A6E', tpl: 'leer', model: 'Liste und Board', stufe: 2, mods: {}, start: TODAY_ISO_EC(), members: [a.von].concat(a.von === 'Du' ? [] : ['Du']), nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false, desc: [a.anlass, a.ziel ? 'Ziel: ' + a.ziel : '', a.nutzen ? 'Nutzen: ' + a.nutzen : ''].filter(Boolean).join('\n') };
       PL_OF[key] = a.von; PMEMBERS[key] = [[a.von, 'Owner', '', '–']].concat(a.von === 'Du' ? [] : [['Du', 'Leser', '', '–']]);
       if (typeof PBRIEF !== 'undefined') PBRIEF[key] = { auf: a.anlass || '', ziel: a.ziel || '', nutzen: a.nutzen || '' };
@@ -1005,14 +1010,14 @@ class Component extends DCLogic {
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
   quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; o.title = qp.title;
     const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
-    const x = { id, title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am 13.11.', est: o.h || 2, co: [] };
+    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] };
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }
   catOf(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.cat : (key === 'Erledigt' ? 'fertig' : 'aktiv'); }
   doneKey(x) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.cat === 'fertig'); return b ? b.key : 'Erledigt'; }
   bucketName(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.name : key; }
   bucketColor(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.color : (BUCKET[key] || '#5C5C5C'); }
-  ownerOf(x) { return (this.state.ownerOv && this.state.ownerOv[x.id]) || x.owner; }
+  ownerOf(x) { if (!x) return ''; return (this.state.ownerOv && this.state.ownerOv[x.id]) || x.owner; }
   reassign(id, p) {
     const o = Object.assign({}, this.state.ownerOv), oldO = this.ownerOf(TASK[id]); o[id] = p; this.logH('t:' + id, 'Verantwortlich', oldO, p);
     this.setState({ ownerOv: o, kbMsg: '', boardMsg: '', mvMsg: '„' + TASK[id].title + '“ ist jetzt bei ' + (p === 'Du' ? 'dir' : p) + '. Im Projekt gilt das ohne Freigabe; ' + (p === 'Du' ? 'du wirst' : p + ' wird') + ' benachrichtigt.' });
@@ -1021,7 +1026,7 @@ class Component extends DCLogic {
   dragOver(key) { return e => { if (e && e.preventDefault) e.preventDefault(); if (this.state.dragOver !== key) this.setState({ dragOver: key }); }; }
   dropOn(key, fn) { return e => { if (e && e.preventDefault) e.preventDefault(); const id = this._drag; this._drag = null; this.setState({ dragOver: null }); if (id) fn(id); }; }
   dragEnd() { return () => { this._drag = null; if (this.state.dragOver) this.setState({ dragOver: null }); }; }
-  taskStatus(task) {
+  taskStatus(task) { if (!task) return 'plan';
     if (this.isDone(task)) return 'erledigt';
     const due = D(task.due);
     if (due < TODAY) return 'ueberfaellig';
@@ -1030,7 +1035,7 @@ class Component extends DCLogic {
   }
   nodeStatus(n) {
     if (n.done) return 'erledigt';
-    const kids = n.children || [], ts = (n.tasks || []).map(id => TASK[id]);
+    const kids = n.children || [], ts = (n.tasks || []).map(id => TASK[id]).filter(Boolean);
     if (kids.length + ts.length > 0 && kids.every(k => this.nodeStatus(k) === 'erledigt') && ts.every(x => this.isDone(x))) return 'erledigt';
     if (D(n.end) < TODAY) return 'ueberfaellig';
     return 'plan';
@@ -1067,7 +1072,7 @@ class Component extends DCLogic {
       this.lpaLogPush((was ? '↺ „' : '✓ „') + t.title + '“ im Cockpit ' + (was ? 'wieder geöffnet: an das LPA-Tool gemeldet (OPEN).' : 'erledigt: an das LPA-Tool gemeldet (DONE). Der Auditor prüft jetzt die Wirksamkeit.'), { lpaL: Object.assign({}, this.state.lpaL, { [t.ext]: Object.assign({}, (this.state.lpaL || {})[t.ext], { status: st }) }) }, 'POST /api/v1/massnahmen/' + t.ext + '/status  {"status":"' + (was ? 'offen' : 'erledigt') + '"}  → ' + st); }
   }
   lpaLogPush(m, extra, api) { const L = this.state.lpaLog || [], n = L.length, hh = String(10 + Math.floor(n / 6)).padStart(2, '0'), mm = String((n * 7 + 2) % 60).padStart(2, '0');
-    this.setState(Object.assign({ lpaLog: [{ t: '13.11. ' + hh + ':' + mm, m, api: api || '' }].concat(L).slice(0, 40), igMsg: m, lpaSeit: '2026-11-13T' + hh + ':' + mm + ':00' }, extra || {})); }
+    this.setState(Object.assign({ lpaLog: [{ t: '' + TODAY_DM + ' ' + hh + ':' + mm, m, api: api || '' }].concat(L).slice(0, 40), igMsg: m, lpaSeit: '' + TODAY_ISO + 'T' + hh + ':' + mm + ':00' }, extra || {})); }
   lpaSt(x) { return ((this.state.lpaL || {})[x.id] || {}).status || x.status; }
   lpaTask(x) { const id = 'lpa_' + x.id; if (TASK[id]) return id;
     const tk = { id, title: 'LPA #' + x.id + ': ' + x.mass, proj: x.proj, due: x.due, bucket: 'Backlog', prio: x.prio || 'Hoch', owner: x.who, mine: x.who === 'Du', ms: null, desc: 'Aus dem LPA-Tool (Maßnahme ' + x.id + ') · Ebene ' + x.layer + ' · ' + x.org + ' · ' + x.period + ' · Frage: „' + x.q + '“ → nicht in Ordnung · Befund: ' + x.befund + (x.img ? ' · ' + x.img + (x.img > 1 ? ' Bilder' : ' Bild') + ' im LPA-Tool' : '') + '. „Erledigt“ hier meldet DONE an das LPA-Tool; der Auditor prüft dort die Wirksamkeit (VERIFIED).', est: 1, co: [], ext: x.id, src: 'LPA' };
@@ -1077,10 +1082,10 @@ class Component extends DCLogic {
     api.push(push ? 'LPA → POST <cockpit>/hooks/lpa  (schema lpa.measure.v1, ' + neu.length + ' Maßnahme)' : 'GET /api/v1/massnahmen?nur_neue=true&zugewiesen=true  → ' + neu.length + ' neu');
     neu.forEach(x => { T2[x.id] = this.lpaTask(x); api.push(push ? 'Antwort {"external_task_id":"' + T2[x.id] + '"}  → LPA setzt transferred_at' : 'POST /api/v1/massnahmen/' + x.id + '/uebertragen  {"external_task_id":"' + T2[x.id] + '"}  → 200'); });
     const ch = push ? [] : Object.keys(CH).filter(k => T2[k]);
-    if (!push) api.push('GET /api/v1/massnahmen?status=alle&seit=' + (s.lpaSeit || '2026-11-13T08:00:00') + '  → ' + ch.length + ' geändert');
+    if (!push) api.push('GET /api/v1/massnahmen?status=alle&seit=' + (s.lpaSeit || '' + TODAY_ISO + 'T08:00:00') + '  → ' + ch.length + ' geändert');
     ch.forEach(k => { const tk = TASK[T2[k]]; if (tk && CH[k].due) tk.due = CH[k].due; });
     const msg = (push ? '⚡ Webhook vom LPA-Tool: ' : '⇄ Abgleich: ') + neu.length + ' neue Maßnahme' + (neu.length === 1 ? '' : 'n') + ' als Aufgabe übernommen' + (ch.length ? ', ' + ch.length + ' geänderte Frist' + (ch.length === 1 ? '' : 'en') + ' übernommen' : '') + '.';
     this.lpaLogPush(msg, { lpaT: T2, lpaChg: push ? CH : {}, lpaSynced: true, rev: (s.rev || 0) + 1 }, api.join('\n')); return neu.length; }
   openInbox(id) { const read = Object.assign({}, this.state.read); read[id] = true; this.setState({ screen: 'eingang', inSel: id, read, panel: null, inTab: 'msg', inFilter: 'alle', navOpen: false, inOpen: true }); }
-  isUnread(m) { return !this.state.read[m.id] && ['i1', 'i8', 'i2', 'i3', 'i4'].includes(m.id); }
+  isUnread(m) { return !this.state.read[m.id] && (m.ec || ['i1', 'i8', 'i2', 'i3', 'i4'].includes(m.id)); }
   decide(id, text) { const result = Object.assign({}, this.state.result); result[id] = text; this.setState({ result }); }

@@ -1,9 +1,9 @@
-/* Engineering Cockpit – Entwurf, Stand 03.12.2026 08:13 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 03.12.2026 08:22 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
-function D(s) { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
-const TODAY = D('2026-11-13');
+function D(s) { const p = String(s || (typeof EC_TODAY !== 'undefined' ? EC_TODAY : '2026-11-13')).slice(0, 10).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+const TODAY_ISO = (typeof EC_REAL !== 'undefined' && EC_REAL) ? EC_TODAY : '2026-11-13'; const TODAY = D(TODAY_ISO); const TODAY_DM = fmt(TODAY), TODAY_DE = fmt(TODAY) + TODAY.getFullYear();
 const START = D('2026-09-01');
 const END = D('2027-02-01');
 const SPAN = Math.round((END - START) / DAY);
@@ -70,7 +70,7 @@ if (typeof document !== 'undefined' && !window.__ecKeys) { window.__ecKeys = tru
 }
 const PCODE = { 'SM42 Schraubstation': 'SM42', 'Retrofit Linie 2': 'RL2', 'Prüfstand Drehmoment': 'PD', 'Instandhaltung Halle 2': 'IH', 'Ohne Projekt': 'ICH', 'MES-Anbindung Halle 1': 'MES' }, KCNT = {};
 const LNK_SEED = { t12: [['blockiert durch', 't1']] };
-const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['13.11. 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };
+const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['' + TODAY_DM + ' 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };
 const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true], ['abwesenheit', '🏖', 'Abwesenheit', true]];
 const PRIO = { 'Dringend': '#C50F1F', 'Hoch': '#5B2D90', 'Mittel': '#0E6E7A', 'Niedrig': '#5C5C5C' }; const PRIO0 = Object.assign({}, PRIO);
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
@@ -111,19 +111,19 @@ const AV = { 'Du': '#5B2D90', 'T. Brandt': '#0E6E7A', 'S. Keller': '#A33F06', 'L
 function ini(n) { return n === 'Du' ? 'DU' : (n === 'System' ? 'EC' : n.split(/[ .]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase()); }
 
 const TR = {
-  de: { start: 'Start', arbeit: 'Meine Arbeit', projekte: 'Projekte', teams: 'Teams', wissen: 'Wissen', berichte: 'Berichte', eingang: 'Posteingang', search: 'Projekte, Aufgaben, Wissen durchsuchen', neu: 'Neu', greeting: 'Guten Morgen', date: 'Freitag, 13. November 2026', tabs: ['Übersicht', 'Aufgaben', 'Planung', 'Team', 'Analyse', 'Dokumente', 'Finanzen'] },
-  en: { start: 'Home', arbeit: 'My work', projekte: 'Projects', teams: 'Teams', wissen: 'Knowledge', berichte: 'Reports', eingang: 'Inbox', search: 'Search projects, tasks, knowledge', neu: 'New', greeting: 'Good morning', date: 'Friday, 13 November 2026', tabs: ['Overview', 'Tasks', 'Planning', 'Team', 'Analysis', 'Documents', 'Finance'] },
-  es: { start: 'Inicio', arbeit: 'Mi trabajo', projekte: 'Proyectos', teams: 'Equipos', wissen: 'Conocimiento', berichte: 'Informes', eingang: 'Bandeja de entrada', search: 'Buscar proyectos, tareas, conocimiento', neu: 'Nuevo', greeting: 'Buenos días', date: 'Viernes, 13 de noviembre de 2026', tabs: ['Resumen', 'Tareas', 'Planificación', 'Equipo', 'Análisis', 'Documentos', 'Finanzas'] },
-  pl: { start: 'Start', arbeit: 'Moja praca', projekte: 'Projekty', teams: 'Zespoły', wissen: 'Wiedza', berichte: 'Raporty', eingang: 'Skrzynka odbiorcza', search: 'Szukaj projektów, zadań, wiedzy', neu: 'Nowy', greeting: 'Dzień dobry', date: 'Piątek, 13 listopada 2026', tabs: ['Przegląd', 'Zadania', 'Planowanie', 'Zespół', 'Analiza', 'Dokumenty', 'Finanse'] },
-  tr: { start: 'Başlangıç', arbeit: 'İşlerim', projekte: 'Projeler', teams: 'Ekipler', wissen: 'Bilgi', berichte: 'Raporlar', eingang: 'Gelen kutusu', search: 'Proje, görev ve bilgi ara', neu: 'Yeni', greeting: 'Günaydın', date: '13 Kasım 2026, Cuma', tabs: ['Genel bakış', 'Görevler', 'Planlama', 'Ekip', 'Analiz', 'Belgeler', 'Finans'] }
+  de: { start: 'Start', arbeit: 'Meine Arbeit', projekte: 'Projekte', teams: 'Teams', wissen: 'Wissen', berichte: 'Berichte', eingang: 'Posteingang', search: 'Projekte, Aufgaben, Wissen durchsuchen', neu: 'Neu', greeting: 'Guten Morgen', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Freitag, 13. November 2026'), tabs: ['Übersicht', 'Aufgaben', 'Planung', 'Team', 'Analyse', 'Dokumente', 'Finanzen'] },
+  en: { start: 'Home', arbeit: 'My work', projekte: 'Projects', teams: 'Teams', wissen: 'Knowledge', berichte: 'Reports', eingang: 'Inbox', search: 'Search projects, tasks, knowledge', neu: 'New', greeting: 'Good morning', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Friday, 13 November 2026'), tabs: ['Overview', 'Tasks', 'Planning', 'Team', 'Analysis', 'Documents', 'Finance'] },
+  es: { start: 'Inicio', arbeit: 'Mi trabajo', projekte: 'Proyectos', teams: 'Equipos', wissen: 'Conocimiento', berichte: 'Informes', eingang: 'Bandeja de entrada', search: 'Buscar proyectos, tareas, conocimiento', neu: 'Nuevo', greeting: 'Buenos días', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Viernes, 13 de noviembre de 2026'), tabs: ['Resumen', 'Tareas', 'Planificación', 'Equipo', 'Análisis', 'Documentos', 'Finanzas'] },
+  pl: { start: 'Start', arbeit: 'Moja praca', projekte: 'Projekty', teams: 'Zespoły', wissen: 'Wiedza', berichte: 'Raporty', eingang: 'Skrzynka odbiorcza', search: 'Szukaj projektów, zadań, wiedzy', neu: 'Nowy', greeting: 'Dzień dobry', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Piątek, 13 listopada 2026'), tabs: ['Przegląd', 'Zadania', 'Planowanie', 'Zespół', 'Analiza', 'Dokumenty', 'Finanse'] },
+  tr: { start: 'Başlangıç', arbeit: 'İşlerim', projekte: 'Projeler', teams: 'Ekipler', wissen: 'Bilgi', berichte: 'Raporlar', eingang: 'Gelen kutusu', search: 'Proje, görev ve bilgi ara', neu: 'Yeni', greeting: 'Günaydın', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '13 Kasım 2026, Cuma'), tabs: ['Genel bakış', 'Görevler', 'Planlama', 'Ekip', 'Analiz', 'Belgeler', 'Finans'] }
 };
 const LANGS = [['de', 'DE', 'Deutsch'], ['en', 'EN', 'English'], ['es', 'ES', 'Español'], ['pl', 'PL', 'Polski'], ['tr', 'TR', 'Türkçe']];
 
 const TASKS = [
   { id: 't1', title: 'Stromlaufplan Schutztür freigeben', proj: 'SM42 Schraubstation', due: '2026-11-10', bucket: 'Fokus', prio: 'Hoch', owner: 'Du', mine: true, ms: 'm22', desc: 'Freigabe des Stromlaufplans für die Schutztürüberwachung nach dem Review durch T. Brandt. Blockiert das Gate G2.' },
   { id: 't2', title: 'Angebot Servoantriebe nachfassen', proj: 'SM42 Schraubstation', due: '2026-11-11', bucket: 'Warten auf', prio: 'Mittel', owner: 'Du', mine: true, ms: 'm32', desc: 'Rückmeldung des Lieferanten steht seit 04.11. aus. Ohne Bestellung bis 20.11. verschiebt sich die Montage.' },
-  { id: 't3', title: 'SPS-Baustein FB_Zuführung testen', proj: 'SM42 Schraubstation', due: '2026-11-13', bucket: 'Fokus', prio: 'Hoch', owner: 'Du', mine: true, ms: 'm51', desc: 'Test am Simulationsmodell: Teilezuführung, Leerfahrt, Störungsquittierung.' },
-  { id: 't4', title: 'Wartung Presse 3: Hydrauliköl wechseln', proj: 'Instandhaltung Halle 2', due: '2026-11-13', bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Wartungsplan alle 2.000 Betriebsstunden. Zertifikat Hydraulik erforderlich.' },
+  { id: 't3', title: 'SPS-Baustein FB_Zuführung testen', proj: 'SM42 Schraubstation', due: TODAY_ISO, bucket: 'Fokus', prio: 'Hoch', owner: 'Du', mine: true, ms: 'm51', desc: 'Test am Simulationsmodell: Teilezuführung, Leerfahrt, Störungsquittierung.' },
+  { id: 't4', title: 'Wartung Presse 3: Hydrauliköl wechseln', proj: 'Instandhaltung Halle 2', due: TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Wartungsplan alle 2.000 Betriebsstunden. Zertifikat Hydraulik erforderlich.' },
   { id: 't5', title: 'FAT-Checkliste vorbereiten', proj: 'SM42 Schraubstation', due: '2026-11-17', bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: 'g3', desc: 'Prüfschritte aus dem Lastenheft ableiten und mit dem Kunden abstimmen.' },
   { id: 't6', title: 'Review Lastenheft Kapitel 4', proj: 'Retrofit Linie 2', due: '2026-11-19', bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Anforderungen an die neue Sicherheitssteuerung prüfen.' },
   { id: 't7', title: 'Schulung TIA Portal für das Team planen', proj: 'Team Automatisierung', due: '2026-11-30', bucket: 'Backlog', prio: 'Niedrig', owner: 'Du', mine: true, ms: null, desc: 'Termin und Inhalte mit dem Teamleiter abstimmen.' },
@@ -170,10 +170,10 @@ const SUPPLIERS = [['Würth', '70012', 'Normteile, Befestigung'], ['Festo', '701
   ['Hoffmann Group', '70124', 'Werkzeug'], ['Bürkert', '70137', 'Ventile'], ['Schunk', '70150', 'Greifer, Spanntechnik'], ['ifm electronic', '70163', 'Sensorik'], ['Hydac', '70171', 'Hydraulik, Filter'],
   ['TÜV Rheinland', '70185', 'Prüfung, Abnahme'], ['Conrad Electronic', '70199', 'Elektronik, Kleinteile'], ['Mercateo', '70203', 'Büro, Verbrauch'], ['Deutsche Bahn', '70220', 'Reisekosten'], ['Hotel Lindenhof', '70231', 'Reisekosten']];
 const AKTE_SEED = {
-  't:t1': { doku: [['Protokoll', 'T. Brandt', '12.11. 15:40', 'Review Stromlaufplan =S1 v3: Schutztürkreis K3 und K7 prüfen, sonst in Ordnung.']], files: [['PDF', 'Stromlaufplan_S1_v3.pdf', '1,2 MB', 'T. Brandt', '11.11.']], times: [['12.11.', 'Du', 1.5, 'Review vorbereitet'], ['13.11.', 'Du', 0.5, '']] },
+  't:t1': { doku: [['Protokoll', 'T. Brandt', '12.11. 15:40', 'Review Stromlaufplan =S1 v3: Schutztürkreis K3 und K7 prüfen, sonst in Ordnung.']], files: [['PDF', 'Stromlaufplan_S1_v3.pdf', '1,2 MB', 'T. Brandt', '11.11.']], times: [['12.11.', 'Du', 1.5, 'Review vorbereitet'], [TODAY_DM, 'Du', 0.5, '']] },
   't:t4': { files: [['IMG', 'Presse3_Oelstand.jpg', '2,3 MB', 'K. Weber', '12.11.'], ['IMG', 'Presse3_Typenschild.jpg', '1,9 MB', 'K. Weber', '12.11.']], doku: [['Messwert', 'K. Weber', '12.11. 06:20', 'Ölstand Min-Marke, Öltemperatur 54 °C, keine Leckage sichtbar.']] },
   't:t12': { files: [['PDF', 'Pneumatikplan_v2_Anmerkungen.pdf', '860 KB', 'S. Keller', '10.11.']], times: [['10.11.', 'S. Keller', 2, 'Prüfung, Ventilinsel zu klein']] },
-  'n:m32': { files: [['PDF', 'Angebot_Rexroth_2026-118.pdf', '420 KB', 'Du', '04.11.']], inv: [['Bosch Rexroth', 18400, 'Material', 'bei H. Lorenz', 'über 5.000 €: Freigabe Bereichsleitung']], doku: [['Entscheidung', 'Du', '04.11. 10:12', 'Servoantriebe von Rexroth statt Siemens: Lieferzeit 3 statt 9 Wochen, Mehrpreis 6 %.']] },
+  'n:m32': { files: [['PDF', 'Angebot_Rexroth_2026-118.pdf', '420 KB', 'Du', '04.11.']], inv: [['Bosch Rexroth', 18400, 'Material', 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '', 'über 5.000 €: Freigabe Bereichsleitung']], doku: [['Entscheidung', 'Du', '04.11. 10:12', 'Servoantriebe von Rexroth statt Siemens: Lieferzeit 3 statt 9 Wochen, Mehrpreis 6 %.']] },
   'n:m42': { doku: [['Notiz', 'L. Wagner', '11.11. 14:05', 'Grundgestell ist geliefert, Montage startet nach Freigabe Pneumatikplan.']], files: [['IMG', 'Grundgestell_Anlieferung.jpg', '3,1 MB', 'L. Wagner', '11.11.']], inv: [['Würth', 1480, 'Material', 'freigegeben', 'Normteile, von dir freigegeben']] },
   'n:m23': { doku: [['Protokoll', 'T. Brandt', '10.11. 09:00', 'Gate-Vorbereitung: 4 von 5 Punkten erfüllt, Stromlaufplan offen.']] }
 };
@@ -209,7 +209,7 @@ const TEAMS = {
     levels: { 'R. Fischer': [3, 3, 3, 3, 2], 'K. Weber': [4, 1, 2, 2, 3], 'A. Schulz': [1, 2, 3, 4, 1], 'D. Petrov': [2, 4, 3, 3, 1] },
     inbox: [
       { id: 'b1', type: 'Störung', typeBg: RED, title: 'Förderband 4: Antrieb blockiert', needs: 'Mechanik ≥ 3, Elektrik ≥ 2', due: 'heute', suggest: 'A. Schulz (Mechanik 4, Frühschicht)', sug: 'A. Schulz' },
-      { id: 'b2', type: 'Wartung', typeBg: '#0E6E7A', title: 'Presse 3: Hydrauliköl wechseln', needs: 'Hydraulik ≥ 3, Zertifikat Hydraulik', due: '13.11.', suggest: 'D. Petrov (Hydraulik 4, Zertifikat gültig)', sug: 'D. Petrov' },
+      { id: 'b2', type: 'Wartung', typeBg: '#0E6E7A', title: 'Presse 3: Hydrauliköl wechseln', needs: 'Hydraulik ≥ 3, Zertifikat Hydraulik', due: TODAY_DM, suggest: 'D. Petrov (Hydraulik 4, Zertifikat gültig)', sug: 'D. Petrov' },
       { id: 'b3', type: 'Auftrag', typeBg: '#0F6CBD', title: 'Lichtschranke Tor 2 tauschen', needs: 'Elektrik ≥ 3, Schaltberechtigung', due: '18.11.', suggest: 'K. Weber (Elektrik 4, ab KW 49 im Urlaub)', sug: 'K. Weber' } ],
     certs: [['K. Weber', 'Schaltberechtigung', '2026-11-28'], ['D. Petrov', 'Hydraulik-Fachkunde', '2026-12-31'], ['R. Fischer', 'Elektrofachkraft', '2028-03-31']] },
   konstruktion: { name: 'Konstruktion', code: 'KO', color: '#0F6CBD', lead: 'L. Wagner',
@@ -227,7 +227,7 @@ const TEAMS = {
       { id: 'd1', type: 'Bug', typeBg: RED, title: 'MES-Schnittstelle liefert Fehler 500', needs: 'OPC UA ≥ 3', due: '14.11.', suggest: 'E. Lang (OPC UA 3, Backend)', sug: 'E. Lang' } ],
     certs: [] }
 };
-const KWS = ['KW 46', 'KW 47', 'KW 48', 'KW 49', 'KW 50', 'KW 51'];
+const KWS = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecKws() : ['KW 46', 'KW 47', 'KW 48', 'KW 49', 'KW 50', 'KW 51'];
 
 const INBOX = [
   { id: 'i1', type: 'freigabe', typeLabel: 'Freigabe', from: 'T. Brandt', time: 'vor 20 Min.', context: 'SM42 Schraubstation › Gate G2', title: 'Gate G2: Konstruktionsfreigabe', sub: 'Bitte um Freigabe, 4 von 5 Punkten erfüllt', body: 'Die Konstruktion ist bis auf die Freigabe des Stromlaufplans abgeschlossen. Ich bitte um Freigabe mit Auflage, damit die Bestellung der Schaltschrankteile starten kann.' },
@@ -321,14 +321,14 @@ const PORT = [
     demand: { auto: 60, kon: 30, sw: 10 },
     stand: 'Konstruktion abgeschlossen, Elektroplanung bei 80 %. Zwei Aufgaben überfällig.', schritte: 'Servoantriebe bestellen, Schaltschrankbau starten.', bedarf: 'Gate G2 ist seit 10.11. überfällig. Freigabe durch die Geschäftsführung fehlt.' },
   { key: 'rl2', code: 'RL', name: 'Retrofit Linie 2', color: '#0E7A6E', model: 'Scrum', pl: 'T. Brandt', status: 'laufend', start: '2026-09-21', end: '2027-01-08', budget: [96, 180], amp: ['weiss', 'gruen', 'gruen'], next: 'Sprint-4-Review heute',
-    ms: [['2026-10-02', 'Sprint 1', 'erledigt'], ['2026-10-16', 'Sprint 2', 'erledigt'], ['2026-10-30', 'Sprint 3', 'erledigt'], ['2026-11-13', 'Sprint 4 Review', 'plan'], ['2027-01-08', 'Release 1', 'plan']],
+    ms: [['2026-10-02', 'Sprint 1', 'erledigt'], ['2026-10-16', 'Sprint 2', 'erledigt'], ['2026-10-30', 'Sprint 3', 'erledigt'], [TODAY_ISO, 'Sprint 4 Review', 'plan'], ['2027-01-08', 'Release 1', 'plan']],
     demand: { auto: 40, sw: 50 },
     stand: 'Sprint 4 von 8, Velocity im Mittel 23 SP. Inkrement HMI-Grundbild abgenommen.', schritte: 'Review heute, danach Planung Sprint 5 (Safety).', bedarf: '' },
   { key: 'pd', code: 'PD', name: 'Prüfstand Drehmoment', color: '#5B2D90', model: 'V-Modell', pl: 'N. Becker', status: 'laufend', start: '2026-06-01', end: '2027-03-31', budget: [310, 290], amp: ['rot', 'rot', 'weiss'], next: 'Messverstärker-Modul',
     ms: [['2026-06-30', 'Anforderungen abgestimmt', 'erledigt'], ['2026-09-30', 'Systementwurf', 'erledigt'], ['2026-11-06', 'Modulentwurf', 'ueberfaellig'], ['2027-03-31', 'Abnahme beim Kunden', 'plan']],
     demand: { kon: 40, sw: 20, auto: 20 },
     stand: 'Feinentwurf Messverstärker verspätet, Budget um 7 % überschritten.', schritte: 'Modultests vorbereiten, Nachtrag beim Kunden klären.', bedarf: 'Budgetüberschreitung 20 T€: Nachtrag beim Kunden oder interne Freigabe.' },
-  { key: 'ih', code: 'IH', name: 'Instandhaltung Halle 2', color: '#A33F06', model: 'Kanban', pl: 'R. Fischer', status: 'laufend', start: '2026-06-01', end: null, budget: [41, 120], amp: ['weiss', 'gruen', 'weiss'], next: 'Wartung Presse 3 · 13.11.',
+  { key: 'ih', code: 'IH', name: 'Instandhaltung Halle 2', color: '#A33F06', model: 'Kanban', pl: 'R. Fischer', status: 'laufend', start: '2026-06-01', end: null, budget: [41, 120], amp: ['weiss', 'gruen', 'weiss'], next: 'Wartung Presse 3 · ' + TODAY_DM + '',
     ms: [['2026-11-30', 'UVV-Prüfung Hallenkran', 'plan']],
     demand: { ih: 150 },
     stand: '3 von 3 Plätzen „In Arbeit“ belegt, Durchlaufzeit 3,8 Tage.', schritte: 'Ersatzteil Servomotor Presse 2 nachfassen (9 Tage Wartezeit).', bedarf: '' },
@@ -344,7 +344,7 @@ const PORT = [
 const PROJ_OPEN = { sm42: true, rl2: true, pd: true, ih: true };
 PORT.push({ key: 'tl3', code: 'TL', name: 'Teileerkennung Linie 3', color: '#8E562E', model: 'Scrum', pl: 'M. Yilmaz', status: 'genehmigt', start: '2027-02-01', end: '2027-07-30', budget: [0, 85], amp: ['weiss', 'weiss', 'weiss'], next: 'Kick-off 01.02.2027',
   ms: [['2027-02-01', 'Kick-off', 'plan'], ['2027-07-30', 'Abnahme Linie 3', 'plan']], demand: { auto: 20, sw: 15 },
-  stand: 'Antrag von M. Yilmaz genehmigt am 13.11.2026, Bewertung 3,6 von 5.', schritte: 'Backlog anlegen, Kamera-Muster bestellen.', bedarf: '' });
+  stand: 'Antrag von M. Yilmaz genehmigt am ' + TODAY_DE + ', Bewertung 3,6 von 5.', schritte: 'Backlog anlegen, Kamera-Muster bestellen.', bedarf: '' });
 const PORTK = {}; PORT.forEach(x => { PORTK[x.key] = x; });
 function capFill(order) {
   const gap = {}, free = {};
@@ -407,14 +407,14 @@ const WISSEN = [
 const WK = {}; WISSEN.forEach(w => { WK[w.id] = w; });
 
 // ── Aufgaben anlegen und freigeben ──
-const BOSS = { 'Du': 'H. Lorenz', 'S. Keller': 'Du', 'L. Wagner': 'Du', 'T. Brandt': 'L. Wagner', 'M. Yilmaz': 'S. Keller', 'J. Novak': 'S. Keller', 'K. Weber': 'R. Fischer' };
+const BOSS = { 'Du': (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller': 'Du', 'L. Wagner': 'Du', 'T. Brandt': 'L. Wagner', 'M. Yilmaz': 'S. Keller', 'J. Novak': 'S. Keller', 'K. Weber': 'R. Fischer' };
 const TEAM_OF = { 'Du': 'Automatisierung', 'S. Keller': 'Automatisierung', 'M. Yilmaz': 'Automatisierung', 'J. Novak': 'Automatisierung', 'L. Wagner': 'Konstruktion', 'T. Brandt': 'Konstruktion', 'K. Weber': 'Instandhaltung', 'R. Fischer': 'Instandhaltung' };
 const LOAD47 = { 'Du': 86, 'S. Keller': 92, 'L. Wagner': 90, 'T. Brandt': 82, 'M. Yilmaz': 68, 'J. Novak': 74, 'K. Weber': 75 };
 const DIR = (() => { const F = ['Anna', 'Ben', 'Clara', 'David', 'Elena', 'Felix', 'Greta', 'Hannes', 'Ida', 'Jonas', 'Katrin', 'Lukas', 'Mara', 'Nils', 'Olga', 'Paul', 'Rita', 'Sven', 'Tanja', 'Uwe', 'Vera', 'Willi', 'Yasemin', 'Zoe', 'Ahmet'];
   const L = ['Bauer', 'Becker', 'Braun', 'Fuchs', 'Hahn', 'Hartmann', 'Hoffmann', 'Jung', 'Kaiser', 'Klein', 'Koch', 'Krause', 'Lang', 'Lehmann', 'Meyer', 'Müller', 'Neumann', 'Peters', 'Richter', 'Schmitz'];
-  const T = [['Konstruktion', 'L. Wagner'], ['Elektroplanung', 'T. Brandt'], ['Instandhaltung', 'R. Fischer'], ['Qualität', 'H. Lorenz'], ['Einkauf', 'H. Lorenz'], ['Logistik', 'H. Lorenz'], ['Produktion', 'H. Lorenz'], ['IT', 'H. Lorenz'], ['Automatisierung', 'S. Keller'], ['Vertrieb', 'H. Lorenz']];
-  const out = []; for (let i = 0; i < 500; i++) { const n = F[i % F.length] + ' ' + L[Math.floor(i / F.length) % L.length], tm = T[(i * 7) % T.length]; out.push([n, tm[0]]); BOSS[n] = tm[1]; TEAM_OF[n] = tm[0]; LOAD47[n] = 40 + ((i * 37) % 70); } return out; })();
-const NT_PEOPLE = ['M. Yilmaz', 'J. Novak', 'S. Keller', 'L. Wagner', 'K. Weber'];
+  const T = [['Konstruktion', 'L. Wagner'], ['Elektroplanung', 'T. Brandt'], ['Instandhaltung', 'R. Fischer'], ['Qualität', (window.EC_CHEF || 'Geschäftsleitung')], ['Einkauf', (window.EC_CHEF || 'Geschäftsleitung')], ['Logistik', (window.EC_CHEF || 'Geschäftsleitung')], ['Produktion', (window.EC_CHEF || 'Geschäftsleitung')], ['IT', (window.EC_CHEF || 'Geschäftsleitung')], ['Automatisierung', 'S. Keller'], ['Vertrieb', (window.EC_CHEF || 'Geschäftsleitung')]];
+  const out = []; for (let i = 0; i < ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 0 : 500); i++) { const n = F[i % F.length] + ' ' + L[Math.floor(i / F.length) % L.length], tm = T[(i * 7) % T.length]; out.push([n, tm[0]]); BOSS[n] = tm[1]; TEAM_OF[n] = tm[0]; LOAD47[n] = 40 + ((i * 37) % 70); } return out; })();
+const NT_PEOPLE = (typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : ['M. Yilmaz', 'J. Novak', 'S. Keller', 'L. Wagner', 'K. Weber'];
 const P_FAM = [['liste', '☐', 'Liste und Board', 'Aufgaben als Liste und Board mit Buckets. Für kleine Vorhaben ohne Ballast.', '#5C5C5C'], ['kanban', '▥', 'Kanban', 'Laufende Arbeit im Fluss mit WIP-Limits, z. B. Instandhaltung, Support.', '#A33F06'],
   ['wf', '▭', 'Wasserfall', 'Phasen, Meilensteine und Quality Gates im Gantt. Klassisch für Anlagen und Maschinen.', '#0F6CBD'], ['v', 'V', 'V-Modell', 'Anforderungen bis Validierung mit Verfolgbarkeit, z. B. Sicherheitsfunktionen.', '#5B2D90'], ['scrum', '⟳', 'Scrum', 'Sprints mit Backlog, Planning und Review, z. B. Software.', '#0E7A6E']];
 const P_TPL = {
@@ -448,7 +448,7 @@ const DEC_SEED = { sm42: [{ id: 'E-01', t: 'Servoantriebe von Bosch Rexroth stat
 const KST0 = { sm42: '4711-SM', rl2: '4712-RL', pd: '4713-PD', ih: '4720-IH' }, IA0 = { sm42: 'IA-26-0412', pd: 'IA-26-0388' };
 const PSET0 = { sm42: { stufe: 3, mods: {} }, rl2: { stufe: 2, mods: { res: true } }, pd: { stufe: 4, mods: {} }, ih: { stufe: 1, mods: { plan: true, docs: true, zeit: true } } };
 const PCOLORS = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#C50F1F', '#107C10', '#8A3707', '#3B3A39'];
-const KO0 = { status: 'offen', pl: 'M. Yilmaz', due: '2027-01-15', date: '2027-01-12', time: '10:00', dur: 2, place: 'Besprechungsraum 2', ppl: ['M. Yilmaz', 'H. Lorenz', 'S. Keller', 'E. Lang'], agenda: {},
+const KO0 = { status: 'offen', pl: 'M. Yilmaz', due: '2027-01-15', date: '2027-01-12', time: '10:00', dur: 2, place: 'Besprechungsraum 2', ppl: ['M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller', 'E. Lang'], agenda: {},
   goal: 'Roboterzelle Linie 3 erkennt Teile per Kamera und wechselt den Greifer ohne Werkzeug, damit die Umrüstzeit sinkt.', ef: [], us: [], out: [], risks: [], model: null, vorlage: null, invited: false };
 const NT_PROJ = ['Ohne Projekt', 'SM42 Schraubstation', 'Retrofit Linie 2', 'Prüfstand Drehmoment', 'Instandhaltung Halle 2'];
 const NT_H = [2, 4, 8, 16];
@@ -460,7 +460,7 @@ const REQ_ME = [
 
 // ── Verwaltung: Organisation ──
 const ORG_UNITS = [
-  { id: 'gf', name: 'Geschäftsführung', lead: 'H. Lorenz', parent: null, color: '#3B3A39' },
+  { id: 'gf', name: 'Geschäftsführung', lead: (window.EC_CHEF || 'Geschäftsleitung'), parent: null, color: '#3B3A39' },
   { id: 'tech', name: 'Bereich Technik', lead: 'Du', parent: 'gf', color: '#4A4A8C' },
   { id: 'auto', name: 'Automatisierung', lead: 'S. Keller', parent: 'tech', color: '#5B2D90' },
   { id: 'kon', name: 'Konstruktion', lead: 'L. Wagner', parent: 'tech', color: '#0F6CBD' },
@@ -474,7 +474,7 @@ const FACH = { 'J. Novak': 'N. Becker (Antriebssoftware)', 'F. Roth': 'S. Keller
 const TEAM_LOAD = { auto: '93 %', kon: '84 %', sw: '86 %', ih: '74 %' };
 const AD_GROUPS = [
   { name: 'Gate-Prüfer Elektrik', members: ['S. Keller', 'K. Weber'], used: 'Gate G2 in SM42, Checkliste Inbetriebnahme Schaltschrank' },
-  { name: 'Freigeber Rechnung', members: ['Du', 'H. Lorenz'], used: 'Rechnungen ab 5.000 €, Nachträge' },
+  { name: 'Freigeber Rechnung', members: ['Du', (window.EC_CHEF || 'Geschäftsleitung')], used: 'Rechnungen ab 5.000 €, Nachträge' },
   { name: 'Sicherheitsbeauftragte', members: ['K. Weber', 'A. Schulz'], used: 'Automatisierung „Störung mit Sicherheitsbezug“' }
 ];
 
@@ -506,7 +506,7 @@ const REQS_SM = [
 
 // ── Scrum: Sprints als Meilensteine, Stories als Aufgaben ──
 const SST_BUCKET = { 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' };
-const RL_SPRINTS = [['rS1', 'Sprint 1', '2026-09-21', '2026-10-02'], ['rS2', 'Sprint 2', '2026-10-05', '2026-10-16'], ['rS3', 'Sprint 3', '2026-10-19', '2026-10-30'], ['rS4', 'Sprint 4', '2026-11-02', '2026-11-13'],
+const RL_SPRINTS = [['rS1', 'Sprint 1', '2026-09-21', '2026-10-02'], ['rS2', 'Sprint 2', '2026-10-05', '2026-10-16'], ['rS3', 'Sprint 3', '2026-10-19', '2026-10-30'], ['rS4', 'Sprint 4', '2026-11-02', TODAY_ISO],
   ['rS5', 'Sprint 5', '2026-11-16', '2026-11-27'], ['rS6', 'Sprint 6', '2026-11-30', '2026-12-11'], ['rS7', 'Sprint 7', '2026-12-14', '2026-12-23'], ['rS8', 'Sprint 8', '2027-01-04', '2027-01-08']];
 const RL_CHILD = RL_SPRINTS.map(([id, name, a, b], i) => { const n = { id, name, type: 'ms', start: a, end: b, owner: 'Du', tasks: [], done: i < 3, rl: true }; NODE[id] = n; PARENT[id] = 'rR1'; return n; });
 NODE.rREL = { id: 'rREL', name: 'Release 1 (HMI, Safety)', type: 'gate', start: '2027-01-08', end: '2027-01-08', owner: 'Du', tasks: [], rl: true }; PARENT.rREL = 'rR1';
@@ -514,7 +514,7 @@ const RL_TREE = [{ id: 'rR1', name: 'Release 1', type: 'phase', start: '2026-09-
 NODE.rR1 = RL_TREE[0];
 Object.keys(STORIES).forEach((sid, i) => {
   const st = STORIES[sid], id = 'rt' + sid, sp = st.sprint === 4 ? 'rS4' : null;
-  const x = { id, title: st.key + ' ' + st.title, proj: 'Retrofit Linie 2', due: st.sprint === 4 ? '2026-11-13' : (i < 7 ? '2026-11-27' : '2026-12-11'), bucket: 'Backlog',
+  const x = { id, title: st.key + ' ' + st.title, proj: 'Retrofit Linie 2', due: st.sprint === 4 ? TODAY_ISO : (i < 7 ? '2026-11-27' : '2026-12-11'), bucket: 'Backlog',
     prio: st.mo === 'Must' ? 'Hoch' : (st.mo === 'Should' ? 'Mittel' : 'Niedrig'), owner: st.owner, mine: false, ms: sp, story: sid, est: st.sp * 3,
     desc: 'Als ' + st.role + ' möchte ich ' + st.goal + ', damit ' + st.benefit + '.' };
   TASKS.push(x); TASK[id] = x; if (sp) NODE[sp].tasks.push(id);
@@ -522,14 +522,14 @@ Object.keys(STORIES).forEach((sid, i) => {
 
 // ── Kanban: Karten als Aufgaben, Wartungstermine als Meilensteine ──
 const KB_BUCKET = { neu: 'Backlog', eingang: 'Backlog', geplant: 'Backlog', arbeit: 'Fokus', teile: 'Warten auf', erledigt: 'Erledigt' };
-const IH_DUE = { k1: '2026-11-13', k4: '2026-11-16', k7: '2026-11-17', k2: '2026-11-13', k6: '2026-11-30', k5: '2026-11-20', k11: '2026-11-19', k3: '2026-11-18', k8: '2026-11-12', k9: '2026-11-10', k10: '2026-11-12', k12: '2026-11-13' };
+const IH_DUE = { k1: TODAY_ISO, k4: '2026-11-16', k7: '2026-11-17', k2: TODAY_ISO, k6: '2026-11-30', k5: '2026-11-20', k11: '2026-11-19', k3: '2026-11-18', k8: '2026-11-12', k9: '2026-11-10', k10: '2026-11-12', k12: TODAY_ISO };
 const IH_EST = { 'Störung': 3, 'Wartung': 4, 'Auftrag': 2 };
-const IH_MS = [['iW1', 'Ölwechsel Presse 3', '2026-11-13', '2026-11-13', 'gate', 'D. Petrov', ['k2']], ['iW2', 'UVV-Prüfung Hallenkran', '2026-11-23', '2026-11-30', 'ms', 'R. Fischer', ['k6']],
+const IH_MS = [['iW1', 'Ölwechsel Presse 3', TODAY_ISO, TODAY_ISO, 'gate', 'D. Petrov', ['k2']], ['iW2', 'UVV-Prüfung Hallenkran', '2026-11-23', '2026-11-30', 'ms', 'R. Fischer', ['k6']],
   ['iW3', 'Jahreswartung Kompressoren', '2026-12-07', '2026-12-15', 'ms', 'A. Schulz', ['k5']], ['iW4', 'Großinspektion Presse 2 (Betriebsruhe)', '2026-12-21', '2026-12-31', 'ms', 'D. Petrov', ['k8']],
   ['iW5', 'DGUV V3 ortsveränderliche Geräte', '2027-01-11', '2027-01-22', 'ms', 'K. Weber', []]];
 const IH_MS_OF = {}; IH_MS.forEach(m => m[6].forEach(k => { IH_MS_OF[k] = m[0]; }));
 const IH_CHILD = IH_MS.map(([id, name, a, b, type, owner]) => { const n = { id, name, type, start: a, end: b, owner, tasks: [], ih: true }; NODE[id] = n; PARENT[id] = 'iP'; return n; });
-const IH_TREE = [{ id: 'iP', name: 'Wartungsplan Halle 2', type: 'phase', start: '2026-11-13', end: '2027-01-22', owner: 'R. Fischer', children: IH_CHILD, ih: true }];
+const IH_TREE = [{ id: 'iP', name: 'Wartungsplan Halle 2', type: 'phase', start: TODAY_ISO, end: '2027-01-22', owner: 'R. Fischer', children: IH_CHILD, ih: true }];
 NODE.iP = IH_TREE[0];
 KB.forEach(k => {
   const id = 'ik' + k.id, ms = IH_MS_OF[k.id] || null;
@@ -551,9 +551,9 @@ const PSHARE = {
 const PNAME_OF = { sm42: 'SM42 Schraubstation', rl2: 'Retrofit Linie 2', pd: 'Prüfstand Drehmoment', ih: 'Instandhaltung Halle 2' };
 const PTREE_OF = { sm42: TREE, rl2: RL_TREE, pd: PD_TREE, ih: IH_TREE };
 const BL_SEED = (() => { const map = {}; const walk = l => l.forEach(n => { map[n.id] = [n.start, n.end]; if (n.children) walk(n.children); }); walk(TREE);
-  if (map.m23) map.m23 = ['2026-11-06', '2026-11-06']; if (map.m32) map.m32 = [map.m32[0], '2026-11-13']; return { sm42: { date: '01.10.2026 (Projektstart)', map } }; })();
+  if (map.m23) map.m23 = ['2026-11-06', '2026-11-06']; if (map.m32) map.m32 = [map.m32[0], TODAY_ISO]; return { sm42: { date: '01.10.2026 (Projektstart)', map } }; })();
 const MTA_REPORTS = ['2026-10-01', '2026-10-15', '2026-10-29'];
-const MTA_HIST = { m22: ['2026-11-06', '2026-10-30', '2026-11-06'], m23: ['2026-11-06', '2026-11-06', '2026-11-10'], m32: ['2026-11-13', '2026-11-13', '2026-11-17'], m51: ['2026-11-27', '2026-11-27', '2026-11-27'], m52: ['2027-01-20', '2027-01-15', '2027-01-20'] };
+const MTA_HIST = { m22: ['2026-11-06', '2026-10-30', '2026-11-06'], m23: ['2026-11-06', '2026-11-06', '2026-11-10'], m32: [TODAY_ISO, TODAY_ISO, '2026-11-17'], m51: ['2026-11-27', '2026-11-27', '2026-11-27'], m52: ['2027-01-20', '2027-01-15', '2027-01-20'] };
 const MTA_COLORS = ['#0F6CBD', '#C239B3', '#107C10', '#CA5010', '#5C2E91', '#038387', '#A4262C', '#8764B8', '#986F0B', '#4F6BED', '#00B7C3'];
 const SITES = [['NW', 'Nordrhein-Westfalen'], ['HE', 'Hessen'], ['BW', 'Baden-Württemberg'], ['TH', 'Thüringen'], ['SN', 'Sachsen'], ['AT', 'Österreich'], ['CZ', 'Tschechien']];
 const SITE0 = { 'T. Brandt': 'HE', 'L. Wagner': 'BW', 'M. Yilmaz': 'TH', 'J. Novak': 'CZ', 'A. Schulz': 'SN', 'D. Petrov': 'AT' };
@@ -564,11 +564,11 @@ const HOL_SITE = { NW: {}, HE: {}, BW: { '2027-01-06': 'Heilige Drei Könige' },
 const BR_DE = { '2026-12-24': 'Betriebsruhe', '2026-12-28': 'Betriebsruhe', '2026-12-29': 'Betriebsruhe', '2026-12-30': 'Betriebsruhe', '2026-12-31': 'Betriebsruhe' };
 const CAP_WEEK_H = 28; // 35 h × 80 % planbar = 100 %
 function pctNum(p) { const m = /([0-9]+)/.exec(String(p || '')); return m ? +m[1] : 0; }
-function projPctOf(name, skipPk) { let sum = 0; const list = []; for (const k in PMEMBERS) { if (k === skipPk) continue; const r = PMEMBERS[k].find(x => x[0] === name && !x[4]); if (r && pctNum(r[3])) { sum += pctNum(r[3]); list.push([k, pctNum(r[3])]); } } return { sum, list }; }
-function TODAY_ISO_EC() { return typeof TODAY_ISO !== 'undefined' ? TODAY_ISO : '2026-11-13'; }
+function projPctOf(name, skipPk) { let sum = 0; const list = []; for (const k in PMEMBERS) { if (k === skipPk || ((typeof EC_REAL !== 'undefined' && EC_REAL) && ['sm42', 'rl2', 'pd', 'ih'].includes(k))) continue; const r = PMEMBERS[k].find(x => x[0] === name && !x[4]); if (r && pctNum(r[3])) { sum += pctNum(r[3]); list.push([k, pctNum(r[3])]); } } return { sum, list }; }
+function TODAY_ISO_EC() { return typeof TODAY_ISO !== 'undefined' ? TODAY_ISO : TODAY_ISO; }
 function holAt(iso, site) { const S = HOL_SITE[site] || {}; if (S.only) return S[iso] || null; if (iso in S) return S[iso] || null; return HOL_DE[iso] || BR_DE[iso] || null; }
 const CR_SEED = { sm42: [
-  { id: 'CR-01', title: 'Schraubstation: Hub +50 mm für neues Teilespektrum', desc: 'Der Kunde will ab 2027 längere Bolzen verschrauben. Dafür braucht die Station 50 mm mehr Hub am Schraubzylinder.', reason: 'Kundenwunsch, neues Teilespektrum ab KW 3/2027', days: 7, cost: 4800, nodes: ['m42'], by: 'T. Brandt', when: '11.11.', status: 'bei H. Lorenz' },
+  { id: 'CR-01', title: 'Schraubstation: Hub +50 mm für neues Teilespektrum', desc: 'Der Kunde will ab 2027 längere Bolzen verschrauben. Dafür braucht die Station 50 mm mehr Hub am Schraubzylinder.', reason: 'Kundenwunsch, neues Teilespektrum ab KW 3/2027', days: 7, cost: 4800, nodes: ['m42'], by: 'T. Brandt', when: '11.11.', status: 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '' },
   { id: 'CR-02', title: 'Servoantriebe Rexroth statt Siemens', desc: 'Lieferzeit Siemens 9 Wochen, Rexroth 3 Wochen. Mehrpreis 6 %.', reason: 'Termin halten', days: 0, cost: 1100, nodes: ['m32'], by: 'Du', when: '04.11.', status: 'genehmigt', decided: 'Du, 04.11.' }] };
 const PSTACEY = { sm42: [1, 0], rl2: [3, 3], pd: [2, 1], ih: [1, 1] };
 const PMEMBERS = {
@@ -649,7 +649,7 @@ class Component extends DCLogic {
       nt: { who: 'ich', person: 'M. Yilmaz', proj: 'Ohne Projekt', h: 4, due: '2026-11-20', co: [], rep: 'nie', kind: 'aufgabe', title: '', ctx: null, parent: null, date: '2026-11-27', dur: 14, owner: 'Du', check: 'Konstruktionsfreigabe' },
       arbTab: 'aufgaben', panelW: 420, panelMax: false, descEdit: null, themeMode: 'system', accentOv: null, densOv: null, profMsg: '', prof: { title: 'Projektingenieur Automatisierung', site: 'Werk 1', phone: '+49 2722 62-0', pic: '#5B2D90', photo: false, levels: { 'TIA Portal': 3, 'Safety': 3, 'KUKA': 1, 'Profinet': 2, 'WinCC': 2, 'Projektmanagement': 3 }, extra: [], certs: [['Safety-Schulung (TÜV)', '2027-01-05']], hours: 35, days: [true, true, true, true, true], share: 80, start: '07:00', deputy: 'S. Keller' }, notif: { mail: true, push: true, teams: false, digest: true, quiet: true, mention: true }, cal: { outlook: true, block: true, ical: false, fokusFree: true }, kiPref: { outlook: true, drafts: true, replies: true, mails: true, termine: true, status: true, wissen: true, team: true }, drState: {}, drSlot: {}, drMsg: '', drVar: {}, q: '', drIdx: 0, kmState: {}, kmIdx: 0, kmMsg: '', tpH: 'woche', tpKi: false, tdKi: false, tpW: 0, tpZoom: 'w1', teamAdd: {}, tdPlan: {}, tdSel: null, recurAdd: {}, pSub: 'details', akte: {}, akMsg: '', akTyp: 'Notiz', akH: 1, akD: 'heute', akWho: 'Du', akSup: 'Würth', akSupQ: '', supAdd: [], akView: null, akKind: 'Material', akAmt: '', akBeleg: false, nodeCo: { m42: ['T. Brandt'], m23: ['T. Brandt', 'L. Wagner'] }, invAdd: {}, coOv: { t12: ['L. Wagner'], t5: ['S. Keller'], t10: ['Du'], t3: ['S. Keller'] }, kiSkip: {},
       txt: {}, cmpOpen: null, cmpErr: null, reqTxt: {}, gateRes: {}, wait: { t2: { who: 'Lieferant', why: 'Angebot Servoantriebe, angefragt am 04.11.', until: '18.11.', since: '04.11.' }, t12: { who: 'L. Wagner', why: 'Überarbeiteter Pneumatikplan, Ventilinsel neu dimensionieren', until: '16.11.', since: '10.11.' } }, waitAsk: null, waitEdit: null, waitDraft: {}, comments: {}, pMsg: '',
-      tplan: {}, tpSel: null, planOv: {}, dueTol: {}, dueWhy: {}, calMove: false, calPick: null, calMsg: '', dueReq: { t12: { from: '2026-11-12', to: '2026-11-19', why: 'Der überarbeitete Pneumatikplan kommt erst am 17.11. vom Konstrukteur.', by: 'S. Keller', pl: 'Du', st: 'offen', rule: '7 Tage später, ohne Freigabe gehen 3' } }, tpMsg: '', meetDay: {}, weekMsg: '', daySel: '2026-11-13', daySel2: null, dayMsg: '', dayPlan: { '2026-11-13': [{ id: 't2', start: 7, h: 0.5 }, { id: 't3', start: 8.5, h: 1 }] }, ovBy: {}, ovEdit: false, kiSum: {}, kiUse: { mail: true, status: true, risiko: true, ll: true, sum: true }, sent: [], reqObj: {}, reqAns: {},
+      tplan: {}, tpSel: null, planOv: {}, dueTol: {}, dueWhy: {}, calMove: false, calPick: null, calMsg: '', dueReq: { t12: { from: '2026-11-12', to: '2026-11-19', why: 'Der überarbeitete Pneumatikplan kommt erst am 17.11. vom Konstrukteur.', by: 'S. Keller', pl: 'Du', st: 'offen', rule: '7 Tage später, ohne Freigabe gehen 3' } }, tpMsg: '', meetDay: {}, weekMsg: '', daySel: TODAY_ISO, daySel2: null, dayMsg: '', dayPlan: { TODAY_ISO: [{ id: 't2', start: 7, h: 0.5 }, { id: 't3', start: 8.5, h: 1 }] }, ovBy: {}, ovEdit: false, kiSum: {}, kiUse: { mail: true, status: true, risiko: true, ll: true, sum: true }, sent: [], reqObj: {}, reqAns: {},
       aStep: 1, aClar: 1, aTech: 2, aTeams: { auto: true }, aEff: 1, aStartI: 1, aSent: false, aAnswered: false, aMsg: '',
       ztOpen: false, tl3: false, zt: { pl: 'M. Yilmaz', model: 'Scrum', vorlage: 'Scrum Standard', rank: 4 },
       adview: 'org', orgSel: 'auto', orgOf: Object.assign({}, ORG_INIT), orgMove: null, orgHist: [], adMsg: '',
@@ -669,7 +669,7 @@ class Component extends DCLogic {
   kbNew(col, o) { const C = this.kbColsOf(), def = C.find(c => c[0] === col), inCol = Object.values(this.state.kb).filter(c => c === col).length;
     if (def && def[2] && inCol >= def[2]) return this.setState({ kbMsg: 'WIP-Limit „' + def[1] + '“ erreicht (' + inCol + ' von ' + def[2] + '). Neue Aufträge erst in „' + C[0][1] + '“ anlegen oder einen abschließen.', kbOk: false });
     const id = 'kn' + Date.now().toString(36), k = { id, type: o.type, title: o.title, anlage: o.anlage || '–', cls: o.exp ? 'Expedite' : 'Standard', owner: o.owner, col, age: 0 };
-    KB.push(k); const x = { id: 'ik' + id, title: o.title, proj: 'Instandhaltung Halle 2', due: o.exp ? '2026-11-13' : '2026-11-20', bucket: 'Backlog', prio: o.exp ? 'Hoch' : 'Niedrig', owner: o.owner, mine: o.owner === 'Du', ms: null, kb: id, est: IH_EST[o.type] || 2, desc: o.type + ' an ' + (o.anlage || 'Anlage offen') + '. Serviceklasse: ' + k.cls + '.' };
+    KB.push(k); const x = { id: 'ik' + id, title: o.title, proj: 'Instandhaltung Halle 2', due: o.exp ? TODAY_ISO : '2026-11-20', bucket: 'Backlog', prio: o.exp ? 'Hoch' : 'Niedrig', owner: o.owner, mine: o.owner === 'Du', ms: null, kb: id, est: IH_EST[o.type] || 2, desc: o.type + ' an ' + (o.anlage || 'Anlage offen') + '. Serviceklasse: ' + k.cls + '.' };
     TASKS.push(x); TASK[x.id] = x;
     this.setState({ kb: Object.assign({}, this.state.kb, { [id]: col }), kbAdd: null, kbMsg: o.type + ' „' + o.title + '“ in „' + (def ? def[1] : col) + '“ angelegt' + (o.owner !== 'Du' ? ', zugewiesen an ' + o.owner : '') + '. Klick auf den Titel öffnet die Details.', kbOk: true, rev: (this.state.rev || 0) + 1 }); }
   moveKb(id, dir) {
@@ -706,8 +706,8 @@ class Component extends DCLogic {
     return { t, accent, accentText: dark ? '#9CC9F5' : accent };
   }
 
-  isDone(task) { if (task.story) return this.state.sst[task.story] === 'Done'; if (task.kb) return this.state.kb[task.kb] === 'erledigt'; const d = this.state.done[task.id]; return d === undefined ? task.bucket === 'Erledigt' : d; }
-  bucketOf(task) { if (task.story) return task.ms ? SST_BUCKET[this.state.sst[task.story]] : 'Backlog'; if (task.kb) return KB_BUCKET[this.state.kb[task.kb]] || 'Backlog'; if (this.isDone(task)) { const o2 = this.state.bk[task.id]; return o2 && this.catOf(task, o2) === 'fertig' ? o2 : this.doneKey(task); } const o = this.state.bk[task.id]; if (o && this.bucketsOf(this.pkOf(task)).some(b => b.key === o)) return o; return task.bucket === 'Erledigt' ? 'Fokus' : task.bucket; }
+  isDone(task) { if (!task) return false; if (task.story) return this.state.sst[task.story] === 'Done'; if (task.kb) return this.state.kb[task.kb] === 'erledigt'; const d = this.state.done[task.id]; return d === undefined ? task.bucket === 'Erledigt' : d; }
+  bucketOf(task) { if (!task) return 'Backlog'; if (task.story) return task.ms ? SST_BUCKET[this.state.sst[task.story]] : 'Backlog'; if (task.kb) return KB_BUCKET[this.state.kb[task.kb]] || 'Backlog'; if (this.isDone(task)) { const o2 = this.state.bk[task.id]; return o2 && this.catOf(task, o2) === 'fertig' ? o2 : this.doneKey(task); } const o = this.state.bk[task.id]; if (o && this.bucketsOf(this.pkOf(task)).some(b => b.key === o)) return o; return task.bucket === 'Erledigt' ? 'Fokus' : task.bucket; }
   toggleFocus(id) {
     const x = TASK[id]; if (this.isDone(x)) return;
     if (x.story) return x.ms ? this.storyTo(x.story, this.bucketOf(x) === 'Fokus' ? 'To Do' : 'In Arbeit') : this.setState({ boardMsg: STORIES[x.story].key + ' liegt im Product Backlog.' });
@@ -725,7 +725,7 @@ class Component extends DCLogic {
     if (x.story) return this.storyTo(x.story, { Backlog: 'To Do', Fokus: 'In Arbeit', 'Warten auf': 'Review', Erledigt: 'Done' }[b]);
     if (x.kb) return this.kbTo(x.kb, { Backlog: 'geplant', Fokus: 'arbeit', 'Warten auf': 'teile', Erledigt: 'erledigt' }[b]);
     const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done), oldB = this.bucketName(x, this.bucketOf(x));
-    done[id] = this.catOf(x, b) === 'fertig'; bk[id] = b; if (done[id] && !x.doneAt) x.doneAt = TODAY_ISO_EC(); if (!done[id]) x.doneAt = null;
+    done[id] = this.catOf(x, b) === 'fertig'; bk[id] = b; if (typeof ecKbTrack === 'function') ecKbTrack(this, x, b); if (done[id] && !x.doneAt) x.doneAt = TODAY_ISO_EC(); if (!done[id]) x.doneAt = null;
     this.setState({ bk, done }); this.logH('t:' + id, 'Bucket', oldB, this.bucketName(x, b));
     const bl = this.catOf(x, b) === 'aktiv' ? this.blockersOf(id) : []; if (bl.length) this.setState({ boardMsg: '⛔ „' + x.title + '“ ist blockiert durch ' + bl.map(o => '„' + TASK[o].title + '“').join(', ') + '. Trotzdem verschoben.', pMsg: '⛔ Blockiert durch ' + bl.map(o => this.kenn(TASK[o])).join(', ') + '.' });
     if (this.catOf(x, b) === 'wartet' && !(this.state.wait || {})[id]) { const sc = this.state.screen; this.setState({ waitAsk: id, pMsg: '', panel: { kind: 'task', id, from: sc === 'projekt' ? 'aufgaben' : sc } }); }
@@ -781,7 +781,7 @@ class Component extends DCLogic {
     const K = this.pptKit({ foot: name + ' · Gate-Review „' + n.name + '“' }), dd = iso => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4);
     const before = D0.tasks.filter(x => { const m = /(\d\d)\.(\d\d)\.(\d{4})/.exec(x.due); return m && (m[3] + '-' + m[2] + '-' + m[1]) <= n.end; }), late = before.filter(x => x.late), hiR = D0.risks.filter(r => r.sc >= 12), opLate = D0.opl.filter(o => o.late);
     const rec = late.length || opLate.length || hiR.length ? 'Mit Auflage bestehen' : 'Bestanden'; let sl;
-    K.title('Gate-Review: ' + n.name, name + (ph ? ' · Phase ' + ph.name : '') + ' · Termin ' + dd(n.end), 'Entscheidung durch: ' + (n.owner || 'Projektleitung') + ' · Unterlage erzeugt am 13.11.2026');
+    K.title('Gate-Review: ' + n.name, name + (ph ? ' · Phase ' + ph.name : '') + ' · Termin ' + dd(n.end), 'Entscheidung durch: ' + (n.owner || 'Projektleitung') + ' · Unterlage erzeugt am ' + TODAY_DE + '');
     sl = K.S(); K.head(sl, 'Gate-Checkliste'); sl.addTable(K.TB((n.checks && n.checks.length ? n.checks : ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet']).map(c0 => [c0, '☐ ja   ☐ nein', '']), ['Kriterium', 'Erfüllt', 'Nachweis / Bemerkung']), K.tOpt({ colW: [6.3, 2.2, 3.8], rowH: 0.5 }));
     sl = K.S(); K.head(sl, 'Stand bis zum Gate'); K.bul(sl, [(ph ? 'Phase „' + ph.name + '“: ' + dd(ph.start) + ' – ' + dd(ph.end) : 'Ohne Phase'), before.length + ' Aufgaben bis zum Gate offen, davon ' + late.length + ' überfällig', D0.opl.length + ' offene Punkte (' + opLate.length + ' überfällig)', hiR.length + ' hoch bewertete Risiken', 'Status gesamt: ' + D0.amp], { x: 0.5, y: 1.2, w: 5.6, h: 4.5 });
     if (before.length) sl.addTable(K.TB(before.slice(0, 10).map(x => [x.title, x.who, { text: x.due, options: { color: x.late ? 'C50F1F' : '242424' } }]), ['Offen bis zum Gate', 'Wer', 'Fällig']), K.tOpt({ x: 6.4, w: 6.4, fontSize: 11, colW: [3.9, 1.4, 1.1] }));
@@ -794,8 +794,8 @@ class Component extends DCLogic {
     sl.addText('Nach dem Termin: Entscheidung im Cockpit am Gate eintragen (Bestanden / Mit Auflage / Nicht bestanden). Auflagen werden offene Punkte.', { x: 0.5, y: 6.3, w: 12.3, h: 0.4, fontSize: 11, color: '808080', fontFace: K.fB });
     const out = await K.p.write({ outputType: 'blob' }); this.dlBlob(out, (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_Gate_' + n.name.replace(/[^\wäöüÄÖÜß-]+/g, '_').slice(0, 30) + '.pptx'); return 6; }
   async pptBoard(t, accent) { await this.loadLibs(); const s = this.state, pks = Object.keys(PNAME_OF).concat((s.uprojs || []).map(u => u.key)).filter((k, i, a) => a.indexOf(k) === i && !(((s.psetBy || {})[k]) || {}).archived);
-    const L = pks.map(pk => { const M = this.modX(pk, '', t, accent, () => true); return M.ppt ? M.ppt.deckData() : null; }).filter(Boolean), K = this.pptKit({ foot: 'Lenkungskreis Bereich Technik · Stand 13.11.2026' }), AC = { 'grün': '107C10', gelb: 'B07B00', rot: 'C50F1F' };
-    K.title('Lenkungskreis Bereich Technik', L.length + ' Projekte · Stand 13.11.2026', 'Erzeugt aus dem Engineering Cockpit');
+    const L = pks.map(pk => { const M = this.modX(pk, '', t, accent, () => true); return M.ppt ? M.ppt.deckData() : null; }).filter(Boolean), K = this.pptKit({ foot: 'Lenkungskreis Bereich Technik · Stand ' + TODAY_DE + '' }), AC = { 'grün': '107C10', gelb: 'B07B00', rot: 'C50F1F' };
+    K.title('Lenkungskreis Bereich Technik', L.length + ' Projekte · Stand ' + TODAY_DE + '', 'Erzeugt aus dem Engineering Cockpit');
     let sl = K.S(); K.head(sl, 'Portfolio auf einen Blick'); sl.addTable(K.TB(L.map(d => [d.name, { text: d.amp, options: { bold: true, color: 'FFFFFF', fill: { color: AC[d.amp] || '808080' }, align: 'center' } }].concat(d.lights.map(l => ({ text: l.v, options: { color: l.c } }))).concat([String(d.openCount) + ' / ' + d.lateCount])), ['Projekt', 'Gesamt', 'Termine', 'Kosten', 'Risiken', 'Offen / überfällig']), K.tOpt({ colW: [3.2, 1.2, 2.2, 2.4, 2.1, 1.2], fontSize: 11 }));
     L.forEach(d => { const sl2 = K.S(); K.head(sl2, d.name); sl2.addShape(K.p.ShapeType.ellipse, { x: 10.6, y: 0.4, w: 0.45, h: 0.45, fill: { color: AC[d.amp] || '808080' } }); sl2.addText(d.sub, { x: 0.5, y: 0.95, w: 12, h: 0.35, fontSize: 12, color: '606060', fontFace: K.fB });
       d.lights.forEach((l, i) => { sl2.addShape(K.p.ShapeType.rect, { x: 0.5 + i * 4.2, y: 1.45, w: 0.1, h: 0.8, fill: { color: l.c } }); sl2.addText([{ text: l.l + '\n', options: { fontSize: 11, color: '606060' } }, { text: l.v, options: { fontSize: 14, bold: true } }], { x: 0.7 + i * 4.2, y: 1.45, w: 3.8, h: 0.8, fontFace: K.fB }); });
@@ -803,7 +803,7 @@ class Component extends DCLogic {
     const all = Array.from(new Set([].concat(...pks.map(k => (PMEMBERS[k] || []).map(m => m[0]))))), cf = this.resConf(all, null, t, accent);
     sl = K.S(); K.head(sl, 'Ressourcenkonflikte im Bereich (KW 47–52)'); if (cf.rows.length) sl.addTable(K.TB(cf.rows.slice(0, 10).map(r => [r.name, r.kw, { text: r.load, options: { bold: true, color: String(r.col).replace('#', '') } }, r.parts.map(x => x.label).join(' · ')]), ['Person', 'Woche', 'Auslastung', 'Zusammensetzung']), K.tOpt({ colW: [2.4, 2.2, 1.4, 6.3], fontSize: 11 })); else K.bul(sl, ['Keine Konflikte in den nächsten 6 Wochen.'], { x: 0.5, y: 1.3, w: 12, h: 1 });
     sl = K.S(); K.head(sl, 'Entscheidungsbedarf für den Lenkungskreis'); K.bul(sl, [].concat(...L.map(d => String(d.entsch || '').split('\n').map(x => x.replace(/^[•\-]\s*/, '')).filter(x => x && x !== 'keiner').map(x => d.name + ': ' + x))).slice(0, 12), { x: 0.5, y: 1.2, w: 12.3, h: 5.5, fontSize: 15 });
-    const out = await K.p.write({ outputType: 'blob' }); this.dlBlob(out, 'Lenkungskreis_Bereich_Technik_2026-11-13.pptx'); return L.length + 4; }
+    const out = await K.p.write({ outputType: 'blob' }); this.dlBlob(out, 'Lenkungskreis_Bereich_Technik_' + TODAY_ISO + '.pptx'); return L.length + 4; }
   depsOf() { if (!this._depDef) this._depDef = {}; const D0 = this._depDef;
     Object.keys(PTREE_OF).forEach(pk => { if (D0[pk]) return; D0[pk] = this.depDefault(PTREE_OF[pk]); });
     const all = Object.assign({}, DEP_SEED); Object.keys(D0).forEach(pk => Object.assign(all, D0[pk])); return Object.assign(all, this.state.deps || {}); }
@@ -841,12 +841,12 @@ class Component extends DCLogic {
     return M; }
   erStartPatch(invite) { const s = this.state, keys = ['quick', 'heute', 'ueber', 'woche', 'kal', 'proj', 'ms', 'notiz', 'tipps'], hide = {}; keys.forEach(k => { hide[k] = true; });
     return { erst: { stage: 'login', tasks: [], projects: [], tiles: [], note: '', baseU: (s.uprojs || []).map(u => u.key), invite: invite || null, pend: {} }, erVia: null, erF: {}, erMsg: '', panel: null, wnOpen: false, fbOpen: false, navOpen: false, invOpen: false, lay: Object.assign({}, s.lay, { erstart: { hide } }), layOpen: null }; }
-  invEncode(o) { try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
+  invEncode(o) { if ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecSync) window.ecSync.invite(o); try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
   invDecode(tok) { try { let b = String(tok).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { return null; } }
-  invBase() { try { return location.origin + location.pathname; } catch (e) { return 'https://mjung02.github.io/Engineering-Cockpit/'; } }
+  invBase() { try { return location.origin + location.pathname.replace(/index\.html$/, ''); } catch (e) { return 'https://mjung02.github.io/Engineering-Cockpit/'; } }
   invCheck(iv) { if (!iv) return 'Dieser Einladungslink ist ungültig.'; const own = (this.state.invites || []).find(x => x.code === iv.c);
     if (own && own.st === 'widerrufen') return 'Diese Einladung wurde widerrufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
-    if (iv.exp && iv.exp < '2026-11-13') return 'Diese Einladung ist am ' + iv.exp.slice(8, 10) + '.' + iv.exp.slice(5, 7) + '. abgelaufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
+    if (iv.exp && iv.exp < TODAY_ISO) return 'Diese Einladung ist am ' + iv.exp.slice(8, 10) + '.' + iv.exp.slice(5, 7) + '. abgelaufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
     if (own && own.max && own.uses >= own.max) return 'Diese Einladung wurde schon ' + own.uses + '× genutzt und ist aufgebraucht.'; return ''; }
   invOpenLink(link) { const m = /#einladung=([A-Za-z0-9_-]+)/.exec(String(link || '')); const iv = m ? this.invDecode(m[1]) : null; this.setState(this.erStartPatch(iv || { bad: true })); }
   invJoin(iv, email) { const s = this.state, U = s.uprojs || [], dom = (String(email).split('@')[1] || '').toLowerCase();
@@ -856,7 +856,7 @@ class Component extends DCLogic {
     if (iv.s === 'projekt') { let u = U.find(x => x.key === iv.k);
       if (u) { PMEMBERS[u.key] = (PMEMBERS[u.key] || []).filter(m => m[0] !== email).concat([[email, iv.r]]); out.msg = 'Du bist dem Projekt „' + u.name + '“ als ' + iv.r + ' beigetreten.'; out.patch = { screen: 'pn', upSel: u.key, upTab: 'uebersicht' }; out.join = { key: u.key }; }
       else { const key = 'inv' + iv.c, words = iv.n.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : iv.n.slice(0, 2)).toUpperCase();
-        u = { key, name: iv.n, code, color: '#0E7A6E', tpl: 'leer', model: 'Geteiltes Projekt', stufe: 1, mods: {}, start: '2026-11-13', members: ['Du'], nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false, invited: { by: iv.by, role: iv.r } };
+        u = { key, name: iv.n, code, color: '#0E7A6E', tpl: 'leer', model: 'Geteiltes Projekt', stufe: 1, mods: {}, start: TODAY_ISO, members: ['Du'], nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false, invited: { by: iv.by, role: iv.r } };
         PK_OF[iv.n] = key; PMEMBERS[key] = [[iv.by, 'Owner'], ['Du', iv.r]];
         out.patch = { uprojs: U.concat([u]), screen: 'pn', upSel: key, upTab: 'uebersicht' }; out.join = { key };
         out.msg = 'Du bist „' + iv.n + '“ als ' + iv.r + ' beigetreten. Im Entwurf ohne Server kommen die Inhalte von ' + iv.by + ' nicht mit; im echten Tool siehst du hier sofort Aufgaben, Plan und Dateien.'; } }
@@ -924,7 +924,7 @@ class Component extends DCLogic {
   iaOf(pk) { const s = this.state, ps = (s.psetBy || {})[pk] || {}, U = (s.uprojs || []).find(u => u.key === pk); return ps.ia !== undefined ? ps.ia : ((U && U.ia) || IA0[pk] || ''); }
   resConf(people, focus, t, accent) { const s = this.state, RED = '#C50F1F', AMB = '#B07B00', est = x => EST[x.id] || x.est || 1, hF = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' h';
     const W = [0, 1, 2, 3, 4, 5].map(i => { const a = this.isoAdd('2026-11-16', i * 7); return { a, e: this.isoAdd(a, 6), kw: 47 + i }; });
-    const AB = [], abBy = Object.assign({}, ABW_SEED, s.abwBy || {}); Object.keys(abBy).forEach(k => (abBy[k] || []).forEach(x => AB.push(x)));
+    const AB = [], abBy = Object.assign({}, ABW_SEED, s.abwBy || {}); Object.keys(abBy).forEach(k => (Array.isArray(abBy[k]) ? abBy[k] : []).forEach(x => { if (x && typeof x === 'object') AB.push(x); }));
     const ord = (s.porder || []).concat(Object.keys(PNAME_OF)), rank = pk => { const i = ord.indexOf(pk); return i < 0 ? 99 : i; };
     const PC = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#8A3707', '#107C10'], pcol = pk => PC[Math.max(0, Object.keys(PNAME_OF).indexOf(pk)) % PC.length];
     const weekOf = (n, w) => { const tw = TASKS.filter(x => !this.isDone(x) && this.ownerOf(x) === n && x.due && x.due >= w.a && x.due <= w.e); let off = 0;
@@ -1103,7 +1103,7 @@ class Component extends DCLogic {
   modX(pk, tab, t, accent, on) { const s = this.state, U = (s.uprojs || []).find(u => u.key === pk), name = this.pnm(pk), RED = '#C50F1F', GRN = '#107C10', AMB = '#B07B00';
     if (!pk || !name) return { is: {}, msg: '', hasMsg: false };
     const tasks = TASKS.filter(x => x.proj === name), open = tasks.filter(x => !this.isDone(x)), mem = (PMEMBERS[pk] || []).filter(m => m[0] !== 'Kunde' && !m[4]).map(m => m[0]);
-    const pad = v => String(v).padStart(2, '0'), now = () => { const d = new Date(); return '13.11. ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+    const pad = v => String(v).padStart(2, '0'), now = () => { const d = new Date(); return '' + TODAY_DM + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
     const save = (patch, msg, log) => { const p = Object.assign({}, patch, { mxMsg: msg || '' }); if (log) p.audBy = Object.assign({}, this.state.audBy, { [pk]: (((this.state.audBy || {})[pk]) || []).concat([[now(), 'Du'].concat(log)]) }); this.setState(p); };
     const chip = (sel, label, go) => ({ label, pressed: sel ? 'true' : 'false', ring: sel ? accent : t.border, bg: sel ? t.soft : t.surface, go });
     const fE = v => Math.round(v).toLocaleString('de-DE') + ' €', hF = v => (Math.round(v * 100) / 100).toLocaleString('de-DE') + ' h', fd = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
@@ -1124,7 +1124,12 @@ class Component extends DCLogic {
       owners: mem.slice(0, 8).map(n => chip((F.ro || 'Du') === n, n, () => setFv('ro', n))),
       add: () => { const F2 = this.state.mxF || {}, tt = (F2.rt || '').trim(); if (!tt) return this.setState({ mxMsg: 'Erst beschreiben, was schiefgehen kann.' });
         const r = { id: 'r' + Date.now(), t: tt, w: F2.rw || 3, a: F2.ra || 3, m: (F2.rm || '').trim(), o: F2.ro || 'Du', st: 'offen' };
-        save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R.concat([r]) }), mxF: Object.assign({}, F2, { rt: '', rm: '' }) }, 'Risiko erfasst, Bewertung ' + (r.w * r.a) + (r.w * r.a >= 12 ? ' (hoch). Bitte eine Maßnahme festlegen.' : '.'), ['Risiko „' + r.t + '“', 'angelegt', '', 'W' + r.w + '×A' + r.a]); } };
+        save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R.concat([r]) }), mxF: Object.assign({}, F2, { rt: '', rm: '' }) }, 'Risiko erfasst, Bewertung ' + (r.w * r.a) + (r.w * r.a >= 12 ? ' (hoch). Bitte eine Maßnahme festlegen.' : '.'), ['Risiko „' + r.t + '“', 'angelegt', '', 'W' + r.w + '×A' + r.a]); },
+      kiGo: () => { const up = (this.state.uprojs || []).find(x => x.key === pk); ecKiRisk(this, pk, 'Projekt: ' + (PNAME_OF[pk] || (up && up.name) || pk) + (up ? '\nVorgehen: ' + (up.model || '') + (up.desc ? '\nBeschreibung: ' + up.desc : '') + ((up.nodes || []).length ? '\nPhasen und Meilensteine: ' + up.nodes.map(n => n && (n.name || n.t)).filter(Boolean).slice(0, 15).join(', ') : '') : ''), R.map(r => r.t)); },
+      kiBusy: s.kiBusy === 'risk:' + pk, kiErr: (s.rkErr || {})[pk] || '', hasKiErr: !!(s.rkErr || {})[pk] && s.kiBusy !== 'risk:' + pk, hasSug: ((s.rkSug || {})[pk] || []).length > 0,
+      sug: ((s.rkSug || {})[pk] || []).map((r, i) => { const v = r.w * r.a, drop = () => this.setState({ rkSug: Object.assign({}, this.state.rkSug, { [pk]: ((this.state.rkSug || {})[pk] || []).filter((z, k) => k !== i) }) });
+        return { title: r.t, sub: (r.m ? 'Maßnahme: ' + r.m + ' · ' : '') + 'Wahrscheinlichkeit ' + r.w + ' × Auswirkung ' + r.a, score: String(v), bg: rc(v), drop,
+          take: () => { const R2 = this.risksOf(pk), nr = { id: 'r' + Date.now(), t: r.t, w: r.w, a: r.a, m: r.m || '', o: 'Du', st: 'offen' }; save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: R2.concat([nr]) }) }, 'Risiko übernommen, Bewertung ' + v + '.', ['Risiko „' + r.t + '“', 'angelegt (KI-Vorschlag)', '', 'W' + r.w + '×A' + r.a]); drop(); } }; }) };
     for (let a = 5; a >= 1; a--) for (let w = 1; w <= 5; w++) { const n = R.filter(r => r.st !== 'geschlossen' && r.w === w && r.a === a).length; risk.grid.push({ n: n ? String(n) : '', bg: rc(w * a), op: n ? '1' : '0.22', aria: 'Wahrscheinlichkeit ' + w + ', Auswirkung ' + a + ': ' + n + ' Risiken' }); }
     // Zeiten
     const tk = x => 't:' + x.id, timesOf = x => (((AKTE_SEED[tk(x)] || {}).times) || []).concat((((s.akte || {})[tk(x)] || {}).times) || []);
@@ -1136,10 +1141,10 @@ class Component extends DCLogic {
       tasks: open.slice(0, 8).map(x => chip(!!selT && selT.id === x.id, x.title.length > 34 ? x.title.slice(0, 32) + '…' : x.title, () => setFv('zt', x.id))), noTasks: !open.length,
       hs: [0.5, 1, 2, 4, 8].map(v => chip((F.zh || 1) === v, v.toLocaleString('de-DE') + ' h', () => setFv('zh', v))), note: F.zn || '', setNote: setF('zn'),
       book: () => { const F2 = this.state.mxF || {}, x = tasks.find(y => y.id === F2.zt) || open[0]; if (!x) return this.setState({ mxMsg: 'Keine offene Aufgabe zum Buchen.' });
-        const h = F2.zh || 1, k = tk(x), cur = Object.assign({ doku: [], files: [], times: [], inv: [] }, (this.state.akte || {})[k] || {}); cur.times = cur.times.concat([['13.11.', 'Du', h, (F2.zn || '').trim()]]);
+        const h = F2.zh || 1, k = tk(x), cur = Object.assign({ doku: [], files: [], times: [], inv: [] }, (this.state.akte || {})[k] || {}); cur.times = cur.times.concat([[TODAY_DM, 'Du', h, (F2.zn || '').trim()]]);
         save({ akte: Object.assign({}, this.state.akte, { [k]: cur }), mxF: Object.assign({}, F2, { zn: '' }) }, hF(h) + ' auf „' + x.title + '“ gebucht. Steht auch an der Aufgabe unter Zeiten.', ['Zeit „' + x.title + '“', 'gebucht', '', hF(h)]); },
-      wz: wz ? 'Wochenzettel KW 46: ' + wz : 'Wochenzettel KW 46: noch nicht eingereicht', wzLabel: wz ? 'Zurückziehen' : 'Wochenzettel einreichen',
-      wzGo: () => save({ wzBy: Object.assign({}, this.state.wzBy, { [pk]: wz ? '' : 'eingereicht, wartet auf Freigabe durch ' + sponsor }) }, wz ? 'Wochenzettel zurückgezogen.' : 'Wochenzettel eingereicht. Die Freigabe landet im Posteingang von ' + sponsor + '.', ['Wochenzettel KW 46', 'Status', wz ? 'eingereicht' : 'offen', wz ? 'zurückgezogen' : 'eingereicht']) };
+      wz: wz ? 'Wochenzettel ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + ': ' + wz : 'Wochenzettel ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + ': noch nicht eingereicht', wzLabel: wz ? 'Zurückziehen' : 'Wochenzettel einreichen',
+      wzGo: () => save({ wzBy: Object.assign({}, this.state.wzBy, { [pk]: wz ? '' : 'eingereicht, wartet auf Freigabe durch ' + sponsor }) }, wz ? 'Wochenzettel zurückgezogen.' : 'Wochenzettel eingereicht. Die Freigabe landet im Posteingang von ' + sponsor + '.', ['Wochenzettel ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '', 'Status', wz ? 'eingereicht' : 'offen', wz ? 'zurückgezogen' : 'eingereicht']) };
     // Kapazität
     const PCT = n => { const m = (PMEMBERS[pk] || []).find(x => x[0] === n), p = m && m[3] ? parseInt(m[3], 10) : NaN; return isNaN(p) ? 20 : p; };
     const RR = mem.map(n => { const my = open.filter(x => this.ownerOf(x) === n), hrs = my.filter(x => !x.due || x.due <= '2026-12-11').reduce((a, x) => a + est(x), 0), cap = 40 * PCT(n) / 100 * 4, load = cap ? Math.round(hrs / cap * 100) : 0; return { n, my, hrs, cap, load, tot: LOAD47[n] || 70 }; });
@@ -1158,14 +1163,14 @@ class Component extends DCLogic {
       t: F.ct || '', setT: setF('ct'), why: F.cw || '', setWhy: setF('cw'), cost: F.cc || '', setCost: setF('cc'), days: F.cd || '', setDays: setF('cd'),
       arts: ['Umfang', 'Termin', 'Kosten', 'Qualität'].map(k => chip((F.ca || 'Umfang') === k, k, () => setFv('ca', k))), open: !!s.crNew, toggle: () => this.setState({ crNew: !s.crNew }), btn: s.crNew ? 'Abbrechen' : '+ Change Request',
       add: () => { const F2 = this.state.mxF || {}; if (!(F2.ct || '').trim()) return this.setState({ mxMsg: 'Kurz beschreiben, was sich ändern soll.' });
-        const c = { id: 'CR-' + pad(C.length + 1), t: F2.ct.trim(), art: F2.ca || 'Umfang', cost: parseFloat(String(F2.cc || '0').replace(/\./g, '').replace(',', '.')) || 0, days: parseInt(F2.cd || '0', 10) || 0, why: (F2.cw || '').trim(), st: 'eingereicht', by: 'Du', d: '13.11.' };
+        const c = { id: 'CR-' + pad(C.length + 1), t: F2.ct.trim(), art: F2.ca || 'Umfang', cost: parseFloat(String(F2.cc || '0').replace(/\./g, '').replace(',', '.')) || 0, days: parseInt(F2.cd || '0', 10) || 0, why: (F2.cw || '').trim(), st: 'eingereicht', by: 'Du', d: TODAY_DM };
         setC(C.concat([c]), c.id + ' eingereicht. Die Freigabe liegt jetzt bei ' + sponsor + '.', [c.id + ' „' + c.t + '“', 'eingereicht', '', c.art], { mxF: Object.assign({}, F2, { ct: '', cw: '', cc: '', cd: '' }), crNew: false }); },
       sm42: pk === 'sm42', openOld: () => this.setState({ panel: { kind: 'crs', id: 'crs', from: 'planung' } }) };
     // Statusbericht
     const SB = Object.assign({ amp: null, erreicht: null, naechst: null, entsch: null, sent: [] }, ((s.sbBy || {})[pk]) || {}), setSB = p => this.setState({ sbBy: Object.assign({}, this.state.sbBy, { [pk]: Object.assign({}, SB, p) }) });
     const FB = pk === 'sm42' ? [['', 480000], ['', 212400]] : (typeof PFIN !== 'undefined' && PFIN[pk] ? PFIN[pk].B : null);
     const budget = U ? (U.budget || 0) : (FB ? FB[0][1] : 0), cost = U ? (U.costs || []).reduce((a, c) => a + c[1], 0) : (FB ? FB[1][1] : 0);
-    const ovd = open.filter(x => x.due && x.due < '2026-11-13').length, hiR = R.filter(r => r.st !== 'geschlossen' && sc(r) >= 12).length, AC = { 'grün': GRN, gelb: AMB, rot: RED };
+    const ovd = open.filter(x => x.due && x.due < TODAY_ISO).length, hiR = R.filter(r => r.st !== 'geschlossen' && sc(r) >= 12).length, AC = { 'grün': GRN, gelb: AMB, rot: RED };
     const autoA = ovd > 2 || hiR > 1 || (budget && cost > budget) ? 'rot' : (ovd || hiR ? 'gelb' : 'grün'), amp = SB.amp || autoA;
     const dDone = tasks.filter(x => this.isDone(x)).slice(-4).map(x => '• ' + x.title).join('\n') || '• noch nichts abgeschlossen';
     const dNext = open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 3).map(x => '• ' + x.title + ' (bis ' + fd(x.due) + ')').join('\n') || '• –';
@@ -1176,7 +1181,7 @@ class Component extends DCLogic {
       erreicht: SB.erreicht !== null ? SB.erreicht : dDone, naechst: SB.naechst !== null ? SB.naechst : dNext, entsch: SB.entsch !== null ? SB.entsch : dEnt,
       setE: e => setSB({ erreicht: e && e.target ? e.target.value : '' }), setN: e => setSB({ naechst: e && e.target ? e.target.value : '' }), setD: e => setSB({ entsch: e && e.target ? e.target.value : '' }),
       reset: () => setSB({ amp: null, erreicht: null, naechst: null, entsch: null }), to: 'Geht an ' + sponsor + ' und erscheint im Portfolio unter Berichte › Statusbericht.',
-      send: () => save({ sbBy: Object.assign({}, this.state.sbBy, { [pk]: Object.assign({}, SB, { sent: SB.sent.concat([{ d: '13.11.2026', amp }]) }) }) }, 'Statusbericht (Ampel ' + amp + ') an ' + sponsor + ' gesendet.', ['Statusbericht', 'gesendet', '', 'Ampel ' + amp]),
+      send: () => save({ sbBy: Object.assign({}, this.state.sbBy, { [pk]: Object.assign({}, SB, { sent: SB.sent.concat([{ d: '' + TODAY_DE + '', amp }]) }) }) }, 'Statusbericht (Ampel ' + amp + ') an ' + sponsor + ' gesendet.', ['Statusbericht', 'gesendet', '', 'Ampel ' + amp]),
       pdf: () => this.setState({ mxMsg: 'Der Bericht würde jetzt als PDF erzeugt, mit Logo, Ampeln und den drei Textfeldern.' }),
       hist: SB.sent.slice().reverse().map(x => ({ text: x.d + ' · Ampel ' + x.amp + ' · von dir gesendet', c: AC[x.amp] })), noHist: !SB.sent.length };
     // Audit
@@ -1210,22 +1215,22 @@ class Component extends DCLogic {
     // Offene Punkte und Entscheidungen
     const OP = ((s.oplBy || {})[pk]) || OPL_SEED[pk] || [], DC = ((s.decBy || {})[pk]) || DEC_SEED[pk] || [], of = s.oplF || 'offen';
     const setOP = (l, msg, log, extra) => save(Object.assign({ oplBy: Object.assign({}, this.state.oplBy, { [pk]: l }) }, extra || {}), msg, log);
-    const OPv = OP.filter(o => of === 'alle' || (of === 'offen' ? o.st === 'offen' : o.st === 'offen' && o.due < '2026-11-13'));
-    const opl = { items: OPv.map(o => { const late = o.st === 'offen' && o.due < '2026-11-13'; return { id: o.id, title: o.t, done: o.st === 'erledigt', strike: o.st === 'erledigt' ? 'line-through' : 'none', sub: o.who + ' · bis ' + fd(o.due) + (o.src ? ' · aus ' + o.src : ''), col: late ? RED : t.muted, late, lateTxt: late ? 'überfällig' : '',
+    const OPv = OP.filter(o => of === 'alle' || (of === 'offen' ? o.st === 'offen' : o.st === 'offen' && o.due < TODAY_ISO));
+    const opl = { items: OPv.map(o => { const late = o.st === 'offen' && o.due < TODAY_ISO; return { id: o.id, title: o.t, done: o.st === 'erledigt', strike: o.st === 'erledigt' ? 'line-through' : 'none', sub: o.who + ' · bis ' + fd(o.due) + (o.src ? ' · aus ' + o.src : ''), col: late ? RED : t.muted, late, lateTxt: late ? 'überfällig' : '',
         mark: o.st === 'erledigt' ? '✓' : '', ring: o.st === 'erledigt' ? GRN : t.strong, bg: o.st === 'erledigt' ? GRN : t.surface, aria: (o.st === 'erledigt' ? 'Wieder öffnen: ' : 'Erledigt: ') + o.t,
         toggle: () => setOP(OP.map(x => (x.id === o.id ? Object.assign({}, x, { st: x.st === 'erledigt' ? 'offen' : 'erledigt' }) : x)), o.id + (o.st === 'erledigt' ? ' wieder offen.' : ' erledigt.'), [o.id + ' „' + o.t + '“', 'Status', o.st, o.st === 'erledigt' ? 'offen' : 'erledigt']),
         canTask: o.st === 'offen' && !o.task, hasTask: !!o.task,
         task: () => { const id = 'opk' + (s.rev || 0) + '_' + TASKS.length, x = { id, title: o.t, proj: name, due: o.due, bucket: 'Backlog', prio: 'Mittel', owner: o.who, mine: o.who === 'Du', ms: null, desc: 'Aus offenem Punkt ' + o.id + (o.src ? ' (' + o.src + ')' : ''), est: 2, co: [] }; TASKS.push(x); TASK[id] = x;
           setOP(OP.map(z => (z.id === o.id ? Object.assign({}, z, { task: id }) : z)), o.id + ' ist jetzt eine Aufgabe für ' + o.who + '.', [o.id + ' „' + o.t + '“', 'Aufgabe angelegt', '', o.who], { rev: (this.state.rev || 0) + 1 }); },
         openTask: () => (o.task ? this.openTask(o.task, U ? 'pn' : 'projekt') : null) }; }),
-      empty: !OPv.length, count: OP.filter(o => o.st === 'offen').length + ' offen · ' + OP.filter(o => o.st === 'offen' && o.due < '2026-11-13').length + ' überfällig',
+      empty: !OPv.length, count: OP.filter(o => o.st === 'offen').length + ' offen · ' + OP.filter(o => o.st === 'offen' && o.due < TODAY_ISO).length + ' überfällig',
       filters: [['offen', 'Offen'], ['ueber', 'Überfällig'], ['alle', 'Alle']].map(([k, l]) => chip(of === k, l, () => this.setState({ oplF: k }))),
       t: F.ot || '', setT: setF('ot'), due: F.od || '2026-11-27', setDue: setF('od'), whos: mem.slice(0, 8).map(n => chip((F.ow || 'Du') === n, n, () => setFv('ow', n))),
       add: () => { const F2 = this.state.mxF || {}; if (!(F2.ot || '').trim()) return this.setState({ mxMsg: 'Kurz beschreiben, was offen ist.' }); const o = { id: 'OP-' + pad(OP.length + 1), t: F2.ot.trim(), who: F2.ow || 'Du', due: F2.od || '2026-11-27', st: 'offen', src: 'von Hand' };
         setOP(OP.concat([o]), o.id + ' angelegt, ' + o.who + ' bis ' + fd(o.due) + '.', [o.id + ' „' + o.t + '“', 'angelegt', '', o.who], { mxF: Object.assign({}, F2, { ot: '' }) }); },
       decs: DC.slice().reverse().map(d => ({ id: d.id, title: d.t, why: d.why, hasWhy: !!d.why, sub: d.d + ' · ' + d.by + (d.src ? ' · ' + d.src : '') })), decEmpty: !DC.length, decCount: DC.length + (DC.length === 1 ? ' Entscheidung' : ' Entscheidungen'),
       dt: F.dt || '', setDt: setF('dt'), dw: F.dw || '', setDw: setF('dw'),
-      decAdd: () => { const F2 = this.state.mxF || {}; if (!(F2.dt || '').trim()) return this.setState({ mxMsg: 'Was wurde entschieden?' }); const d = { id: 'E-' + pad(DC.length + 1), t: F2.dt.trim(), why: (F2.dw || '').trim(), by: 'Du', d: '13.11.', src: 'von Hand' };
+      decAdd: () => { const F2 = this.state.mxF || {}; if (!(F2.dt || '').trim()) return this.setState({ mxMsg: 'Was wurde entschieden?' }); const d = { id: 'E-' + pad(DC.length + 1), t: F2.dt.trim(), why: (F2.dw || '').trim(), by: 'Du', d: TODAY_DM, src: 'von Hand' };
         save({ decBy: Object.assign({}, this.state.decBy, { [pk]: DC.concat([d]) }), mxF: Object.assign({}, F2, { dt: '', dw: '' }) }, d.id + ' im Entscheidungslog. Es lässt sich nicht mehr ändern, nur durch eine neue Entscheidung ersetzen.', [d.id + ' „' + d.t + '“', 'entschieden', '', 'Du']); } };
     // Projektabschluss
     const CL = Object.assign({ abn: null, ll: [], closed: '' }, ((s.clBy || {})[pk]) || {}), setCL = (p, msg, log, extra) => save(Object.assign({ clBy: Object.assign({}, this.state.clBy, { [pk]: Object.assign({}, CL, p) }) }, extra || {}), msg, log);
@@ -1235,7 +1240,7 @@ class Component extends DCLogic {
     const llG = CL.ll.filter(l => l.k === 'gut').length, llV = CL.ll.filter(l => l.k === 'verbessern').length, llOk = llG > 0 && llV > 0, abnOk = !!CL.abn && CL.abn.res !== 'nein';
     const nodesP = []; const wP = l => (l || []).forEach(x => { nodesP.push(x); wP(x.children); }); wP(PTREE_OF[pk]); const endPlan = nodesP.reduce((a, n) => (n.end > a ? n.end : a), '0000');
     const blM = ((Object.assign({}, typeof BL_SEED !== 'undefined' ? BL_SEED : {}, s.blBy || {}))[pk] || {}).map || {}, endBase = Object.values(blM).reduce((a, v) => (v && v[1] > a ? v[1] : a), '0000');
-    const pvi = (() => { const TD = '2026-11-13', lv = nodesP.filter(n => n.type !== 'gate' && !(n.children || []).length && n.start && n.end); if (!lv.length) return { has: false, none: true, sum: '–', notYet: 'Plan gegen Ist: Sobald Phasen oder Meilensteine mit Terminen geplant sind, vergleicht das Cockpit hier Plan und Ist.' };
+    const pvi = (() => { const TD = TODAY_ISO, lv = nodesP.filter(n => n.type !== 'gate' && !(n.children || []).length && n.start && n.end); if (!lv.length) return { has: false, none: true, sum: '–', notYet: 'Plan gegen Ist: Sobald Phasen oder Meilensteine mit Terminen geplant sind, vergleicht das Cockpit hier Plan und Ist.' };
       const dur = n => Math.max(1, this.dayDiff(n.end, n.start) + 1), fAt = (n, iso) => Math.max(0, Math.min(1, (this.dayDiff(iso, n.start) + 1) / dur(n)));
       let sD = 0, sP = 0, sE = 0; lv.forEach(n => { const d = dur(n), f = fAt(n, TD), st = this.nodeStatus(n), ts = (n.tasks || []).map(id => TASK[id]).filter(Boolean), tE = ts.reduce((a, x) => a + est(x), 0);
         const e = st === 'erledigt' ? 1 : (ts.length && tE ? ts.filter(x => this.isDone(x)).reduce((a, x) => a + est(x), 0) / tE : (st === 'ueberfaellig' ? 0.5 : f)); sD += d; sP += d * f; sE += d * Math.min(1, e); });
@@ -1261,13 +1266,13 @@ class Component extends DCLogic {
       if (L1 && pvi.hasCost) { L1.v += ' · Prognose ' + fE(pvi.eac) + ' (' + (pvi.costDev > 0 ? '+' + fE(pvi.costDev) + ' über' : fE(-pvi.costDev) + ' unter') + ' Budget)'; L1.c = sev(L1.c, pvi.costDev > budget * 0.05 ? RED : (pvi.costDev > 0 ? AMB : GRN)); } }
     const chk = (okk, label, sub, act, actLabel) => ({ label, sub, mark: okk ? '✓' : '!', col: okk ? GRN : AMB, act: act || (() => {}), hasAct: !!act && !okk, actLabel: actLabel || '' });
     const close = {
-      archived, notArchived: !archived, closedTxt: archived ? 'Abgeschlossen und archiviert am ' + (CL.closed || '13.11.2026') + '. Das Projekt ist nur noch lesbar.' : '',
+      archived, notArchived: !archived, closedTxt: archived ? 'Abgeschlossen und archiviert am ' + (CL.closed || '' + TODAY_DE + '') + '. Das Projekt ist nur noch lesbar.' : '',
       abnDone: !!CL.abn, abnTxt: CL.abn ? 'Abnahme am ' + fd(CL.abn.d) + ' durch ' + CL.abn.who + ': ' + (ABR.find(x => x[0] === CL.abn.res) || ['', ''])[1] + (CL.abn.rest ? ' · Restpunkte als offene Punkte angelegt' : '') : '',
-      abnD: F.cd2 || '2026-11-13', setAbnD: setF('cd2'), abnWho: F.cw2 !== undefined ? F.cw2 : (PL_OF[pk] && PL_OF[pk] !== 'Du' ? PL_OF[pk] : 'Kunde'), setAbnWho: setF('cw2'), abnRest: F.cr2 || '', setAbnRest: setF('cr2'),
+      abnD: F.cd2 || TODAY_ISO, setAbnD: setF('cd2'), abnWho: F.cw2 !== undefined ? F.cw2 : (PL_OF[pk] && PL_OF[pk] !== 'Du' ? PL_OF[pk] : 'Kunde'), setAbnWho: setF('cw2'), abnRest: F.cr2 || '', setAbnRest: setF('cr2'),
       abnRes: ABR.map(([k, l]) => chip((F.cs2 || 'ok') === k, l, () => setFv('cs2', k))),
       abnSave: () => { const F2 = this.state.mxF || {}, res = F2.cs2 || 'ok', rest = (F2.cr2 || '').split('\n').map(x => x.trim()).filter(Boolean);
-        const nOP = rest.map((t0, i) => ({ id: 'OP-' + pad(OP.length + i + 1), t: 'Restpunkt: ' + t0, who: 'Du', due: this.isoAdd(F2.cd2 || '2026-11-13', 14), st: 'offen', src: 'Abnahme ' + fd(F2.cd2 || '2026-11-13') }));
-        setCL({ abn: { d: F2.cd2 || '2026-11-13', who: (F2.cw2 !== undefined ? F2.cw2 : 'Kunde') || 'Kunde', res, rest: rest.length } }, 'Abnahmeprotokoll gespeichert' + (rest.length ? ', ' + rest.length + ' Restpunkte als offene Punkte angelegt' : '') + '. Es liegt unter Dokumente.', ['Abnahme', (ABR.find(x => x[0] === res) || ['', ''])[1], '', fd(F2.cd2 || '2026-11-13')], rest.length ? { oplBy: Object.assign({}, this.state.oplBy, { [pk]: OP.concat(nOP) }) } : null); },
+        const nOP = rest.map((t0, i) => ({ id: 'OP-' + pad(OP.length + i + 1), t: 'Restpunkt: ' + t0, who: 'Du', due: this.isoAdd(F2.cd2 || TODAY_ISO, 14), st: 'offen', src: 'Abnahme ' + fd(F2.cd2 || TODAY_ISO) }));
+        setCL({ abn: { d: F2.cd2 || TODAY_ISO, who: (F2.cw2 !== undefined ? F2.cw2 : 'Kunde') || 'Kunde', res, rest: rest.length } }, 'Abnahmeprotokoll gespeichert' + (rest.length ? ', ' + rest.length + ' Restpunkte als offene Punkte angelegt' : '') + '. Es liegt unter Dokumente.', ['Abnahme', (ABR.find(x => x[0] === res) || ['', ''])[1], '', fd(F2.cd2 || TODAY_ISO)], rest.length ? { oplBy: Object.assign({}, this.state.oplBy, { [pk]: OP.concat(nOP) }) } : null); },
       checks: [chk(abnOk, 'Abnahme', CL.abn ? (CL.abn.res === 'nein' ? 'nicht abgenommen: erst Mängel beheben' : 'erfasst') : 'Abnahmeprotokoll fehlt (Schritt 1)'),
         chk(!openT, 'Offene Aufgaben', openT ? openT + ' noch offen' : 'alle erledigt', () => { open.forEach(x => { if (!this.isDone(x)) this.toggleDone(x.id); }); this.setState({ mxMsg: openT + ' Restaufgaben geschlossen. Der Verlauf hält fest, dass sie beim Abschluss geschlossen wurden.' }); }, 'Restaufgaben schließen'),
         chk(!openOP, 'Offene Punkte', openOP ? openOP + ' noch offen' : 'keine', () => this.setState({ ptab: 'opl', upTab: 'opl' }), 'Zu den offenen Punkten'),
@@ -1278,7 +1283,7 @@ class Component extends DCLogic {
       llKinds: [['gut', 'Lief gut'], ['verbessern', 'Verbessern']].map(([k, l]) => chip((F.lk || 'gut') === k, l, () => setFv('lk', k))),
       llT: F.lt || '', setLlT: setF('lt'), llR: F.lr || '', setLlR: setF('lr'),
       llAdd: () => { const F2 = this.state.mxF || {}; if (!(F2.lt || '').trim()) return this.setState({ mxMsg: 'Was lief gut oder was sollte besser werden?' }); const k = F2.lk || 'gut', l = { k, t: F2.lt.trim(), rec: (F2.lr || '').trim() };
-        WISSEN.push({ id: 'wl' + pk + (CL.ll.length + 1) + '_' + WISSEN.length, cat: 'Lessons Learned', kind: k, title: l.t, origin: name, okey: pk, date: '13.11.2026', author: 'Du', help: 0, tags: ['Projektabschluss'], f: [['Beobachtung', l.t], ['Empfehlung', l.rec || '–']] });
+        WISSEN.push({ id: 'wl' + pk + (CL.ll.length + 1) + '_' + WISSEN.length, cat: 'Lessons Learned', kind: k, title: l.t, origin: name, okey: pk, date: '' + TODAY_DE + '', author: 'Du', help: 0, tags: ['Projektabschluss'], f: [['Beobachtung', l.t], ['Empfehlung', l.rec || '–']] });
         setCL({ ll: CL.ll.concat([l]) }, 'Lesson Learned gespeichert und unter Wissen für alle Projekte auffindbar.', ['Lesson Learned', k === 'gut' ? 'lief gut' : 'verbessern', '', l.t], { mxF: Object.assign({}, F2, { lt: '', lr: '' }) }); },
       rep: [['Termin', 'geplantes Ende ' + (endBase !== '0000' ? fd(endBase) + ' (Baseline), ' : '') + 'aktuell ' + fd(endPlan), endBase !== '0000' && endPlan > endBase ? '+' + this.dayDiff(endPlan, endBase) + ' Tage' : 'im Plan', endBase !== '0000' && endPlan > endBase ? RED : GRN],
         ['Kosten', budget ? fE(cost) + ' von ' + fE(budget) : 'kein Budget hinterlegt', budget ? Math.round(cost / budget * 100) + ' %' : '–', budget && cost > budget ? RED : GRN],
@@ -1288,19 +1293,19 @@ class Component extends DCLogic {
       pdf: () => this.setState({ mxMsg: 'Abschlussbericht würde als PDF erzeugt: Plan gegen Ist, Abnahme, Lessons Learned, Entscheidungen. Ablage unter Dokumente.' }),
       canClose: abnOk && llOk && !archived, cantClose: !(abnOk && llOk) && !archived, missing: [!abnOk ? 'Abnahme' : '', !llOk ? 'Lessons Learned' : ''].filter(Boolean).join(' und '),
       warnOpen: openT + openOP + openCR > 0 ? 'Hinweis: Es ist noch etwas offen (' + [openT ? openT + ' Aufgaben' : '', openOP ? openOP + ' offene Punkte' : '', openCR ? openCR + ' Change Requests' : ''].filter(Boolean).join(', ') + '). Es wird mit archiviert und bleibt nachvollziehbar.' : '', hasWarnOpen: openT + openOP + openCR > 0,
-      doClose: () => { if (!(abnOk && llOk)) return; save({ psetBy: Object.assign({}, this.state.psetBy, { [pk]: Object.assign({}, (this.state.psetBy || {})[pk] || {}, { archived: true }) }), clBy: Object.assign({}, this.state.clBy, { [pk]: Object.assign({}, CL, { closed: '13.11.2026' }) }) }, 'Projekt abgeschlossen und archiviert. Abschlussbericht und Lessons Learned sind abgelegt; das Projekt ist nur noch lesbar.', ['Projekt', 'Status', 'laufend', 'abgeschlossen']); },
+      doClose: () => { if (!(abnOk && llOk)) return; save({ psetBy: Object.assign({}, this.state.psetBy, { [pk]: Object.assign({}, (this.state.psetBy || {})[pk] || {}, { archived: true }) }), clBy: Object.assign({}, this.state.clBy, { [pk]: Object.assign({}, CL, { closed: '' + TODAY_DE + '' }) }) }, 'Projekt abgeschlossen und archiviert. Abschlussbericht und Lessons Learned sind abgelegt; das Projekt ist nur noch lesbar.', ['Projekt', 'Status', 'laufend', 'abgeschlossen']); },
       reopen: () => save({ psetBy: Object.assign({}, this.state.psetBy, { [pk]: Object.assign({}, (this.state.psetBy || {})[pk] || {}, { archived: false }) }) }, 'Projekt wieder geöffnet.', ['Projekt', 'Status', 'abgeschlossen', 'laufend']) };
-    const soonN = nodesP.filter(n => n.end >= '2026-11-13' && n.start <= '2027-01-12'), llCtx = name + ' ' + (U ? U.model : '') + ' ' + soonN.map(n => n.name).join(' ') + ' ' + open.map(x => x.title).join(' ');
+    const soonN = nodesP.filter(n => n.end >= TODAY_ISO && n.start <= '2027-01-12'), llCtx = name + ' ' + (U ? U.model : '') + ' ' + soonN.map(n => n.name).join(' ') + ' ' + open.map(x => x.title).join(' ');
     const llDis = ((s.llDis || {})[pk]) || {}, llTk = ((s.llTaken || {})[pk]) || {};
     const llh = Object.assign(this.llUI(llCtx, pk, { dis: llDis, taken: llTk, all: !!s.llAll, takeLbl: '+ Als Aufgabe übernehmen', takenLbl: '✓ Aufgabe angelegt',
-      onTake: (w, rec, taken) => { if (taken) return; const id = 'llk' + (s.rev || 0) + '_' + TASKS.length, x = { id, title: rec.length > 90 ? w.title : rec, proj: name, due: this.isoAdd('2026-11-13', 14), bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Aus Lessons Learned „' + w.title + '“ (' + w.origin + '): ' + rec, est: 2, co: [] }; TASKS.push(x); TASK[id] = x;
+      onTake: (w, rec, taken) => { if (taken) return; const id = 'llk' + (s.rev || 0) + '_' + TASKS.length, x = { id, title: rec.length > 90 ? w.title : rec, proj: name, due: this.isoAdd(TODAY_ISO, 14), bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Aus Lessons Learned „' + w.title + '“ (' + w.origin + '): ' + rec, est: 2, co: [] }; TASKS.push(x); TASK[id] = x;
         save({ rev: (this.state.rev || 0) + 1, llTaken: Object.assign({}, this.state.llTaken, { [pk]: Object.assign({}, llTk, { [w.id]: id }) }) }, 'Aufgabe „' + x.title + '“ angelegt, fällig ' + fd(x.due) + '.', ['Lesson Learned „' + w.title + '“', 'übernommen', '', 'Aufgabe']); },
       onDis: w => this.setState({ llDis: Object.assign({}, this.state.llDis, { [pk]: Object.assign({}, llDis, { [w.id]: true }) }), mxMsg: 'Hinweis ausgeblendet. Er erscheint in diesem Projekt nicht mehr.' }) }),
       { collapsible: true, showItems: !!s.llOpenP, toggle: () => this.setState({ llOpenP: !s.llOpenP }), toggleLabel: s.llOpenP ? 'Ausblenden ▴' : 'Anzeigen ▾', sub: (s.llOpenP ? 'passend zu den nächsten 60 Tagen: ' : 'Hinweise passend zu ') + (soonN.slice(0, 3).map(n => n.name).join(', ') || name), moreGo: () => this.setState({ llAll: true }), hasDis: Object.keys(llDis).length > 0, disLabel: Object.keys(llDis).length + ' ausgeblendet · wieder zeigen', disReset: () => this.setState({ llDis: Object.assign({}, this.state.llDis, { [pk]: {} }) }) });
-    const dDE = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : ''), fileN = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_2026-11-13.csv';
+    const dDE = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : ''), fileN = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_' + TODAY_ISO + '.csv';
     const depsX = this.depsOf(), lvl = n => { let d = 0, p = PARENT[n.id]; while (p) { d++; p = PARENT[p]; } return d; };
     const exp = { open: !!s.expOpen, openA: s.expOpen ? 'true' : 'false', toggle: () => this.setState({ expOpen: !s.expOpen }),
-      tasks: () => { const ok2 = this.dlCsv(fileN('Aufgaben'), ['Titel', 'Verantwortlich', 'Fällig', 'Status', 'Bucket', 'Priorität', 'Schätzung h'], tasks.map(x => [x.title, this.ownerOf(x), dDE(x.due), this.isDone(x) ? 'erledigt' : (x.due < '2026-11-13' ? 'überfällig' : 'offen'), this.bucketOf(x), x.prio || '', est(x)]));
+      tasks: () => { const ok2 = this.dlCsv(fileN('Aufgaben'), ['Titel', 'Verantwortlich', 'Fällig', 'Status', 'Bucket', 'Priorität', 'Schätzung h'], tasks.map(x => [x.title, this.ownerOf(x), dDE(x.due), this.isDone(x) ? 'erledigt' : (x.due < TODAY_ISO ? 'überfällig' : 'offen'), this.bucketOf(x), x.prio || '', est(x)]));
         this.setState({ expOpen: false, mxMsg: ok2 ? tasks.length + ' Aufgaben als Excel-Datei heruntergeladen.' : 'Download im Browser nicht möglich.' }); },
       dates: () => { const ok2 = this.dlCsv(fileN('Termine'), ['Ebene', 'Art', 'Name', 'Beginn', 'Ende', 'Status', 'Vorgänger'], nodesP.map(n => [lvl(n), n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? (n.msPoint ? 'Meilenstein' : 'Quality Gate') : (n.kindLabel || 'Meilenstein')), '  '.repeat(lvl(n)) + n.name, n.type === 'gate' ? '' : dDE(n.start), dDE(n.end), this.nodeStatus(n), (depsX[n.id] || []).filter(id => NODE[id]).map(id => NODE[id].name).join(', ')]));
         this.setState({ expOpen: false, mxMsg: ok2 ? nodesP.length + ' Termine (Phasen, Meilensteine, Gates) als Excel-Datei heruntergeladen.' : 'Download im Browser nicht möglich.' }); },
@@ -1311,29 +1316,29 @@ class Component extends DCLogic {
     const chgG = {}; AUw.forEach(r => { const k = catOf(r); (chgG[k] = chgG[k] || []).push(r.obj.replace(/^(Aufgabe|Phase|Meilenstein|Quality Gate|Arbeitspaket) /, '') + (r.a && r.a !== '–' ? ' ' + r.a + ' → ' + (r.b || '') : (r.b && r.b !== '–' ? ': ' + r.b : ''))); });
     const chgOrder = ['Termine verschoben', 'Neue Risiken', 'Erledigt und entschieden', 'Entscheidungen', 'Weitere Änderungen'].filter(k => chgG[k]), chgLines = chgOrder.map(k => k + ' (' + chgG[k].length + '): ' + chgG[k].slice(0, 3).join(' · ') + (chgG[k].length > 3 ? ' …' : ''));
     const SA = Object.assign({ on: false, ch: 'mail', att: true }, ((s.sbAuto || {})[pk]) || {}), setSA = p0 => this.setState({ sbAuto: Object.assign({}, this.state.sbAuto, { [pk]: Object.assign({}, SA, p0) }) });
-    status.chg = { lines: chgOrder.map(k => ({ k, n: String(chgG[k].length), items: chgG[k].slice(0, 4).join(' · ') + (chgG[k].length > 4 ? ' …' : '') })), empty: !AUw.length, sum: AUw.length + ' Änderungen vom 06.11. bis 13.11., automatisch aus dem Verlauf zusammengefasst' };
+    status.chg = { lines: chgOrder.map(k => ({ k, n: String(chgG[k].length), items: chgG[k].slice(0, 4).join(' · ') + (chgG[k].length > 4 ? ' …' : '') })), empty: !AUw.length, sum: AUw.length + ' Änderungen vom 06.11. bis ' + TODAY_DM + ', automatisch aus dem Verlauf zusammengefasst' };
     status.auto = { on: SA.on ? 'true' : 'false', onLabel: SA.on ? '✓ Jeden Freitag 14:00 automatisch' : 'Automatisch versenden: aus', onBg: SA.on ? '#107C10' : t.surface, onFg: SA.on ? '#FFFFFF' : t.text, toggle: () => { setSA({ on: !SA.on }); this.setState({ mxMsg: !SA.on ? 'Ab jetzt jeden Freitag 14:00: Statusbericht' + (SA.att ? ' mit Präsentation' : '') + ' an ' + sponsor + (SA.ch === 'teams' ? ' im Teams-Kanal des Projekts.' : ' per E-Mail.') + ' Nächster Versand: Fr 20.11. 14:00.' : 'Automatischer Versand ausgeschaltet.' }); },
       chans: [['mail', 'E-Mail'], ['teams', 'Teams-Kanal']].map(([k, l]) => chip(SA.ch === k, l, () => setSA({ ch: k }))), att: chip(SA.att, (SA.att ? '✓ ' : '+ ') + 'Präsentation anhängen', () => setSA({ att: !SA.att })), next: SA.on ? 'Nächster Versand: Freitag 20.11.2026, 14:00 · Am Freitag 10:00 bekommst du eine Erinnerung zum Prüfen.' : '' };
     const PS0 = [['titel', 'Titel'], ['status', 'Status und Ampel'], ['gantt', 'Termine (Gantt)'], ['ms', 'Meilensteine'], ['tasks', 'Offene Aufgaben'], ['team', 'Team und Zuständigkeiten'], ['kosten', 'Kosten'], ['risk', 'Risiken'], ['opl', 'Offene Punkte und Entscheidungen'], ['next', 'Nächste Schritte'], ['chg', 'Änderungen seit letzter Woche']];
     const pSel = Object.assign({}, ...PS0.map(([k]) => ({ [k]: true })), s.pptSel || {}), TPm = s.pptTpl || null, MDL = U ? U.model : (({ sm42: 'Wasserfall', rl2: 'Scrum', pd: 'V-Modell', ih: 'Kanban' })[pk] || '');
     const deck = () => { const roleOf = n => ((PMEMBERS[pk] || []).find(m => m[0] === n) || [])[1] || '', pctOf = n => ((PMEMBERS[pk] || []).find(m => m[0] === n) || [])[3] || '–';
-      const ms = nodesP.filter(n => n.type === 'gate').sort((a, b) => (a.end < b.end ? -1 : 1)), lateT = open.filter(x => x.due < '2026-11-13'), stc2 = st => (st === 'erledigt' ? '107C10' : (st === 'ueberfaellig' ? 'C50F1F' : '242424'));
+      const ms = nodesP.filter(n => n.type === 'gate').sort((a, b) => (a.end < b.end ? -1 : 1)), lateT = open.filter(x => x.due < TODAY_ISO), stc2 = st => (st === 'erledigt' ? '107C10' : (st === 'ueberfaellig' ? 'C50F1F' : '242424'));
       const stTxt = st => ({ erledigt: 'erledigt', ueberfaellig: 'überfällig', plan: 'im Plan' })[st] || st;
-      return { name, date: '13.11.2026', today: '2026-11-13', model: MDL, sub: [MDL, 'Projektleitung ' + (PL_OF[pk] || 'Du'), nodesP.length ? fd(nodesP.reduce((a, n) => (n.start < a ? n.start : a), '9999')) + ' – ' + fd(nodesP.reduce((a, n) => (n.end > a ? n.end : a), '0000')) : ''].filter(Boolean).join(' · '),
+      return { name, date: '' + TODAY_DE + '', today: TODAY_ISO, model: MDL, sub: [MDL, 'Projektleitung ' + (PL_OF[pk] || 'Du'), nodesP.length ? fd(nodesP.reduce((a, n) => (n.start < a ? n.start : a), '9999')) + ' – ' + fd(nodesP.reduce((a, n) => (n.end > a ? n.end : a), '0000')) : ''].filter(Boolean).join(' · '),
         amp, lights: status.lights.map(l => ({ l: l.l, v: l.v, c: /^#[0-9A-Fa-f]{6}$/.test(l.c) ? l.c.slice(1) : '808080' })), erreicht: status.erreicht, naechst: status.naechst, entsch: status.entsch, sel: pSel,
         nodes: nodesP.map(n => ({ name: n.name, a: n.type === 'gate' ? n.end : n.start, b: n.end, pt: n.type === 'gate', gate: n.type === 'gate' && !n.msPoint, phase: n.type === 'phase', lvl: lvl(n), st: this.nodeStatus(n) })),
         ms: ms.map(n => ({ name: (n.msPoint ? '◆ ' : '■ ') + n.name, date: dDE(n.end), st: stTxt(this.nodeStatus(n)), col: stc2(this.nodeStatus(n)) })),
-        tasks: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ title: x.title, who: this.ownerOf(x), due: dDE(x.due), late: x.due < '2026-11-13' })), openCount: open.length, lateCount: lateT.length,
+        tasks: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ title: x.title, who: this.ownerOf(x), due: dDE(x.due), late: x.due < TODAY_ISO })), openCount: open.length, lateCount: lateT.length,
         team: mem.map(n => ({ name: n, role: roleOf(n), pct: pctOf(n), open: open.filter(x => this.ownerOf(x) === n).length })),
         budget, cost, nach: C.filter(c => c.st === 'genehmigt').reduce((a, c) => a + (c.cost || 0), 0), fE, kst: this.kstOf(pk) || '–', ia: this.iaOf(pk),
         risks: R.filter(r => r.st !== 'geschlossen').sort((a, b) => sc(b) - sc(a)).map(r => ({ sc: sc(r), c: rc(sc(r)).replace('#', ''), t: r.t, m: r.m || '–', o: r.o })),
-        opl: OP.filter(o => o.st === 'offen').map(o => ({ id: o.id, t: o.t, who: o.who, due: dDE(o.due), late: o.due < '2026-11-13' })), dec: DC.map(d => ({ id: d.id, t: d.t, d: d.d })),
-        chg: chgLines, nextLines: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 5).map(x => x.title + ' (' + this.ownerOf(x) + ', bis ' + fd(x.due) + ')').concat(ms.filter(n => n.end >= '2026-11-13').slice(0, 2).map(n => (n.msPoint ? 'Meilenstein ' : 'Gate ') + n.name + ' am ' + fd(n.end))) }; };
+        opl: OP.filter(o => o.st === 'offen').map(o => ({ id: o.id, t: o.t, who: o.who, due: dDE(o.due), late: o.due < TODAY_ISO })), dec: DC.map(d => ({ id: d.id, t: d.t, d: d.d })),
+        chg: chgLines, nextLines: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 5).map(x => x.title + ' (' + this.ownerOf(x) + ', bis ' + fd(x.due) + ')').concat(ms.filter(n => n.end >= TODAY_ISO).slice(0, 2).map(n => (n.msPoint ? 'Meilenstein ' : 'Gate ') + n.name + ' am ' + fd(n.end))) }; };
     const tokVals = () => { const d0 = deck(), L = a => a.join('\n') || '–', clean = v => String(v).replace(/^• /gm, ''); return { Projekt: name, Projektleitung: PL_OF[pk] || 'Du', Zeitraum: d0.sub.split(' · ').pop(), Modell: MDL, Datum: d0.date, Ampel: amp, Termine: status.lights[0].v, Kosten: status.lights[1].v, Risiken: status.lights[2].v,
       Erreicht: clean(status.erreicht), NaechsteSchritte: clean(status.naechst), Entscheidungsbedarf: clean(status.entsch), Meilensteine: L(d0.ms.map(m0 => m0.name.slice(2) + ' – ' + m0.date + ' – ' + m0.st)),
       OffeneAufgaben: L(d0.tasks.slice(0, 12).map(x => x.title + ' (' + x.who + ', ' + x.due + ')')), Ueberfaellig: L(d0.tasks.filter(x => x.late).map(x => x.title + ' (' + x.who + ', ' + x.due + ')')), Team: L(d0.team.map(x => x.name + ' – ' + x.role + (x.open ? ', ' + x.open + ' offen' : ''))),
       Budget: budget ? fE(budget) : '–', Ist: fE(cost), Nachtraege: fE(d0.nach), Kostenstelle: d0.kst, Innenauftrag: d0.ia || '–', Risikoliste: L(d0.risks.map(r => r.t + ' (' + r.sc + ')')), OffenePunkte: L(d0.opl.map(o => o.id + ' ' + o.t + ' (' + o.who + ', ' + o.due + ')')), Entscheidungen: L(d0.dec.map(x => x.id + ' ' + x.t + ' (' + x.d + ')')), Aenderungen: L(d0.chg || []), PlanIst: pvi.sum }; };
-    const pFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_2026-11-13.pptx', busy = m0 => this.setState({ pptBusy: true, pptMsg: m0 }), fail = e => this.setState({ pptBusy: false, pptMsg: 'Fehler: ' + (e && e.message ? e.message : e) });
+    const pFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_' + TODAY_ISO + '.pptx', busy = m0 => this.setState({ pptBusy: true, pptMsg: m0 }), fail = e => this.setState({ pptBusy: false, pptMsg: 'Fehler: ' + (e && e.message ? e.message : e) });
     const TOKS = ['Projekt', 'Projektleitung', 'Zeitraum', 'Modell', 'Datum', 'Ampel', 'Termine', 'Kosten', 'Risiken', 'Erreicht', 'NaechsteSchritte', 'Entscheidungsbedarf', 'Meilensteine', 'OffeneAufgaben', 'Ueberfaellig', 'Team', 'Budget', 'Ist', 'Nachtraege', 'Kostenstelle', 'Innenauftrag', 'Risikoliste', 'OffenePunkte', 'Entscheidungen', 'PlanIst'], br = k => '{' + '{' + k + '}' + '}';
     const ppt = { open: !!s.pptOpen, toggle: () => this.setState({ pptOpen: !s.pptOpen, expOpen: false, pptMsg: '' }), busy: !!s.pptBusy, msg: s.pptMsg || '', hasMsg: !!s.pptMsg,
       intro: 'Aus Status, Planung, Aufgaben, Team, Kosten, Risiken und offenen Punkten des Projekts. Mit deiner Vorlage übernimmt das Cockpit Farben, Schriften und Logo; Platzhalter wie ' + br('Projekt') + ' oder ' + br('OffeneAufgaben') + ' füllt es direkt in deinen eigenen Folien aus.',
@@ -1349,17 +1354,17 @@ class Component extends DCLogic {
       sample: () => { busy('Mustervorlage wird erzeugt …'); this.pptMake(deck(), 'Mustervorlage_mit_Platzhaltern.pptx', true).then(() => this.setState({ pptBusy: false, pptMsg: 'Mustervorlage heruntergeladen. In PowerPoint ins Firmendesign übernehmen, Platzhalter stehen lassen und als Vorlage hochladen.' })).catch(fail); },
       tokenList: TOKS.map(br).join('  '), tokHint: 'Steht ein Listen-Platzhalter wie ' + br('OffeneAufgaben') + ' allein in einer Zeile, wird er zu mehreren Zeilen; im Fließtext werden Einträge mit · getrennt.' };
     const WK = [['status', 'Statusbericht'], ['abn', 'Abnahmeprotokoll'], ['close', 'Abschlussbericht'], ['mtg', 'Besprechungsprotokoll']], wdK = s.wordKind || 'status', WT = (s.wordTpl || {})[wdK] || null, wkN = (WK.find(x => x[0] === wdK) || WK[0])[1];
-    const wBase = { Projekt: name, Projektleitung: PL_OF[pk] || 'Du', Datum: '13.11.2026', Modell: MDL || '–', Kostenstelle: this.kstOf(pk) || '–', Innenauftrag: this.iaOf(pk) || '–' };
+    const wBase = { Projekt: name, Projektleitung: PL_OF[pk] || 'Du', Datum: '' + TODAY_DE + '', Modell: MDL || '–', Kostenstelle: this.kstOf(pk) || '–', Innenauftrag: this.iaOf(pk) || '–' };
     const TOKW = { status: ['Ampel', 'Termine', 'Kosten', 'Risiken', 'PlanIst', 'Erreicht', 'NaechsteSchritte', 'Entscheidungsbedarf', 'Meilensteine', 'OffeneAufgaben', 'Risikoliste', 'OffenePunkte', 'Aenderungen'], abn: ['Abnahmedatum', 'AbgenommenDurch', 'Ergebnis', 'Restpunkte', 'Gegenstand'], close: ['Termin', 'Kostenergebnis', 'Aufgabenstand', 'PlanIst', 'Abnahme', 'LessonsGut', 'LessonsVerbessern', 'Entscheidungen'], mtg: ['Besprechung', 'Termin', 'Teilnehmer', 'Tagesordnung', 'Beschluesse', 'Massnahmen', 'Informationen'] };
-    const wFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_2026-11-13.docx', kvB = () => [['Projekt', name], ['Projektleitung', wBase.Projektleitung], ['Vorgehen', wBase.Modell], ['Kostenstelle', wBase.Kostenstelle], ['Innenauftrag', wBase.Innenauftrag]];
+    const wFile = k => (PCODE[name] || name).replace(/[^\wäöüÄÖÜß-]+/g, '_') + '_' + k + '_' + TODAY_ISO + '.docx', kvB = () => [['Projekt', name], ['Projektleitung', wBase.Projektleitung], ['Vorgehen', wBase.Modell], ['Kostenstelle', wBase.Kostenstelle], ['Innenauftrag', wBase.Innenauftrag]];
     const bl = v => String(v || '').split('\n').map(x => x.replace(/^\s*[•\-*]\s*/, '').trim()).filter(Boolean), Lw = a => (a.length ? a.join('\n') : '–');
     const wRep = k => { const d0 = deck(), tv = tokVals();
       if (k === 'status') return { file: wFile('Statusbericht'), vals: Object.assign({}, wBase, tv, { Titel: 'Statusbericht' }),
-        B: [['t', 'Statusbericht'], ['st', name + ' · Stand 13.11.2026'], ['kv', kvB().concat([['Gesamtampel', amp]])], ['h', 'Ampeln'], ['tbl', ['Bereich', 'Stand'], status.lights.map(l => [l.l, l.v]), [2800, 6838]],
+        B: [['t', 'Statusbericht'], ['st', name + ' · Stand ' + TODAY_DE + ''], ['kv', kvB().concat([['Gesamtampel', amp]])], ['h', 'Ampeln'], ['tbl', ['Bereich', 'Stand'], status.lights.map(l => [l.l, l.v]), [2800, 6838]],
           ['h', 'Plan gegen Ist'], pvi.has ? ['tbl', ['Kennzahl', 'Wert'], pvi.rows, [3600, 6038]] : ['p', pvi.sum], ['h', 'Erreicht seit dem letzten Bericht'], ['b', bl(status.erreicht)], ['h', 'Nächste Schritte'], ['b', bl(status.naechst)], ['h', 'Entscheidungsbedarf beim Auftraggeber'], ['b', bl(status.entsch)],
           ['h', 'Meilensteine und Gates'], ['tbl', ['Meilenstein', 'Termin', 'Status'], d0.ms.map(m0 => [m0.name, m0.date, m0.st]), [5438, 2100, 2100]], ['h', 'Offene Aufgaben'], ['tbl', ['Aufgabe', 'Wer', 'Fällig'], d0.tasks.slice(0, 20).map(x => [x.title + (x.late ? ' (überfällig)' : ''), x.who, x.due]), [5838, 2100, 1700]],
           ['h', 'Risiken'], ['tbl', ['Risiko', 'Bewertung', 'Maßnahme'], d0.risks.map(r => [r.t, String(r.sc), r.m]), [4300, 1300, 4038]], ['h', 'Offene Punkte'], ['tbl', ['Nr.', 'Punkt', 'Wer', 'Bis'], d0.opl.map(o => [o.id, o.t, o.who, o.due]), [900, 5338, 1900, 1500]], ['h', 'Änderungen seit letzter Woche'], ['b', d0.chg || []]] };
-      if (k === 'abn') { const A = CL.abn || { d: F.cd2 || '2026-11-13', who: (F.cw2 !== undefined ? F.cw2 : 'Kunde') || 'Kunde', res: F.cs2 || 'ok' }, resL = (ABR.find(x => x[0] === A.res) || ABR[0])[1], RP = OP.filter(o => /^Abnahme/.test(o.src || ''));
+      if (k === 'abn') { const A = CL.abn || { d: F.cd2 || TODAY_ISO, who: (F.cw2 !== undefined ? F.cw2 : 'Kunde') || 'Kunde', res: F.cs2 || 'ok' }, resL = (ABR.find(x => x[0] === A.res) || ABR[0])[1], RP = OP.filter(o => /^Abnahme/.test(o.src || ''));
         const RP2 = RP.length ? RP.map(o => [o.id, o.t.replace(/^Restpunkt: /, ''), o.who, dDE(o.due)]) : bl(F.cr2).map((x, i) => [String(i + 1), x, 'Du', dDE(this.isoAdd(A.d, 14))]);
         return { file: wFile('Abnahmeprotokoll'), vals: Object.assign({}, wBase, { Titel: 'Abnahmeprotokoll', Abnahmedatum: dDE(A.d), AbgenommenDurch: A.who, Ergebnis: resL, Restpunkte: Lw(RP2.map(r => r[1] + ' (' + r[2] + ', bis ' + r[3] + ')')), Gegenstand: 'Lieferumfang laut Auftrag und Pflichtenheft „' + name + '“' }),
           B: [['t', 'Abnahmeprotokoll'], ['st', name + (CL.abn ? '' : ' · Entwurf, noch nicht gespeichert')], ['kv', [['Gegenstand', 'Lieferumfang laut Auftrag und Pflichtenheft „' + name + '“'], ['Datum der Abnahme', dDE(A.d)], ['Abgenommen durch', A.who], ['Ergebnis', resL]].concat(kvB())],
@@ -1367,7 +1372,7 @@ class Component extends DCLogic {
             ['h', 'Unterschriften'], ['sig', ['Auftraggeber: ' + A.who, 'Auftragnehmer: Projektleitung ' + wBase.Projektleitung]]] }; }
       if (k === 'close') { const G = CL.ll.filter(l => l.k === 'gut'), Vb = CL.ll.filter(l => l.k !== 'gut'), rp = l0 => (close.rep.find(r => r.l === l0) || { v: '–', d: '' });
         return { file: wFile('Abschlussbericht'), vals: Object.assign({}, wBase, { Titel: 'Abschlussbericht', Termin: rp('Termin').v + ' · ' + rp('Termin').d, Kostenergebnis: rp('Kosten').v + ' · ' + rp('Kosten').d, Aufgabenstand: rp('Aufgaben').v, PlanIst: pvi.sum, Abnahme: close.abnTxt || 'noch nicht erfasst', LessonsGut: Lw(G.map(l => l.t)), LessonsVerbessern: Lw(Vb.map(l => l.t + (l.rec ? ' → ' + l.rec : ''))), Entscheidungen: Lw(DC.map(x => x.id + ' ' + x.t + ' (' + x.d + ')')) }),
-          B: [['t', 'Abschlussbericht'], ['st', name + ' · ' + (archived ? 'abgeschlossen am ' + (CL.closed || '13.11.2026') : 'Entwurf, Stand 13.11.2026')], ['kv', kvB()], ['h', 'Plan gegen Ist'], ['tbl', ['Bereich', 'Ergebnis', 'Abweichung'], close.rep.map(r => [r.l, r.v, r.d]), [2000, 5138, 2500]],
+          B: [['t', 'Abschlussbericht'], ['st', name + ' · ' + (archived ? 'abgeschlossen am ' + (CL.closed || '' + TODAY_DE + '') : 'Entwurf, Stand ' + TODAY_DE + '')], ['kv', kvB()], ['h', 'Plan gegen Ist'], ['tbl', ['Bereich', 'Ergebnis', 'Abweichung'], close.rep.map(r => [r.l, r.v, r.d]), [2000, 5138, 2500]],
             ['h', 'Abnahme'], ['p', close.abnTxt || 'Noch keine Abnahme erfasst.'], ['h', 'Lessons Learned: Das lief gut'], ['b', G.map(l => l.t + (l.rec ? ' (' + l.rec + ')' : ''))], ['h', 'Lessons Learned: Das machen wir künftig besser'], ['tbl', ['Beobachtung', 'Empfehlung'], Vb.map(l => [l.t, l.rec || '–']), [4819, 4819]],
             ['h', 'Entscheidungen'], ['tbl', ['Nr.', 'Entscheidung', 'Datum'], DC.map(x => [x.id, x.t, x.d]), [900, 7038, 1700]], ['h', 'Beim Abschluss noch offen'], ['b', [openT ? openT + ' Aufgaben' : '', openOP ? openOP + ' offene Punkte' : '', openCR ? openCR + ' Change Requests' : '', openRk ? openRk + ' Risiken' : ''].filter(Boolean).concat(openT + openOP + openCR + openRk ? [] : ['nichts, alles erledigt'])]] }; }
       return { err: 'Besprechungsprotokolle erzeugst du direkt in der Besprechung: Meine Arbeit › Besprechungen › „📝 Als Word“. Die Vorlage hier gilt dafür.' }; };
@@ -1421,7 +1426,7 @@ class Component extends DCLogic {
     const copy = Object.assign({}, n); delete copy.children; const deps = Object.assign({}, this.state.deps || {}); const myDeps = deps[id] || []; delete deps[id]; Object.keys(deps).forEach(k => { deps[k] = (deps[k] || []).filter(z => z !== id); });
     delete NODE[id]; delete PARENT[id];
     const kind = n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? (n.msPoint ? 'Meilenstein' : 'Quality Gate') : (n.kindLabel || 'Arbeitspaket'));
-    this.setState({ deps, trash: (this.state.trash || []).concat([{ id, node: copy, kind, proj: u.key, pname: u.name, par: pid, idx: i, kids: kids.map(c => c.id), tasks: linked.map(x => x.id), preds: myDeps, when: '13.11.2026', by: 'Du' }]), panel: null, nDelAsk: null, rev: (this.state.rev || 0) + 1,
+    this.setState({ deps, trash: (this.state.trash || []).concat([{ id, node: copy, kind, proj: u.key, pname: u.name, par: pid, idx: i, kids: kids.map(c => c.id), tasks: linked.map(x => x.id), preds: myDeps, when: '' + TODAY_DE + '', by: 'Du' }]), panel: null, nDelAsk: null, rev: (this.state.rev || 0) + 1,
       pnMsg: kind + ' „' + n.name + '“ liegt im Papierkorb' + (kids.length ? '; ' + kids.length + (kids.length === 1 ? ' Unterpunkt bleibt' : ' Unterpunkte bleiben') + ' erhalten' : '') + (linked.length ? '; ' + linked.length + (linked.length === 1 ? ' Aufgabe bleibt' : ' Aufgaben bleiben') + ' bestehen' : '') + '. Wiederherstellen unter Papierkorb (oben neben der Glocke).',
       akMsg: '' }); }
   restoreNode(id) { const e = (this.state.trash || []).find(z => z.id === id && z.node); if (!e) return; const u = (this.state.uprojs || []).find(x => x.key === e.proj); if (!u) return this.setState({ trMsg: 'Das Projekt „' + e.pname + '“ gibt es nicht mehr. Erst das Projekt wiederherstellen.' });
@@ -1435,7 +1440,7 @@ class Component extends DCLogic {
   dateEdit(n, can) { const pt = n.type === 'gate', ok = v => /^\d{4}-\d\d-\d\d$/.test(v || '') && +v.slice(0, 4) >= 2020 && +v.slice(0, 4) <= 2100, val = e => (e && e.target ? e.target.value : '');
     return { edit: !!can, ro: !can, roTitle: can ? '' : 'Nur lesen: Termine ändern dürfen Owner und Bearbeiter.', range: !pt, a: n.start, b: n.end, aLabel: 'Beginn ' + n.name, bLabel: (pt ? 'Termin ' : 'Ende ') + n.name, bTitle: pt ? 'Termin ändern' : 'Ende ändern',
       setA: e => { const v = val(e); if (ok(v)) this.setNodeDate(n.id, 'start', v); }, setB: e => { const v = val(e); if (ok(v)) this.setNodeDate(n.id, pt ? 'start' : 'end', v); } }; }
-  planOf(x) { return ((this.state.planOv || {})[x.id]) || x.due; }
+  planOf(x) { if (!x) return null; return ((this.state.planOv || {})[x.id]) || x.due; }
   dueTolOf(pk) { const v = (this.state.dueTol || {})[pk]; return v === undefined ? 3 : v; }
   dueRule(x, iso) { const pk = this.pkOf(x), pn = pk ? this.pnm(pk) : '', proj = !!pn && x.proj === pn;
     if (!proj) return { mode: 'frei', proj: false, hint: 'Eigenes To-do: frei verschiebbar, ohne Freigabe.' };
@@ -1466,15 +1471,15 @@ class Component extends DCLogic {
   dueReqDrop(id) { const r = Object.assign({}, this.state.dueReq); delete r[id]; this.setState({ dueReq: r, pMsg: 'Antrag zurückgezogen. Es gilt weiter die bisherige Fälligkeit.' }); }
   coOf(x) { const o = this.state.coOv && this.state.coOv[x.id]; return o || x.co || []; }
   pkOfNode(id) { let r = id; while (PARENT[r]) r = PARENT[r]; return Object.keys(PTREE_OF).find(k => PTREE_OF[k].some(n => n.id === r)) || 'sm42'; }
-  pkOf(x) { return PK_OF[x.proj] || 'arbeit'; }
-  bucketsOf(pk) { return (this.state.bucketsBy && this.state.bucketsBy[pk]) || DEF_BUCKETS; }
+  pkOf(x) { if (!x) return 'arbeit'; return PK_OF[x.proj] || 'arbeit'; }
+  bucketsOf(pk) { return (this.state.bucketsBy && this.state.bucketsBy[pk]) || ((typeof EC_REAL !== 'undefined' && EC_REAL) && ecKanbanDef(this, pk)) || DEF_BUCKETS; }
   lblName(pk, k) { const o = ((this.state.lblNames || {})[pk] || {})[k]; return o || (this.labelsOf(pk).find(l => l[0] === k) || LABELS.find(l => l[0] === k) || ['', k])[1]; }
   kenn(x) { if (!x) return ''; if (!x.kid) { const u = (this.state.uprojs || []).find(u2 => u2.name === x.proj), c = PCODE[x.proj] || (u ? u.code : 'ICH'); KCNT[c] = (KCNT[c] || 100) + 1; x.kid = c + '-' + KCNT[c]; } return x.kid; }
-  logH(key, field, a, b) { if (a === b) return; const h = Object.assign({}, this.state.hist), l = (h[key] || HIST_SEED[key] || []).concat([['13.11. ' + ['09:12', '09:40', '10:05', '11:18', '13:30', '14:02', '15:25'][(h[key] || []).length % 7], 'Du', field, String(a), String(b)]]); h[key] = l; this.setState({ hist: h }); }
+  logH(key, field, a, b) { if (a === b) return; const h = Object.assign({}, this.state.hist), l = (h[key] || HIST_SEED[key] || []).concat([['' + TODAY_DM + ' ' + ['09:12', '09:40', '10:05', '11:18', '13:30', '14:02', '15:25'][(h[key] || []).length % 7], 'Du', field, String(a), String(b)]]); h[key] = l; this.setState({ hist: h }); }
   blockersOf(id) { const L = this.state.lnk || LNK_SEED, out = [], arr = v => (Array.isArray(v) ? v.filter(Array.isArray) : []); arr(L[id]).forEach(([ty, o]) => { if (ty === 'blockiert durch' && TASK[o] && TASKS.includes(TASK[o]) && !this.isDone(TASK[o])) out.push(o); });
     Object.keys(L).forEach(k => arr(L[k]).forEach(([ty, o]) => { if (o === id && ty === 'blockiert' && TASK[k] && TASKS.includes(TASK[k]) && !this.isDone(TASK[k])) out.push(k); })); return out; }
   trashTask(id) { const x = TASK[id], i = TASKS.indexOf(x); if (i < 0) return; TASKS.splice(i, 1); let ms = null; Object.values(NODE).forEach(n => { if (n.tasks && n.tasks.includes(id)) { ms = n.id; n.tasks = n.tasks.filter(z => z !== id); } });
-    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '13.11.2026', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Papierkorb (oben neben der Glocke), 30 Tage lang.' }); }
+    this.logH('t:' + id, 'Gelöscht', 'aktiv', 'Papierkorb'); this.setState({ trash: (this.state.trash || []).concat([{ id, ms, when: '' + TODAY_DE + '', by: 'Du', t: JSON.parse(JSON.stringify(x)) }]), panel: null, delAsk: null, rev: (this.state.rev || 0) + 1, boardMsg: '„' + x.title + '“ (' + this.kenn(x) + ') liegt im Papierkorb. Wiederherstellen unter Papierkorb (oben neben der Glocke), 30 Tage lang.' }); }
   restoreTask(id) { const e = (this.state.trash || []).find(z => z.id === id), x = TASK[id] || (e && e.t); if (!e || !x) return; TASK[id] = x; TASKS.push(x); if (e.ms && NODE[e.ms]) NODE[e.ms].tasks = (NODE[e.ms].tasks || []).concat([id]);
     this.logH('t:' + id, 'Wiederhergestellt', 'Papierkorb', 'aktiv'); this.setState({ trash: this.state.trash.filter(z => z.id !== id), rev: (this.state.rev || 0) + 1, trMsg: '„' + x.title + '“ ist wieder da, mit Verknüpfungen, Dateien und Verlauf.' }); }
   polishMail(raw, tone, ctx) { ctx = ctx || {}; tone = tone || 'freundlich';
@@ -1519,8 +1524,8 @@ class Component extends DCLogic {
     const commit = (list, msg, extra) => { PMEMBERS[pk] = list; const patch = Object.assign({ rev: (this.state.rev || 0) + 1, mbrMsg: msg, mbrMsgPk: pk }, extra || {}); if (U) patch.uprojs = (this.state.uprojs || []).map(u => (u.key === pk ? Object.assign({}, u, { members: list.filter(x => !x[4]).map(x => x[0]) }) : u)); this.setState(patch); };
     const chip = (on, go, label, hint) => ({ label, hint: hint || '', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
     const inv = s.mbrInv === pk, q = (s.mbrQ || '').trim(), ql = q.toLowerCase(), have = new Set(L.map(x => x[0])), who = s.mbrWho && !have.has(s.mbrWho) ? s.mbrWho : null, role = s.mbrRole || 'Bearbeiter', pct = s.mbrPct || '20 %';
-    const cands = Object.keys(AV).filter(n => !['System', 'Kunde'].includes(n) && !have.has(n)).map(n => ({ n, isT: false, sub: teamOf(n), color: AV[n], code: ini0(n) }))
-      .concat(TM.filter(T => !have.has('Team ' + T.name)).map(T => ({ n: 'Team ' + T.name, isT: true, sub: 'ganzes Team · ' + T.members.length + ' Personen · Leitung ' + T.lead, color: T.color, code: T.code })))
+    const cands = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel) : Object.keys(AV)).filter(n => !['System', 'Kunde'].includes(n) && !have.has(n)).map(n => ({ n, isT: false, sub: teamOf(n), color: AV[n], code: ini0(n) }))
+      .concat(((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : TM).filter(T => !have.has('Team ' + T.name)).map(T => ({ n: 'Team ' + T.name, isT: true, sub: 'ganzes Team · ' + T.members.length + ' Personen · Leitung ' + T.lead, color: T.color, code: T.code })))
       .concat(ql ? DIR.filter(d => !have.has(d[0]) && !AV[d[0]]).map(d => ({ n: d[0], isT: false, sub: d[1], color: '#5C5C5C', code: ini0(d[0]) })) : [])
       .filter(c => !ql || c.n.toLowerCase().includes(ql) || c.sub.toLowerCase().includes(ql));
     const add = (name, isT, r, p0, tm) => commit(L.concat([[name, r, tm, p0, isT]]), (isT ? name + ' ist als ' + r + ' im Projekt. Aufgaben kannst du jetzt an das ganze Team geben; die Teamleitung verteilt sie.' : name + ' ist als ' + r + ' im Projekt' + (p0 !== '–' ? ' (' + p0 + ')' : '') + '.') + ' Benachrichtigung geht per Mail raus (im Entwurf simuliert).', { mbrInv: null, mbrWho: null, mbrQ: '' });
@@ -1597,7 +1602,7 @@ class Component extends DCLogic {
         dev: x.dv === 0 ? '±0' : (x.dv > 0 ? '+' : '−') + Math.abs(x.dv) + ' T.', devColor: x.dv > 0 ? RED : (x.dv < 0 ? GREEN : t.muted),
         trend: x.n.done ? 'erreicht' : (x.last > 0 ? '↗ rutscht' + (R.length > 1 ? ' weiter (+' + x.last + ' T. seit ' + lastR + ')' : ' (+' + x.last + ' T.)') : (x.ups ? '→ stabil seit letztem Bericht' : (x.dv < 0 ? '↘ früher als geplant' : '→ hält'))),
         trendColor: x.n.done ? GREEN : (x.last > 0 ? RED : t.muted) })) }; }
-  applyTeams() { const s = this.state, TB = s.teamsBy || {};
+  applyTeams() { const s = this.state, TB = Object.assign({}, (typeof ecOrgTeams === 'function' ? ecOrgTeams() : {}), s.teamsBy || {});
     const wk = (() => { const m = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       return [0, 1, 2, 3, 4, 5].map(i => { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); return [iso(a), iso(b)]; }); })();
     const loadOf = n => wk.map(([A, B]) => Math.round(TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x) && x.due >= A && x.due <= B).reduce((a, x) => a + (+x.est || 0), 0) / CAP_WEEK_H * 100 + projPctOf(n).sum));
@@ -1619,7 +1624,7 @@ class Component extends DCLogic {
   antragDecide(id, label, text) { const a = (this.state.antraege || {})[id]; if (!a) return;
     const set = (patch, msg) => this.setState({ antraege: Object.assign({}, this.state.antraege, { [id]: Object.assign({}, a, patch) }), inMsg: msg });
     if (/^Genehmigen/.test(label)) {
-      const key = 'u' + Date.now().toString(36), words = a.titel.split(/\s+/).filter(Boolean), code = (words.length > 1 ? words[0][0] + words[1][0] : a.titel.slice(0, 2)).toUpperCase();
+      const key = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), words = a.titel.split(/\s+/).filter(Boolean), code = (words.length > 1 ? words[0][0] + words[1][0] : a.titel.slice(0, 2)).toUpperCase();
       const u = { key, name: a.titel, code, color: '#0E7A6E', tpl: 'leer', model: 'Liste und Board', stufe: 2, mods: {}, start: TODAY_ISO_EC(), members: [a.von].concat(a.von === 'Du' ? [] : ['Du']), nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false, desc: [a.anlass, a.ziel ? 'Ziel: ' + a.ziel : '', a.nutzen ? 'Nutzen: ' + a.nutzen : ''].filter(Boolean).join('\n') };
       PL_OF[key] = a.von; PMEMBERS[key] = [[a.von, 'Owner', '', '–']].concat(a.von === 'Du' ? [] : [['Du', 'Leser', '', '–']]);
       if (typeof PBRIEF !== 'undefined') PBRIEF[key] = { auf: a.anlass || '', ziel: a.ziel || '', nutzen: a.nutzen || '' };
@@ -1640,14 +1645,14 @@ class Component extends DCLogic {
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
   quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; o.title = qp.title;
     const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
-    const x = { id, title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am 13.11.', est: o.h || 2, co: [] };
+    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] };
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }
   catOf(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.cat : (key === 'Erledigt' ? 'fertig' : 'aktiv'); }
   doneKey(x) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.cat === 'fertig'); return b ? b.key : 'Erledigt'; }
   bucketName(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.name : key; }
   bucketColor(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.color : (BUCKET[key] || '#5C5C5C'); }
-  ownerOf(x) { return (this.state.ownerOv && this.state.ownerOv[x.id]) || x.owner; }
+  ownerOf(x) { if (!x) return ''; return (this.state.ownerOv && this.state.ownerOv[x.id]) || x.owner; }
   reassign(id, p) {
     const o = Object.assign({}, this.state.ownerOv), oldO = this.ownerOf(TASK[id]); o[id] = p; this.logH('t:' + id, 'Verantwortlich', oldO, p);
     this.setState({ ownerOv: o, kbMsg: '', boardMsg: '', mvMsg: '„' + TASK[id].title + '“ ist jetzt bei ' + (p === 'Du' ? 'dir' : p) + '. Im Projekt gilt das ohne Freigabe; ' + (p === 'Du' ? 'du wirst' : p + ' wird') + ' benachrichtigt.' });
@@ -1656,7 +1661,7 @@ class Component extends DCLogic {
   dragOver(key) { return e => { if (e && e.preventDefault) e.preventDefault(); if (this.state.dragOver !== key) this.setState({ dragOver: key }); }; }
   dropOn(key, fn) { return e => { if (e && e.preventDefault) e.preventDefault(); const id = this._drag; this._drag = null; this.setState({ dragOver: null }); if (id) fn(id); }; }
   dragEnd() { return () => { this._drag = null; if (this.state.dragOver) this.setState({ dragOver: null }); }; }
-  taskStatus(task) {
+  taskStatus(task) { if (!task) return 'plan';
     if (this.isDone(task)) return 'erledigt';
     const due = D(task.due);
     if (due < TODAY) return 'ueberfaellig';
@@ -1665,7 +1670,7 @@ class Component extends DCLogic {
   }
   nodeStatus(n) {
     if (n.done) return 'erledigt';
-    const kids = n.children || [], ts = (n.tasks || []).map(id => TASK[id]);
+    const kids = n.children || [], ts = (n.tasks || []).map(id => TASK[id]).filter(Boolean);
     if (kids.length + ts.length > 0 && kids.every(k => this.nodeStatus(k) === 'erledigt') && ts.every(x => this.isDone(x))) return 'erledigt';
     if (D(n.end) < TODAY) return 'ueberfaellig';
     return 'plan';
@@ -1702,7 +1707,7 @@ class Component extends DCLogic {
       this.lpaLogPush((was ? '↺ „' : '✓ „') + t.title + '“ im Cockpit ' + (was ? 'wieder geöffnet: an das LPA-Tool gemeldet (OPEN).' : 'erledigt: an das LPA-Tool gemeldet (DONE). Der Auditor prüft jetzt die Wirksamkeit.'), { lpaL: Object.assign({}, this.state.lpaL, { [t.ext]: Object.assign({}, (this.state.lpaL || {})[t.ext], { status: st }) }) }, 'POST /api/v1/massnahmen/' + t.ext + '/status  {"status":"' + (was ? 'offen' : 'erledigt') + '"}  → ' + st); }
   }
   lpaLogPush(m, extra, api) { const L = this.state.lpaLog || [], n = L.length, hh = String(10 + Math.floor(n / 6)).padStart(2, '0'), mm = String((n * 7 + 2) % 60).padStart(2, '0');
-    this.setState(Object.assign({ lpaLog: [{ t: '13.11. ' + hh + ':' + mm, m, api: api || '' }].concat(L).slice(0, 40), igMsg: m, lpaSeit: '2026-11-13T' + hh + ':' + mm + ':00' }, extra || {})); }
+    this.setState(Object.assign({ lpaLog: [{ t: '' + TODAY_DM + ' ' + hh + ':' + mm, m, api: api || '' }].concat(L).slice(0, 40), igMsg: m, lpaSeit: '' + TODAY_ISO + 'T' + hh + ':' + mm + ':00' }, extra || {})); }
   lpaSt(x) { return ((this.state.lpaL || {})[x.id] || {}).status || x.status; }
   lpaTask(x) { const id = 'lpa_' + x.id; if (TASK[id]) return id;
     const tk = { id, title: 'LPA #' + x.id + ': ' + x.mass, proj: x.proj, due: x.due, bucket: 'Backlog', prio: x.prio || 'Hoch', owner: x.who, mine: x.who === 'Du', ms: null, desc: 'Aus dem LPA-Tool (Maßnahme ' + x.id + ') · Ebene ' + x.layer + ' · ' + x.org + ' · ' + x.period + ' · Frage: „' + x.q + '“ → nicht in Ordnung · Befund: ' + x.befund + (x.img ? ' · ' + x.img + (x.img > 1 ? ' Bilder' : ' Bild') + ' im LPA-Tool' : '') + '. „Erledigt“ hier meldet DONE an das LPA-Tool; der Auditor prüft dort die Wirksamkeit (VERIFIED).', est: 1, co: [], ext: x.id, src: 'LPA' };
@@ -1712,17 +1717,17 @@ class Component extends DCLogic {
     api.push(push ? 'LPA → POST <cockpit>/hooks/lpa  (schema lpa.measure.v1, ' + neu.length + ' Maßnahme)' : 'GET /api/v1/massnahmen?nur_neue=true&zugewiesen=true  → ' + neu.length + ' neu');
     neu.forEach(x => { T2[x.id] = this.lpaTask(x); api.push(push ? 'Antwort {"external_task_id":"' + T2[x.id] + '"}  → LPA setzt transferred_at' : 'POST /api/v1/massnahmen/' + x.id + '/uebertragen  {"external_task_id":"' + T2[x.id] + '"}  → 200'); });
     const ch = push ? [] : Object.keys(CH).filter(k => T2[k]);
-    if (!push) api.push('GET /api/v1/massnahmen?status=alle&seit=' + (s.lpaSeit || '2026-11-13T08:00:00') + '  → ' + ch.length + ' geändert');
+    if (!push) api.push('GET /api/v1/massnahmen?status=alle&seit=' + (s.lpaSeit || '' + TODAY_ISO + 'T08:00:00') + '  → ' + ch.length + ' geändert');
     ch.forEach(k => { const tk = TASK[T2[k]]; if (tk && CH[k].due) tk.due = CH[k].due; });
     const msg = (push ? '⚡ Webhook vom LPA-Tool: ' : '⇄ Abgleich: ') + neu.length + ' neue Maßnahme' + (neu.length === 1 ? '' : 'n') + ' als Aufgabe übernommen' + (ch.length ? ', ' + ch.length + ' geänderte Frist' + (ch.length === 1 ? '' : 'en') + ' übernommen' : '') + '.';
     this.lpaLogPush(msg, { lpaT: T2, lpaChg: push ? CH : {}, lpaSynced: true, rev: (s.rev || 0) + 1 }, api.join('\n')); return neu.length; }
   openInbox(id) { const read = Object.assign({}, this.state.read); read[id] = true; this.setState({ screen: 'eingang', inSel: id, read, panel: null, inTab: 'msg', inFilter: 'alle', navOpen: false, inOpen: true }); }
-  isUnread(m) { return !this.state.read[m.id] && ['i1', 'i8', 'i2', 'i3', 'i4'].includes(m.id); }
+  isUnread(m) { return !this.state.read[m.id] && (m.ec || ['i1', 'i8', 'i2', 'i3', 'i4'].includes(m.id)); }
   decide(id, text) { const result = Object.assign({}, this.state.result); result[id] = text; this.setState({ result }); }
 
-  renderVals() { if ((typeof EC_REAL !== 'undefined' && EC_REAL)) (this.state.uprojs || []).forEach(ecRegProject); this.applyTeams();
+  renderVals() { if ((typeof EC_REAL !== 'undefined' && EC_REAL)) { EC_UKEYS = new Set((this.state.uprojs || []).map(u => u.key)); (this.state.uprojs || []).forEach(ecRegProject); ecFillInbox(this.state); this.applyTeams(); ecPortSync(this); ecRoadRange(); } this.applyTeams();
     this._pc = this.planCodes();
-    if (!this._invChk && typeof location !== 'undefined') { this._invChk = true; const m = /#einladung=([A-Za-z0-9_-]+)/.exec(location.hash || ''); if (m) { const iv = this.invDecode(m[1]); setTimeout(() => this.setState(this.erStartPatch(iv || { bad: true })), 0); } }
+    if (!this._invChk && typeof location !== 'undefined' && !(typeof EC_REAL !== 'undefined' && EC_REAL)) { this._invChk = true; const m = /#einladung=([A-Za-z0-9_-]+)/.exec(location.hash || ''); if (m) { const iv = this.invDecode(m[1]); setTimeout(() => this.setState(this.erStartPatch(iv || { bad: true })), 0); } }
     if (typeof document !== 'undefined' && !this._cfmHook) { this._cfmHook = true; document.addEventListener('click', e => { const b = e.target && e.target.closest ? e.target.closest('[data-confirm]') : null; if (!b || window.__ecAutoConfirm) return; if (b.__ecOk) { b.__ecOk = false; return; } e.preventDefault(); e.stopPropagation(); this._cfmBtn = b; this._cfmFn = b.__h && b.__h.click; this.setState({ cfm: b.getAttribute('data-confirm') }); }, true); }
     if (typeof window !== 'undefined') { clearTimeout(this._ddT); this._ddT = setTimeout(() => this.drawDeps(), 60); if (!this._ddR) { this._ddR = true; window.addEventListener('resize', () => this.drawDeps()); } }
     if (typeof window !== 'undefined' && !window.__ecNodes) window.__ecNodes = { NODE, PARENT };
@@ -1759,7 +1764,7 @@ class Component extends DCLogic {
       const on = navScreen === k;
       nav[k] = { bg: on ? t.soft : 'transparent', fw: on ? 700 : 500, ic: on ? accent : t.muted, go: () => this.setState({ screen: k, panel: null, navOpen: false }) };
     });
-    const is = { papierkorb: s.screen === 'papierkorb', start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams' && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
+    const is = { ecadmin: s.screen === 'ecadmin', ecAdmSrc: 'admin.html?eingebettet=1&thema=' + ((typeof dark !== 'undefined' && dark) ? 'dunkel' : 'hell'), papierkorb: s.screen === 'papierkorb', start: s.screen === 'start', arbeit: s.screen === 'arbeit', projekte: s.screen === 'projekte', projekt: s.screen === 'projekt', teams: s.screen === 'teams' && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), eingang: s.screen === 'eingang', berichte: s.screen === 'berichte', wissen: s.screen === 'wissen', antrag: s.screen === 'antrag', admin: s.screen === 'admin', mobil: s.screen === 'mobil', profil: s.screen === 'profil', pnew: s.screen === 'pnew', pn: s.screen === 'pn', kickoff: s.screen === 'kickoff', import: s.screen === 'import' };
     is.other = !Object.values(is).some(Boolean);
     if (s.erst && s.erst.stage === 'app') { Object.keys(is).forEach(k => { if (k !== 'pnew' && k !== 'pn') is[k] = false; }); }
     const OTHER = {
@@ -1815,19 +1820,19 @@ class Component extends DCLogic {
     const palette = ['Kennzahl', 'Aufgabenliste', 'Kalender', 'Diagramm', 'Meilensteine', 'Burndown', 'Workload', 'Notiz'];
     const wBorder = s.editDash ? '2px dashed ' + accent : '1px solid ' + t.border;
     const editBtn = s.editDash ? { label: 'Fertig', bg: accent, fg: '#FFFFFF', bd: accent } : { label: 'Dashboard anpassen', bg: t.surface, fg: t.text, bd: t.strong };
-    const myLoadRaw = [95, 112, 85, 70, 60, 40];
+    const myLoadRaw = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecMyLoad(this) : [95, 112, 85, 70, 60, 40];
     const MAXL = 130;
     const myLoad = myLoadRaw.map((v, i) => ({ kw: KWS[i], label: v + ' %', h: pct(v / MAXL * 100), bg: v > 100 ? RED : (v >= 80 ? '#C19C00' : accent), fg: v > 100 ? RED : t.text }));
     const loadLine = pct(100 / MAXL * 100 * 0.85);
-    const days = [['Fr 13.11.', '2026-11-13'], ['Mo 16.11.', '2026-11-16'], ['Di 17.11.', '2026-11-17'], ['Mi 18.11.', '2026-11-18'], ['Do 19.11.', '2026-11-19']];
-    const MEET = { '2026-11-13': [['10:00 Daily SM42', 'Teams-Besprechung']], '2026-11-16': [['09:00 Gate-Review G2', 'mit Geschäftsführung']], '2026-11-18': [['14:00 Kunden-Call', 'SM42 Statusbericht']] };
+    const days = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDays() : [['Fr ' + TODAY_DM + '', TODAY_ISO], ['Mo 16.11.', '2026-11-16'], ['Di 17.11.', '2026-11-17'], ['Mi 18.11.', '2026-11-18'], ['Do 19.11.', '2026-11-19']];
+    const MEET = (typeof EC_REAL !== 'undefined' && EC_REAL) ? (typeof ecMeetMap === 'function' ? ecMeetMap() : {}) : { TODAY_ISO: [['10:00 Daily SM42', 'Teams-Besprechung']], '2026-11-16': [['09:00 Gate-Review G2', 'mit Geschäftsführung']], '2026-11-18': [['14:00 Kunden-Call', 'SM42 Statusbericht']] };
     const week = days.map(([label, iso], i) => {
       const items = [];
       const dnd = id => ({ drag: this.dragStart(id), dragEnd: this.dragEnd(), draggable: s.editDash ? 'false' : 'true', mvOn: s.wkSel === id ? 'true' : 'false', mvBg: s.wkSel === id ? t.soft : t.surface, mvBd: s.wkSel === id ? accent : t.border, mvLabel: s.wkSel === id ? '✓ gewählt – Tag antippen' : '⇄ Verschieben',
         mv: () => this.setState({ wkSel: s.wkSel === id ? null : id, weekMsg: s.wkSel === id ? '' : 'Jetzt beim Ziel-Tag auf „⤓ Hierher“ tippen.' }) });
       Object.keys(MEET).forEach(d0 => (MEET[d0] || []).forEach(([a, b]) => { if (((s.meetDay || {})[a] || d0) === iso) items.push(Object.assign({ title: a, sub: b, bg: t.surface2, fg: t.text, bd: t.border, open: () => {} }, dnd('wk:m:' + a))); }));
       TASKS.filter(x => x.mine && x.due === iso && !x.story && !x.kb).forEach(x => { const ch = this.chip(this.taskStatus(x), t, accent); items.push(Object.assign({ title: x.title, sub: x.proj, bg: ch.bg === t.surface ? t.surface : ch.bg, fg: ch.fg, bd: ch.bd, open: () => this.openTask(x.id, 'start') }, dnd('wk:t:' + x.id))); });
-      Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso).forEach(n => items.push(Object.assign({ title: '◆ ' + n.name, sub: n.pd ? 'Ebene · Prüfstand Drehmoment' : (n.kindLabel || KIND[n.type].split(' /')[0]) + ' · ' + PNAME_OF[this.pkOfNode(n.id)], bg: t.surface, fg: t.text, bd: t.strong, open: () => this.openNode(n.id, 'start') }, dnd('wk:n:' + n.id))));
+      Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso && (!(typeof EC_REAL !== 'undefined' && EC_REAL) || !['sm42', 'rl2', 'pd', 'ih'].includes(this.pkOfNode(n.id)))).forEach(n => items.push(Object.assign({ title: '◆ ' + n.name, sub: n.pd ? 'Ebene · Prüfstand Drehmoment' : (n.kindLabel || KIND[n.type].split(' /')[0]) + ' · ' + PNAME_OF[this.pkOfNode(n.id)], bg: t.surface, fg: t.text, bd: t.strong, open: () => this.openNode(n.id, 'start') }, dnd('wk:n:' + n.id))));
       const key = 'wk|' + iso, hot = s.dragOver === key;
       return { label, items, bg: hot ? t.hl : (i === 0 ? t.soft : t.surface2), bd: hot ? accent : (i === 0 ? accent : t.border), bw: hot ? '2px' : '1px', fg: i === 0 ? accentText : t.muted,
         over: this.dragOver(key), drop: this.dropOn(key, id => this.moveToDay(id, iso, label)),
@@ -1847,7 +1852,7 @@ class Component extends DCLogic {
       unread: this.isUnread(m), fw: this.isUnread(m) ? 700 : 500, hasResult: !!s.result[m.id],
       bg: s.inSel === m.id ? t.hl : 'transparent', open: () => this.openInbox(m.id)
     }));
-    const sel = INB[s.inSel] || INBOX[0];
+    const sel = INB[s.inSel] || INBOX[0] || EC_LEER_MAIL;
     const res = s.result[sel.id];
     let actions = [];
     if (sel.id === 'i1') actions = [['Bestanden', 'Gate G2 bestanden', primaryBtn], ['Mit Auflagen', 'Bestanden mit Auflage: Stromlaufplan bis 18.11. freigeben', secondaryBtn], ['Nicht bestanden', 'Gate G2 nicht bestanden', secondaryBtn]];
@@ -1858,6 +1863,7 @@ class Component extends DCLogic {
     if (sel.id === 'i5') actions = [['Ins Team-Board', null, primaryBtn]];
     if (sel.id === 'i6') actions = [['Task öffnen', null, primaryBtn], ['Regel bearbeiten', null, secondaryBtn]];
     if (sel.id === 'i7') actions = [['Schulung planen', 'Aufgabe „Safety-Auffrischung buchen“ angelegt', primaryBtn]];
+    if (sel.ec) actions = (sel.acts || []).map(([l, tx, k]) => [l, tx, k === 'p' ? primaryBtn : secondaryBtn]);
     const IBNEED = {
       'i1|Mit Auflagen': { title: 'Welche Auflage, bis wann, wer?', chips: ['Stromlaufplan bis 18.11. freigeben', 'Verantwortlich: T. Brandt', 'Nachweis im Gate-Protokoll'], send: 'Mit Auflage bestehen', gate: 'auflage', res: v => 'Bestanden mit Auflage: „' + v + '“. Die Auflage ist als Aufgabe angelegt, das Gate bleibt gelb, bis sie erledigt ist.' },
       'i1|Nicht bestanden': { title: 'Warum nicht bestanden, und was muss bis zum Nachtermin passieren?', chips: ['Stromlaufplan fehlt', 'Nachtermin 24.11.', 'Bestellung Schaltschrankteile bleibt gestoppt'], send: 'Nicht bestanden senden', gate: 'nein', res: v => 'Nicht bestanden: „' + v + '“. T. Brandt ist informiert, der Nachtermin wird geplant.' },
@@ -1866,7 +1872,7 @@ class Component extends DCLogic {
       'i3|Rückfrage stellen': { title: 'Deine Rückfrage an M. Yilmaz', chips: ['Welche Einsparung erwartest du pro Jahr?', 'Gibt es schon ein Angebot?', 'Wer aus der Instandhaltung macht mit?'], send: 'Rückfrage senden', res: v => 'Rückfrage an M. Yilmaz gesendet: „' + v + '“' },
       'i3|Zurückstellen': { title: 'Bis wann und warum?', chips: ['bis 01.02.2027', 'nach der Budgetrunde', 'zusammen mit Retrofit Linie 3 prüfen'], send: 'Zurückstellen', res: v => 'Zurückgestellt: „' + v + '“' },
       'i3|Ablehnen': { title: 'Begründung an M. Yilmaz', chips: ['Kein Budget 2027', 'Passt nicht zum Fokus Kosteneinsparung', 'Bitte mit einem ähnlichen Antrag zusammenlegen'], send: 'Ablehnen und senden', res: v => 'Abgelehnt: „' + v + '“. M. Yilmaz ist informiert.' },
-      'i4|Antworten': { title: 'Antwort an ' + sel.from, ph: 'Antwort schreiben, @ für Personen und Teams', chips: ['Erledige ich bis Montag', '@T. Brandt bitte übernehmen'], send: 'Antwort senden', res: v => 'Antwort gesendet: „' + v + '“' } };
+      'i4|Antworten': { title: 'Antwort an ' + sel.from, ph: 'Antwort schreiben, @ für Personen und Teams', chips: ['Erledige ich bis Montag', '@T. Brandt bitte übernehmen'], send: 'Antwort senden', res: v => 'Antwort gesendet: „' + v + '“' } }; if ((typeof EC_REAL !== 'undefined' && EC_REAL) && sel.ec && sel.needs) Object.assign(IBNEED, sel.needs);
     const ibOpenL = typeof s.cmpOpen === 'string' && s.cmpOpen.indexOf('ib:' + sel.id + ':') === 0 ? s.cmpOpen.slice(('ib:' + sel.id + ':').length) : null;
     const IBL0 = { ki: 'oben', split: 'neben', listW: 1, side: 'links', dense: 'normal', listH: 'frei' }, ibs = Object.assign({}, IBL0, s.ibl || {});
     const setIbl = patch => () => this.setState({ ibl: Object.assign({}, ibs, patch) });
@@ -1889,9 +1895,11 @@ class Component extends DCLogic {
       typeLabel: sel.typeLabel, typeBg: ITYPE_BG[sel.type], title: sel.title, body: sel.body, quote: sel.quote || '',
       isGate: sel.id === 'i1', isTaskReq: sel.id === 'i8', isTime: sel.id === 'i2', isAntrag: sel.id === 'i3', isMention: sel.type === 'erwaehnung',
       hasResult: !!res, result: res || '', showActions: !res && !(sel.id === 'i3' && s.ztOpen) && !ibOpenL,
-      cmp: ibOpenL ? cmp('ib:' + sel.id + ':' + ibOpenL, Object.assign({}, IBNEED[sel.id + '|' + ibOpenL], { onSend: v => { const nd = IBNEED[sel.id + '|' + ibOpenL]; this.decide(sel.id, nd.res(v)); if (nd.gate) this.setState({ gateRes: Object.assign({}, this.state.gateRes, { m23: { r: nd.gate, text: v, by: 'Du', when: '13.11.' } }) }); } })) : noCmp,
+      cmp: ibOpenL ? cmp('ib:' + sel.id + ':' + ibOpenL, Object.assign({}, IBNEED[sel.id + '|' + ibOpenL], { onSend: v => { const nd = IBNEED[sel.id + '|' + ibOpenL]; this.decide(sel.id, nd.res(v)); if (nd.gate) this.setState({ gateRes: Object.assign({}, this.state.gateRes, { m23: { r: nd.gate, text: v, by: 'Du', when: TODAY_DM } }) }); } })) : noCmp,
       actions: actions.map(([label, text, b]) => ({ label: IBNEED[sel.id + '|' + label] ? label + ' …' : label, bg: b.bg, fg: b.fg, bd: b.bd, go: () => {
         if (IBNEED[sel.id + '|' + label]) return this.setState({ cmpOpen: 'ib:' + sel.id + ':' + label, cmpErr: null });
+        if (sel.ec && sel.act && sel.act(this, label)) return;
+        if (sel.ec && /öffnen$/.test(label)) return sel.go(this);
         if (label === 'Genehmigen und Projekt anlegen') return this.setState({ ztOpen: true });
         if (label === 'Zum Task') return this.openTask('t11', 'eingang');
         if (label === 'Ins Team-Board') return this.setState({ screen: 'teams', team: 'automatisierung' });
@@ -1927,7 +1935,7 @@ class Component extends DCLogic {
         del: () => { if (Object.keys(TEAMS).length <= 1 && !TB[k]) return; this.setState({ teamsBy: Object.assign({}, this.state.teamsBy, { [k]: null }), team: Object.keys(TEAMS).find(x => x !== k) || 'alle', tmEd: false, tmMsg: 'Team „' + def.name + '“ gelöscht.' }); } }; })();
     const teamTabs = Object.keys(TEAMS).map(k => ({ name: TEAMS[k].name, color: TEAMS[k].color, sel: s.team === k ? 'true' : 'false', ring: s.team === k ? accent : t.border, bg: s.team === k ? t.soft : t.surface, go: () => this.setState({ team: k }) }));
     const TM0 = TEAMS[s.team], TM = Object.assign({}, TM0, { inbox: TM0.inbox.concat((s.teamAdd || {})[s.team] || []) });
-    const heatCell = v => v === 0 ? { label: 'Urlaub', bg: '#E1E1E3', fg: '#3B3A39' } : (v > 100 ? { label: v + ' %', bg: '#FDE7E9', fg: '#A4262C' } : (v >= 80 ? { label: v + ' %', bg: '#FFF4CE', fg: '#5C4300' } : { label: v + ' %', bg: '#DFF6DD', fg: '#0E4F0E' }));
+    const heatCell = v => v === 0 && !(typeof EC_REAL !== 'undefined' && EC_REAL) ? { label: 'Urlaub', bg: '#E1E1E3', fg: '#3B3A39' } : (v > 100 ? { label: v + ' %', bg: '#FDE7E9', fg: '#A4262C' } : (v >= 80 ? { label: v + ' %', bg: '#FFF4CE', fg: '#5C4300' } : { label: v + ' %', bg: '#DFF6DD', fg: '#0E4F0E' }));
     const heat = TM.members.map(([name, role, loads]) => ({ name, role, ini: ini(name), color: AV[name] || accent, cells: loads.map((v, i) => Object.assign({ title: name + ' ' + KWS[i] }, heatCell(v))) }));
     const allLoads = TM.members.map(m => m[2][0]);
     const avgLoad = Math.round(allLoads.reduce((a, b) => a + b, 0) / allLoads.length);
@@ -1971,17 +1979,17 @@ class Component extends DCLogic {
     const fmtH = v => (Math.round(v * 10) / 10).toLocaleString('de-DE');
     const needGap = (name, needs) => { const out = []; String(needs).split(',').forEach(part => { const m = part.trim().match(/^(.+?)\s*≥\s*(\d)/); if (!m) return; const si = TM.skills.indexOf(m[1].trim()); if (si < 0) return; const lv = (TM.levels[name] || [])[si] || 0; if (lv < +m[2]) out.push(m[1].trim() + ' Stufe ' + lv + ' statt ' + m[2]); }); return out; };
     const tp_WDN = ['Mo', 'Di', 'Mi', 'Do', 'Fr'], tp_WDNAME = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'], tp_NWEEKS = 26;
-    const tp_kwOf = w => (w <= 6 ? 47 + w : w - 6);
+    const tp_kwOf = w => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (m0 => { const d = new Date(m0); d.setDate(d.getDate() + 7 * w); return ecKw(d); })(ecMonday(TODAY)) : (w <= 6 ? 47 + w : w - 6));
     const tp_HOL = { '2026-12-24': 'Betriebsruhe', '2026-12-25': 'Weihnachten', '2026-12-28': 'Betriebsruhe', '2026-12-29': 'Betriebsruhe', '2026-12-30': 'Betriebsruhe', '2026-12-31': 'Betriebsruhe', '2027-01-01': 'Neujahr', '2027-03-26': 'Karfreitag', '2027-03-29': 'Ostermontag', '2027-05-06': 'Christi Himmelfahrt' };
     const tp_PDAYS = []; for (let w = 0; w < tp_NWEEKS; w++) for (let di = 0; di < 5; di++) { const iso = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (m0 => new Date(Date.UTC(m0.getFullYear(), m0.getMonth(), m0.getDate() + w * 7 + di)))(ecMonday(TODAY)) : new Date(Date.UTC(2026, 10, 16 + w * 7 + di))).toISOString().slice(0, 10);
       tp_PDAYS.push({ w, di, iso, label: tp_WDN[di] + ' ' + iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.', mon: (+iso.slice(0, 4) - 2026) * 12 + (+iso.slice(5, 7)) - 12, hol: holAt(iso, 'NW'), holAny: SITES.map(([k, l]) => [k, holAt(iso, k)]).filter(z => z[1]) }); }
     const tp_ihWin = s.team === 'instandhaltung';
     const siteOf = n => (s.siteBy || {})[n] || SITE0[n] || 'NW';
     const tp_holOf = (d, n) => { const h = n ? holAt(d.iso, siteOf(n)) : d.hol; return h && !(tp_ihWin && h === 'Betriebsruhe') ? h : null; };
-    const tp_ABS = { 'Du': [['2027-02-08', '2027-02-12', 'Urlaub']], 'S. Keller': [['2027-02-22', '2027-02-26', 'Urlaub']], 'J. Novak': [['2027-04-06', '2027-04-09', 'Urlaub']], 'M. Yilmaz': [['2027-01-18', '2027-01-20', 'Schulung KUKA']],
+    const tp_ABS = (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : { 'Du': [['2027-02-08', '2027-02-12', 'Urlaub']], 'S. Keller': [['2027-02-22', '2027-02-26', 'Urlaub']], 'J. Novak': [['2027-04-06', '2027-04-09', 'Urlaub']], 'M. Yilmaz': [['2027-01-18', '2027-01-20', 'Schulung KUKA']],
       'D. Petrov': [['2027-03-01', '2027-03-12', 'Urlaub']], 'A. Schulz': [['2027-01-25', '2027-01-29', 'Urlaub']], 'R. Fischer': [['2027-04-19', '2027-04-23', 'Urlaub']], 'K. Weber': [['2027-02-15', '2027-02-16', 'Schulung Schaltberechtigung']],
       'L. Wagner': [['2027-03-15', '2027-03-19', 'Urlaub']], 'T. Brandt': [['2027-02-01', '2027-02-03', 'Messe']], 'P. Hoffmann': [['2027-05-10', '2027-05-14', 'Urlaub']], 'E. Lang': [['2027-04-12', '2027-04-16', 'Urlaub']], 'F. Roth': [['2027-01-11', '2027-01-15', 'Urlaub']] };
-    const tp_awayOf = (name, loads, d) => { if (d.w + 1 < loads.length && loads[d.w + 1] === 0) return 'Urlaub'; const ab = (tp_ABS[name] || []).concat((s.absAdd || []).filter(x => x[3] === name)).find(([f, u]) => d.iso >= f && d.iso <= u); return ab ? ab[2] : null; };
+    const tp_awayOf = (name, loads, d) => { if (!(typeof EC_REAL !== 'undefined' && EC_REAL) && d.w + 1 < loads.length && loads[d.w + 1] === 0) return 'Urlaub'; const ab = (tp_ABS[name] || []).concat((s.absAdd || []).filter(x => x[3] === name)).find(([f, u]) => d.iso >= f && d.iso <= u); return ab ? ab[2] : null; };
     const tp_pctOf = (name, loads, d) => (d.w + 1 < loads.length ? loads[d.w + 1] : baseM(loads, Math.max(0, d.mon))) + (d.mon >= 0 ? demOn(name, d.mon) : 0);
     const tp_firstWd = ym => { const x = tp_PDAYS.find(d => !tp_holOf(d) && d.iso.slice(0, 7) === ym); return x ? x.iso : null; };
     const tp_recOn = (r, d) => { const sub = String(r[1]).toLowerCase(), f = r[4], mo = +d.iso.slice(5, 7), day = +d.iso.slice(8, 10);
@@ -2109,7 +2117,7 @@ class Component extends DCLogic {
       kpis: [
         { label: 'Im Team-Eingang', value: String(openInbox), color: t.text },
         { label: 'Störungen offen', value: String(TM.inbox.filter(it => it.type === 'Störung' && !s.claimed[it.id]).length), color: RED },
-        { label: 'Ø Auslastung KW 46', value: avgLoad + ' %', color: avgLoad > 100 ? RED : t.text },
+        { label: 'Ø Auslastung ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '', value: avgLoad + ' %', color: avgLoad > 100 ? RED : t.text },
         { label: 'Zertifikate ≤ 60 Tage', value: String(expiring), color: expiring ? '#8A3707' : t.text }
       ],
       heat, inbox, skills: TM.skills,
@@ -2124,7 +2132,7 @@ class Component extends DCLogic {
       { code: 'SM', name: 'SM42 Schraubstation', color: '#0F6CBD', model: 'Wasserfall', stufe: 'Stufe 3', chip: this.chip('ueberfaellig', t, accent), progress: Math.round(msDone / msAll.length * 100) + '%', next: 'Servoantriebe 20.11.', clickable: true, static: false, open: () => this.openProject('sm42') },
       { code: 'RL', name: 'Retrofit Linie 2', color: '#0E7A6E', model: 'Scrum', stufe: 'Stufe 2', chip: this.chip('plan', t, accent), progress: '50%', next: 'Sprint-4-Review heute', clickable: true, static: false, open: () => this.openProject('rl2') },
       { code: 'PD', name: 'Prüfstand Drehmoment', color: '#5B2D90', model: 'V-Modell', stufe: 'Stufe 4', chip: this.chip(VN.some(v => this.vStatus(v) === 'ueberfaellig') ? 'ueberfaellig' : 'plan', t, accent), progress: '45%', next: 'Messverstärker-Modul', clickable: true, static: false, open: () => this.openProject('pd') },
-      { code: 'IH', name: 'Instandhaltung Halle 2', color: '#A33F06', model: 'Kanban', stufe: 'Stufe 1', chip: this.chip('plan', t, accent), progress: '60%', next: 'Wartung Presse 3 13.11.', clickable: true, static: false, open: () => this.openProject('ih') }
+      { code: 'IH', name: 'Instandhaltung Halle 2', color: '#A33F06', model: 'Kanban', stufe: 'Stufe 1', chip: this.chip('plan', t, accent), progress: '60%', next: 'Wartung Presse 3 ' + TODAY_DM + '', clickable: true, static: false, open: () => this.openProject('ih') }
     ];
 
     // Projekt-Tabs
@@ -2154,12 +2162,20 @@ class Component extends DCLogic {
     { const own = (s.uprojs || []).some(u => u.key === s.proj); pt.uDocs = own && pt.dokumente; pt.uFin = own && pt.finanzen; pt.uAkv = own && pt.team; pt.stdAkv = !own; if (own) { pt.dokumente = false; pt.finanzen = false; } }
     // Planung eigener Projekte: Ansicht passend zum Vorgehensmodell (V-Modell, Sprints) oder Gantt
     const upv = (() => { const u = (s.uprojs || []).find(x => x.key === s.proj), m = (u && u.model) || '';
-      const V = [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']] : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);
-      const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : V[0][0];
-      return { show: V.length > 1, isV: cur === 'vmodel', isScrum: cur === 'scrum', isGantt: cur === 'gantt',
+      const wfF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /Wasserfall/.test(m) && typeof ecWfLevel === 'function' ? ecWfLevel(ecTiefe(u)) : null;
+      const vxF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /V-Modell/.test(m) && typeof ecVxtLevel === 'function' ? ecVxtLevel(ecTiefe(u)) : null;
+      const scF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /Scrum/.test(m) && typeof ecScFeat === 'function' ? ecScFeat(ecTiefe(u)) : null;
+      const V = scF ? [['backlog', '☰ Product Backlog'], ['sprint', '⟳ Sprint']].concat(scF.velo ? [['velo', '📈 Velocity']] : [], scF.dod ? [['dod', '✓ Definition of Done']] : [], [['scrum', '↻ Scrum-Ablauf']])
+        : wfF ? [['gantt', '▬ Gantt']].concat(wfF.abn ? [['wfph', '▤ Phasen und Abnahmen']] : [], wfF.doks ? [['wfdok', '📄 Lasten-/Pflichtenheft']] : [], wfF.base ? [['wfbl', '⚖ Baseline und Änderungen']] : [])
+        : [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']].concat(vxF && vxF.prod ? [['vxprod', '📄 Produkte']] : [], vxF && vxF.dp ? [['vxdp', '◆ Entscheidungspunkte']] : [], vxF && vxF.rollen ? [['vxrollen', '👥 Rollen']] : [], vxF && vxF.tail ? [['vxtail', '✂ Tailoring']] : []) : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);
+      const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : (scF && u.scrum && (u.scrum.sprints || []).some(z => z.status === 'laufend') ? 'sprint' : V[0][0]);
+      return { show: V.length > 1 || !!wfF, isV: cur === 'vmodel', isScrum: cur === 'scrum', isGantt: cur === 'gantt', isScrumAny: !!scF, isVxAny: !!vxF, isWfAny: !!wfF, isWfPh: cur === 'wfph', isWfDok: cur === 'wfdok', isWfBl: cur === 'wfbl', isVxProd: cur === 'vxprod', isVxDp: cur === 'vxdp', isVxRollen: cur === 'vxrollen', isVxTail: cur === 'vxtail', isBacklog: cur === 'backlog', isSprint: cur === 'sprint', isVelo: cur === 'velo', isDod: cur === 'dod',
         tabs: V.map(([k, l]) => ({ label: l, sel: cur === k ? 'true' : 'false', bg: cur === k ? t.surface : 'transparent', sh: cur === k ? '0 1px 3px rgba(0,0,0,0.12)' : 'none', fg: cur === k ? t.text : t.muted, fw: cur === k ? '700' : '500', go: () => this.setState({ upPlanV: Object.assign({}, this.state.upPlanV, { [s.proj]: k }) }) })),
-        desc: cur === 'vmodel' ? 'Spezifikation links, Tests rechts. Termine und Aufgaben stehen im Gantt bzw. unter Aufgaben.' : (cur === 'scrum' ? 'Scrum-Ablauf, Sprints und Sprint-Board aus den Phasen des Projekts.' : 'Phasen, Meilensteine und Quality Gates mit Terminen.'),
+        desc: (wfF && ({ gantt: 'Phasen, Meilensteine und Quality Gates mit Terminen.', wfph: 'Phase für Phase, jede endet mit der Abnahme.', wfdok: 'Was (Lastenheft) und Wie (Pflichtenheft), mit Freigabe und Version.', wfbl: 'Plan gegen Baseline, Änderungen über Change Requests.' })[cur]) || (vxF && ({ vxprod: 'Ergebnisse je Vorgehensbaustein mit Zustand und Verantwortlichen.', vxdp: 'Meilensteine des V-Modells: Freigabe, wenn die zugehörigen Produkte fertig sind.', vxrollen: 'Wer welche Rolle im Projekt hat.', vxtail: 'Zuschnitt des V-Modells auf dieses Projekt.' })[cur]) || (scF ? ({ backlog: 'Geordnete Liste aller Anforderungen. Oben steht, was als Nächstes kommt.', sprint: 'Fester Zeitrahmen, in dem ein nutzbares Inkrement entsteht.', velo: 'Story Points, die das Team je Sprint fertig hat: Grundlage für die nächste Planung.', dod: 'Gemeinsamer Qualitätsstandard: erst dann ist ein Eintrag fertig.', scrum: 'Der Scrum-Ablauf mit den Werten des Projekts.' })[cur] : cur === 'vmodel' ? 'Spezifikation links, Tests rechts. Termine und Aufgaben stehen im Gantt bzw. unter Aufgaben.' : (cur === 'scrum' ? 'Scrum-Ablauf, Sprints und Sprint-Board aus den Phasen des Projekts.' : 'Phasen, Meilensteine und Quality Gates mit Terminen.')),
         addLevel: () => this.setState({ upPlanV: Object.assign({}, this.state.upPlanV, { [s.proj]: 'gantt' }), upAddK: 'phase' }) }; })();
+    const wfx = upv.isWfAny && typeof ecWf === 'function' ? ecWf(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, phases: [], doks: [], bl: { rows: [] } };
+    const vx = upv.isVxAny && typeof ecVxt === 'function' ? ecVxt(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, prod: {}, dp: {}, rollen: {}, tail: {} };
+    const sc2 = upv.isScrumAny && typeof ecScrum2 === 'function' ? ecScrum2(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, bl: {}, plan: {}, sp: { bd: {} }, velo: {}, dod: {} };
     const scr = upv.isScrum && typeof ecScrum === 'function' ? ecScrum(this, s.proj, t, accent) : { none: true, sprints: [], cols: [], hasCur: false, curName: '', backlog: '' };
     pt.placeholder = false;
     const pjPlaceholder = { title: tr.tabs[TABK.indexOf(s.ptab)] || '', main: tr.tabs[TABK.indexOf(mainTab)] };
@@ -2168,7 +2184,7 @@ class Component extends DCLogic {
       sm42: { code: 'SM', color: '#0F6CBD', name: 'SM42 Schraubstation', meta: 'Wasserfall · Stufe 3 · Projektleitung: du · 01.09.2026 – 26.01.2027', chips: [Object.assign({ label: '! Termin: 2 überfällig' }, red), Object.assign({ label: '✓ Kosten im Budget' }, grn), Object.assign({ label: 'Qualität: Gate G2 offen' }, neu)] },
       rl2: { code: 'RL', color: '#0E7A6E', name: 'Retrofit Linie 2', meta: 'Scrum · Stufe 2 · Product Owner: du · Sprint 4 von 8 · Release 1 nach Sprint 8', chips: [Object.assign({ label: 'Sprint 4 endet heute' }, accC), Object.assign({ label: 'Velocity Ø 18 SP' }, neu)] },
       pd: { code: 'PD', color: '#5B2D90', name: 'Prüfstand Drehmoment', meta: 'V-Modell · Stufe 4 · Projektleitung: N. Becker · 01.06.2026 – 31.03.2027', chips: [Object.assign({ label: '! Modulentwurf überfällig' }, red), Object.assign({ label: 'Testabdeckung 27 %' }, neu), Object.assign({ label: 'Audit-Log aktiv' }, neu)] }
-    };
+    }; (this.state.uprojs || []).forEach(u => { const ps = Object.assign({ stufe: u.stufe || 2 }, (this.state.psetBy || {})[u.key] || {}), tr = PTREE_OF[u.key] || [], d0 = tr.length ? tr.reduce((a, n) => (n.start < a ? n.start : a), tr[0].start) : u.start, d1 = tr.length ? tr.reduce((a, n) => (n.end > a ? n.end : a), tr[0].end) : (u.end || u.start); PJ[u.key] = { code: u.code, color: ps.color || u.color, name: u.name, meta: (u.model || '') + ' · Stufe ' + ps.stufe + ' · Projektleitung: ' + ((PL_OF[u.key] || 'Du') === 'Du' ? 'du' : PL_OF[u.key]) + (d0 ? (d1 && d1 > d0 ? ' · ' + fmt(D(d0)) + D(d0).getFullYear() + ' – ' + fmt(D(d1)) + D(d1).getFullYear() : ' · seit ' + fmt(D(d0)) + D(d0).getFullYear()) : ''), chips: ps.pstatus ? [{ label: (ps.pstatus.s === 'abgebrochen' ? '✕ Abgebrochen: ' : '⏸ Pausiert: ') + ps.pstatus.grund, bg: ps.pstatus.s === 'abgebrochen' ? '#C50F1F' : '#5C5C5C', fg: '#FFFFFF', bd: 'transparent' }] : [] }; });
     const kbInArbeit = Object.values(s.kb).filter(c => c === 'arbeit').length;
     PJ.ih = { code: 'IH', color: '#A33F06', name: 'Instandhaltung Halle 2', meta: 'Kanban · Stufe 1 · Team Instandhaltung · Leitung: R. Fischer · laufend',
       chips: [Object.assign({ label: '! 1 Expedite offen' }, red), Object.assign({ label: 'WIP In Arbeit ' + kbInArbeit + '/3' }, kbInArbeit >= 3 ? accC : neu), Object.assign({ label: 'Ø Durchlaufzeit 3,4 Tage' }, neu)] };
@@ -2208,7 +2224,7 @@ class Component extends DCLogic {
     const goal5 = s.goal5 !== undefined ? s.goal5 : 'Safety-Zuhaltung und Rezeptverwaltung abnahmebereit';
     const sp5 = { goal: goal5, setGoal: e => this.setState({ goal5: e && e.target ? e.target.value : '' }), started: !!s.s5, notStarted: !s.s5,
       hasMsg: !!s.sp5Msg, msg: s.sp5Msg || '', msgColor: s.s5 ? GREEN : RED, goBoard: () => this.setState({ sview: 'board', boardMsg: '' }),
-      boardName: s.s5 ? 'Sprint 5' : 'Sprint 4', boardGoal: s.s5 ? goal5 : 'HMI-Grundbedienung und Not-Halt über Safety-SPS lauffähig', chip: s.s5 ? 'Sprint 5 · 16.11.–27.11. · Tag 1 von 10' : 'Sprint 4 · 02.11.–13.11. · endet heute',
+      boardName: s.s5 ? 'Sprint 5' : 'Sprint 4', boardGoal: s.s5 ? goal5 : 'HMI-Grundbedienung und Not-Halt über Safety-SPS lauffähig', chip: s.s5 ? 'Sprint 5 · 16.11.–27.11. · Tag 1 von 10' : 'Sprint 4 · 02.11.–' + TODAY_DM + ' · endet heute',
       start: () => { const g = (goal5 || '').trim(), sum = s.plan5.reduce((a, id) => a + STORIES[id].sp, 0);
         if (!g) return this.setState({ sp5Msg: 'Ohne Sprintziel geht es nicht: Was soll am Ende des Sprints erreicht sein? Ein Satz reicht.' });
         if (!sum) return this.setState({ sp5Msg: 'Noch keine Story eingeplant. Links aus dem Backlog mit „+“ in den Sprint holen.' });
@@ -2234,7 +2250,7 @@ class Component extends DCLogic {
     const bx = i => 24 + i * 30, by = v => 140 - v / spTot * 120;
     const actualVals = [26, 26, 26, 26, 21, 21, 21, 21, 21, Math.min(rest, 21)];
     if (doneSp < 5) actualVals[9] = rest;
-    const burn = { rest: String(rest), total: String(spTot), from: s.s5 ? '16.11.' : '02.11.', to: s.s5 ? '27.11.' : '13.11.',
+    const burn = { rest: String(rest), total: String(spTot), from: s.s5 ? '16.11.' : '02.11.', to: s.s5 ? '27.11.' : TODAY_DM,
       ideal: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => bx(i) + ',' + by(spTot - spTot * i / 9)).join(' '),
       actual: (s.s5 ? [spTot, rest] : actualVals).map((v, i) => bx(i) + ',' + by(v)).join(' '),
       aria: (s.s5 ? 'Burndown Sprint 5, Tag 1: Rest ' : 'Burndown Sprint 4: Rest ') + rest + ' von ' + spTot + ' Story Points' };
@@ -2365,17 +2381,17 @@ class Component extends DCLogic {
     const cfd = { done: layer(E, [0, 0, 0, 0, 0]), wip: layer(EW, E), queue: layer(EWQ, EW) };
 
     // ── V-Modell ──
-    const vnodes = VN.map(v => {
+    const VNx = (typeof EC_REAL !== 'undefined' && EC_REAL) && ecIsOwnV(this, s.proj) ? ecVNodes(this, s.proj) : VN; const vnodes = VNx.map(v => {
       const stv = this.vStatus(v), ch = this.chip(stv, t, accent), done = v.kids.filter(k => k[2]).length;
       const sub = v.side === 'R' ? 'Abdeckung ' + v.cov + ' % · ' + done + '/' + v.kids.length + ' Tests' : done + '/' + v.kids.length + ' erledigt · bis ' + fmt(D(v.end));
       const selV = s.panel && s.panel.id === v.id;
       return { name: v.name, sub, left: v.x + '%', top: v.y + '%', bg: ch.bg, fg: ch.fg, bd: selV ? accent : ch.bd, shadow: selV ? '0 0 0 3px ' + accent : '0 1px 3px rgba(0,0,0,0.12)',
-        aria: v.name + ', ' + ch.label + ', ' + sub, open: () => this.setState({ panel: { kind: 'vnode', id: v.id, from: 'vmodel' } }) };
+        aria: v.name + ', ' + ch.label + ', ' + sub, open: () => (v.nodeId ? this.openNode(v.nodeId, 'planung') : this.setState({ panel: { kind: 'vnode', id: v.id, from: 'vmodel' } })) };
     });
-    const vlinks = VN.filter(v => v.side === 'L').map(v => { const r = VNODE[v.pair]; return { left: (v.x + 10) + '%', width: (100 - 2 * (v.x + 10)) + '%', top: v.y + '%', cov: r.cov + ' %' }; });
+    const vlinks = VNx.filter(v => v.side === 'L' && v.pair).map(v => { const r = VNx.find(z => z.id === v.pair) || VNODE[v.pair]; return { left: (v.x + 10) + '%', width: (100 - 2 * (v.x + 10)) + '%', top: v.y + '%', cov: r.cov + ' %' }; });
 
     // Übersicht
-    const OVK = ['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42';
+    const OVK = ecIsProj(s.proj) ? s.proj : 'sm42';
     const ovMs = []; PTREE_OF[OVK].forEach(ph => { if (ph.type !== 'phase') ovMs.push(ph); (ph.children || []).forEach(c => ovMs.push(c)); });
     const cnt = x => ovMs.filter(n => this.nodeStatus(n) === x).length;
     const msCounters = [
@@ -2402,7 +2418,7 @@ class Component extends DCLogic {
     const ROLE_BG = { Owner: '#5B2D90', Bearbeiter: '#0F6CBD', Mitwirkender: '#0E6E7A', Leser: '#5C5C5C', Gast: '#8A3707' };
     const members = PMEMBERS[OVK]
       .map(([name, role, tm2, p]) => ({ name, role, team: tm2, pct: p, ini: name === 'Kunde' ? 'KD' : ini(name), color: AV[name], roleBg: ROLE_BG[role] }));
-    const RQ = PRACI[OVK], raciM = OVK === 'sm42' ? s.raci : (s.raciBy[OVK] || RQ.init);
+    const RQ = PRACI[OVK], raciM0 = OVK === 'sm42' ? s.raci : ((s.raciBy || {})[OVK] || RQ.init), raciM = RQ.rows.map((nm0, r) => RQ.cols.map((c0, ci) => { const m0 = Array.isArray(raciM0) ? raciM0[r] : null; return (Array.isArray(m0) ? m0[ci] : '') || ''; }));
     const raciRows = RQ.rows.map((name, r) => {
       const row = raciM[r];
       const a = row.filter(v => v === 'A').length, rr = row.filter(v => v === 'R').length;
@@ -2443,9 +2459,9 @@ class Component extends DCLogic {
     // Projektübersicht: Kacheln je Projekt und Person
     const OV_ALL = ['brief', 'ms', 'next', 'overdue', 'team', 'mine', 'budget', 'log', 'themen', 'ki'];
     const OV_T = { brief: 'Projektsteckbrief', ms: 'Meilensteine nach Termin', next: 'Nächste Meilensteine', overdue: 'Überfällig im Projekt', team: 'Team und Projektanteile', mine: 'Meine Aufgaben hier', budget: 'Budget', log: 'Letzte Aktivität', themen: 'Themen', ki: 'KI-Zusammenfassung' };
-    const ovS = Object.assign({ order: OV_ALL, hidden: { mine: true, budget: true, log: true, themen: true, ki: true }, size: { brief: 2 } }, s.ovBy[OVK] || {});
+    const ovS = Object.assign({ order: OV_ALL, hidden: Object.assign({ mine: true, budget: true, log: true, themen: true }, (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : { ki: true }), size: { brief: 2 } }, s.ovBy[OVK] || {});
     const OSZ = [['1 1 300px', 'schmal'], ['2 1 460px', 'mittel'], ['1 1 100%', 'ganze Breite']];
-    const setOv = patch => { const cur = Object.assign({ order: OV_ALL, hidden: { mine: true, budget: true, log: true, themen: true, ki: true }, size: { brief: 2 } }, (this.state.ovBy || {})[OVK] || {}); const p2 = typeof patch === 'function' ? patch(cur) : patch; this.setState({ ovBy: Object.assign({}, this.state.ovBy, { [OVK]: Object.assign({}, cur, p2) }) }); };
+    const setOv = patch => { const cur = Object.assign({ order: OV_ALL, hidden: Object.assign({ mine: true, budget: true, log: true, themen: true }, (typeof EC_REAL !== 'undefined' && EC_REAL) ? {} : { ki: true }), size: { brief: 2 } }, (this.state.ovBy || {})[OVK] || {}); const p2 = typeof patch === 'function' ? patch(cur) : patch; this.setState({ ovBy: Object.assign({}, this.state.ovBy, { [OVK]: Object.assign({}, cur, p2) }) }); };
     const ovw = {};
     OV_ALL.forEach(k => { const sz = ovS.size[k] !== undefined ? ovS.size[k] : 0, hot = s.dragOver === 'ov|' + k;
       ovw[k] = { order: ovS.order.indexOf(k), disp: ovS.hidden[k] ? 'none' : 'block', flex: OSZ[sz][0], sizeLabel: OSZ[sz][1], border: hot ? '3px solid ' + accent : '1px solid ' + t.border, draggable: 'true',
@@ -2461,7 +2477,7 @@ class Component extends DCLogic {
     const ovx = { edit: !!s.ovEdit, editLabel: s.ovEdit ? 'Fertig' : 'Übersicht anpassen', toggle: () => this.setState({ ovEdit: !s.ovEdit }), palette: ovPal, noPalette: ovPal.length === 0,
       reset: () => { const o = Object.assign({}, s.ovBy); delete o[OVK]; this.setState({ ovBy: o }); },
       mine: myHere, noMine: myHere.length === 0, themes: (this.themesOf(OVK) || []).map(k => { const th = THEMES.find(z => z[0] === k); return { label: th ? th[1] : k, color: th ? th[2] : t.strong }; }), logTop: log.slice(0, 4),
-      kiDone: !!s.kiSum[OVK], kiNot: !s.kiSum[OVK], kiText, kiRun: () => this.setState({ kiSum: Object.assign({}, s.kiSum, { [OVK]: true }) }), goFin: () => this.setState({ ptab: 'finanzen' }) };
+      kiDone: !!s.kiSum[OVK] && s.kiBusy !== OVK, kiNot: !s.kiSum[OVK] && s.kiBusy !== OVK, kiBusy: s.kiBusy === OVK, kiErr: s.kiErr || '', kiHasErr: !!s.kiErr && s.kiBusy !== OVK, kiText: (s.kiSum[OVK] && s.kiSum[OVK].text) || kiText, kiMeta: s.kiSum[OVK] && s.kiSum[OVK].am ? 'Erstellt ' + s.kiSum[OVK].am + (s.kiSum[OVK].dauer ? ' · ' + String(s.kiSum[OVK].dauer).replace('.', ',') + ' s' : '') + '. ' : '', kiRun: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecKiSum(this, OVK, kiText) : this.setState({ kiSum: Object.assign({}, s.kiSum, { [OVK]: true }) })), goFin: () => this.setState({ ptab: 'finanzen' }) };
     const hMax = OVK !== 'sm42' ? PFIN[OVK].hmax : 320;
     const hours = (OVK !== 'sm42' ? PFIN[OVK].hours : [['Du', 260, 50], ['T. Brandt', 230, 30], ['S. Keller', 110, 30], ['L. Wagner', 170, 20]]).map(([name, ok, pre]) => ({ name, ok: pct(ok / hMax * 100), pre: pct(pre / hMax * 100), total: (ok + pre) + ' h' }));
     const INVS = { bezahlt: { label: '✓ Bezahlt', bg: GREEN, fg: '#FFFFFF', bd: GREEN }, plan: { label: 'Im Plan', bg: t.surface, fg: t.text, bd: t.strong }, bestellt: { label: 'Bestellt', bg: '#8A3707', fg: '#FFFFFF', bd: '#8A3707' }, pruefung: { label: 'In Prüfung', bg: accent, fg: '#FFFFFF', bd: accent }, entwurf: { label: 'Entwurf', bg: t.surface, fg: t.text, bd: t.strong } };
@@ -2528,12 +2544,12 @@ class Component extends DCLogic {
     const RV = [['portfolio', 'Portfolio'], ['themen', 'Themen & Fokus'], ['roadmap', 'Roadmap'], ['kapazitaet', 'Kapazität & Priorität'], ['konflikte', 'Ressourcenkonflikte'], ['bericht', 'Statusbericht']];
     const rOrd = this.layOf('rep', RV.map(x => x[0])), rCfgOpen = !!s.rCfg;
     const rCfg = { open: rCfgOpen, toggle: () => this.setState({ rCfg: !rCfgOpen }), items: rOrd.order.map(k => { const on = !rOrd.hide[k], l = (RV.find(x => x[0] === k) || ['', k])[1]; return { label: (on ? '✓ ' : '+ ') + l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ lay: Object.assign({}, s.lay, { rep: { order: rOrd.order, hide: Object.assign({}, rOrd.hide, { [k]: on }) } }) }) }; }) };
-    const rViews = rOrd.order.filter(k => !rOrd.hide[k]).map(k => RV.find(x => x[0] === k)).map(([k, label]) => ({ drag: this.dragStart('rv:' + k), dragEnd: this.dragEnd(), over: this.dragOver('rv|' + k),
+    const rViews = rOrd.order.filter(k => !rOrd.hide[k] && !(((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA) && k === 'kapazitaet')).map(k => RV.find(x => x[0] === k)).map(([k, label]) => ({ drag: this.dragStart('rv:' + k), dragEnd: this.dragEnd(), over: this.dragOver('rv|' + k),
       drop: this.dropOn('rv|' + k, id => { if (typeof id !== 'string' || id.indexOf('rv:') !== 0) return; const from = id.slice(3); if (from === k) return; const o = rOrd.order.filter(x => x !== from); o.splice(o.indexOf(k), 0, from); this.setState({ lay: Object.assign({}, this.state.lay, { rep: { order: o, hide: rOrd.hide } }) }); }), label, sel: s.rview === k ? 'true' : 'false', bg: s.rview === k ? t.surface : 'transparent', fg: s.rview === k ? t.text : t.muted, sh: s.rview === k ? '0 1px 3px rgba(0,0,0,0.15)' : 'none', go: () => this.setState({ rview: k, rMsg: '' }) }));
     const rv1 = {}; RV.forEach(([k]) => { rv1[k] = s.rview === k; });
     const rConf = s.rview === 'konflikte' ? this.resConf(Array.from(new Set([].concat(...Object.keys(PNAME_OF).map(k => (PMEMBERS[k] || []).map(m => m[0]))))), null, t, accent) : { rows: [], empty: true };
-    const progOf = { sm42: projects[0].progress, rl2: projects[1].progress, pd: projects[2].progress, ih: projects[3].progress, mes: '0%', ets: '0%', tl3: '0%' };
-    const ordered = s.porder.map(k => PORTK[k]);
+    const progOf = { sm42: projects[0].progress, rl2: projects[1].progress, pd: projects[2].progress, ih: projects[3].progress, mes: '0%', ets: '0%', tl3: '0%' }; if ((typeof EC_REAL !== 'undefined' && EC_REAL)) PORT.forEach(x => { progOf[x.key] = x.progress; });
+    const ordered = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPorder(this) : s.porder).map(k => PORTK[k]).filter(Boolean);
     // Kapazität in Prioritätsreihenfolge verteilen
     const gap = {}, gapTeams = {};
     const capRows = CAP_TEAMS.map(([tk, tn, n]) => {
@@ -2565,7 +2581,7 @@ class Component extends DCLogic {
       const amp = x.key === 'pd' ? [pdAmp, x.amp[1], x.amp[2]] : x.amp;
       const g = gap[x.key] || 0;
       const res = g ? { label: '! ' + g + ' h/Wo fehlen', bg: RED, fg: '#FFFFFF', bd: RED, text: RED, title: gapTeams[x.key].join(', ') } : { label: '✓ Gedeckt', bg: GREEN, fg: '#FFFFFF', bd: GREEN, text: GREEN, title: 'Bedarf vollständig eingeplant' };
-      const move = dir => () => { const o = s.porder.slice(), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; this.setState({ porder: o, rMsg: x.name + ' steht jetzt auf Priorität ' + (j + 1) + '.' }); };
+      const move = dir => () => { const o = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPorder(this) : s.porder).slice(), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; this.setState({ porder: o, rMsg: x.name + ' steht jetzt auf Priorität ' + (j + 1) + '.' }); };
       const overB = x.budget[0] > x.budget[1];
       return {
         key: x.key, rank: i + 1, code: x.code, name: x.name, color: x.color, model: x.key === 'tl3' ? ((s.ko && s.ko.model) || 'offen') : x.model, pl: x.key === 'tl3' ? s.zt.pl : x.pl,
@@ -2598,11 +2614,11 @@ class Component extends DCLogic {
       { label: 'Budget gesamt', value: Math.round(sumB[0] / sumB[1] * 100) + ' %', sub: sumB[0] + ' von ' + sumB[1] + ' T€ verbraucht', color: t.text, ring: t.border, pressed: 'false', go: () => this.setState({ rview: 'portfolio', rFilter: 'alle' }) },
       ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (() => { const A = Object.values(s.antraege || {}).filter(a => a && ['eingereicht', 'bewertung', 'rueckfrage'].includes(a.status)); return { label: 'Offene Anträge', value: A.length, sub: A.length ? A.filter(a => a.an === 'Du').length + ' warten auf deine Entscheidung' : 'keine offenen Anträge', color: accentText, ring: t.border, pressed: 'false', go: () => this.setState({ screen: 'eingang' }) }; })() : { label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') })
     ];
-    const rp = d => pct(Math.max(0, Math.min(100, dd(R0, D(d)) / RSPAN * 100)));
-    const rMonths = RMON.map((label, i) => ({ label, left: pct(dd(R0, new Date(2026, 5 + i, 1)) / RSPAN * 100) }));
+    const rp = d => pct(Math.max(0, Math.min(100, dd(R0, D(d)) / dd(R0, R1) * 100)));
+    const rMonths = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecRoadMonths() : RMON.map((label, i) => ({ label, left: pct(dd(R0, new Date(2026, 5 + i, 1)) / dd(R0, R1) * 100) }));
     const roadRows = portAll.map(r => {
       const x = PORTK[r.key], endD = x.end || '2027-07-01';
-      const w = dd(D(x.start), D(endD)) / RSPAN * 100;
+      const w = dd(D(x.start), D(endD)) / dd(R0, R1) * 100;
       return { name: r.rank + '. ' + x.name, color: x.color, light: x.color + '33', bdStyle: x.end ? 'solid' : 'dashed', left: rp(x.start), width: pct(Math.max(w, 1)),
         done: x.end ? r.progress : '0%', title: x.name + ': ' + fmt(D(x.start)) + D(x.start).getFullYear() + ' bis ' + (x.end ? fmt(D(x.end)) + D(x.end).getFullYear() : 'laufend') + ' · ' + r.progress + ' erledigt',
         open: () => PROJ_OPEN[x.key] ? this.openProject(x.key) : this.setState({ rMsg: x.name + ' startet am ' + fmt(D(x.start)) + D(x.start).getFullYear() + '. Die Planung legt die Projektleitung nach dem Kick-off an.' }),
@@ -2637,7 +2653,7 @@ class Component extends DCLogic {
     const tLoad = k => { const ms = TEAMS[k].members.filter(m => m[2][1] > 0); return Math.round(ms.reduce((acc, m) => acc + m[2][1], 0) / Math.max(1, ms.length)); };
     const tOpen = k => TEAMS[k].inbox.concat((s.teamAdd || {})[k] || []).filter(it => !s.claimed[it.id]).length;
     const bossOf = BOSS[target], inProj = nts.proj !== 'Ohne Projekt';
-    const mode = toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));
+    const mode = ((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA) ? (!forOther || toTeam ? 'ich' : 'projekt') : toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));
     const selfApproved = mode !== 'extern' && mode !== 'team' && mode !== 'teamq';
     const ldBefore = toTeam ? tLoad(ntTk) : LOAD47[target], ldAfter = Math.round(ldBefore + nts.h / PLAN_H * 100 / (toTeam ? ntT.members.length : 1));
     const setNt = patch => () => this.setState({ nt: Object.assign({}, nts, patch) });
@@ -2676,7 +2692,7 @@ class Component extends DCLogic {
       needChips: ['egal'].concat(ntT.skills).map(sk => { const on = (nts.need || 'egal') === sk; return { label: sk === 'egal' ? 'keine Vorgabe' : sk + ' ≥ 3', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: setNt({ need: sk }) }; }),
       more: !!nts.more, moreOpen: nts.more ? 'true' : 'false', moreIcon: nts.more ? '▾' : '▸', moreToggle: setNt({ more: !nts.more }),
       moreSum: [(nts.rep || 'nie') !== 'nie' ? '🔁 ' + nts.rep : 'einmalig', (nts.co || []).length ? '👥 ' + nts.co.join(', ') : ''].filter(Boolean).join(' · '),
-      forBtns: [['ich', 'Ich'], ['andere', 'Eine Person'], ['team', 'Ein Team']].map(([k, label]) => ({ label, pressed: nts.who === k ? 'true' : 'false', bg: nts.who === k ? t.surface : 'transparent', fg: nts.who === k ? t.text : t.muted, go: setNt({ who: k }) })),
+      forBtns: [['ich', 'Ich'], ['andere', 'Eine Person']].concat(((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA) ? [] : [['team', 'Ein Team']]).map(([k, label]) => ({ label, pressed: nts.who === k ? 'true' : 'false', bg: nts.who === k ? t.surface : 'transparent', fg: nts.who === k ? t.text : t.muted, go: setNt({ who: k }) })),
       pq: nts.pq || '', setPq: e => this.setState({ nt: Object.assign({}, this.state.nt, { pq: e && e.target ? e.target.value : '' }) }),
       pqInfo: (q0 => q0 ? (h0 => h0 + ' Treffer' + (h0 > 8 ? ', die ersten 8. Genauer suchen, z. B. mit Abteilung.' : ''))(NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).length) : 'Vorschläge: dein Umfeld. Die Suche findet alle 500 Kollegen nach Name oder Abteilung.')((nts.pq || '').trim().toLowerCase()),
       people: ((q0 => q0 ? NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).slice(0, 8) : NT_PEOPLE.concat(nts.person && !NT_PEOPLE.includes(nts.person) ? [nts.person] : []))((nts.pq || '').trim().toLowerCase())).map(n => Object.assign(pick(nts.person === n, n, { person: n }), { name: n, ini: ini(n), av: AV[n] || accent, boss: (TEAM_OF[n] === TEAM_OF['Du'] ? 'Dein Team' : 'Team ' + TEAM_OF[n]) + ' · Chef: ' + (BOSS[n] === 'Du' ? 'du' : BOSS[n]), load: (LOAD47[n] || 50) + ' %', loadColor: (LOAD47[n] || 50) >= 90 ? '#A33F06' : t.text })),
@@ -2719,7 +2735,7 @@ class Component extends DCLogic {
             mvMsg: n.kindLabel + ' „' + nodeTitle + '“ angelegt' + (par ? ' in „' + par.name + '“' : '') + ', ' + (nKind === 'phase' ? fmt(D(n.start)) + ' bis ' + fmt(D(n.end)) : 'Termin ' + fmt(D(n.end))) + ' · alle Projektmitglieder sehen es sofort.' + fitMsg });
         }
         const title = (nts.title || '').trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
-        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am 13.11.', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
+        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
         if (toTeam) { const due = nts.due || '2026-11-20', id = 'tq' + (s.rev || 0) + '_' + s.sent.length, need = nts.need && nts.need !== 'egal' ? nts.need + ' ≥ 3' : 'keine Vorgabe';
           const it = { id, type: 'Von dir', typeBg: '#5B2D90', title, needs: need, due: due.slice(8, 10) + '.' + due.slice(5, 7) + '.', dueIso: due, h: +nts.h || 4, suggest: 'Teamleitung ' + ntT.lead + ' verteilt', sug: ntT.lead, proj: nts.proj, from: 'Du', repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null };
           return this.setState({ rev: (s.rev || 0) + 1, teamAdd: Object.assign({}, s.teamAdd, { [ntTk]: ((s.teamAdd || {})[ntTk] || []).concat([it]) }),
@@ -2743,17 +2759,17 @@ class Component extends DCLogic {
         const rt = s.reqTxt[q.id] ? ': „' + s.reqTxt[q.id] + '“' : '';
         note = a === 'an' ? 'Steht jetzt in deiner Liste und zählt in deine Kapazität: KW 47 86 % → 100 %.' : (a === 'ab' ? q.from + ' wurde informiert' + rt + ' und kann die Aufgabe jemand anderem geben.' : (a === 'termin' ? q.from + ' bekommt deinen Vorschlag zur Bestätigung' + rt + '.' : ''));
       } else if (q.kind === 'extern') {
-        chip = Object.assign({}, waitChip, { label: 'Wartet auf Freigabe H. Lorenz' });
+        chip = Object.assign({}, waitChip, { label: 'Wartet auf Freigabe ' + (window.EC_CHEF || 'Geschäftsleitung') + '' });
         if (!s.reqObj[q.id]) acts = [Object.assign({ label: 'Einwand schreiben …', go: openCmp('rq:' + q.id + ':einwand') }, btnS)];
-        else note = 'Einwand an H. Lorenz und ' + q.from + ' gesendet: „' + s.reqObj[q.id] + '“';
+        else note = 'Einwand an ' + (window.EC_CHEF || 'Geschäftsleitung') + ' und ' + q.from + ' gesendet: „' + s.reqObj[q.id] + '“';
       } else {
         chip = Object.assign({}, okChip, { label: '✓ Im Projekt zugewiesen' });
         note = 'Projektaufgabe nach Projektrolle, keine Freigabe nötig. Zählt in deinen Projektanteil Retrofit Linie 2.';
       }
       const RQC = {
         termin: { title: 'Welcher Termin passt dir, und warum?', chips: ['26.11. passt mir', '04.12. passt mir', 'Erst nach der FAT', 'Nur mit 2 h statt ' + q.h + ' h'], send: 'Vorschlag senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'termin' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
-        ab: { title: 'Warum lehnst du ab? ' + q.from + ' sieht deine Begründung.', chips: ['Kapazität in KW 47 voll', 'Fehlende Qualifikation', 'Gehört zu einem anderen Team', 'Bitte erst mit H. Lorenz abstimmen'], send: 'Ablehnen und senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'ab' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
-        einwand: { title: 'Dein Einwand an H. Lorenz und ' + q.from, chips: ['Termin zu knapp', 'Kapazität in KW 47 voll', 'Andere Person besser geeignet', 'Inhalt unklar, bitte Rücksprache'], send: 'Einwand senden', onSend: v => this.setState({ reqObj: Object.assign({}, this.state.reqObj, { [q.id]: v }) }) } };
+        ab: { title: 'Warum lehnst du ab? ' + q.from + ' sieht deine Begründung.', chips: ['Kapazität in KW 47 voll', 'Fehlende Qualifikation', 'Gehört zu einem anderen Team', 'Bitte erst mit ' + (window.EC_CHEF || 'Geschäftsleitung') + ' abstimmen'], send: 'Ablehnen und senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'ab' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
+        einwand: { title: 'Dein Einwand an ' + (window.EC_CHEF || 'Geschäftsleitung') + ' und ' + q.from, chips: ['Termin zu knapp', 'Kapazität in KW 47 voll', 'Andere Person besser geeignet', 'Inhalt unklar, bitte Rücksprache'], send: 'Einwand senden', onSend: v => this.setState({ reqObj: Object.assign({}, this.state.reqObj, { [q.id]: v }) }) } };
       const ck = Object.keys(RQC).find(k => s.cmpOpen === 'rq:' + q.id + ':' + k);
       if (ck) acts = [];
       return { title: q.title, from: q.from, ini: ini(q.from), av: AV[q.from] || accent, proj: q.proj, h: q.h + ' h', due: q.due, chip, acts, note, hasNote: !!note, cmp: ck ? cmp('rq:' + q.id + ':' + ck, RQC[ck]) : noCmp };
@@ -2778,9 +2794,9 @@ class Component extends DCLogic {
     const aTeams = CAP_TEAMS.map(([tk, tn]) => { const on = !!s.aTeams[tk]; return { label: tn, mark: on ? '✓ ' : '', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => { const o = Object.assign({}, s.aTeams); o[tk] = !o[tk]; this.setState({ aTeams: o }); } }; });
     const aEff = EFF.map((l, i) => opt(s.aEff, i, l, 'aEff'));
     const aStart = STARTS.map((l, i) => opt(s.aStartI, i, l, 'aStartI'));
-    const capNow = capFill(s.porder.map(k => PORTK[k]));
+    const capNow = capFill(((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPorder(this) : s.porder).map(k => PORTK[k]).filter(Boolean));
     const aCap = CAP_TEAMS.filter(([tk]) => s.aTeams[tk]).map(([tk, tn, n]) => { const f = capNow.free[tk]; return { name: tn, text: f >= 0 ? f + ' h/Woche frei' : 'schon ' + (-f) + ' h/Woche überplant', color: f > 0 ? GREEN : RED, w: pct(Math.max(0, f) / (n * PLAN_H) * 100) }; });
-    const aSum = [['Titel', (s.aForm || {}).titel || '(noch ohne Titel)'], ['Einordnung', aZone.name + ': ' + aZone.model], ['Themen', s.aThemeSel.map((k, j) => TH[k].name + (j === 0 ? ' (Hauptthema)' : '')).join(', ') || 'noch keine gewählt'], ['Bereiche', CAP_TEAMS.filter(([tk]) => s.aTeams[tk]).map(c => c[1]).join(', ') || 'noch keine gewählt'], ['Aufwand', EFF[s.aEff]], ['Wunschstart', STARTS[s.aStartI]], ['Geht an', 'H. Lorenz, dein Chef']].map(([k, v]) => ({ k, v }));
+    const aSum = [['Titel', (s.aForm || {}).titel || '(noch ohne Titel)'], ['Einordnung', aZone.name + ': ' + aZone.model], ['Themen', s.aThemeSel.map((k, j) => TH[k].name + (j === 0 ? ' (Hauptthema)' : '')).join(', ') || 'noch keine gewählt'], ['Bereiche', CAP_TEAMS.filter(([tk]) => s.aTeams[tk]).map(c => c[1]).join(', ') || 'noch keine gewählt'], ['Aufwand', EFF[s.aEff]], ['Wunschstart', STARTS[s.aStartI]], ['Geht an', '' + (window.EC_CHEF || 'Geschäftsleitung') + ', dein Chef']].map(([k, v]) => ({ k, v }));
     const aF = (() => { const F = s.aForm || {}, o = {}; ['titel', 'anlass', 'ziel', 'nutzen'].forEach(k => { o[k] = F[k] || ''; o['set_' + k] = e => this.setState({ aForm: Object.assign({}, this.state.aForm, { [k]: e && e.target ? e.target.value : '' }) }); }); return o; })();
     const aLast = s.aStep === 4;
     const aNext = { label: aLast ? 'Einreichen' : 'Weiter', go: () => (aLast ? ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.antragSubmit({ zone: aZone.name + ': ' + aZone.model, themen: s.aThemeSel.map(k => TH[k].name), bereiche: CAP_TEAMS.filter(([tk]) => s.aTeams[tk]).map(c => c[1]), aufwand: EFF[s.aEff], start: STARTS[s.aStartI] }) : this.setState({ aSent: true, screen: 'projekte', aStep: 1, aMsg: '' })) : (s.aStep === 1 && (typeof EC_REAL !== 'undefined' && EC_REAL) && !((s.aForm || {}).titel || '').trim() ? this.setState({ aMsg: 'Bitte einen Titel eingeben.' }) : this.setState({ aStep: s.aStep + 1, aMsg: '' }))) };
@@ -2794,9 +2810,9 @@ class Component extends DCLogic {
         note: st === 'rueckfrage' ? 'Rückfrage von ' + a.an + ': „' + (a.frage || '') + '“' : (st === 'genehmigt' ? 'Genehmigt von ' + a.an + '. Das Projekt „' + a.titel + '“ steht unter Projekte, du bist Projektleitung.' : (st === 'abgelehnt' ? 'Abgelehnt von ' + a.an + (a.grund ? ': „' + a.grund + '“' : '.') : (a.antwort ? 'Deine Antwort: „' + a.antwort + '“. Der Antrag ist wieder in Bewertung.' : a.an + ' ist benachrichtigt. Bei jeder Änderung bekommst du eine Nachricht.'))),
         noteColor: st === 'rueckfrage' ? accentText : (st === 'abgelehnt' ? RED : t.muted), hasNote: true, canAnswer: st === 'rueckfrage' && s.cmpOpen !== key, answer: openCmp(key),
         cmp: cmp(key, { title: 'Deine Antwort an ' + a.an, ph: 'Antwort auf die Rückfrage', send: 'Antwort senden', chips: [], onSend: v => this.setState({ antraege: Object.assign({}, this.state.antraege, { [a.id]: Object.assign({}, a, { status: 'bewertung', antwort: v }) }) }) }) }); });
-    if (s.aSent && !(typeof EC_REAL !== 'undefined' && EC_REAL)) myAntraege.push({ name: 'Schnellwechsel-Greifer Roboterzelle L3', sub: 'Eingereicht heute · bei H. Lorenz', steps: stepRow(1, ['Eingereicht', 'In Bewertung', 'Entscheidung', 'Projekt angelegt']), note: 'H. Lorenz ist benachrichtigt. Bei jeder Änderung bekommst du eine Nachricht.', noteColor: t.muted, hasNote: true, canAnswer: false, answer: () => {}, cmp: noCmp });
-    if (!(typeof EC_REAL !== 'undefined' && EC_REAL)) myAntraege.push({ name: 'Energiemonitoring Druckluft Halle 1', sub: 'Eingereicht 21.10.2026 · bei H. Lorenz', steps: stepRow(1, ['Eingereicht', s.aAnswered ? 'In Bewertung' : 'Rückfrage', 'Entscheidung', 'Projekt angelegt']),
-      note: s.aAnswered ? 'Deine Antwort: „' + s.aAnswered + '“. Der Antrag ist wieder in Bewertung.' : 'Rückfrage von H. Lorenz: „Welche Einsparung erwartest du pro Jahr?“', noteColor: s.aAnswered ? t.muted : accentText, hasNote: true, canAnswer: !s.aAnswered && s.cmpOpen !== 'ma:etd', answer: openCmp('ma:etd'), cmp: cmp('ma:etd', { title: 'Deine Antwort an H. Lorenz', ph: 'Eigene Antwort schreiben, z. B. Einsparung, Annahmen, Quelle', chips: ['ca. 10.000 € pro Jahr', 'ca. 18.000 € pro Jahr', 'noch nicht bezifferbar, Messung läuft bis 30.11.', 'Rechnung hänge ich an'], send: 'Antwort senden', err: 'Bitte eine Antwort schreiben oder einen Vorschlag anklicken.', onSend: v => this.setState({ aAnswered: v }) }) });
+    if (s.aSent && !(typeof EC_REAL !== 'undefined' && EC_REAL)) myAntraege.push({ name: 'Schnellwechsel-Greifer Roboterzelle L3', sub: 'Eingereicht heute · bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '', steps: stepRow(1, ['Eingereicht', 'In Bewertung', 'Entscheidung', 'Projekt angelegt']), note: '' + (window.EC_CHEF || 'Geschäftsleitung') + ' ist benachrichtigt. Bei jeder Änderung bekommst du eine Nachricht.', noteColor: t.muted, hasNote: true, canAnswer: false, answer: () => {}, cmp: noCmp });
+    if (!(typeof EC_REAL !== 'undefined' && EC_REAL)) myAntraege.push({ name: 'Energiemonitoring Druckluft Halle 1', sub: 'Eingereicht 21.10.2026 · bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '', steps: stepRow(1, ['Eingereicht', s.aAnswered ? 'In Bewertung' : 'Rückfrage', 'Entscheidung', 'Projekt angelegt']),
+      note: s.aAnswered ? 'Deine Antwort: „' + s.aAnswered + '“. Der Antrag ist wieder in Bewertung.' : 'Rückfrage von ' + (window.EC_CHEF || 'Geschäftsleitung') + ': „Welche Einsparung erwartest du pro Jahr?“', noteColor: s.aAnswered ? t.muted : accentText, hasNote: true, canAnswer: !s.aAnswered && s.cmpOpen !== 'ma:etd', answer: openCmp('ma:etd'), cmp: cmp('ma:etd', { title: 'Deine Antwort an ' + (window.EC_CHEF || 'Geschäftsleitung') + '', ph: 'Eigene Antwort schreiben, z. B. Einsparung, Annahmen, Quelle', chips: ['ca. 10.000 € pro Jahr', 'ca. 18.000 € pro Jahr', 'noch nicht bezifferbar, Messung läuft bis 30.11.', 'Rechnung hänge ich an'], send: 'Antwort senden', err: 'Bitte eine Antwort schreiben oder einen Vorschlag anklicken.', onSend: v => this.setState({ aAnswered: v }) }) });
     if (!(typeof EC_REAL !== 'undefined' && EC_REAL)) myAntraege.push({ name: 'Ersatzteillager digital', sub: 'Eingereicht 02.10.2026 · genehmigt 02.11.2026', steps: stepRow(4, ['Eingereicht', 'In Bewertung', 'Genehmigt', 'Projekt angelegt']), note: 'Projektleitung D. Petrov, Start 01.12.2026.', noteColor: t.muted, hasNote: true, canAnswer: false, answer: () => {}, cmp: noCmp });
 
     const ztS = s.zt, baseOrder = s.porder.filter(k => k !== 'tl3');
@@ -2823,7 +2839,7 @@ class Component extends DCLogic {
     };
 
     // Verwaltung
-    const BK = s.screen === 'pn' ? s.upSel : (['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42'), bPl = PL_OF[BK] || 'Du', bCan = bPl === 'Du', B0 = this.briefOf(BK), bEd = s.briefEdit === BK, BF = s.briefF || {}, bTh = this.themesOf(BK), bSel = BF.th || bTh;
+    const BK = s.screen === 'pn' ? s.upSel : (ecIsProj(s.proj) ? s.proj : 'sm42'), bPl = PL_OF[BK] || 'Du', bCan = bPl === 'Du', B0 = this.briefOf(BK), bEd = s.briefEdit === BK, BF = s.briefF || {}, bTh = this.themesOf(BK), bSel = BF.th || bTh;
     const brief = { edit: bEd, view: !bEd, canEdit: bCan && !bEd, cant: !bCan, canTxt: 'Ändern kann die Projektleitung (' + bPl + ').', hasMsg: !!s.briefMsg && !bEd, msg: s.briefMsg || '',
       rows: [['auf', 'Auftrag', 'Was ist zu tun?'], ['ziel', 'Ziel', 'Woran messen wir den Erfolg?'], ['nutzen', 'Nutzen', 'Warum, für wen, was bringt es?']].map(([k, l, q]) => ({ label: l, q, text: B0[k] || '', has: !!B0[k], none: !B0[k], val: BF[k] !== undefined ? BF[k] : (B0[k] || ''), set: e => this.setState({ briefF: Object.assign({}, this.state.briefF, { [k]: e && e.target ? e.target.value : '' }) }) })),
       themes: bTh.filter(k => TH[k]).map((k, j) => ({ label: TH[k].name, color: TH[k].color, main: j === 0 ? '★ ' : '' })), noThemes: !bTh.length,
@@ -2837,7 +2853,7 @@ class Component extends DCLogic {
       thErr: !!BF.err && !bSel.length };
     const ER = s.erst || null, erApp = !!ER && ER.stage === 'app', erLogin = !!ER && ER.stage === 'login', erF = s.erF || {}, erT = ER ? ER.tasks || [] : [], erP = ER ? ER.projects || [] : [], erTi = ER ? ER.tiles || [] : [], erFirma = !!ER && ER.type === 'firma';
     const erSet = patch => this.setState({ erst: Object.assign({}, this.state.erst, patch) }), erIn = k => e => this.setState({ erF: Object.assign({}, this.state.erF, { [k]: e && e.target ? e.target.value : '' }) });
-    const erD = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : ''), erToday = '2026-11-13', erIn7 = this.isoAdd(erToday, 7), erPn = id => ((erP.find(p0 => p0.id === id) || {}).name || '');
+    const erD = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : ''), erToday = TODAY_ISO, erIn7 = this.isoAdd(erToday, 7), erPn = id => ((erP.find(p0 => p0.id === id) || {}).name || '');
     const erEnter = (via, type, name, email, company) => { const iv = ER && ER.invite && !ER.invite.bad ? ER.invite : null; let extra = {}, join = null, msg = '';
       if (iv) { const bad = this.invCheck(iv); if (bad) return this.setState({ erMsg: bad }); const r = this.invJoin(iv, email); if (r.err) return this.setState({ erMsg: r.err }); extra = Object.assign({ invites: r.invites }, r.patch); join = r.join; msg = r.msg; if (join.firma) { type = 'firma'; company = join.firma; } }
       this.setState(Object.assign({ erst: Object.assign({}, this.state.erst, { stage: 'app', via, type, name, email, company: company || '', joined: join, joinMsg: msg, guest: !!iv && /Gast/.test(iv.r || ''), tutOff: !!iv }), erVia: null, erF: {}, screen: 'start', panel: null, navOpen: false, erMsg: '' }, extra)); };
@@ -2864,8 +2880,8 @@ class Component extends DCLogic {
     const erUnodes = erU.reduce((a, u) => a.concat((u.nodes || []).map(n => ({ n, u }))), []).filter(z => z.n.end >= erToday).sort((a, b) => (a.n.end < b.n.end ? -1 : 1)).slice(0, 6);
     const erWeek = Array.from({ length: 7 }, (_, i) => { const iso = this.isoAdd(erToday, i), its = erOpenAll.filter(z => z.due === iso); return { day: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(iso + 'T12:00:00').getDay()] + ' ' + erD(iso), n: its.length ? its.length + (its.length === 1 ? ' Aufgabe' : ' Aufgaben') : '–', titles: its.slice(0, 3).map(z => z.x.title).join(' · '), bg: i === 0 ? t.soft : t.surface2 }; });
     const er = { login: erLogin, app: erApp, firma: erFirma, privat: erApp && !erFirma, name: ER ? ER.name || '' : '', who: ER ? (ER.name || '') + (ER.email ? ' · ' + ER.email : '') : '', viaTxt: ER ? ({ mail: 'E-Mail und Passwort', apple: 'Apple', google: 'Google', facebook: 'Facebook', sso: 'Firmen-SSO (' + (ER.company || '') + ')' })[ER.via] || '' : '',
-      startDemo: () => this.setState(this.erStartPatch(null)),
-      exit: () => { const base = (ER && ER.baseU) || [], keep = (this.state.uprojs || []).filter(u => base.includes(u.key)), gone = (this.state.uprojs || []).filter(u => !base.includes(u.key)).map(u => u.name);
+      startDemo: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null))),
+      exit: () => { if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return window.ecLogout(); const base = (ER && ER.baseU) || [], keep = (this.state.uprojs || []).filter(u => base.includes(u.key)), gone = (this.state.uprojs || []).filter(u => !base.includes(u.key)).map(u => u.name);
         for (let i = TASKS.length - 1; i >= 0; i--) if (gone.includes(TASKS[i].proj)) { delete TASK[TASKS[i].id]; TASKS.splice(i, 1); }
         try { if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* ohne Verlauf */ }
         this.setState({ erst: null, erVia: null, erF: {}, screen: 'start', panel: null, uprojs: keep, invOpen: false, rev: (this.state.rev || 0) + 1 }); },
@@ -2911,12 +2927,12 @@ class Component extends DCLogic {
       notApp: !erApp, tut: erTut, tutN: erAll ? '' : 'Schritt ' + (erCur + 1) + ' von ' + erSteps.length, tutTitle: erAll ? '🎉 Geschafft!' : erStep[1], tutText: erAll ? 'Du kennst jetzt die Grundlagen. Teams, Berichte und Wissen kommen dazu, sobald du einem Team oder einer Firma beitrittst, zum Beispiel über einen Einladungslink.' : erStep[2],
       tutBar: erSteps.map((x, i) => ({ c: x[3] ? '#107C10' : (i === erCur ? accent : t.border) })), tutGo: () => { if (!erStep) return; if (erStep[4] === 'pn') { const u0 = (this.state.uprojs || []).filter(u => !(ER.baseU || []).includes(u.key))[0]; return u0 ? this.setState({ screen: 'pn', upSel: u0.key, upTab: 'aufgaben', panel: null, navOpen: false }) : this.setState({ screen: 'projekte' }); } this.setState({ screen: erStep[4], panel: null, navOpen: false, layOpen: erStep[0] === 'start' ? 'erstart' : this.state.layOpen }); }, tutCanGo: !erAll, tutAll: erAll,
       tutOff: () => erSet({ tutOff: true }), tutOn: () => erSet({ tutOff: false }), tutHidden: erApp && !!ER.tutOff };
-    const IVF = s.invF || { s: 'projekt', k: '', r: '', days: 7, max: 0, d: '', ap: false }, invBy = ER ? (ER.name || 'Du') : 'Manuel Jung';
+    const IVF = s.invF || { s: 'projekt', k: '', r: '', days: 7, max: 0, d: '', ap: false }, invBy = ER ? (ER.name || 'Du') : ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecMe ? window.ecMe.name : 'Manuel Jung');
     const invScopes = ER ? [['projekt', 'Projekt'], ['team', 'Team']].concat(erFirma ? [['firma', 'Firma']] : []) : [['firma', 'Firma'], ['team', 'Team'], ['projekt', 'Projekt']];
     const invTargets = IVF.s === 'projekt' ? (ER ? erU.filter(u => !u.invited).map(u => [u.key, u.name]) : Object.keys(PNAME_OF).map(k => [k, PNAME_OF[k]])) : (IVF.s === 'team' ? (ER ? [['meinteam', 'Team von ' + invBy]] : Object.keys(TEAMS).map(k => [k, 'Team ' + TEAMS[k].name])) : [['firma', ER ? (ER.company || 'Meine Firma') : 'Musterwerk GmbH']]);
     const invRoles = IVF.s === 'projekt' ? ['Mitglied', 'Gast (extern, nur dieses Projekt)', 'Projektleitung'] : (IVF.s === 'team' ? ['Mitglied', 'Teamleitung'] : ['Mitarbeiter', 'Admin']);
     const invK = invTargets.some(x => x[0] === IVF.k) ? IVF.k : (invTargets[0] || [''])[0], invR = invRoles.includes(IVF.r) ? IVF.r : invRoles[0], setIF = p => this.setState({ invF: Object.assign({}, IVF, { k: invK, r: invR }, p), invLink: '' });
-    const invList = (s.invites || []).map(x => ({ name: ({ projekt: 'Projekt', team: 'Team', firma: 'Firma' })[x.s] + ' „' + x.n + '“', role: x.r, exp: 'gültig bis ' + erD(x.exp), uses: (x.uses || 0) + (x.max ? ' von ' + x.max : '') + ' genutzt', st: x.st === 'widerrufen' ? 'widerrufen' : (x.exp < '2026-11-13' ? 'abgelaufen' : (x.max && x.uses >= x.max ? 'aufgebraucht' : 'aktiv')), stC: x.st === 'widerrufen' ? '#C50F1F' : '#107C10', link: x.link, active: x.st !== 'widerrufen',
+    const invList = (s.invites || []).map(x => ({ name: ({ projekt: 'Projekt', team: 'Team', firma: 'Firma' })[x.s] + ' „' + x.n + '“', role: x.r, exp: 'gültig bis ' + erD(x.exp), uses: (x.uses || 0) + (x.max ? ' von ' + x.max : '') + ' genutzt', st: x.st === 'widerrufen' ? 'widerrufen' : (x.exp < TODAY_ISO ? 'abgelaufen' : (x.max && x.uses >= x.max ? 'aufgebraucht' : 'aktiv')), stC: x.st === 'widerrufen' ? '#C50F1F' : '#107C10', link: x.link, active: x.st !== 'widerrufen',
       copy: () => { let ok2 = false; try { navigator.clipboard.writeText(x.link); ok2 = true; } catch (e) { ok2 = false; } if (typeof window !== 'undefined') window.__ecLastCopy = x.link; this.setState({ invMsg: ok2 ? 'Link kopiert.' : 'Link markieren und kopieren: ' + x.link }); },
       revoke: () => this.setState({ invites: (this.state.invites || []).map(y => (y.code === x.code ? Object.assign({}, y, { st: 'widerrufen' }) : y)), invMsg: 'Einladung widerrufen. Der Link funktioniert nicht mehr.' }), joined: (x.joined || []).join(', '), hasJoined: !!(x.joined || []).length }));
     const inv = { open: !!s.invOpen, close: () => this.setState({ invOpen: false }), openAdmin: () => this.setState({ invOpen: true, invF: { s: 'firma', k: 'firma', r: '', days: 7, max: 0, d: '', ap: false }, invLink: '', invMsg: '' }),
@@ -2924,7 +2940,7 @@ class Component extends DCLogic {
       roles: invRoles.map(r => erChip(invR === r, r, () => setIF({ r }))), days: [[1, '1 Tag'], [7, '7 Tage'], [30, '30 Tage']].map(([d, l]) => erChip((IVF.days || 7) === d, l, () => setIF({ days: d }))),
       maxes: [[1, 'einmal'], [10, 'bis 10×'], [0, 'unbegrenzt']].map(([m, l]) => erChip((IVF.max || 0) === m, l, () => setIF({ max: m }))), dom: IVF.d || '', setDom: e => setIF({ d: e && e.target ? e.target.value : '' }),
       apOn: IVF.ap ? 'true' : 'false', apLabel: (IVF.ap ? '✓ ' : '+ ') + 'Admin muss den Beitritt freigeben', apToggle: () => setIF({ ap: !IVF.ap }), showAp: IVF.s !== 'projekt' || !ER, guestNote: /Gast/.test(invR) ? 'Gäste (Kunden, Lieferanten) sehen nur dieses eine Projekt, keine anderen Projekte, Teams oder Personen.' : '',
-      create: () => { if (!invK) return this.setState({ invMsg: 'Erst ein Projekt anlegen, dann einladen.' }); const name = (invTargets.find(x => x[0] === invK) || ['', ''])[1].replace(/^Team /, ''), code = Math.random().toString(36).slice(2, 8), exp = this.isoAdd('2026-11-13', IVF.days || 7);
+      create: () => { if (!invK) return this.setState({ invMsg: 'Erst ein Projekt anlegen, dann einladen.' }); const name = (invTargets.find(x => x[0] === invK) || ['', ''])[1].replace(/^Team /, ''), code = Math.random().toString(36).slice(2, 8), exp = this.isoAdd(TODAY_ISO, IVF.days || 7);
         const tok = this.invEncode({ v: 1, c: code, s: IVF.s, k: invK, n: name, r: invR, by: invBy, exp, d: (IVF.d || '').trim().replace(/^@/, ''), ap: !!IVF.ap }), link = this.invBase() + '#einladung=' + tok;
         this.setState({ invites: [{ code, s: IVF.s, k: invK, n: name, r: invR, exp, max: IVF.max || 0, uses: 0, link, st: 'aktiv', d: IVF.d || '' }].concat(this.state.invites || []), invLink: link, invMsg: 'Einladungslink erzeugt. Kopieren und per Mail, Teams oder Chat verschicken.' }); },
       link: s.invLink || '', hasLink: !!s.invLink, msg: s.invMsg || '', hasMsg: !!s.invMsg,
@@ -2954,7 +2970,7 @@ class Component extends DCLogic {
     const WN = [['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
       ['18.11.', 'Word-Berichte', 'Status, Abnahme, Abschluss und Besprechung als .docx, auch aus deiner Word-Vorlage mit Platzhaltern.', goP('status', { wordOpen: true })],
       ['18.11.', 'Plan gegen Ist mit Prognose', 'Geplant, erreicht und Kosten im Vergleich, mit Prognose für Ende und Gesamtkosten.', goP('status')],
-      ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => this.setState(this.erStartPatch(null))],
+      ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null)))],
       ['18.11.', 'Einladungslinks', 'Link für Projekt, Team oder Firma erzeugen, kopieren und verschicken. Externe treten damit bei, auch als Gast.', () => this.setState({ screen: 'admin', adview: 'einl', wnOpen: false, panel: null })],
       ['18.11.', 'Feedback direkt aus dem Entwurf', '„💬 Feedback geben“ links unten oder auf der Startseite. Ort und Gerät schreibt das Cockpit selbst dazu.', null],
       ['17.11.', 'Abhängigkeiten im Gantt', 'Nachfolger hängen automatisch am Vorgänger, Pfeile zeigen den Ablauf, der kritische Pfad ist rot.', goP('planung', { mview: Object.assign({}, s.mview, { sm42p: 'gantt' }) })],
@@ -2965,7 +2981,7 @@ class Component extends DCLogic {
       ['17.11.', 'Teams-Dashboard anpassen', 'Bereiche ein- und ausblenden, verschieben, halbe oder ganze Breite.', () => this.setState({ screen: 'teams', wnOpen: false, panel: null })],
       ['17.11.', 'Rückfrage vor dem Löschen', 'Spalten, Projekte, Risiken und mehr werden erst nach „Ja, löschen“ entfernt.', null]];
     const wn = { open: () => this.setState({ wnOpen: true, fbOpen: false }), close: () => this.setState({ wnOpen: false }), isOpen: !!s.wnOpen, date: '18.11.', barTxt: 'Word-Berichte aus deiner Vorlage, Plan gegen Ist mit Prognose, LPA-Tool unter Verwaltung › Integrationen.',
-      bar: !s.wnHide && !wnSeen, hide: () => { try { localStorage.setItem('ecWnSeen', WN_VER); } catch (e) { /* ohne Speicher */ } this.setState({ wnHide: true }); },
+      bar: !(typeof EC_REAL !== 'undefined' && EC_REAL) && !s.wnHide && !wnSeen, hide: () => { try { localStorage.setItem('ecWnSeen', WN_VER); } catch (e) { /* ohne Speicher */ } this.setState({ wnHide: true }); },
       items: WN.map(([d, title, txt, go]) => ({ d, title, txt, canTry: !!go, go: go || (() => {}) })) };
     const AV_TABS = [['org', 'Organigramm'], ['personen', 'Personen'], ['regeln', 'Freigabewege'], ['gruppen', 'Gruppen und Vertretung'], ['einl', 'Einladungen'], ['ki', 'KI-Modell'], ['integ', 'Integrationen']];
     const adViews = AV_TABS.map(([k, label]) => ({ label, sel: s.adview === k ? 'true' : 'false', bg: s.adview === k ? t.surface : 'transparent', fg: s.adview === k ? t.text : t.muted, sh: s.adview === k ? '0 1px 3px rgba(0,0,0,0.15)' : 'none', go: () => this.setState({ adview: k, adMsg: '' }) }));
@@ -3046,10 +3062,10 @@ class Component extends DCLogic {
         adMsg: p + ' ist jetzt in ' + u.name + '. Offene Freigaben für ' + p + ' gehen ab sofort an ' + newBoss + ', bereits entschiedene bleiben bei ' + OU[orgOf[p]].lead + '.' });
     } }));
     const orgHist = s.orgHist.concat([
-      { text: 'F. Roth: Automatisierung → Softwareentwicklung, neuer Chef N. Becker', when: '01.10.2026, H. Lorenz' },
-      { text: 'Team Instandhaltung angelegt, Leitung R. Fischer', when: '01.06.2026, H. Lorenz' }
+      { text: 'F. Roth: Automatisierung → Softwareentwicklung, neuer Chef N. Becker', when: '01.10.2026, ' + (window.EC_CHEF || 'Geschäftsleitung') + '' },
+      { text: 'Team Instandhaltung angelegt, Leitung R. Fischer', when: '01.06.2026, ' + (window.EC_CHEF || 'Geschäftsleitung') + '' }
     ]);
-    const VERTR = [{ who: 'R. Fischer', by: 'K. Weber', period: '16.11. bis 20.11.2026', active: false }, { who: 'H. Lorenz', by: 'Du', period: '21.12.2026 bis 06.01.2027', active: false }];
+    const VERTR = [{ who: 'R. Fischer', by: 'K. Weber', period: '16.11. bis 20.11.2026', active: false }, { who: (window.EC_CHEF || 'Geschäftsleitung'), by: 'Du', period: '21.12.2026 bis 06.01.2027', active: false }];
     if (s.vtSet) VERTR.push({ who: 'Du', by: s.vtBy, period: '21.12.2026 bis 06.01.2027', active: false, mine: true });
     const vertrList = VERTR.map(v => ({ who: v.who === 'Du' ? 'Du' : v.who, by: v.by === 'Du' ? 'dir' : v.by, period: v.period, state: v.mine ? 'neu' : 'geplant', bg: v.mine ? GREEN : t.surface2, fg: v.mine ? '#FFFFFF' : t.text, bd: v.mine ? GREEN : t.strong }));
     const vtPick = ['S. Keller', 'L. Wagner', 'N. Becker'].map(n => ({ label: n, pressed: s.vtBy === n ? 'true' : 'false', ring: s.vtBy === n ? accent : t.border, bg: s.vtBy === n ? t.soft : t.surface, go: () => this.setState({ vtBy: n }) }));
@@ -3067,7 +3083,7 @@ class Component extends DCLogic {
     const rules = RULES.map(([k, what, who, rk]) => {
       const n = rk ? s.rem[rk] : 0;
       const setR = d => () => { const o = Object.assign({}, s.rem); o[rk] = Math.max(1, Math.min(10, n + d)); this.setState({ rem: o }); };
-      return { what, who, hasRem: !!rk, fixed: !rk, fixedText: 'festgelegt am 13.11.2026', rem: 'nach ' + n + (n === 1 ? ' Arbeitstag' : ' Arbeitstagen'),
+      return { what, who, hasRem: !!rk, fixed: !rk, fixedText: 'festgelegt am ' + TODAY_DE + '', rem: 'nach ' + n + (n === 1 ? ' Arbeitstag' : ' Arbeitstagen'),
         minus: rk ? setR(-1) : () => {}, plus: rk ? setR(1) : () => {}, minusLabel: what + ': Erinnerung früher', plusLabel: what + ': Erinnerung später' };
     });
     const pfBtns = [70, 75, 80, 85].map(v => ({ label: v + ' %', pressed: s.planF === v ? 'true' : 'false', ring: s.planF === v ? accent : t.border, bg: s.planF === v ? t.soft : t.surface, go: () => this.setState({ planF: v }) }));
@@ -3107,23 +3123,24 @@ class Component extends DCLogic {
 
     // Ansichten (Liste, Board, Kalender, Personen, PSP, Meilensteine, Gantt, Verfolgbarkeit) für Meine Arbeit und alle Projekte
     const PKS = ['sm42', 'rl2', 'pd', 'ih'];
-    const mvPk = PKS.includes(s.proj) ? s.proj : 'sm42';
+    const mvPk = ecIsProj(s.proj) ? s.proj : 'sm42';
     const mvProj = s.screen === 'projekt';
     const mvPlan = mvProj && s.ptab === 'planung';
     const mvCtx = mvProj ? mvPk + (mvPlan ? 'p' : '') : 'arbeit';
     const mvFrom = mvPlan ? 'planung' : (mvProj ? 'aufgaben' : 'arbeit');
     const PINFO = { sm42: [TREE, 'SM42 Schraubstation', '#0F6CBD', START, END], pd: [PD_TREE, 'Prüfstand Drehmoment', '#5B2D90', D('2026-06-01'), D('2027-04-01')],
       rl2: [RL_TREE, 'Retrofit Linie 2', '#0E7A6E', D('2026-09-14'), D('2027-01-18')], ih: [IH_TREE, 'Instandhaltung Halle 2', '#A33F06', D('2026-11-02'), D('2027-02-01')] };
+    (this.state.uprojs || []).forEach(u => { const tr = PTREE_OF[u.key] || [], d0 = tr.length ? tr.reduce((a, n) => (n.start < a ? n.start : a), tr[0].start) : (u.start || TODAY_ISO), d1 = tr.length ? tr.reduce((a, n) => (n.end > a ? n.end : a), tr[0].end) : (u.end || this.isoAdd(d0, 90)); PINFO[u.key] = [tr, u.name, u.color, D(d0), D(d1 > d0 ? d1 : this.isoAdd(d0, 30))]; });
     const [PTREE, PNAME, PCOLOR, PR0, PR1] = PINFO[mvPk];
     const PRS = dd(PR0, PR1);
     const treeIds = []; PTREE.forEach(ph => { treeIds.push(ph.id); (ph.children || []).forEach(c => treeIds.push(c.id)); });
-    const MV_ALL = { vmodel: ['V-Modell', '◇'], scrum: ['Scrum-Zyklus', '↻'], kanban: ['Kanban', '▥'], liste: ['Liste', '☰'], board: ['Board', '▦'], kalender: ['Kalender', '▤'], personen: ['Personen', '◉'],
+    const MV_ALL = { eisen: ['Eisenhower', '⊞'], vmodel: ['V-Modell', '◇'], scrum: ['Scrum-Zyklus', '↻'], kanban: ['Kanban', '▥'], liste: ['Liste', '☰'], board: ['Board', '▦'], kalender: ['Kalender', '▤'], personen: ['Personen', '◉'],
       gantt: ['Gantt', '▬'], psp: ['PSP', '⌗'], ms: ['Meilensteine', '◆'], trace: ['Verfolgbarkeit', '⇄'] };
     const MV_BY = { arbeit: ['liste', 'board', 'kalender', 'gantt', 'ms'],
       sm42: ['liste', 'board', 'kalender', 'personen'], sm42p: ['gantt', 'psp', 'ms', 'trace'],
       pd: ['liste', 'board', 'kalender', 'personen'], pdp: ['vmodel', 'gantt', 'psp', 'ms', 'trace'],
       rl2: ['board', 'liste', 'kalender', 'personen'], rl2p: ['scrum', 'gantt', 'ms', 'trace'],
-      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] };
+      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = /Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : (/Liste/.test(u.model || '') && typeof ecLstViews === 'function' ? ecLstViews(u) : ['liste', 'board', 'kalender', 'personen']); MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });
     const mvTabsK = MV_BY[mvCtx];
     const mvView = mvTabsK.includes(s.mview[mvCtx]) ? s.mview[mvCtx] : mvTabsK[0];
     const mvSet = v => () => { const o = Object.assign({}, s.mview); o[mvCtx] = v; this.setState({ mview: o }); };
@@ -3133,10 +3150,12 @@ class Component extends DCLogic {
     const ownerOf = x => this.ownerOf(x);
     const ctxAll = (mvProj ? TASKS.filter(x => x.proj === PNAME) : TASKS.filter(x => x.mine)).filter(x => !x.kb || s.kb[x.kb] !== 'neu').filter(x => !this.isDone(x) || String(x.doneAt || x.due || '') >= this.isoAdd(TODAY_ISO_EC(), -61));
     const mvf_MF0 = { who: null, prio: null, due: null, lbl: null, q: '' }, mvf_mf = Object.assign({}, mvf_MF0, (s.mvf || {})[mvCtx] || {}), mvf_setMf = patch => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_mf, patch) }) });
-    const mvf_DUEF = { ueber: ['Überfällig', x => this.taskStatus(x) === 'ueberfaellig'], heute: ['Heute', x => x.due === '2026-11-13'], woche: ['Diese Woche', x => x.due >= '2026-11-09' && x.due <= '2026-11-15'], naechste: ['Nächste Woche', x => x.due >= '2026-11-16' && x.due <= '2026-11-22'], spaeter: ['Später', x => x.due > '2026-11-22'] };
+    const mvf_DUEF = { ueber: ['Überfällig', x => this.taskStatus(x) === 'ueberfaellig'], heute: ['Heute', x => x.due === TODAY_ISO], woche: ['Diese Woche', x => x.due >= ecPlus((7 - TODAY.getDay()) % 7 - 6) && x.due <= ecPlus((7 - TODAY.getDay()) % 7)], naechste: ['Nächste Woche', x => x.due > ecPlus((7 - TODAY.getDay()) % 7) && x.due <= ecPlus((7 - TODAY.getDay()) % 7 + 7)], spaeter: ['Später', x => (!x.due || x.due > ecPlus((7 - TODAY.getDay()) % 7 + 7))] };
     const mvf_lblsOf = x => (s.lbl || {})[x.id] || LBL_SEED[x.id] || [];
     const mvf_fPass = x => (!mvf_mf.who || this.ownerOf(x) === mvf_mf.who || this.coOf(x).includes(mvf_mf.who)) && (!mvf_mf.prio || x.prio === mvf_mf.prio) && (!mvf_mf.due || mvf_DUEF[mvf_mf.due][1](x)) && (!mvf_mf.lbl || mvf_lblsOf(x).includes(mvf_mf.lbl)) && (!mvf_mf.q || x.title.toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0 || (x.kid || '').toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0);
     const ctxTasks = ctxAll.filter(mvf_fPass);
+    const wkEnd0 = ecPlus((7 - TODAY.getDay()) % 7 + 7), wkMon0 = ecPlus(-((TODAY.getDay() + 6) % 7));
+    const ctxWeek = (!mvProj && !s.arbMore && s.filter !== 'erledigt') ? ctxTasks.filter(x => (this.isDone(x) ? String(x.doneAt || '') >= wkMon0 : (!x.due || x.due <= wkEnd0))) : ctxTasks;
     const msNodes = Object.values(NODE).filter(n => n.type !== 'phase');
     const ctxMs = mvProj ? msNodes.filter(n => treeIds.includes(n.id)) : msNodes.filter(n => ctxTasks.some(x => x.ms === n.id));
     const phaseOf = n => (PARENT[n.id] ? NODE[PARENT[n.id]].name : 'Projekt');
@@ -3158,12 +3177,13 @@ class Component extends DCLogic {
 
     // Liste
     let mvGroups, mvMore = { has: false, label: '', go: () => {} };
-    if (!mvProj) {
+    if (!mvProj || (((typeof EC_REAL !== 'undefined' && EC_REAL)) && mvPk !== 'rl2' && !ctxMs.length)) {
       const stA = ctxTasks.map(x => ({ x, s: this.taskStatus(x) })).filter(pass);
       const zu = s.arbMore || s.filter === 'erledigt' ? [] : ['spaeter', 'erledigt'];
       mvGroups = G.filter(([key]) => !zu.includes(key)).map(([key, title, color]) => { const rows = stA.filter(a => groupOf(a) === key).sort((a, b) => byDue(a.x, b.x)).map(a => mvRow(a.x)); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0);
       const nSp = stA.filter(a => groupOf(a) === 'spaeter').length, nEr = stA.filter(a => groupOf(a) === 'erledigt').length;
       mvMore = { has: s.filter !== 'erledigt' && (nSp + nEr > 0), label: s.arbMore ? 'Nur diese und nächste Woche zeigen' : 'Später (' + nSp + ') und Erledigt (' + nEr + ') anzeigen', go: () => this.setState({ arbMore: !this.state.arbMore }) };
+      if (mvView === 'board') { const nH = ctxTasks.length - ctxWeek.length; mvMore = { has: s.filter !== 'erledigt' && (!!s.arbMore || nH > 0), label: s.arbMore ? 'Nur diese und nächste Woche zeigen' : 'Spätere Aufgaben und älteres Erledigtes (' + nH + ') einblenden', go: () => this.setState({ arbMore: !this.state.arbMore }) }; }
     } else {
       const grpNodes = PTREE.length === 1 ? PTREE[0].children : PTREE;
       mvGroups = grpNodes.map(gn => {
@@ -3185,7 +3205,7 @@ class Component extends DCLogic {
             if (!x.story) return c === 'Product Backlog' ? this.setState({ boardMsg: '„' + x.title + '“ ist eine Aufgabe, keine Story, und bleibt im Sprint.' }) : this.bucketTo(id, { 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' }[c]);
             if (c === 'Product Backlog' || !x.ms) return this.setState({ boardMsg: STORIES[x.story].key + ': Stories wechseln nur über die Sprint-Planung zwischen Product Backlog und Sprint.' });
             this.storyTo(x.story, c); } }
-      : { cols: (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => this.bucketTo(id, c) };
+      : { cols: (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => { const bk1 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === c) : null; const kbB = typeof ecKbBlock === 'function' ? ecKbBlock(this, mvPk, TASK[id], c) : ''; if (kbB) return this.setState({ boardMsg: kbB }); if (bk1 && bk1.lim && TASKS.filter(x => x.proj === PNAME_OF[mvPk] && this.bucketOf(x) === c).length >= bk1.lim) return this.setState({ boardMsg: 'WIP-Limit „' + bk1.name + '“ erreicht (' + bk1.lim + '). Erst eine Karte weiterziehen oder abschließen, dann eine neue beginnen.' }); this.bucketTo(id, c); } };
     const colNames = BOARD.cols.map(c => c[0]);
     const bkEdit = !!(mvProj && mvPk !== 'rl2' && mvPk !== 'ih');
     const RLB = { 'Product Backlog': 'Backlog', 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' };
@@ -3209,7 +3229,7 @@ class Component extends DCLogic {
         left: () => ci > 0 && BOARD.to(x.id, colNames[ci - 1]), right: () => ci < colNames.length - 1 && BOARD.to(x.id, colNames[ci + 1]), leftOp: ci === 0 ? '0.3' : '1', rightOp: ci === colNames.length - 1 ? '0.3' : '1',
         leftLabel: x.title + ' nach ' + (colNames[ci - 1] || '–'), rightLabel: x.title + ' nach ' + (colNames[ci + 1] || '–'), ...cardMeta(x) }; };
     const mvLanes = laneList.map(ln => {
-      const items = ctxTasks.filter(ln.test);
+      const items = ctxWeek.filter(ln.test);
       return { title: ln.title, ini: ln.ini, av: ln.av, showTitle: laneMode !== 'keine', sub: items.filter(x => !this.isDone(x)).length + ' offen',
         cells: colNames.map(cn => { const key = mvCtx + '|' + ln.key + '|' + cn, hot = s.dragOver === key;
           return { bg: hot ? t.soft : t.surface2, bd: hot ? accent : t.border, bdStyle: hot ? 'dashed' : 'solid', over: this.dragOver(key),
@@ -3219,11 +3239,11 @@ class Component extends DCLogic {
               save: qaSave(qk, { proj: qaProj(ln.key), bucket: mvPk === 'rl2' && mvProj ? RLB[cn] : cn, owner: laneMode === 'person' ? ln.key : 'Du', due: '2026-11-20' }) }; })() }; }) };
     });
     const mvCols = BOARD.cols.map(([cn, color, label]) => {
-      const items = ctxTasks.filter(x => BOARD.colOf(x) === cn), h = items.reduce((a, x) => a + estOf(x), 0);
+      const items = ctxWeek.filter(x => BOARD.colOf(x) === cn), h = items.reduce((a, x) => a + estOf(x), 0);
       let hint = '', hc = t.muted;
       if (cn === 'Fokus' && !mvProj) { hint = h.toLocaleString('de-DE') + ' h von ' + PLAN_DAY.toLocaleString('de-DE') + ' h heute'; if (h > PLAN_DAY) hc = RED; }
       else if (mvPk === 'rl2' && mvProj) hint = items.reduce((a, x) => a + (x.story ? STORIES[x.story].sp : 0), 0) + ' SP';
-      else hint = h.toLocaleString('de-DE') + ' h Aufwand';
+      else { const bk0 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === cn) : null; if (bk0 && bk0.lim) { hint = 'WIP-Limit ' + items.length + ' / ' + bk0.lim; if (items.length >= bk0.lim) hc = RED; } else hint = h.toLocaleString('de-DE') + ' h Aufwand'; }
       const ed = bkEdit; return { name: label || cn, color, count: items.length, hint, hintColor: hc, editable: ed, fixed: !ed,
         rename: e => this.bkRename(mvPk, cn, e && e.target ? e.target.value : (label || cn)), left: () => this.bkMove(mvPk, cn, -1), right: () => this.bkMove(mvPk, cn, 1), del: () => this.bkDel(mvPk, cn, PNAME_OF[mvPk]) };
     });
@@ -3261,7 +3281,7 @@ class Component extends DCLogic {
     });
 
     // Personen (Auslastung je Woche, Aufgaben per Ziehen neu zuweisen)
-    const WEEKS = [['KW 46', '2026-11-09'], ['KW 47', '2026-11-16'], ['KW 48', '2026-11-23'], ['KW 49', '2026-11-30'], ['KW 50', '2026-12-07'], ['KW 51', '2026-12-14']];
+    const WEEKS = [[((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46'), '2026-11-09'], ['KW 47', '2026-11-16'], ['KW 48', '2026-11-23'], ['KW 49', '2026-11-30'], ['KW 50', '2026-12-07'], ['KW 51', '2026-12-14']];
     const weekOf = x => { const d = D(x.due); if (d < D(WEEKS[1][1])) return 0; for (let j = WEEKS.length - 1; j >= 0; j--) if (d >= D(WEEKS[j][1])) return d < new Date(D(WEEKS[j][1]).getTime() + 7 * DAY) ? j : -1; return -1; };
     const shareOf = p => ((PSHARE[mvPk] || {})[p] || 0.5);
     const people = uniq(ctxTasks.map(ownerOf).concat(ctxTasks.reduce((a, x) => a.concat(this.coOf(x)), []))).sort((a, b) => (a === 'Du' ? -1 : (b === 'Du' ? 1 : a.localeCompare(b))));
@@ -3329,7 +3349,7 @@ class Component extends DCLogic {
       PTREE.forEach(ph => { pushNode(ph, '8px', 700, ph.type === 'phase' ? t.surface2 : 'transparent'); (ph.children || []).forEach(c => pushNode(c, '24px', 500, 'transparent')); });
       const ticks = []; for (let d = new Date(PR0.getFullYear(), PR0.getMonth(), 1); d < PR1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) if (d >= PR0) ticks.push({ label: MON[d.getMonth()] + (d.getMonth() === 0 || ticks.length === 0 ? ' ' + d.getFullYear() : ''), left: gp(isoD(d)) });
       const GH = { pd: 'Ebenen des V-Modells als Zeitplan. Das V zeigt, was zusammengehört, der Gantt zeigt, wann es passiert und wo sich Ebenen überlappen.', rl2: 'Sprints und Release als Zeitplan. Der Sprint-Inhalt wird im Scrum-Zyklus geplant, nicht hier.', ih: 'Wartungsfenster und Prüftermine als Zeitplan. Störungen kommen ungeplant und laufen über das Kanban.' };
-      gantt = { rows, ticks, today: gp('2026-11-13'), hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
+      gantt = { rows, ticks, today: gp(TODAY_ISO), hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
     } else {
       const G0 = D('2026-11-02'), GSPAN = 42;
       const gq = d => pct(Math.max(0, Math.min(100, dd(G0, d) / GSPAN * 100)));
@@ -3405,7 +3425,7 @@ class Component extends DCLogic {
     const mvQa = { qaText: s.qaText || '', setQa: e => this.setState({ qaText: e && e.target ? e.target.value : '' }), qaCancel: () => this.setState({ qa: null, qaText: '' }),
       qaDue: s.qaDue || '2026-11-20', setQaDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ qaDue: v }); },
       qaWho: qaWhoList.slice(0, 8).map(n2 => ({ name: nm(n2), ini: ini(n2), av: AV[n2] || accent, pressed: qaW === n2 ? 'true' : 'false', ring: qaW === n2 ? t.text : 'transparent', go: () => this.setState({ qaWho: n2 }) })),
-      listAdd: () => { const tt = (this.state.qaText || '').trim(); if (!tt) return this.setState({ boardMsg: 'Erst einen Titel eingeben.' }); this.quickTask({ title: tt, proj: qaProj(null), owner: qaW, due: s.qaDue || '2026-11-20' }); this.setState({ boardMsg: '„' + tt + '“ angelegt' + (qaW !== 'Du' ? ' für ' + qaW : '') + ', fällig ' + fmt(D(s.qaDue || '2026-11-20')) }); },
+      listAdd: () => { const tt = (this.state.qaText || '').trim(); if (!tt) return this.setState({ boardMsg: 'Erst einen Titel eingeben.' }); if (typeof ecLstReq === 'function' && mvProj) { const w0 = ecLstReq(this, mvPk, s.qaDue); if (w0) return this.setState({ boardMsg: w0 }); } this.quickTask({ title: tt, proj: qaProj(null), owner: qaW, due: s.qaDue || '2026-11-20' }); this.setState({ boardMsg: '„' + tt + '“ angelegt' + (qaW !== 'Du' ? ' für ' + qaW : '') + ', fällig ' + fmt(D(s.qaDue || '2026-11-20')) }); },
       canAddCol: bkEdit, addCol: () => this.bkAdd(mvPk) };
     const mvf_fOpen = (s.mvfOpen || {})[mvCtx] || null, mvf_setFOpen = k => this.setState({ mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: mvf_fOpen === k ? null : k }) });
     const mvf_fPk = mvProj ? mvPk : 'arbeit', mvf_fPeople = uniq(ctxAll.map(ownerOf).concat(ctxAll.reduce((a, x) => a.concat(this.coOf(x)), []))).sort((a, b) => (a === 'Du' ? -1 : (b === 'Du' ? 1 : a.localeCompare(b))));
@@ -3419,12 +3439,12 @@ class Component extends DCLogic {
       fHas: !!(mvf_mf.who || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
       fCount: ctxTasks.length + ' von ' + ctxAll.length + ' Aufgaben' };
     // Gruppieren nach und gespeicherte Ansichten
-    const GBDEF = mvProj ? (mvPk === 'rl2' ? 'sprint' : 'ms') : 'status', gb = (s.mvg || {})[mvCtx] || GBDEF;
-    const GBOPT = [[GBDEF, mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Status'], ['bucket', 'Bucket'], ['person', 'Person'], ['due', 'Fälligkeit'], ['prio', 'Priorität'], ['lbl', 'Etikett']];
+    const GBDEF = mvProj ? (mvPk === 'rl2' ? 'sprint' : (((typeof EC_REAL !== 'undefined' && EC_REAL)) && !ctxMs.length ? 'status' : 'ms')) : 'status', gb = (s.mvg || {})[mvCtx] || GBDEF;
+    const GBOPT = [[GBDEF, GBDEF === 'status' ? 'Status' : (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein')], ['bucket', 'Bucket'], ['person', 'Person'], ['due', 'Fälligkeit'], ['prio', 'Priorität'], ['lbl', 'Etikett']];
     if (gb !== GBDEF) { const xs = ctxTasks.slice().sort(byDue); let defs = [];
       if (gb === 'bucket') defs = (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.name, b.color, x => this.bucketOf(x) === b.key]);
       if (gb === 'person') defs = uniq(xs.map(ownerOf)).sort((a, b) => (a === 'Du' ? -1 : (b === 'Du' ? 1 : a.localeCompare(b)))).map(p => [nm(p), AV[p] || accent, x => ownerOf(x) === p]);
-      if (gb === 'due') defs = [['Überfällig', RED, x => this.taskStatus(x) === 'ueberfaellig'], ['Heute', accentText, x => !this.isDone(x) && x.due === '2026-11-13'], ['Diese Woche', t.text, x => !this.isDone(x) && x.due > '2026-11-13' && x.due <= '2026-11-15'], ['Nächste Woche', t.text, x => !this.isDone(x) && x.due >= '2026-11-16' && x.due <= '2026-11-22'], ['Später', t.muted, x => !this.isDone(x) && x.due > '2026-11-22'], ['Erledigt', GREEN, x => this.isDone(x)]];
+      if (gb === 'due') defs = [['Überfällig', RED, x => this.taskStatus(x) === 'ueberfaellig'], ['Heute', accentText, x => !this.isDone(x) && x.due === TODAY_ISO], ['Diese Woche', t.text, x => !this.isDone(x) && x.due > TODAY_ISO && x.due <= ecPlus((7 - TODAY.getDay()) % 7)], ['Nächste Woche', t.text, x => !this.isDone(x) && x.due > ecPlus((7 - TODAY.getDay()) % 7) && x.due <= ecPlus((7 - TODAY.getDay()) % 7 + 7)], ['Später', t.muted, x => !this.isDone(x) && (!x.due || x.due > ecPlus((7 - TODAY.getDay()) % 7 + 7))], ['Erledigt', GREEN, x => this.isDone(x)]];
       if (gb === 'prio') defs = Object.keys(PRIO).map(pr => [pr, PRIO[pr], x => x.prio === pr]);
       if (gb === 'lbl') defs = this.labelsOf(mvf_fPk).map(([k, l, c]) => [this.lblName(mvf_fPk, k), c, x => mvf_lblsOf(x).includes(k)]).concat([['Ohne Etikett', t.muted, x => !mvf_lblsOf(x).length]]);
       mvGroups = defs.map(([title, color, test]) => { const rows = xs.filter(test).map(mvRow); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0); }
@@ -3440,7 +3460,7 @@ class Component extends DCLogic {
       saveView: () => { const name = autoName(); setSv(svList.concat([{ name, f: { who: mvf_mf.who, prio: mvf_mf.prio, due: mvf_mf.due, lbl: mvf_mf.lbl }, g: gb === GBDEF ? null : gb }])); this.setState({ boardMsg: 'Ansicht „' + name + '“ gespeichert. Ein Klick darauf stellt Filter und Gruppierung wieder her.' }); } };
     const mv = { ...mvQa, ...mvF, ...mvG,
       tabs: mvTabsK.map(k => ({ label: MV_ALL[k][0], icon: MV_ALL[k][1], sel: mvView === k ? 'true' : 'false', bg: mvView === k ? t.surface : 'transparent', fg: mvView === k ? t.text : t.muted, sh: mvView === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: mvSet(k) })),
-      is: { liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
+      is: { eisen: mvView === 'eisen', liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
         gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace' },
       hint: HINT[mvCtx] || '', hasMsg: !!mvMsg, msg: mvMsg || '',
       col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has,
@@ -3461,7 +3481,7 @@ class Component extends DCLogic {
     const tg = (on, label, go) => ({ label, checked: on ? 'true' : 'false', track: on ? GREEN : t.strong, justify: on ? 'flex-end' : 'flex-start', go });
     const SKILL_SUG = ['EPLAN', 'Python', 'Hydraulik', 'Siemens S7-1500', 'Risikobeurteilung (CE)', 'Englisch verhandlungssicher'].filter(k => !(k in PF.levels));
     // Einstellungen: Rubriken links, eine Rubrik rechts
-    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']];
+    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['firma', 'Firma', '🏢'], ['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);
     const pcatCur = PCATS.some(c => c[0] === s.prfCat) ? s.prfCat : 'profil';
     const pcat = { is: Object.assign({}, ...PCATS.map(([k]) => ({ [k]: pcatCur === k }))), list: PCATS.map(([k, l, ic]) => ({ label: l, icon: ic, cur: pcatCur === k ? 'page' : 'false', bg: pcatCur === k ? t.soft : 'transparent', fw: pcatCur === k ? '700' : '500', line: pcatCur === k ? accent : 'transparent', go: () => this.setState({ prfCat: k, profMsg: '' }) })) };
     const ktoS = s.ktoPw || {}, me0 = (typeof window !== 'undefined' && window.ecMe) || {}, setKto = k => e => this.setState({ ktoPw: Object.assign({}, this.state.ktoPw, { [k]: e && e.target ? e.target.value : '', msg: '' }) });
@@ -3474,9 +3494,9 @@ class Component extends DCLogic {
           .then(([ok, j]) => { if (!ok) return say(j.fehler || 'Ändern nicht möglich.'); this.setState({ ktoPw: { msg: 'Passwort geändert. Du wirst gleich abgemeldet …', ok: true } }); setTimeout(() => { if (window.ecLogout) window.ecLogout(); else location.reload(); }, 1500); })
           .catch(() => say('Server nicht erreichbar.')); } };
     if (pcatCur === 'konto' && !this._ktoLoaded && typeof fetch !== 'undefined' && typeof EC_REAL !== 'undefined' && EC_REAL) { this._ktoLoaded = true; fetch('api/v1/auth/verknuepfungen', { credentials: 'same-origin' }).then(r => r.json()).then(l => { if (Array.isArray(l)) this.setState({ ktoLinks: l }); }).catch(() => {}); }
-    const prf = {
+    const prf = { logout: () => (window.ecLogout ? window.ecLogout() : null),
       hasMsg: !!s.profMsg, msg: s.profMsg || '',
-      ini: 'DU', pic: PF.pic, photo: PF.photo, noPhoto: !PF.photo, photoUrl: PF.photoUrl || '', photoBg: PF.photoUrl ? 'center / cover no-repeat url(' + PF.photoUrl + ')' : 'linear-gradient(135deg, #8AA4C8, #3B5B85)', photoEmoji: PF.photoUrl ? '' : '👤',
+      ini: ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecMe ? (window.ecMe.name || '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : 'DU'), pic: PF.pic, photo: PF.photo, noPhoto: !PF.photo, photoUrl: PF.photoUrl || '', photoBg: PF.photoUrl ? 'center / cover no-repeat url(' + PF.photoUrl + ')' : 'linear-gradient(135deg, #8AA4C8, #3B5B85)', photoEmoji: PF.photoUrl ? '' : '👤',
       avBg: PF.photo && PF.photoUrl ? 'center / cover no-repeat url(' + PF.photoUrl + ')' : (PF.pic || '#5B2D90'), avFg: PF.photo && PF.photoUrl ? 'transparent' : '#FFFFFF', hasPhoto: !!PF.photo,
       pickPhoto: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return this.setState({ profMsg: 'Bitte ein Bild wählen (JPG, PNG).' });
         try { const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), m = Math.min(img.width, img.height);
@@ -3488,9 +3508,9 @@ class Component extends DCLogic {
       title: PF.title, setTitle: e => setPf({ title: e && e.target ? e.target.value : PF.title }),
       phone: PF.phone, setPhone: e => setPf({ phone: e && e.target ? e.target.value : PF.phone }),
       sites: ['Werk 1', 'Werk 2', 'Mobil / Außendienst'].map(n => pk4(PF.site === n, n, () => setPf({ site: n }))),
-      facts: [['Team', 'Automatisierung'], ['Vorgesetzter', 'H. Lorenz'], ['Rolle im System', 'Projektleitung, Mitarbeiter']].map(([k, v]) => ({ k, v })),
+      facts: [['Team', 'Automatisierung'], ['Vorgesetzter', (window.EC_CHEF || 'Geschäftsleitung')], ['Rolle im System', 'Projektleitung, Mitarbeiter']].map(([k, v]) => ({ k, v })),
       skills: Object.keys(PF.levels).map(k => ({ name: k, dots: [1, 2, 3, 4].map(n => ({ bg: n <= PF.levels[k] ? accent : 'transparent', bd: n <= PF.levels[k] ? accent : t.strong, aria: k + ' Stufe ' + n, go: () => setPf({ levels: Object.assign({}, PF.levels, { [k]: PF.levels[k] === n ? n - 1 : n }) }) })),
-        label: ['–', 'Grundlagen', 'Anwenden', 'Selbstständig', 'Experte'][PF.levels[k]], confirm: PF.levels[k] >= 3 ? (k === 'Projektmanagement' ? '✓ bestätigt' : 'von S. Keller bestätigt') : '' })),
+        label: ['–', 'Grundlagen', 'Anwenden', 'Selbstständig', 'Experte'][PF.levels[k]], confirm: PF.levels[k] >= 3 ? (k === 'Projektmanagement' || (typeof EC_REAL !== 'undefined' && EC_REAL) ? '✓ bestätigt' : 'von S. Keller bestätigt') : '' })),
       noSkills: !Object.keys(PF.levels || {}).length, skNew: s.prfSkNew || '', setSkNew: e => this.setState({ prfSkNew: e && e.target ? e.target.value : '' }),
       addSk: () => { const v = (this.state.prfSkNew || '').trim().slice(0, 60); if (!v) return; if ((PF.levels || {})[v]) return this.setState({ profMsg: '„' + v + '“ steht schon in deiner Liste.' }); setPf({ levels: Object.assign({}, PF.levels, { [v]: 1 }) }); this.setState({ prfSkNew: '', profMsg: '„' + v + '“ hinzugefügt (Stufe 1 Grundlagen). Die Stufe stellst du über die Punkte ein.' }); },
       skillSug: SKILL_SUG.map(k => ({ label: '+ ' + k, pressed: 'false', ring: t.border, bg: t.surface, go: () => { setPf({ levels: Object.assign({}, PF.levels, { [k]: 1 }) }); this.setState({ profMsg: '„' + k + '“ hinzugefügt. Stufe per Klick auf die Punkte setzen; ab Stufe 3 bestätigt die Teamleitung.' }); } })),
@@ -3505,8 +3525,8 @@ class Component extends DCLogic {
       shareLabel: PF.share + ' %', shareMinus: () => setPf({ share: Math.max(50, PF.share - 5) }), sharePlus: () => setPf({ share: Math.min(100, PF.share + 5) }),
       planText: 'Planbar: ' + (Math.round(PF.hours * PF.days.filter(Boolean).length / 5 * PF.share / 10) / 10).toLocaleString('de-DE') + ' h pro Woche. Der Rest ist Puffer für Störungen, Mails und Unvorhergesehenes.',
       starts: ['06:00', '07:00', '08:00'].map(h => pk4(PF.start === h, 'ab ' + h, () => setPf({ start: h }))),
-      sites: (typeof ecSites === 'function' ? ecSites(SITES) : SITES).map(([k, l]) => { const on = ((s.siteBy || {})['Du'] || SITE0['Du'] || 'NW') === k; return { label: l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ siteBy: Object.assign({}, s.siteBy, { Du: k }), absMsg: 'Standort: ' + l + '. Teamplanung, Kapazität und Fälligkeiten rechnen mit diesen Feiertagen.' }) }; }), deputies: ['S. Keller', 'M. Yilmaz', 'J. Novak'].map(n => pk4(PF.deputy === n, n, () => setPf({ deputy: n }))),
-      navOpts: [['projekte', 'Projekte'], ['teams', 'Teams'], ['wissen', 'Wissen'], ['berichte', 'Berichte'], ['eingang', 'Posteingang']].map(([k, l]) => { const on = !(s.navHide || {})[k]; return pk4(on, (on ? '✓ ' : '+ ') + l, () => this.setState({ navHide: Object.assign({}, s.navHide, { [k]: on }), profMsg: l + (on ? ' ist im Menü ausgeblendet. Über „⚙ Menü anpassen“ holst du es zurück.' : ' ist wieder im Menü.') })); }),
+      sites: (typeof ecSites === 'function' ? ecSites(SITES) : SITES).map(([k, l]) => { const on = ((s.siteBy || {})['Du'] || SITE0['Du'] || 'NW') === k; return { label: l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ siteBy: Object.assign({}, s.siteBy, { Du: k }), absMsg: 'Standort: ' + l + '. Teamplanung, Kapazität und Fälligkeiten rechnen mit diesen Feiertagen.' }) }; }), deputies: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel) : ['S. Keller', 'M. Yilmaz', 'J. Novak']).map(n => pk4(PF.deputy === n, n, () => setPf({ deputy: n }))),
+      navOpts: [['projekte', 'Projekte']].concat(((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA) ? [] : [['teams', 'Teams']]).concat([ ['wissen', 'Wissen'], ['berichte', 'Berichte'], ['eingang', 'Posteingang']]).map(([k, l]) => { const on = !(s.navHide || {})[k]; return pk4(on, (on ? '✓ ' : '+ ') + l, () => this.setState({ navHide: Object.assign({}, s.navHide, { [k]: on }), profMsg: l + (on ? ' ist im Menü ausgeblendet. Über „⚙ Menü anpassen“ holst du es zurück.' : ' ist wieder im Menü.') })); }),
       arbOpts: ARB_T.filter(x => x[3]).map(([k, ic, l]) => { const on = !(s.arbHide || {})[k]; return pk4(on, (on ? '✓ ' : '+ ') + l, () => this.setState({ arbHide: Object.assign({}, s.arbHide, { [k]: on }), profMsg: '„' + l + '“ ' + (on ? 'ist in Meine Arbeit ausgeblendet.' : 'ist wieder sichtbar.') })); }),
       prioC: ['Dringend', 'Hoch', 'Mittel', 'Niedrig'].map(n => ({ name: n, color: PRIO[n], set: e => { const v = e && e.target ? e.target.value : ''; if (/^#[0-9a-fA-F]{6}$/.test(v)) this.setState({ prioC: Object.assign({}, this.state.prioC, { [n]: v }) }); } })),
       prioReset: () => this.setState({ prioC: {}, profMsg: 'Prioritätsfarben zurückgesetzt.' }),
@@ -3525,16 +3545,16 @@ class Component extends DCLogic {
           absHits: hits.map(x => { const r = (s.absDone || {})[x.id]; return { label: x.title + ' · fällig ' + fmt(D(x.due)) + ' · ' + x.proj, deputy: dep, open: !r, isDone: !!r, result: r || '',
             toDeputy: () => this.setState({ ownerOv: Object.assign({}, s.ownerOv, { [x.id]: dep }), absDone: Object.assign({}, s.absDone, { [x.id]: '→ an ' + dep + ' gegeben, ' + dep + ' ist benachrichtigt' }) }),
             earlier: () => this.setState({ bk: Object.assign({}, s.bk, { [x.id]: 'Fokus' }), absDone: Object.assign({}, s.absDone, { [x.id]: '★ in deinen Fokus gelegt, vor der Abwesenheit erledigen' }) }) }; }) }; })(),
-      notif: [['mail', 'Mail bei neuen Aufgaben und Freigaben'], ['push', 'Push aufs Handy'], ['teams', 'Teams-Nachricht'], ['mention', '@Erwähnungen sofort, alles andere gesammelt'], ['digest', 'Tagesübersicht um 7:00'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende']].map(([k, l]) => tg(s.notif[k], l, () => this.setState({ notif: Object.assign({}, s.notif, { [k]: !s.notif[k] }) }))),
-      cal: [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden'], ['fokusFree', 'Termine „Fokuszeit“ (Titel oder Kategorie) sind Platz für Aufgaben, kein Termin'], ['block', 'Eingeplante Aufgaben als Fokuszeit in Outlook blocken'], ['ical', 'Zusätzlich iCal-Abo für andere Kalender']].map(([k, l]) => tg(s.cal[k], l, () => this.setState({ cal: Object.assign({}, s.cal, { [k]: !s.cal[k] }) }))),
-      calNote: s.cal.outlook ? 'Verbunden über den Cockpit-Server mit Microsoft Graph. Das Cockpit liest Termine und schreibt nur, was du freigibst.' : 'Nicht verbunden: Mein Tag zeigt keine Termine.',
+      notif: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['mail', 'Mail bei neuen Aufgaben, Erwähnungen und Freigaben'], ['digest', 'Tagesübersicht per Mail um 7:00 (werktags: überfällig, heute, die nächsten Tage)'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende: Mails sammeln und morgens schicken']] : [['mail', 'Mail bei neuen Aufgaben und Freigaben'], ['push', 'Push aufs Handy'], ['teams', 'Teams-Nachricht'], ['mention', '@Erwähnungen sofort, alles andere gesammelt'], ['digest', 'Tagesübersicht um 7:00'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende']]).map(([k, l]) => tg(s.notif[k], l, () => this.setState({ notif: Object.assign({}, s.notif, { [k]: !s.notif[k] }) }))),
+      cal: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden']]).concat([['fokusFree', 'Termine „Fokuszeit“ (Titel oder Kategorie) sind Platz für Aufgaben, kein Termin'], ['block', 'Eingeplante Aufgaben als Fokuszeit in Outlook blocken'], ['ical', 'Zusätzlich iCal-Abo für andere Kalender']]).map(([k, l]) => tg(s.cal[k], l, () => this.setState({ cal: Object.assign({}, s.cal, { [k]: !s.cal[k] }) }))),
+      calNote: ((typeof EC_REAL !== 'undefined' && EC_REAL) && typeof ecOlNote === 'function') ? ecOlNote() : s.cal.outlook ? 'Verbunden über den Cockpit-Server mit Microsoft Graph. Das Cockpit liest Termine und schreibt nur, was du freigibst.' : 'Nicht verbunden: Mein Tag zeigt keine Termine.',
       ki: [['outlook', 'KI-Hilfe mit Outlook: Mails lesen, Entwürfe und Termine vorbereiten (Hauptschalter)'], ['drafts', 'KI bereitet Entwürfe vor (Posteingang)'], ['replies', 'Antwortvorschläge auf eingehende Mails zu meinen Projekten'], ['wissen', 'KI pflegt Lessons Learned, Technik-Gedächtnis und Vorlagen mit'], ['team', 'KI schlägt in der Teamplanung eine Verteilung vor'], ['mails', 'Nachfass-Mails bei „Warten auf“'], ['termine', 'Terminvorschläge mit freien Zeiten aus Outlook'], ['status', 'Wöchentlicher Statusbericht als Entwurf']].map(([k, l]) => tg(s.kiPref[k], l, () => this.setState({ kiPref: Object.assign({}, s.kiPref, { [k]: !s.kiPref[k] }) }))),
-      openAdmin: () => this.setState({ screen: 'admin', panel: null, adMsg: '' }),
+      openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
       save: () => this.setState({ profMsg: 'Gespeichert. Einstellungen gelten auf allen Geräten.' })
     };
 
     // KI-Entwürfe und Antwortvorschläge: die KI bereitet vor, du machst in Outlook oder hier fertig
-    const DRAFTS = [
+    const DRAFTS = (typeof EC_REAL !== 'undefined' && EC_REAL) ? (typeof ecMailDrafts === 'function' ? ecMailDrafts(this) : []) : [
       { id: 'm1', kind: 'Antwort auf Mail', icon: '↩', ch: 'mail', pref: 'replies', to: 'Bosch Rexroth, Vertrieb', subject: 'Re: AB 2026-118 Servoantriebe',
         orig: { from: 'Bosch Rexroth, Vertrieb', when: 'heute 08:47', subject: 'AB 2026-118 Servoantriebe', text: 'Sehr geehrte Damen und Herren, hiermit bestätigen wir den Auftrag 2026-118 mit Liefertermin 02.12.2026. Ein früherer Termin ist aufgrund der Fertigungsauslastung leider nicht möglich.' },
         why: 'Neue Mail zu „Servoantriebe bestellen“ (SM42). Der Liefertermin liegt 5 Tage hinter dem Meilenstein.',
@@ -3560,20 +3580,21 @@ class Component extends DCLogic {
       { id: 'd2', kind: 'Termin', icon: '📅', ch: 'termin', pref: 'termine', to: 'Geschäftsführung, T. Brandt, L. Wagner', subject: 'Gate-Review G2: Konstruktionsfreigabe SM42',
         why: 'Gate G2 steht am 17.11., es gibt noch keinen Termin mit den Entscheidern.', slots: ['Di 17.11., 10:30–11:30', 'Di 17.11., 14:00–15:00', 'Mi 18.11., 08:30–09:30'],
         vars: [['Agenda', 'Agenda\n1. Stand der Checkliste (4 von 5 erfüllt)\n2. Auflage Stromlaufplan\n3. Entscheidung: bestanden, mit Auflage oder nicht bestanden']] },
-      { id: 'd3', kind: 'Statusbericht', icon: '📝', ch: 'mail', pref: 'status', to: 'H. Lorenz', subject: 'Status SM42 Schraubstation, KW 46',
-        why: 'Freitag: Wochenstatus SM42 für H. Lorenz ist fällig.',
+      { id: 'd3', kind: 'Statusbericht', icon: '📝', ch: 'mail', pref: 'status', to: (window.EC_CHEF || 'Geschäftsleitung'), subject: 'Status SM42 Schraubstation, ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '',
+        why: 'Freitag: Wochenstatus SM42 für ' + (window.EC_CHEF || 'Geschäftsleitung') + ' ist fällig.',
         vars: [['Kurz', 'Gesamt: gelb.\nTermine: Gate G2 am 17.11., Stromlaufplan als Auflage offen.\nBeschaffung: Servoantriebe kommen erst am 02.12., Teillieferung angefragt.\nBudget: Prognose im Budget.\nNächste Woche: Gate G2, Start Montage.'],
           ['Ausführlich', 'Gesamtstatus: gelb\n\nTermine\n- Gate G2 Konstruktionsfreigabe am 17.11.; 4 von 5 Punkten erfüllt, Stromlaufplan als Auflage.\n- Servoantriebe: Auftragsbestätigung für 02.12. statt 27.11.; Teillieferung angefragt.\n\nKosten\n- Prognose 455 T€ bei 480 T€ Budget.\n\nRisiken\n- Montagebeginn verschiebt sich um bis zu 1 Woche, wenn keine Teillieferung kommt.\n\nNächste Schritte\n- Gate G2, Abholung Schaltschrank, Start Montage.']] },
       { id: 'd4', kind: 'Antwort auf Kommentar', icon: '💬', ch: 'kommentar', pref: 'drafts', to: 'S. Keller (an „FB_Schrauber parametrieren“)', subject: 'Drehwinkelprogramm 3',
         why: 'S. Keller fragt an „FB_Schrauber parametrieren“ nach dem Drehwinkelprogramm 3.',
         vars: [['Entwurf', 'Programm 3 ist im Pflichtenheft noch nicht beschrieben. Ich kläre das bis Dienstag mit dem Kunden und trage es in Kapitel 5.3 nach. Bis dahin bitte mit Programm 1 und 2 weitermachen.']] } ];
-    const CH = { mail: ['In Outlook als Entwurf', 'Direkt senden'], termin: ['In Outlook öffnen', 'Einladung direkt senden'], kommentar: ['An der Aufgabe posten', null] };
+    const CH = { mail: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ['In Outlook öffnen', null] : ['In Outlook als Entwurf', 'Direkt senden'], termin: ['In Outlook öffnen', 'Einladung direkt senden'], kommentar: ['An der Aufgabe posten', null] };
     const drOpen = DRAFTS.filter(d => s.kiPref.drafts && s.kiPref[d.pref] !== false && !s.drState[d.id] && (s.kiPref.outlook || d.ch === 'kommentar'));
     const drafts = drOpen.map(d => { const slot = (s.drSlot || {})[d.id] || 0, vi = (s.drVar || {})[d.id] || 0, key = 'dr:' + d.id + ':' + vi, init = d.vars[vi][1];
       const textNow = () => { const tx = this.state.txt || {}; return (Object.prototype.hasOwnProperty.call(tx, key) ? tx[key] : init).trim(); };
       const done = (state, msg) => this.setState({ drState: Object.assign({}, this.state.drState, { [d.id]: state }), drMsg: msg });
       const where = d.slots ? ' für ' + d.slots[slot] : '';
       const primary = () => { if (!textNow()) return this.setState({ cmpErr: key });
+        if (d.ch === 'mail' && d.olId && window.ecDesktop) return ecMailOpen(this, d, textNow(), done);
         if (d.ch === 'mail') return done('outlook', '„' + d.subject + '“ würde jetzt in Outlook › Entwürfe liegen, mit Empfänger, Betreff und deinem Text. Dort fertig machen und senden. (Vorschau: simuliert, hier ist kein Outlook angebunden.)');
         if (d.ch === 'termin') return done('outlook', 'Outlook würde den Termin „' + d.subject + '“ vorausgefüllt öffnen' + where + ', mit Teilnehmern, Raum 2 und Agenda. Die Einladung sendest du in Outlook. (Vorschau: simuliert, hier ist kein Outlook angebunden.)');
         return done('sent', 'Antwort an der Aufgabe gepostet. S. Keller wird benachrichtigt.'); };
@@ -3596,7 +3617,7 @@ class Component extends DCLogic {
       outlookOff: !s.kiPref.outlook, toSettings: () => this.setState({ screen: 'profil', panel: null, profMsg: 'Unter „Kalender und KI-Assistent“ schaltest du die KI-Hilfe mit Outlook für dich aus.' }),
       list: drafts, has: drafts.length > 0, none: drafts.length === 0, count: String(drafts.length), hasMsg: !!s.drMsg, msg: s.drMsg || '', off: !s.kiPref.drafts,
       head: drafts.length ? drafts.length + (drafts.length === 1 ? ' Entwurf' : ' Entwürfe') + (nIn ? ', davon ' + nIn + (nIn === 1 ? ' Antwort auf eine eingegangene Mail' : ' Antworten auf eingegangene Mails') : '') : 'Keine offenen Entwürfe',
-      note: 'Die KI auf dem Cockpit-Server liest neue Mails zu deinen Projekten (über Microsoft Graph) und bereitet Antworten, Nachfass-Mails, Termine und Berichte vor. Mails landen als Entwurf in Outlook, Termine öffnen sich vorausgefüllt. Nichts geht ohne deinen Klick raus.' };
+      note: ((typeof EC_REAL !== 'undefined' && EC_REAL) && typeof ecMailNote === 'function') ? ecMailNote() : 'Die KI auf dem Cockpit-Server liest neue Mails zu deinen Projekten (über Microsoft Graph) und bereitet Antworten, Nachfass-Mails, Termine und Berichte vor. Mails landen als Entwurf in Outlook, Termine öffnen sich vorausgefüllt. Nichts geht ohne deinen Klick raus.' };
 
     // Rechtes Feld: Breite ziehen, groß machen
     const PW = s.panelW || 420;
@@ -3631,7 +3652,7 @@ class Component extends DCLogic {
     }
 
     // KI pflegt Wissen und Vorlagen mit
-    const KM = [
+    const KM = (typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : [
       { id: 'k1', kind: 'Neue Lessons Learned', icon: '💡', why: 'Aus Kommentaren und Doku in SM42 erkannt: Der Pneumatikplan kam zweimal zurück, weil die Ventilinsel zu klein war.', title: 'Pneumatik früh mit der Steuerung abstimmen',
         text: 'Beobachtung: Der Pneumatikplan SM42 musste zweimal überarbeitet werden, die Ventilinsel war zu klein.\nUrsache: Anzahl der Ventile und Reserven wurde erst nach dem Konstruktionsstand mit der Automatisierung abgestimmt.\nEmpfehlung: Ventilinsel und Reserveplätze im Konzept gemeinsam mit der Automatisierung festlegen.', act: 'Als Lessons Learned speichern', cat: 'Lessons Learned', tags: ['Pneumatik', 'Schnittstelle'], origin: 'SM42 Schraubstation', okey: 'sm42' },
       { id: 'k2', kind: 'Zusammenführen', icon: '🔗', why: '„Langläufer-Teile früher bestellen“ und „Lieferantentermine wöchentlich prüfen“ haben dieselbe Ursache: Beschaffung zu spät angestoßen.', title: 'Langläufer früh bestellen und Liefertermine wöchentlich prüfen',
@@ -3649,7 +3670,7 @@ class Component extends DCLogic {
       prev: () => this.setState({ kmIdx: (kmI - 1 + kmOpen.length) % Math.max(1, kmOpen.length) }), next: () => this.setState({ kmIdx: (kmI + 1) % Math.max(1, kmOpen.length) }),
       cur: kmOpen.length ? [kmOpen[kmI]].map(k => ({ kind: k.kind, icon: k.icon, why: k.why, title: k.title,
         cmp: cmp('km:' + k.id, { always: true, init: k.text, title: 'Inhalt prüfen und anpassen', send: k.act, err: 'Der Inhalt ist leer.',
-          onSend: v => { if (k.cat) { WISSEN.push({ id: 'w' + k.id, cat: k.cat, kind: k.cat === 'Lessons Learned' ? 'verbessern' : undefined, title: k.title, origin: k.origin, okey: k.okey, date: '13.11.2026', author: 'Du (Vorschlag der KI)', help: 0, tags: k.tags, f: [['Inhalt', v]] }); this.setState({ rev: (this.state.rev || 0) + 1 }); }
+          onSend: v => { if (k.cat) { WISSEN.push({ id: 'w' + k.id, cat: k.cat, kind: k.cat === 'Lessons Learned' ? 'verbessern' : undefined, title: k.title, origin: k.origin, okey: k.okey, date: '' + TODAY_DE + '', author: 'Du (Vorschlag der KI)', help: 0, tags: k.tags, f: [['Inhalt', v]] }); this.setState({ rev: (this.state.rev || 0) + 1 }); }
             kmDone(k, { k1: 'Gespeichert unter Lessons Learned. Beim nächsten Projekt mit Pneumatik schlägt das Cockpit ihn vor.', k2: 'Zusammengeführt. Der neue Eintrag hat 9 Hilfreich-Stimmen aus beiden.', k3: 'Im Technik-Gedächtnis von Presse 3 gespeichert. Beim nächsten Ölwechsel steht er in der Aufgabe.', k4: 'Vorlage aktualisiert (Version 1.4). Laufende Projekte bekommen einen Hinweis, neue übernehmen den Punkt.', k5: 'J. Novak hat die Bitte mit Link zum Eintrag bekommen.' }[k.id]); } }),
         later: () => this.setState({ kmIdx: kmI + 1, kmMsg: 'Zurückgestellt.' }), discard: () => kmDone(k, 'Verworfen. Die KI schlägt das nicht noch einmal vor.') })) : [],
       note: 'Die KI liest Kommentare, Doku, Gate-Protokolle und Abschlussberichte und schlägt vor, was ins Wissen gehört, was doppelt ist, was veraltet ist und welche Vorlage sich verbessern lässt. Gespeichert wird erst, wenn du zustimmst.' };
@@ -3674,11 +3695,11 @@ class Component extends DCLogic {
 
 
     // Mein Tag: Outlook-Termine und eingeplante Aufgaben auf einer Zeitachse
-    const OUTLOOK = {
-      '2026-11-13': [['08:00', 0.5, 'Schichtübergabe Halle 2', 'Halle 2'], ['09:30', 0.5, 'Daily SM42', 'Teams-Besprechung'], ['10:00', 2, 'Fokuszeit', 'Serientermin, Kategorie Fokuszeit', 'fokus'], ['12:00', 0.5, 'Mittagspause', '', 'pause'], ['13:00', 1.5, 'Abstimmung Lieferant Servoantriebe', 'Besprechungsraum 2'], ['15:30', 0.5, '1:1 mit H. Lorenz', 'Teams-Besprechung']],
+    const OUTLOOK = (typeof EC_REAL !== 'undefined' && EC_REAL) ? (typeof ecOutlookMap === 'function' ? ecOutlookMap() : {}) : {
+      TODAY_ISO: [['08:00', 0.5, 'Schichtübergabe Halle 2', 'Halle 2'], ['09:30', 0.5, 'Daily SM42', 'Teams-Besprechung'], ['10:00', 2, 'Fokuszeit', 'Serientermin, Kategorie Fokuszeit', 'fokus'], ['12:00', 0.5, 'Mittagspause', '', 'pause'], ['13:00', 1.5, 'Abstimmung Lieferant Servoantriebe', 'Besprechungsraum 2'], ['15:30', 0.5, '1:1 mit ' + (window.EC_CHEF || 'Geschäftsleitung') + '', 'Teams-Besprechung']],
       '2026-11-16': [['09:00', 1.5, 'Gate-Review G2', 'mit Geschäftsführung'], ['10:00', 2, 'Fokuszeit', 'Serientermin, Kategorie Fokuszeit', 'fokus'], ['12:00', 0.5, 'Mittagspause', '', 'pause'], ['14:00', 1, 'Safety-Unterweisung', 'Schulungsraum 1']] };
-    const DAYS2 = [['2026-11-13', 'Heute, Fr 13.11.'], ['2026-11-16', 'Mo 16.11.']];
-    const dIso = s.daySel || '2026-11-13', isToday = dIso === '2026-11-13', H0 = 7, H1 = 16, PX = 52, NOW = 9;
+    const DAYS2 = [[TODAY_ISO, 'Heute, Fr ' + TODAY_DM + ''], ['2026-11-16', 'Mo 16.11.']];
+    const dIso = s.daySel || TODAY_ISO, isToday = dIso === TODAY_ISO, H0 = 7, H1 = 16, PX = 52, NOW = 9;
     const tnum = v => { const [h, m] = v.split(':').map(Number); return h + m / 60; };
     const hhmm = v => String(Math.floor(v)).padStart(2, '0') + ':' + (v % 1 ? '30' : '00');
     const fmtH2 = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' h';
@@ -3690,7 +3711,7 @@ class Component extends DCLogic {
     const clash = (a, h, skipId, plan) => { const e = evs.find(x => a < x.start + x.h && a + h > x.start); if (e) return e.title; const q = (plan || dPlan).find(p => p.id !== skipId && a < p.start + p.h && a + h > p.start); return q ? TASK[q.id].title : null; };
     const needOf = id => Math.max(0.5, Math.min(4, Math.ceil(estOf(TASK[id]) * 2) / 2));
     // Übertrag: an anderen Tagen eingeplant? Dann hier nur zeigen, wenn dort nicht geschafft oder ein Rest offen ist.
-    const nowOf = iso => (iso < '2026-11-13' ? 99 : (iso === '2026-11-13' ? NOW : -1));
+    const nowOf = iso => (iso < TODAY_ISO ? 99 : (iso === TODAY_ISO ? NOW : -1));
     const elsewhere = id => { let info = null; Object.keys(s.dayPlan || {}).filter(d => d !== dIso).forEach(d => (s.dayPlan[d] || []).filter(p => p.id === id).forEach(p => { info = info || []; info.push(Object.assign({ day: d }, p)); })); return info; };
     const carry = id => { const ps = elsewhere(id); if (!ps) return { show: true, note: '' }; if (ps.some(p => p.day > dIso)) return { show: false };
       if (this.isDone(TASK[id])) return { show: false };
@@ -3760,19 +3781,19 @@ class Component extends DCLogic {
           const g = bestGap(plan, id); if (g) { plan = plan.concat([{ id, start: g.a, h: g.h }]); cut.push(TASK[id].title + ' (' + fmtH2(g.h) + ' von ' + fmtH2(h) + ')'); } else miss.push(TASK[id].title); });
         if (!unplF.length) return this.setState({ dayMsg: 'Alle Fokusaufgaben haben schon eine Zeit.' });
         setPlan(plan, (unplF.length - miss.length) + ' Fokusaufgaben in freie Zeiten gelegt, Fokuszeit zuerst.' + (cut.length ? ' Gekürzt, Rest am Montag: ' + cut.join(', ') + '.' : '') + (miss.length ? ' Kein Platz mehr für: ' + miss.join(', ') + '.' : '')); },
-      toOutlook: () => this.setState({ dayMsg: dPlan.length ? dPlan.length + ' Blöcke würden als „Fokuszeit“ in deinen Outlook-Kalender eingetragen. Kollegen sähen dich dort als beschäftigt, Inhalte bleiben privat. (Vorschau: simuliert, hier ist kein Outlook angebunden.)' : 'Noch nichts eingeplant.' })
+      toOutlook: () => (window.ecDesktop && typeof ecDayToOutlook === 'function') ? ecDayToOutlook(this, dPlan, dIso) : this.setState({ dayMsg: ((typeof EC_REAL !== 'undefined' && EC_REAL) && dPlan.length) ? 'In Outlook eintragen geht in der Desktop-App (Einstellungen › Kalender und KI).' : dPlan.length ? dPlan.length + ' Blöcke würden als „Fokuszeit“ in deinen Outlook-Kalender eingetragen. Kollegen sähen dich dort als beschäftigt, Inhalte bleiben privat. (Vorschau: simuliert, hier ist kein Outlook angebunden.)' : 'Noch nichts eingeplant.' })
     };
 
 
     // Besprechungen: Mitschrift → Protokoll → Aufgaben
-    const MTG = [
-      { id: 'mt1', day: '2026-11-13', time: '09:30', title: 'Daily SM42', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller'], agenda: [], notes: '' },
-      { id: 'mt2', day: '2026-11-13', time: '13:00', title: 'Abstimmung Lieferant Servoantriebe', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', 'H. Lorenz', 'Rexroth (extern)'], agenda: ['Liefertermin AB 2026-118', 'Mehrpreis 6 %', 'Inbetriebnahme und Doku'],
-        notes: 'Liefertermin laut AB 2026-118 bestätigt: KW 50\nBeschluss: Servo-Inbetriebnahme erst nach dem FAT\nT. Brandt passt Stromlaufplan =S1 an bis 20.11.\nDu klärst den Mehrpreis 6 % mit dem Einkauf bis 18.11.\nRexroth schickt die Inbetriebnahme-Doku bis 27.11.\nH. Lorenz gibt die Nachtragsbestellung frei' },
-      { id: 'mt3', day: '2026-11-13', time: '15:30', title: '1:1 mit H. Lorenz', proj: 'Ohne Projekt', who: ['Du', 'H. Lorenz'], agenda: ['Auslastung KW 47–49', 'Schulung Safety'], notes: '' },
+    const MTG = (typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : [
+      { id: 'mt1', day: TODAY_ISO, time: '09:30', title: 'Daily SM42', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller'], agenda: [], notes: '' },
+      { id: 'mt2', day: TODAY_ISO, time: '13:00', title: 'Abstimmung Lieferant Servoantriebe', proj: 'SM42 Schraubstation', who: ['Du', 'T. Brandt', (window.EC_CHEF || 'Geschäftsleitung'), 'Rexroth (extern)'], agenda: ['Liefertermin AB 2026-118', 'Mehrpreis 6 %', 'Inbetriebnahme und Doku'],
+        notes: 'Liefertermin laut AB 2026-118 bestätigt: KW 50\nBeschluss: Servo-Inbetriebnahme erst nach dem FAT\nT. Brandt passt Stromlaufplan =S1 an bis 20.11.\nDu klärst den Mehrpreis 6 % mit dem Einkauf bis 18.11.\nRexroth schickt die Inbetriebnahme-Doku bis 27.11.\n' + (window.EC_CHEF || 'Geschäftsleitung') + ' gibt die Nachtragsbestellung frei' },
+      { id: 'mt3', day: TODAY_ISO, time: '15:30', title: '1:1 mit ' + (window.EC_CHEF || 'Geschäftsleitung') + '', proj: 'Ohne Projekt', who: ['Du', (window.EC_CHEF || 'Geschäftsleitung')], agenda: ['Auslastung KW 47–49', 'Schulung Safety'], notes: '' },
       { id: 'mt4', day: '2026-11-16', time: '09:00', title: 'Gate-Review G2', proj: 'SM42 Schraubstation', who: ['Du', 'Geschäftsführung', 'T. Brandt', 'L. Wagner'], agenda: ['Checkliste G2 (4 von 5)', 'Stromlaufplan offen', 'Entscheidung'], notes: '' }];
     Object.values(s.mtgBy || {}).filter(m => m && (m.who || []).includes('Du')).forEach(m => MTG.push(m)); MTG.sort((a, b) => (a.day + a.time < b.day + b.time ? -1 : 1));
-    const mtP = s.mtProt || {}, mtN = s.mtNotes || {}, mtCur = MTG.find(m => m.id === s.mtSel) || MTG[1];
+    const mtP = s.mtProt || {}, mtN = s.mtNotes || {}, mtCur = MTG.find(m => m.id === s.mtSel) || MTG[1] || MTG[0] || EC_LEER_MTG;
     const notesOf = m => (mtN[m.id] !== undefined ? mtN[m.id] : m.notes);
     const parseDue = (line) => { const mm = line.match(/bis\s+(\d{1,2})\.(\d{1,2})\./); if (!mm) return null; const mo = +mm[2]; return (mo >= 11 ? '2026' : '2027') + '-' + String(mo).padStart(2, '0') + '-' + String(+mm[1]).padStart(2, '0'); };
     const parseProt = m => { const dec = [], info = [], acts = [];
@@ -3801,18 +3822,18 @@ class Component extends DCLogic {
         save: () => { const G = this.state.mtF || {}; if (!(G.title || '').trim()) return this.setState({ mtMsg: 'Bitte einen Titel eingeben.' }); if (!/^\d{4}-\d\d-\d\d$/.test(G.day || '')) return this.setState({ mtMsg: 'Bitte einen Tag wählen.' });
           const id = 'mt' + Date.now().toString(36), ext = String(G.extern || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => x + ' (extern)');
           const m = { id, day: G.day, time: G.time || '09:00', title: G.title.trim(), proj: G.proj || 'Ohne Projekt', who: (G.who || ['Du']).concat(ext), agenda: String(G.agenda || '').split('\n').map(x => x.replace(/^[-•*\d.)\s]+/, '').trim()).filter(Boolean), notes: '' };
-          this.setState({ mtgBy: Object.assign({}, this.state.mtgBy, { [id]: m }), mtF: null, mtSel: id, mtMsg: 'Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + ' ' + m.time + ' angelegt' + (m.who.length > 1 ? '; ' + (m.who.length - 1) + ' Teilnehmer sehen sie in „Besprechungen“.' : '.') + ' Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.' }); } }; })();
+          this.setState({ mtgBy: Object.assign({}, this.state.mtgBy, { [id]: m }), mtF: null, mtSel: id, mtMsg: 'Besprechung „' + m.title + '“ am ' + fmt(D(m.day)) + ' ' + m.time + ' angelegt' + (m.who.length > 1 ? '; ' + (m.who.length - 1) + ' Teilnehmer sehen sie in „Besprechungen“.' : '.') + ' ' + (window.ecDesktop ? 'Der Outlook-Termin öffnet sich zum Prüfen und Einladen.' : (((typeof EC_REAL !== 'undefined' && EC_REAL)) ? 'Den Outlook-Termin legt die Desktop-App an.' : 'Den Outlook-Termin legt das Cockpit an, sobald Outlook angebunden ist.')) }); if (window.ecDesktop && typeof ecMeetToOutlook === 'function') ecMeetToOutlook(m); } }; })();
     const mt = {
       new: mtNew, none: !MTG.length,
       list: MTG.map(m => { const on = m.id === mtCur.id, p2 = mtP[m.id], open = p2 ? p2.acts.filter(a => !a.task).length : 0;
-        return { title: m.title, when: (m.day === '2026-11-13' ? 'heute ' : fmt(D(m.day)) + ' ') + m.time + (m.proj !== 'Ohne Projekt' ? ' · ' + m.proj : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
-          status: !p2 ? (notesOf(m) ? 'Mitschrift vorhanden, noch kein Protokoll' : (m.day > '2026-11-13' ? 'Steht noch an · Tagesordnung bereit' : 'Noch keine Mitschrift')) : (p2.sent ? '✓ Protokoll versendet' : 'Protokoll im Entwurf') + (open ? ' · ' + open + ' Maßnahmen offen' : ''),
+        return { title: m.title, when: (m.day === TODAY_ISO ? 'heute ' : fmt(D(m.day)) + ' ') + m.time + (m.proj !== 'Ohne Projekt' ? ' · ' + m.proj : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+          status: !p2 ? (notesOf(m) ? 'Mitschrift vorhanden, noch kein Protokoll' : (m.day > TODAY_ISO ? 'Steht noch an · Tagesordnung bereit' : 'Noch keine Mitschrift')) : (p2.sent ? '✓ Protokoll versendet' : 'Protokoll im Entwurf') + (open ? ' · ' + open + ' Maßnahmen offen' : ''),
           stColor: p2 && p2.sent ? GREEN : (p2 ? '#A33F06' : t.muted), go: () => this.setState({ mtSel: m.id, mtMsg: '' }) }; }),
       hasMsg: !!s.mtMsg, msg: s.mtMsg || '',
       cur: { title: mtCur.title, when: fmt(D(mtCur.day)) + ' ' + mtCur.time, proj: mtCur.proj, people: mtCur.who.map(n => ({ name: n, ini: ini(n.replace(' (extern)', '')), av: AV[n] || '#5C5C5C' })),
         hasAgenda: mtCur.agenda.length > 0, agenda: mtCur.agenda, notes: notesOf(mtCur), ph: 'z. B. „Beschluss: …“, „Max prüft den Greifer bis Freitag“',
         setNotes: e => this.setState({ mtNotes: Object.assign({}, this.state.mtNotes, { [mtCur.id]: e && e.target ? e.target.value : '' }) }),
-        ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); const pr = parseProt(mtCur); const keep = prot ? prot.acts.filter(a => a.task) : [];
+        ki: () => { if (!notesOf(mtCur).trim()) return this.setState({ mtMsg: 'Erst etwas mitschreiben, dann macht die KI daraus ein Protokoll.' }); if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecKiProt(this, mtCur, notesOf(mtCur), parseProt(mtCur), prot, (pr, msg) => setProt(mtCur.id, pr, msg), addDaysIso(mtCur.day, 7)); const pr = parseProt(mtCur); const keep = prot ? prot.acts.filter(a => a.task) : [];
           setProt(mtCur.id, Object.assign(pr, { acts: keep.concat(pr.acts.filter(a => !keep.some(k => k.text === a.text))) }), '✨ Protokoll erstellt: ' + pr.dec.length + ' Beschlüsse, ' + pr.acts.length + ' Maßnahmen, ' + pr.info.length + ' Informationen. Prüfe Wer und Bis, dann als Aufgaben anlegen.'); },
         addAct: () => { const p0 = prot || { dec: [], info: [], acts: [], sent: false }; setProt(mtCur.id, Object.assign({}, p0, { acts: p0.acts.concat([{ text: '', who: 'Du', due: addDaysIso(mtCur.day, 7), task: null }]) }), ''); },
         hasProt: !!prot, hasDec: !!prot && prot.dec.length > 0, dec: prot ? prot.dec : [], hasInfo: !!prot && prot.info.length > 0, info: prot ? prot.info : [],
@@ -3833,7 +3854,7 @@ class Component extends DCLogic {
 
     // Benachrichtigungen
     const ntRead = s.ntfRead || {};
-    const NTF = [
+    const NTF = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecNtf(this) : [
       ['n1', 'mention', '@', 'T. Brandt hat dich erwähnt: „Bitte bis Montag freigeben.“', 'Review Stromlaufplan =S1', 'vor 20 Min.', () => this.openTask('t1', 'start')],
       ['n2', 'freigabe', '✔', 'Freigabe nötig: Rechnung Bosch Rexroth 18.400 €', 'SM42 · wartet seit 2 Tagen', 'vor 1 Std.', () => this.setState({ screen: 'eingang', panel: null })],
       ['n3', 'frist', '⏰', 'Morgen fällig: SPS-Update Presse 3 einspielen', 'Team Automatisierung', 'vor 2 Std.', () => this.setState({ screen: 'teams', team: 'automatisierung', panel: null })],
@@ -3879,7 +3900,7 @@ class Component extends DCLogic {
     const certAll = [].concat(...Object.keys(TEAMS).map(k => TEAMS[k].certs.map(c => ({ name: c[0], cert: c[1], until: c[2], team: TEAMS[k].name }))));
     const XW = {
       termine: { icon: '📅', title: 'Termine heute', desc: 'Outlook-Termine des Tages, Fokuszeit grün', opts: null,
-        rows: () => (OUTLOOK['2026-11-13'] || []).map(([st, h, title, where, kind]) => ({ label: st + ' ' + title, sub: where + ' · ' + fmtH2(h), val: kind === 'fokus' || /fokus/i.test(title) ? 'frei für Aufgaben' : '', color: kind === 'fokus' || /fokus/i.test(title) ? GREEN : '#8764B8', go: () => this.setState({ screen: 'arbeit', arbTab: 'tag' }) })), empty: 'Heute keine Termine.' },
+        rows: () => (OUTLOOK[TODAY_ISO] || []).map(([st, h, title, where, kind]) => ({ label: st + ' ' + title, sub: where + ' · ' + fmtH2(h), val: kind === 'fokus' || /fokus/i.test(title) ? 'frei für Aufgaben' : '', color: kind === 'fokus' || /fokus/i.test(title) ? GREEN : '#8764B8', go: () => this.setState({ screen: 'arbeit', arbTab: 'tag' }) })), empty: 'Heute keine Termine.' },
       teamein: { icon: '👥', title: 'Team-Eingang', desc: 'Offene Aufgaben eines Teams', optLabel: 'Team', opts: Object.keys(TEAMS).map(k => [k, TEAMS[k].name]), def: 'automatisierung',
         rows: o => TEAMS[o].inbox.concat((s.teamAdd || {})[o] || []).filter(it => !s.claimed[it.id]).map(it => ({ label: it.title, sub: it.type + ' · ' + it.needs, val: 'fällig ' + it.due, color: it.typeBg, go: () => this.setState({ screen: 'teams', team: o, tpH: 'woche', tpSel: it.id }) })), empty: '✓ Nichts offen.' },
       meilen: { icon: '◆', title: 'Meilensteine und Gates', desc: 'Was in den nächsten Tagen ansteht', optLabel: 'Zeitraum', opts: [[14, '14 Tage'], [30, '30 Tage'], [90, '90 Tage']], def: 30,
@@ -4018,12 +4039,12 @@ class Component extends DCLogic {
       saveRule: () => { setRules(autoRules.concat([{ text: sentence, on: true, runs: 'neu, noch nicht ausgelöst' }])); this.setState({ setMsg: 'Regel gespeichert und aktiv.' }); },
       recipes: RECIPES.map(r => ({ label: r, go: () => { setRules(autoRules.concat([{ text: r, on: true, runs: 'aus Rezept, noch nicht ausgelöst' }])); this.setState({ setMsg: 'Rezept übernommen.' }); } }))
     };
-    const MODEL = { sm42: 'Wasserfall mit Quality Gates', rl2: 'Scrum, Sprints à 2 Wochen', pd: 'V-Modell, 9 Ebenen', ih: 'Kanban mit WIP-Limits' };
+    const MODEL = { sm42: 'Wasserfall mit Quality Gates', rl2: 'Scrum, Sprints à 2 Wochen', pd: 'V-Modell, 9 Ebenen', ih: 'Kanban mit WIP-Limits' }; (this.state.uprojs || []).forEach(u => { if (!MODEL[u.key]) MODEL[u.key] = u.model || 'Liste und Board'; });
     const psetOf = k => { const u0 = (s.uprojs || []).find(u => u.key === k); return Object.assign({}, PSET0[k] || (u0 ? { stufe: u0.stufe, mods: u0.mods || {} } : { stufe: 2, mods: {} }), (s.psetBy || {})[k] || {}); };
     const modOn = (ps, k) => { const m = P_MODS.find(x => x[0] === k); return ps.mods && ps.mods[k] !== undefined ? ps.mods[k] : (m ? m[2] <= ps.stufe : true); };
     const setPs = (k, patch, msg) => this.setState({ psetBy: Object.assign({}, s.psetBy, { [k]: Object.assign({}, psetOf(k), patch) }), setMsg: msg || '' });
     const PS = psetOf(SK);
-    const MODELTXT = { sm42: 'Phasen, Meilensteine und Quality Gates im Gantt. Arbeitspakete lassen sich ziehen, Gates haben Checklisten.', rl2: 'Product Backlog, Sprint-Planung, Sprint-Board und Review. Der Status-Workflow der Stories ersetzt die Buckets.', pd: 'Ebenen des V von Anforderung bis Validierung, mit Verfolgbarkeit Anforderung ↔ Test.', ih: 'Fluss mit WIP-Limits, Störungen kommen ungeplant, Wartungen wiederkehrend.' };
+    const MODELTXT = { sm42: 'Phasen, Meilensteine und Quality Gates im Gantt. Arbeitspakete lassen sich ziehen, Gates haben Checklisten.', rl2: 'Product Backlog, Sprint-Planung, Sprint-Board und Review. Der Status-Workflow der Stories ersetzt die Buckets.', pd: 'Ebenen des V von Anforderung bis Validierung, mit Verfolgbarkeit Anforderung ↔ Test.', ih: 'Fluss mit WIP-Limits, Störungen kommen ungeplant, Wartungen wiederkehrend.' }; (this.state.uprojs || []).forEach(u => { if (!MODELTXT[u.key]) MODELTXT[u.key] = 'Eigenes Projekt, Vorgehen ' + (u.model || 'Liste und Board') + '. Phasen, Meilensteine und Aufgaben im Gantt, Board und in der Liste.'; });
     const lblRen = (pk, k) => e => { const v = e && e.target ? e.target.value : ''; this.setState({ lblNames: Object.assign({}, s.lblNames, { [pk]: Object.assign({}, (s.lblNames || {})[pk] || {}, { [k]: v }) }) }); };
     const lblCount = (pname, k) => TASKS.filter(x => x.proj === pname && ((s.lbl || {})[x.id] || LBL_SEED[x.id] || []).includes(k)).length;
     Object.assign(set, { isLbl: s.setSub === 'lbl', lblNew: s.lblNew || '', setLblNew: e => this.setState({ lblNew: e && e.target ? e.target.value : '' }),
@@ -4035,7 +4056,7 @@ class Component extends DCLogic {
       asRoles: ['Owner', 'Bearbeiter', 'Mitwirkender', 'Leser', 'Gast'].map(r => ({ label: r, pressed: ((s.pnAs || {})[SK] || 'Owner') === r ? 'true' : 'false', ring: ((s.pnAs || {})[SK] || 'Owner') === r ? accent : t.border, bg: ((s.pnAs || {})[SK] || 'Owner') === r ? t.soft : t.surface, go: () => this.setState({ pnAs: Object.assign({}, s.pnAs, { [SK]: r === 'Owner' ? null : r }), setMsg: r === 'Owner' ? 'Vorschau beendet.' : 'Das Projekt zeigt jetzt die Reiter, die ein ' + r + ' sieht.' }) })),
       canModel: !!SKU, models: ['Liste und Board', 'Kanban mit WIP-Limits', 'Wasserfall mit Quality Gates', 'V-Modell', 'Scrum'].map(m => ({ label: m, pressed: SKU && SKU.model === m ? 'true' : 'false', ring: SKU && SKU.model === m ? accent : t.border, bg: SKU && SKU.model === m ? t.soft : t.surface,
         go: () => { if (!SKU) return; const tree = SKU.tree = SKU.tree || [], empty = !tree.length;
-          const mk = list => { let d = SKU.start > '2026-11-13' ? SKU.start : '2026-11-16'; list.forEach(([nm, days, gate, isMs]) => { const id = SK + 'x' + Object.keys(NODE).length, e = addDays(d, days - 1), ph = { id, name: nm, type: 'phase', start: d, end: e, children: [], owner: 'Du', tasks: [], kindLabel: 'Phase' }; NODE[id] = ph; PARENT[id] = null;
+          const mk = list => { let d = SKU.start > TODAY_ISO ? SKU.start : '2026-11-16'; list.forEach(([nm, days, gate, isMs]) => { const id = SK + 'x' + Object.keys(NODE).length, e = addDays(d, days - 1), ph = { id, name: nm, type: 'phase', start: d, end: e, children: [], owner: 'Du', tasks: [], kindLabel: 'Phase' }; NODE[id] = ph; PARENT[id] = null;
             if (gate) { const gid = SK + 'x' + Object.keys(NODE).length, g = { id: gid, name: gate, type: 'gate', start: e, end: e, owner: 'Du', tasks: [], msPoint: !!isMs, kindLabel: isMs ? 'Meilenstein' : 'Quality Gate', checks: isMs ? [] : ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }; ph.children.push(g); NODE[gid] = g; PARENT[gid] = id; }
             tree.push(ph); d = addDays(e, 1); }); };
           const BK = (list) => list.map(([k, n, c, col]) => ({ key: k, name: n, cat: c, color: col }));
@@ -4091,7 +4112,7 @@ class Component extends DCLogic {
     // Neues Projekt (Assistent) und eigene Projekte
     TASKS.forEach(x => this.kenn(x));
     const fE = v => (Math.round(v * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-    const NW0 = { tpl: 'leer', name: '', start: '2026-11-23', color: PCOLORS[0], members: ['Du'], stufe: null, mods: {}, err: '' };
+    const NW0 = { tpl: 'leer', name: '', start: (typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY_ISO : '2026-11-23', color: PCOLORS[0], members: ['Du'], stufe: null, mods: {}, err: '' };
     const nw = Object.assign({}, NW0, s.newP || {}), setNw = patch => this.setState({ newP: Object.assign({}, nw, patch, { err: '' }) });
     const UTPL = {}; (s.userTpl || []).forEach(ut => { if (ut.base && P_TPL[ut.base]) { UTPL[ut.key] = Object.assign({}, P_TPL[ut.base], { icon: '★', name: ut.name, desc: 'Aus Wissen › Vorlagen, gepflegt vom Team' }); return; } const tree = ut.nodes || PTREE_OF[ut.from] || [], ph = tree.filter(n => n.type === 'phase'), f0 = ph.length ? ph[0].start : '2026-01-01';
       UTPL[ut.key] = { icon: '★', name: ut.name, desc: 'Deine Vorlage' + (ut.from ? ' aus „' + PNAME_OF[ut.from] + '“' : '') + ', ohne Zeiten, Kommentare und Personen', stufe: ut.stufe, model: ut.model, phases: ph.map(n => [n.name, Math.max(0, dd(D(f0), D(n.start))), Math.max(1, dd(D(f0), D(n.end))), null]), tasks: [] }; });
@@ -4099,7 +4120,7 @@ class Component extends DCLogic {
     const famOf = k => { const x = ALLTPL[k]; if (!x) return 'liste'; if (x.fam) return x.fam; const m0 = String(x.model || ''); return /scrum/i.test(m0) ? 'scrum' : (/v-modell/i.test(m0) ? 'v' : (/kanban/i.test(m0) ? 'kanban' : (/wasserfall|gate/i.test(m0) ? 'wf' : 'liste'))); };
     const curFam = famOf(nw.tpl);
     const TP = ALLTPL[nw.tpl] || P_TPL.leer, nwStufe = nw.stufe || TP.stufe, nwPs = { stufe: nwStufe, mods: nw.mods };
-    const PPL = ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz', 'J. Novak', 'K. Weber', 'R. Fischer', 'E. Lang'];
+    const PPL = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ['Du'].concat((window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel)) : ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz', 'J. Novak', 'K. Weber', 'R. Fischer', 'E. Lang'];
     const UP = s.uprojs || [];
     const pnw = {
       open: () => this.setState({ screen: 'pnew', panel: null, newP: Object.assign({}, NW0) }), back: () => this.setState({ screen: 'projekte' }),
@@ -4146,8 +4167,8 @@ class Component extends DCLogic {
       antrag: () => this.setState({ screen: 'antrag', aStep: 1, panel: null, aMsg: '' }),
       create: () => { const name = nw.name.trim(); if (!name) return this.setState({ newP: Object.assign({}, nw, { err: 'Bitte einen Namen eingeben.' }) });
         if (PK_OF[name] || UP.some(u => u.name === name)) return this.setState({ newP: Object.assign({}, nw, { err: 'Ein Projekt „' + name + '“ gibt es schon.' }) });
-        const key = 'u' + UP.length + '_' + (s.rev || 0), words = name.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
-        const nodes = []; TP.phases.forEach(([pn2, a, b, g], i) => { nodes.push({ id: key + 'p' + i, name: pn2, type: 'phase', start: addDays(nw.start, a), end: addDays(nw.start, b) }); if (g) nodes.push({ id: key + 'g' + i, name: g, type: 'gate', start: addDays(nw.start, b), end: addDays(nw.start, b), checks: ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }); });
+        const key = (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : 'u' + UP.length + '_' + (s.rev || 0), words = name.split(/\s+/), code = (words.length > 1 ? words[0][0] + words[1][0] : name.slice(0, 2)).toUpperCase();
+        const nodes = []; (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' ? [] : TP.phases).forEach(([pn2, a, b, g], i) => { nodes.push({ id: key + 'p' + i, name: pn2, type: 'phase', start: addDays(nw.start, a), end: addDays(nw.start, b) }); if (g) nodes.push({ id: key + 'g' + i, name: g, type: 'gate', start: addDays(nw.start, b), end: addDays(nw.start, b), checks: ['Checkliste vollständig', 'Dokumente freigegeben', 'Offene Punkte bewertet'] }); });
         PK_OF[name] = key; PL_OF[key] = 'Du'; PMEMBERS[key] = nw.members.map(m => [m, m === 'Du' ? 'Owner' : 'Bearbeiter']);
         TP.tasks.forEach((tt, i) => { const id = key + 't' + i, ph = TP.phases[Math.min(TP.phases.length - 1, Math.floor(i * TP.phases.length / Math.max(1, TP.tasks.length)))];
           const x = { id, title: tt, proj: name, due: addDays(nw.start, ph ? ph[2] : 7 * (i + 1)), bucket: 'Backlog', prio: 'Mittel', owner: nw.members[i % nw.members.length], mine: nw.members[i % nw.members.length] === 'Du', ms: null, desc: 'Aus Vorlage ' + TP.name, est: 4, co: [] };
@@ -4157,7 +4178,7 @@ class Component extends DCLogic {
         const u = { key, name, code, color: nw.color, tpl: nw.tpl, model: TP.model, stufe: nwStufe, mods: nw.mods, start: nw.start, members: nw.members.slice(), nodes, risks: [], costs: [], budget: nwStufe >= 3 ? 50000 : 0, reqs: [], archived: false };
         if (s.erst && s.erst.type === 'firma') u.pending = true;
         if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }
-        this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: 'pn', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
+        this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'projekt' : 'pn', proj: key, ptab: 'uebersicht', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
 
     const upCur = UP.find(u => u.key === (s.screen === 'projekt' && UP.some(x => x.key === s.proj) ? s.proj : s.upSel)) || null;
     // eigene Projekte: Baum aus Phasen und Meilensteinen im globalen Knotenmodell anmelden (Detail, Gantt-Logik, Gates)
@@ -4181,10 +4202,10 @@ class Component extends DCLogic {
       const flat = []; const walk = (l, d) => l.forEach(n => { flat.push({ n, d }); if (n.children) walk(n.children, d + 1); }); walk(u.tree || [], 0);
       const gatesAll = flat.map(f => f.n).filter(n => n.type !== 'phase').sort((a, b) => (a.end < b.end ? -1 : 1)), gres = Object.assign({}, s.upGate || {}, s.gateRes || {});
       const phs = flat.map(f => f.n), p0 = phs.length ? phs.reduce((a, n) => (n.start < a ? n.start : a), phs[0].start) : u.start, p1 = phs.length ? phs.reduce((a, n) => (n.end > a ? n.end : a), phs[0].end) : (u.end || u.start), span = Math.max(1, dd(D(p0), D(p1)));
-      const nextG = gatesAll.find(n => !gres[n.id] && n.end >= '2026-11-13'), open = tasks.filter(x => !this.isDone(x)), costSum = u.costs.reduce((a, c) => a + c[1], 0) + ((s.pInv || {})[u.key] || []).filter(i0 => i0.status === 'freigegeben').reduce((a, i0) => a + i0.amt, 0);
+      const nextG = gatesAll.find(n => !gres[n.id] && n.end >= TODAY_ISO), open = tasks.filter(x => !this.isDone(x)), costSum = u.costs.reduce((a, c) => a + c[1], 0) + ((s.pInv || {})[u.key] || []).filter(i0 => i0.status === 'freigegeben').reduce((a, i0) => a + i0.amt, 0);
       const rk = s.upRk || { t: '', w: 3, a: 3 };
       const ovd = flat.filter(f => (f.n.type !== 'phase' || !(f.n.children || []).length) && this.nodeStatus(f.n) === 'ueberfaellig').length, otk = tasks.filter(x => this.taskStatus(x) === 'ueberfaellig').length, chipC = (bg, fg, bd, label) => ({ bg, fg, bd, label });
-      pn = { name: u.name, code: u.code, color: (ups.color || u.color), meta: u.model + ' · Stufe ' + ups.stufe + ' · Projektleitung: ' + ((PL_OF[u.key] || 'Du') === 'Du' ? 'du' : PL_OF[u.key]) + ' · ' + fmt(D(p0)) + D(p0).getFullYear() + ' – ' + fmt(D(p1)) + D(p1).getFullYear() + (u.v2status ? ' · Status ' + u.v2status : '') + (u.kst ? ' · KST ' + u.kst : '') + (ups.archived ? ' · archiviert' : ''),
+      pn = { name: u.name, code: u.code, color: (ups.color || u.color), meta: u.model + ' · Stufe ' + ups.stufe + ' · Projektleitung: ' + ((PL_OF[u.key] || 'Du') === 'Du' ? 'du' : PL_OF[u.key]) + (p1 && p1 > p0 ? ' · ' + fmt(D(p0)) + D(p0).getFullYear() + ' – ' + fmt(D(p1)) + D(p1).getFullYear() : ' · seit ' + fmt(D(p0)) + D(p0).getFullYear()) + (u.v2status ? ' · Status ' + u.v2status : '') + (u.kst ? ' · KST ' + u.kst : '') + (ups.archived ? ' · archiviert' : ''),
         chips: [ovd + otk ? chipC(RED, '#FFFFFF', RED, '! Termin: ' + (ovd + otk) + ' überfällig') : chipC(GREEN, '#FFFFFF', GREEN, '✓ Termine im Plan')]
           .concat(on('budget') ? [u.budget && costSum > u.budget ? chipC(RED, '#FFFFFF', RED, '! Kosten über Budget') : chipC(GREEN, '#FFFFFF', GREEN, '✓ Kosten im Budget')] : [])
           .concat(nextG ? [chipC(t.surface, t.text, t.strong, 'Qualität: ' + nextG.name.replace(/^Gate /, 'Gate ') + ' offen')] : []),
@@ -4197,7 +4218,7 @@ class Component extends DCLogic {
         hasMsg: !!(s.pnMsg || s.boardMsg), msg: s.pnMsg || s.boardMsg || '',
         addTask: () => this.setState({ upTab: 'aufgaben', upView: 'board', qa: 'pn|' + bks[0].key, qaText: '', pnMsg: '' }),
         kpis: [{ label: 'Offene Aufgaben', value: String(open.length), sub: (tasks.length - open.length) + ' erledigt', color: t.text, go: () => this.setState({ upTab: 'aufgaben' }) },
-          { label: 'Überfällig', value: String(open.filter(x => x.due < '2026-11-13').length), sub: 'nach Fälligkeit', color: open.some(x => x.due < '2026-11-13') ? RED : t.text, go: () => this.setState({ upTab: 'aufgaben', upView: 'liste' }) }]
+          { label: 'Überfällig', value: String(open.filter(x => x.due < TODAY_ISO).length), sub: 'nach Fälligkeit', color: open.some(x => x.due < TODAY_ISO) ? RED : t.text, go: () => this.setState({ upTab: 'aufgaben', upView: 'liste' }) }]
           .concat(on('plan') ? [{ label: 'Nächster Termin', value: nextG ? fmt(D(nextG.end)) : '–', sub: nextG ? nextG.name : 'keine Meilensteine', color: t.text, go: () => this.setState({ upTab: 'planung' }) }] : [])
           .concat(on('risk') ? (() => { const RK = this.risksOf(u.key).filter(r => r.st !== 'geschlossen'), hi = RK.filter(r => r.w * r.a >= 12).length; return [{ label: 'Risiken', value: String(RK.length), sub: hi + ' hoch', color: hi ? RED : t.text, go: () => this.setState({ upTab: 'risiken' }) }]; })() : [])
           .concat(on('budget') ? [{ label: 'Budget verbraucht', value: u.budget ? Math.round(costSum / u.budget * 100) + ' %' : '–', sub: fE(costSum) + ' von ' + fE(u.budget), color: u.budget && costSum > u.budget ? RED : t.text, go: () => this.setState({ upTab: 'budget' }) }] : []),
@@ -4231,7 +4252,7 @@ class Component extends DCLogic {
             gToggleLabel: allOpen ? 'Alle zuklappen' : 'Alle aufklappen', gToggleAll: () => { const e = Object.assign({}, ex); parents.forEach(n => { e[n.id] = !allOpen; }); this.setState({ pnExp: e }); },
             gbl: { onA: blOn ? 'true' : 'false', ring: blOn ? accent : t.border, btn: blOn ? '▬ Baseline an' : '▬ Baseline aus', toggle: () => this.setState({ blOn: !blOn }), saveLabel: blU ? 'Neue Baseline speichern' : 'Baseline speichern',
               text: blU ? 'Baseline vom ' + blU.date + ': ' + (moved.length ? moved.length + (moved.length === 1 ? ' Termin' : ' Termine') + ' verschoben' + (mx > 0 ? ', größte Verschiebung +' + mx + ' Tage' : '') + '. Grauer Balken = Plan laut Baseline.' : 'alle Termine wie geplant.') : 'Noch keine Baseline. Speichere sie, sobald der Plan steht; danach siehst du jede Verschiebung als grauen Balken.',
-              save: () => { const map = {}; flat.forEach(({ n }) => { map[n.id] = [n.start, n.end]; }); this.setState({ blBy: Object.assign({}, s.blBy, { [u.key]: { date: fmt(TODAY) + TODAY.getFullYear(), iso: '2026-11-13', map } }), pnMsg: 'Baseline gespeichert (' + fmt(TODAY) + TODAY.getFullYear() + '). Verschiebungen zählen ab jetzt gegen diesen Stand.' }); } },
+              save: () => { const map = {}; flat.forEach(({ n }) => { map[n.id] = [n.start, n.end]; }); this.setState({ blBy: Object.assign({}, s.blBy, { [u.key]: { date: fmt(TODAY) + TODAY.getFullYear(), iso: TODAY_ISO, map } }), pnMsg: 'Baseline gespeichert (' + fmt(TODAY) + TODAY.getFullYear() + '). Verschiebungen zählen ab jetzt gegen diesen Stand.' }); } },
             gRows: (() => { const depsU = this.depsOf(), nodesU = []; const wU = l => (l || []).forEach(x => { nodesU.push(x); wU(x.children); }); wU(u.tree); const critU = this.critSet(nodesU, depsU), depLbl = n => this.depLabel(n, depsU); return  raw.map(({ n, depth, st }) => { const a1 = D(n.start), b1 = D(n.end), point = n.type === 'gate', hint = this.overdueBelow(n), ch0 = this.chip(st, t, accent), gr = gres[n.id], hasKids = !!(n.children && n.children.length) && amp === 'alle', op = isOpen(n);
               const ch = point && !n.msPoint && st !== 'erledigt' && st !== 'ueberfaellig' ? Object.assign({}, ch0, { bg: '#5B2D90', bd: '#5B2D90', fg: '#FFFFFF' }) : ch0;
               const bm = blM[n.id], bl = (() => { if (!bm || !blOn) return { blShow: false, blLeft: '0%', blWidth: '0%', hasDev: false, dev: '', devColor: t.muted, devTitle: '' }; const ba = D(bm[0]), bb = D(bm[1]), dv = dd(bb, b1);
@@ -4274,7 +4295,7 @@ class Component extends DCLogic {
           const ext = par ? this.fitInto(n, par) : '';
           if (par) par.children = (par.children || []).concat([n]); else u.tree.push(n); NODE[id] = n; PARENT[id] = par ? par.id : null; u.tree.sort((x, y) => (x.start < y.start ? -1 : 1)); const depT = this.autoDep(id);
           this.setState({ rev: (s.rev || 0) + 1, upMsN: '', upMsE: null, upPar: '', pnMsg: n.kindLabel + ' „' + nm2 + '“ angelegt' + (par ? ' in „' + par.name + '“' : '') + ', ' + (k === 'phase' || k === 'msr' ? fmt(D(n.start)) + ' – ' + fmt(D(n.end)) : (k === 'gate' ? 'fällig am ' : '') + fmt(D(n.end))) + ext + depT + ' · Klick auf die Zeile öffnet das Detail.' }); },
-        gates: [].map(n => { const r = gres[n.id], isG = n.type === 'gate', late = !r && n.end < '2026-11-13'; const ST = { bestanden: ['Bestanden', GREEN], auflage: ['Mit Auflage', '#C19C00'], nicht: ['Nicht bestanden', RED] };
+        gates: [].map(n => { const r = gres[n.id], isG = n.type === 'gate', late = !r && n.end < TODAY_ISO; const ST = { bestanden: ['Bestanden', GREEN], auflage: ['Mit Auflage', '#C19C00'], nicht: ['Nicht bestanden', RED] };
           const setR = v => () => { if (v === 'auflage') this.quickTask({ title: 'Auflage aus ' + n.name + ' erfüllen', proj: u.name, due: addDays(n.end, 14) }); this.setState({ upGate: Object.assign({}, this.state.upGate, { [n.id]: v }), pnMsg: n.name + ': ' + ST[v][0] + '.' + (v === 'auflage' ? ' Die Auflage steht als Aufgabe im Backlog, fällig in 14 Tagen.' : (v === 'nicht' ? ' Die Phase bleibt offen, bis das Gate erneut bewertet ist.' : '')) }); };
           return { icon: isG ? '◈' : '◆', name: n.name, sub: fmt(D(n.end)) + (isG && n.checks ? ' · Checkliste: ' + n.checks.join(', ') : ''), status: r ? ST[r][0] : (late ? 'überfällig' : 'geplant'), stBg: r ? ST[r][1] : (late ? RED : t.strong), canDecide: isG && !r, pass: setR('bestanden'), cond: setR('auflage'), fail: setR('nicht') }; }),
         msKey: e => { if (e && e.key === 'Enter') { const b = [...document.querySelectorAll('button')].find(x => /^(Phase|Meilenstein|Gate) anlegen$/.test(x.textContent.trim())); if (b) b.click(); } }, msName: s.upMsN || '', setMsName: e => this.setState({ upMsN: e && e.target ? e.target.value : '' }), msDate: s.upMsD || addDays(u.start, 30), setMsDate: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ upMsD: v, upMsE: (s.upDur || 0) ? addDays(v, s.upDur) : (s.upMsE && s.upMsE >= v ? s.upMsE : addDays(v, 28)) }); },
@@ -4300,9 +4321,9 @@ class Component extends DCLogic {
               addTest: () => { const tt = ((this.state.trNew || {})[r.id] || '').trim(); if (!tt) return; const id = 'T' + (TS.length + 1); setTs(TS.concat([{ id, req: r.id, title: tt, st: 'offen', when: '', task: null }]), 'Testfall ' + id + ' zu ' + r.id + ' angelegt.'); this.setState({ trNew: Object.assign({}, this.state.trNew, { [r.id]: '' }) }); },
               tests: ts.map(z => ({ id: z.id, title: z.title, meta: z.st === 'offen' ? 'noch nicht ausgeführt' : z.st + ' am ' + z.when + ' · Du', hasTask: !!z.task, openTask: () => this.openTask(z.task, 'pn'),
                 states: [['offen', '○ Offen'], ['bestanden', '✓ Bestanden'], ['fehlgeschlagen', '✗ Fehlgeschlagen']].map(([k2, l2]) => ({ label: l2, pressed: z.st === k2 ? 'true' : 'false', ring: z.st === k2 ? (k2 === 'bestanden' ? GREEN : (k2 === 'fehlgeschlagen' ? RED : accent)) : t.border, bg: z.st === k2 ? t.soft : t.surface,
-                  go: () => { let task = z.task; if (k2 === 'fehlgeschlagen' && !task) task = this.quickTask({ title: 'Fehler beheben: ' + z.title, proj: u.name, due: addDays('2026-11-13', 5), owner: 'Du', bucket: 'Fokus' });
-                    if (task && TASK[task] && k2 === 'fehlgeschlagen') { TASK[task].desc = 'Testfall ' + z.id + ' zu ' + r.id + ' fehlgeschlagen (13.11.). Nach der Behebung den Test erneut ausführen.'; TASK[task].prio = 'Hoch'; }
-                    setTs(TS.map(y => (y.id === z.id ? Object.assign({}, y, { st: k2, when: k2 === 'offen' ? '' : '13.11.', task }) : y)), z.id + ': ' + l2.slice(2) + (k2 === 'fehlgeschlagen' && !z.task ? '. Fehleraufgabe „Fehler beheben: ' + z.title + '“ angelegt und mit ' + r.id + ' verknüpft.' : '.')); } })) })) }; });
+                  go: () => { let task = z.task; if (k2 === 'fehlgeschlagen' && !task) task = this.quickTask({ title: 'Fehler beheben: ' + z.title, proj: u.name, due: addDays(TODAY_ISO, 5), owner: 'Du', bucket: 'Fokus' });
+                    if (task && TASK[task] && k2 === 'fehlgeschlagen') { TASK[task].desc = 'Testfall ' + z.id + ' zu ' + r.id + ' fehlgeschlagen (' + TODAY_DM + '). Nach der Behebung den Test erneut ausführen.'; TASK[task].prio = 'Hoch'; }
+                    setTs(TS.map(y => (y.id === z.id ? Object.assign({}, y, { st: k2, when: k2 === 'offen' ? '' : TODAY_DM, task }) : y)), z.id + ': ' + l2.slice(2) + (k2 === 'fehlgeschlagen' && !z.task ? '. Fehleraufgabe „Fehler beheben: ' + z.title + '“ angelegt und mit ' + r.id + ' verknüpft.' : '.')); } })) })) }; });
           const nOk = rows.filter(r => r.ok).length, nFail = rows.filter(r => r.fail).length;
           return { rows, empty: !rows.length, testOn, testOff: !testOn, cov: rows.length ? nOk + ' von ' + rows.length + ' Anforderungen nachgewiesen' + (TS.length ? ' · ' + TS.length + ' Testfälle' : '') : '', covW: pct(rows.length ? nOk / rows.length * 100 : 0), covColor: nFail ? RED : GREEN,
             hasFail: nFail > 0, failText: nFail + (nFail === 1 ? ' Anforderung hat' : ' Anforderungen haben') + ' einen fehlgeschlagenen Test. Die Fehleraufgaben stehen unter Aufgaben; nach der Behebung den Test erneut auf „Bestanden“ setzen.' }; })(),
@@ -4320,7 +4341,7 @@ class Component extends DCLogic {
           return { mem: u.members.map(m => ({ name: m, ini: ini(m), av: AV[m] || accent, roles: ROLES.map(r => ({ label: r, pressed: roleOf(m) === r ? 'true' : 'false', ring: roleOf(m) === r ? accent : t.border, bg: roleOf(m) === r ? t.soft : t.surface, go: () => { if (m === 'Du' && r !== 'Owner') return this.setState({ pnMsg: 'Die Projektleitung bleibt Owner.' }); PMEMBERS[u.key] = (PMEMBERS[u.key] || []).map(x => (x[0] === m ? [m, r] : x)); setK('upRole', m, r); this.setState({ pnMsg: m + ' ist jetzt ' + r + '. Was die Rolle darf, steht unter ⚙ › Mitglieder, Rollen und Rechte.' }); } })),
               akv: [[0, '–'], [1000, '1.000 €'], [5000, '5.000 €'], [25000, '25.000 €']].map(([v0, l]) => ({ label: l, pressed: (akv[m] !== undefined ? akv[m] : (m === 'Du' ? 5000 : 0)) === v0 ? 'true' : 'false', ring: (akv[m] !== undefined ? akv[m] : (m === 'Du' ? 5000 : 0)) === v0 ? accent : t.border, bg: t.surface, go: () => setK('upAkv', m, v0) })) })),
             memAdd: PPL.filter(m => !u.members.includes(m)).map(m => ({ label: '+ ' + m, pressed: 'false', ring: t.border, bg: t.surface, go: () => { const m2 = u.members.concat([m]); PMEMBERS[u.key] = m2.map(x => [x, x === 'Du' ? 'Owner' : 'Bearbeiter']); updU({ members: m2 }, m + ' ist jetzt im Projekt und benachrichtigt.'); } })),
-            mta: this.mtaUI({ key: u.key, tree: u.tree || [], blMap: ((s.blBy || {})[u.key] || {}).map || {}, blDate: ((s.blBy || {})[u.key] || {}).date || '', reports: (s.blBy || {})[u.key] ? [((s.blBy || {})[u.key].iso || '2026-11-13')] : [], hist: {}, t, accent, accentText }),
+            mta: this.mtaUI({ key: u.key, tree: u.tree || [], blMap: ((s.blBy || {})[u.key] || {}).map || {}, blDate: ((s.blBy || {})[u.key] || {}).date || '', reports: (s.blBy || {})[u.key] ? [((s.blBy || {})[u.key].iso || TODAY_ISO)] : [], hist: {}, t, accent, accentText }),
             docs: (() => { const keys = [['p:' + u.key, 'Projektakte', null]].concat(tasks.map(x => ['t:' + x.id, x.title, () => this.openTask(x.id, 'pn')])).concat(flat.map(f => ['n:' + f.n.id, f.n.name, () => this.setState({ panel: { kind: 'node', id: f.n.id, from: 'pn' }, pSub: 'dateien' })]));
               const AKC = { PDF: '#A4262C', DOC: '#2B5797', XLS: '#107C10', IMG: '#8764B8' }, ak = s.akte || {}, items = [];
               keys.forEach(([k, where, go]) => { const fl = ((ak[k] || {}).files || []).concat(((AKTE_SEED[k] || {}).files || [])); fl.forEach(f0 => items.push({ type: f0[0], typeBg: AKC[f0[0]] || '#5C5C5C', name: f0[1], size: f0[2], by: f0[3] + ' · ' + f0[4], where, hasWhere: !!go, goWhere: go || (() => {}),
@@ -4330,7 +4351,7 @@ class Component extends DCLogic {
                   try { if (typeof URL !== 'undefined' && URL.createObjectURL) FILE_URL[f.name] = URL.createObjectURL(f); } catch (er) {}
                   const k = 'p:' + u.key, cur = Object.assign({ doku: [], files: [], times: [], inv: [] }, ak[k] || {}); cur.files = cur.files.concat([[ext, f.name, Math.max(1, Math.round((f.size || 1024) / 1024)).toLocaleString('de-DE') + ' KB', 'Du', 'heute']]);
                   this.setState({ akte: Object.assign({}, this.state.akte, { [k]: cur }), pnMsg: '„' + f.name + '“ in der Projektakte abgelegt (nur in diesem Browser).' }); } }; })(),
-            fin: (() => { const nach = ((s.invAdd || {})[u.key] || []), crs = ((s.crBy || {})[u.key] || []), obl = crs.filter(c => c.status === 'genehmigt').reduce((a2, c) => a2 + (c.cost || 0), 0), offen = crs.filter(c => c.status === 'eingereicht' || c.status === 'bei H. Lorenz').reduce((a2, c) => a2 + (c.cost || 0), 0);
+            fin: (() => { const nach = ((s.invAdd || {})[u.key] || []), crs = ((s.crBy || {})[u.key] || []), obl = crs.filter(c => c.status === 'genehmigt').reduce((a2, c) => a2 + (c.cost || 0), 0), offen = crs.filter(c => c.status === 'eingereicht' || c.status === 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '').reduce((a2, c) => a2 + (c.cost || 0), 0);
               const hrs = tasks.reduce((a2, x) => a2 + (x.booked || 0), 0), prog = costSum + obl, B0 = u.budget || 0, mx = Math.max(1, B0, costSum, obl, prog);
               return { bars: [['Budget (Plan)', B0, '#0F6CBD'], ['Ist (gebuchte Kosten)', costSum, '#5C5C5C'], ['Nachträge genehmigt', obl, '#8A3707'], ['Prognose', prog, B0 && prog > B0 ? RED : GREEN]].map(([l, v, c]) => ({ label: l, value: fE(v), w: pct(v / mx * 100), color: c })),
                 sum: !B0 ? 'Noch kein Budget eingetragen.' : (prog > B0 ? '! Prognose ' + Math.round((prog / B0 - 1) * 100) + ' % über Budget' : '✓ Prognose im Budget (' + Math.round(prog / B0 * 100) + ' %)'), sumBg: !B0 ? t.strong : (prog > B0 ? RED : GREEN),
@@ -4341,7 +4362,7 @@ class Component extends DCLogic {
               const myRole = ((PMEMBERS[u.key] || []).find(x => x[0] === 'Du') || [])[1], am = (s.mbrAkv || {})[u.key] || {}, myLim = am.Du !== undefined ? am.Du : (myRole === 'Owner' ? 5000 : 0);
               const setF = patch => this.setState({ pInvF: Object.assign({}, this.state.pInvF, { [u.key]: Object.assign({}, F, (this.state.pInvF || {})[u.key] || {}, patch) }) }), val = e => (e && e.target ? e.target.value : '');
               const num = parseFloat(String(F.amt || '').replace(/\s|€/g, '').replace(/\./g, '').replace(',', '.')) || 0, setL = (fn, msg) => this.setState({ pInv: Object.assign({}, this.state.pInv, { [u.key]: fn(((this.state.pInv || {})[u.key] || []).slice()) }), pInvMsg: msg, pInvMsgK: u.key });
-              const appr = num > 5000 ? 'H. Lorenz' : (num <= myLim ? 'Du' : 'Projektleitung');
+              const appr = num > 5000 ? (window.EC_CHEF || 'Geschäftsleitung') : (num <= myLim ? 'Du' : 'Projektleitung');
               const wh = [['', 'Projekt allgemein']].concat(flat.map(f0 => [f0.n.id, (f0.n.type === 'phase' ? '▭ ' : (f0.n.msPoint ? '◆ ' : '◈ ')) + f0.n.name]).slice(0, 10));
               const sumOk = list.filter(i0 => i0.status === 'freigegeben').reduce((a2, i0) => a2 + i0.amt, 0);
               return { open, openA: open ? 'true' : 'false', btn: open ? '✕ Schließen' : '+ Rechnung einreichen', toggle: () => this.setState({ pInvOpen: open ? null : u.key, pInvMsg: '' }),
@@ -4352,7 +4373,7 @@ class Component extends DCLogic {
                 wheres: wh.map(([k0, l0]) => ({ label: l0, pressed: F.where === k0 ? 'true' : 'false', ring: F.where === k0 ? accent : t.border, bg: F.where === k0 ? t.soft : t.surface, go: () => setF({ where: k0 }) })),
                 pick: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return; try { if (typeof URL !== 'undefined' && URL.createObjectURL) FILE_URL[f.name] = URL.createObjectURL(f); } catch (er) {} setF({ beleg: f.name }); },
                 belegText: F.beleg ? '✓ ' + F.beleg : 'Beleg ist Pflicht', belegColor: F.beleg ? GREEN : t.muted,
-                rule: 'Freigabe nach AKV: bis zu deiner Grenze (' + (myLim ? myLim.toLocaleString('de-DE') + ' €' : '0 €') + ') gibst du selbst frei, bis 5.000 € die Projektleitung, darüber H. Lorenz. Freigegebene Rechnungen zählen ins Ist.' + (num ? ' Dieser Betrag: ' + (appr === 'Du' ? 'gibst du selbst frei.' : 'Freigabe durch ' + appr + '.') : ''),
+                rule: 'Freigabe nach AKV: bis zu deiner Grenze (' + (myLim ? myLim.toLocaleString('de-DE') + ' €' : '0 €') + ') gibst du selbst frei, bis 5.000 € die Projektleitung, darüber ' + (window.EC_CHEF || 'Geschäftsleitung') + '. Freigegebene Rechnungen zählen ins Ist.' + (num ? ' Dieser Betrag: ' + (appr === 'Du' ? 'gibst du selbst frei.' : 'Freigabe durch ' + appr + '.') : ''),
                 submit: () => { if (!F.sup.trim()) return this.setState({ pInvMsg: 'Bitte den Lieferanten eintragen.', pInvMsgK: u.key }); if (!(num > 0)) return this.setState({ pInvMsg: 'Bitte den Betrag eintragen, z. B. 1.480,00.', pInvMsgK: u.key }); if (!F.beleg) return this.setState({ pInvMsg: 'Bitte den Beleg anhängen: Foto oder PDF der Rechnung.', pInvMsgK: u.key });
                   const whN = F.where && NODE[F.where] ? NODE[F.where].name : 'Projekt allgemein', it = { id: 'iv' + Date.now().toString(36), sup: F.sup.trim(), amt: num, kind: F.kind, where: whN, beleg: F.beleg, status: appr === 'Du' ? 'freigegeben' : 'bei ' + appr, appr, date: fmt(TODAY) };
                   setL(l0 => l0.concat([it]), 'Rechnung über ' + fE2(num) + ' eingereicht' + (appr === 'Du' ? ' und von dir freigegeben. Sie zählt jetzt ins Ist und geht an die Buchhaltung.' : '. Sie wartet auf die Freigabe durch ' + appr + '.'));
@@ -4384,10 +4405,10 @@ class Component extends DCLogic {
         archive: () => setUps({ archived: !ups.archived }, ups.archived ? 'Wiederhergestellt.' : 'Archiviert.'),
         saveTpl: () => this.setState({ userTpl: (s.userTpl || []).concat([{ key: 'ut' + (s.userTpl || []).length, name: u.name + ' (Vorlage)', stufe: ups.stufe, model: u.model, from: null, nodes: u.nodes }]), pnMsg: 'Als Vorlage gespeichert. Steht ab jetzt unter „+ Neues Projekt“.' }) };
     }
-    const projectsAll0 = projects.map(p => { const k = PK_OF[p.name], ps = Object.assign({}, PSET0[k] || {}, (s.psetBy || {})[k] || {}); return Object.assign({}, p, ps.color ? { color: ps.color } : {}, ps.stufe ? { stufe: 'Stufe ' + ps.stufe } : {}, ps.archived ? { chip: this.chip('erledigt', t, accent) } : {}, ps.archived ? { name: p.name + ' (archiviert)', arch: true } : {}, { pst: ps.archived ? 'abgeschlossen' : 'laufend' }); })
+    const projectsAll0 = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : projects).map(p => { const k = PK_OF[p.name], ps = Object.assign({}, PSET0[k] || {}, (s.psetBy || {})[k] || {}); return Object.assign({}, p, ps.color ? { color: ps.color } : {}, ps.stufe ? { stufe: 'Stufe ' + ps.stufe } : {}, ps.archived ? { chip: this.chip('erledigt', t, accent) } : {}, ps.archived ? { name: p.name + ' (archiviert)', arch: true } : {}, { pst: ps.archived ? 'abgeschlossen' : 'laufend' }); })
       .concat(UP.map(u => { const ups = Object.assign({ stufe: u.stufe }, (s.psetBy || {})[u.key] || {}), tk = TASKS.filter(x => x.proj === u.name), dn = tk.filter(x => this.isDone(x)).length, ng = u.nodes.filter(n => n.type !== 'phase').sort((a, b) => (a.end < b.end ? -1 : 1))[0];
         const pst0 = ups.pstatus || null;
-        return { arch: !!ups.archived, pst: pst0 && pst0.s === 'abgebrochen' ? 'abgebrochen' : (ups.archived ? 'abgeschlossen' : (pst0 ? 'pausiert' : 'laufend')), code: u.code, name: u.name + (pst0 && pst0.s === 'abgebrochen' ? ' (abgebrochen)' : (ups.archived ? ' (abgeschlossen)' : (pst0 ? ' (⏸ pausiert)' : ''))), color: ups.color || u.color, model: u.model.split(' ')[0], stufe: 'Stufe ' + ups.stufe, chip: this.chip(ups.archived ? 'erledigt' : (u.tree || []).concat(...(u.tree || []).map(n => n.children || [])).some(n => n.type !== 'phase' && this.nodeStatus(n) === 'ueberfaellig') || tk.some(x => this.taskStatus(x) === 'ueberfaellig') ? 'ueberfaellig' : 'plan', t, accent), progress: (tk.length ? Math.round(dn / tk.length * 100) : 0) + '%', next: (ng2 => (ng2 ? ng2.name + ' ' + fmt(D(ng2.end)) : '–'))((u.tree || []).concat(...(u.tree || []).map(n => n.children || [])).filter(n => (n.type !== 'phase' || !(n.children || []).length) && this.nodeStatus(n) !== 'erledigt').sort((a, b) => (a.end < b.end ? -1 : 1))[0] || (tk.filter(x => !this.isDone(x)).sort((a, b) => (a.due < b.due ? -1 : 1))[0] ? { name: tk.filter(x => !this.isDone(x)).sort((a, b) => (a.due < b.due ? -1 : 1))[0].title, end: tk.filter(x => !this.isDone(x)).sort((a, b) => (a.due < b.due ? -1 : 1))[0].due } : null)), clickable: true, static: false, open: () => this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null }) }; }));
+        return { arch: !!ups.archived, pst: pst0 && pst0.s === 'abgebrochen' ? 'abgebrochen' : (ups.archived ? 'abgeschlossen' : (pst0 ? 'pausiert' : 'laufend')), code: u.code, name: u.name + (pst0 && pst0.s === 'abgebrochen' ? ' (abgebrochen)' : (ups.archived ? ' (abgeschlossen)' : (pst0 ? ' (⏸ pausiert)' : ''))), color: ups.color || u.color, model: u.model.split(' ')[0], stufe: 'Stufe ' + ups.stufe, chip: this.chip(ups.archived ? 'erledigt' : (u.tree || []).concat(...(u.tree || []).map(n => n.children || [])).some(n => n.type !== 'phase' && this.nodeStatus(n) === 'ueberfaellig') || tk.some(x => this.taskStatus(x) === 'ueberfaellig') ? 'ueberfaellig' : 'plan', t, accent), progress: (tk.length ? Math.round(dn / tk.length * 100) : 0) + '%', next: (ng2 => (ng2 ? ng2.name + ' ' + fmt(D(ng2.end)) : '–'))((u.tree || []).concat(...(u.tree || []).map(n => n.children || [])).filter(n => (n.type !== 'phase' || !(n.children || []).length) && this.nodeStatus(n) !== 'erledigt').sort((a, b) => (a.end < b.end ? -1 : 1))[0] || (tk.filter(x => !this.isDone(x)).sort((a, b) => (a.due < b.due ? -1 : 1))[0] ? { name: tk.filter(x => !this.isDone(x)).sort((a, b) => (a.due < b.due ? -1 : 1))[0].title, end: tk.filter(x => !this.isDone(x)).sort((a, b) => (a.due < b.due ? -1 : 1))[0].due } : null)), clickable: true, static: false, open: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.openProject(u.key) : this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null })) }; }));
     // Filter nach Status (Standard: nur laufende); Auswahl je Person gespeichert
     const PF_DEF = [['laufend', 'Laufend'], ['pausiert', '⏸ Pausiert'], ['abgebrochen', '✕ Abgebrochen'], ['abgeschlossen', '✓ Abgeschlossen']];
     const projF = Object.assign({ laufend: true }, s.showArch ? { abgeschlossen: true } : {}, s.projF || {}), pfCount = k => projectsAll0.filter(p => (p.pst || 'laufend') === k).length;
@@ -4410,8 +4431,8 @@ class Component extends DCLogic {
     const KS = s.ko, koSet = (patch, msg) => this.setState({ ko: Object.assign({}, this.state.ko, patch), koMsg: msg === undefined ? '' : msg, koErr: '' });
     const koSetF = (k) => e => this.setState({ [k]: e && e.target ? e.target.value : '' });
     const KO_AG = [['Projekt erklären', 'Ziel, Hintergrund und Nutzen aus dem Antrag'], ['Umfang und Abgrenzung', 'Was gehört dazu, was ausdrücklich nicht'], ['User Stories und Anforderungen', 'Wer will was und warum'], ['Erfolgsfaktoren und Abnahmekriterien', 'Woran messen wir, dass es geklappt hat'], ['Vorgehensmodell und Vorlage', 'Wie wir arbeiten: Scrum, Wasserfall, V-Modell, Kanban'], ['Rollen und Zuständigkeiten', 'RACI, Ansprechpartner, Vertretung'], ['Risiken', 'Was kann schiefgehen, was tun wir dagegen'], ['Termine und nächste Schritte', 'Meilensteine, erste Aufgaben, nächstes Treffen']];
-    const KO_PPL = ['M. Yilmaz', 'H. Lorenz', 'S. Keller', 'J. Novak', 'E. Lang', 'F. Roth', 'Du', 'Qualität', 'Kunde'];
-    const KO_REQ = KS ? [KS.pl, 'M. Yilmaz', 'H. Lorenz'] : [];
+    const KO_PPL = ['M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller', 'J. Novak', 'E. Lang', 'F. Roth', 'Du', 'Qualität', 'Kunde'];
+    const KO_REQ = KS ? [KS.pl, 'M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung')] : [];
     const KO_MOD = [['Scrum', 'sw', 'Scrum Standard'], ['Wasserfall', 'sm', 'Sondermaschine mit 4 Gates'], ['V-Modell', 'v', 'Sicherheitsfunktion (V-Modell)'], ['Kanban', 'klein', 'Board (Kanban)']];
     let ko = { has: false, none: true, back: () => this.setState({ screen: 'eingang' }), status: 'nicht genehmigt', stBg: t.strong, sub: '' };
     if (KS) {
@@ -4428,7 +4449,7 @@ class Component extends DCLogic {
         ppl: KO_PPL.map(n => { const on = KS.ppl.includes(n) || KO_REQ.includes(n), req = KO_REQ.includes(n); return { label: (on ? '✓ ' : '+ ') + n + (req ? ' (Pflicht)' : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
           go: () => { if (req) return this.setState({ koErr: n + ' muss beim Kick-off dabei sein.' }); koSet({ ppl: on ? KS.ppl.filter(x => x !== n) : KS.ppl.concat([n]), invited: false }); } }; }),
         inviteLabel: KS.invited ? 'Einladung erneut senden' : 'Einladung senden', inviteNote: KS.invited ? 'Eingeladen: ' + fmt(D(KS.date)) + ' ' + KS.time + ', ' + KS.dur + ' h, ' + KS.place : 'Mit Agenda und Antrag im Anhang',
-        invite: () => { const all = Array.from(new Set(KO_REQ.concat(KS.ppl))); koSet({ invited: true, status: koDone ? KS.status : 'geplant' }, 'Einladung „Kick-off Teileerkennung Linie 3“ für ' + fmt(D(KS.date)) + ' ' + KS.time + ' an ' + all.length + ' Teilnehmer, mit Agenda und Antrag. (Vorschau: simuliert, kein Outlook angebunden.)' + (KS.date > KS.due ? ' Achtung: liegt nach der Frist, ' + 'H. Lorenz wird informiert.' : '')); },
+        invite: () => { const all = Array.from(new Set(KO_REQ.concat(KS.ppl))); koSet({ invited: true, status: koDone ? KS.status : 'geplant' }, 'Einladung „Kick-off Teileerkennung Linie 3“ für ' + fmt(D(KS.date)) + ' ' + KS.time + ' an ' + all.length + ' Teilnehmer, mit Agenda und Antrag. (Vorschau: simuliert, kein Outlook angebunden.)' + (KS.date > KS.due ? ' Achtung: liegt nach der Frist, ' + '' + (window.EC_CHEF || 'Geschäftsleitung') + ' wird informiert.' : '')); },
         agenda: KO_AG.map(([title, sub], i) => { const on = !!KS.agenda[i]; return { n: String(i + 1), title, sub, checked: on ? 'true' : 'false', mark: on ? '✓' : '', ring: on ? GREEN : t.strong, fill: on ? GREEN : 'transparent', toggle: () => koSet({ agenda: Object.assign({}, KS.agenda, { [i]: !on }) }) }; }),
         goal: KS.goal, setGoal: e => koSet({ goal: e && e.target ? e.target.value : KS.goal }),
         ef: KS.ef.map((x, i) => ({ text: x, del: () => koSet({ ef: KS.ef.filter((z, k) => k !== i) }) })), efText: s.koEf || '', setEfText: koSetF('koEf'),
@@ -4461,15 +4482,15 @@ class Component extends DCLogic {
     const CHAT0 = [{ who: 'bot', kind: 'text', text: 'Hallo! Du kannst ganz normal mit mir schreiben. Ich zeige dir den Weg in der Software, lege To-dos an, wenn du es sagst, hake Erledigtes ab und schreibe aus Stichpunkten fertige Mails.\n\nBeispiele:\n• „Wo trage ich meinen Urlaub ein?“\n• „Stromlaufplan Schutztür habe ich freigegeben“ (hakt ab)\n• „Erinnere mich morgen an die Rechnung Würth“\n• „L. Wagner soll in SM42 bis Freitag den Greifer prüfen, 3 h“\n• „Mail an Hr. Maier (Rexroth): liefertermin kw 50 ok? brauchen doku asap“' }];
     const chatL = s.chat || CHAT0, chatPush = (msgs, extra) => this.setState(Object.assign({ chat: (this.state.chat || CHAT0).concat(msgs) }, extra || {}));
     const PALIAS = [[/\bsm ?42\b|schraubstation/i, 'SM42 Schraubstation'], [/\bretrofit|\brl ?2\b|linie 2\b/i, 'Retrofit Linie 2'], [/prüfstand|\bpd\b|drehmoment/i, 'Prüfstand Drehmoment'], [/instandhaltung|\bih\b|halle 2\b/i, 'Instandhaltung Halle 2']].concat((s.uprojs || []).map(u => [new RegExp(u.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), u.name]));
-    const WD = { montag: '2026-11-16', dienstag: '2026-11-17', mittwoch: '2026-11-18', donnerstag: '2026-11-19', freitag: '2026-11-20' };
+    const WD = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecWD() : { montag: '2026-11-16', dienstag: '2026-11-17', mittwoch: '2026-11-18', donnerstag: '2026-11-19', freitag: '2026-11-20' };
     const parseTodo = line => { let tl = ' ' + line + ' ', who = 'Du', proj = null, due = null, h = 2;
       const pm = PALIAS.find(([r]) => r.test(tl)); if (pm) proj = pm[1];
       Object.keys(AV).filter(n => n !== 'Du').forEach(n => { const ln = n.split(' ').pop(); if (new RegExp('\\b' + ln + '\\b', 'i').test(tl) && (new RegExp('(für|an|soll|muss|bitte|' + n.replace('.', '\\.') + ')', 'i').test(tl))) who = n; });
       if (/\b(für mich|erinnere mich|ich muss|mir)\b/i.test(tl)) who = who === 'Du' ? 'Du' : who;
-      const dm = tl.match(/\b(?:bis|am|zum)?\s*(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?/); if (dm) due = ((+dm[2] >= 11) ? '2026' : '2027') + '-' + String(+dm[2]).padStart(2, '0') + '-' + String(+dm[1]).padStart(2, '0');
-      if (!due && /\bheute\b/i.test(tl)) due = '2026-11-13'; if (!due && /\bübermorgen\b/i.test(tl)) due = '2026-11-17'; if (!due && /\bmorgen\b/i.test(tl)) due = '2026-11-16';
+      const dm = tl.match(/\b(?:bis|am|zum)?\s*(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?/); if (dm) due = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDmIso(+dm[1], +dm[2], dm[3]) : ((+dm[2] >= 11) ? '2026' : '2027') + '-' + String(+dm[2]).padStart(2, '0') + '-' + String(+dm[1]).padStart(2, '0');
+      if (!due && /\bheute\b/i.test(tl)) due = TODAY_ISO; if (!due && /(^|[^a-zäöüß])übermorgen([^a-zäöüß]|$)/i.test(tl)) due = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPlus(2) : '2026-11-17'; if (!due && /\bmorgen\b/i.test(tl)) due = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPlus(1) : '2026-11-16';
       if (!due) { const w = Object.keys(WD).find(k => new RegExp('\\b' + k + '\\b', 'i').test(tl)); if (w) due = WD[w]; }
-      if (!due && /nächste woche/i.test(tl)) due = '2026-11-20'; if (!due && /ende (des )?monats|monatsende/i.test(tl)) due = '2026-11-30';
+      if (!due && /nächste woche/i.test(tl)) due = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecNextMonday() : '2026-11-20'; if (!due && /ende (des )?monats|monatsende/i.test(tl)) due = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecMonthEnd() : '2026-11-30';
       const hm = tl.match(/(\d+(?:[.,]\d)?)\s*(h|std\.?|stunden)\b/i); if (hm) h = +hm[1].replace(',', '.');
       let title = line.replace(/^\s*[-•*\d.)]+\s*/, '').replace(/^(to-?do|aufgabe|notiz|neu)\s*(für\s+(mich|[A-ZÄÖÜ]\.\s?[A-ZÄÖÜ][a-zäöüß]+))?\s*:\s*/i, '').replace(/^für\s+(mich|[A-ZÄÖÜ]\.\s?[A-ZÄÖÜ][a-zäöüß]+)\s*:\s*/i, '').replace(/\b(erinnere mich( daran)?|bitte|leg(e)?( mir)?( eine)?( aufgabe)? an|ich muss|nicht vergessen)\b[:,]?\s*/gi, '')
         .replace(/\b([Ff]ür|[Aa]n)\s+(mich|[A-ZÄÖÜ]\.\s?[A-ZÄÖÜ][a-zäöüß]+)\b/g, '').replace(/\b[A-ZÄÖÜ]\.\s?[A-ZÄÖÜ][a-zäöüß]+\s+(soll|muss)\b/g, '').replace(/\b(im|in|beim|für das)\s+(projekt\s+)?(sm ?42|schraubstation|retrofit( linie 2)?|rl ?2|prüfstand( drehmoment)?|instandhaltung( halle 2)?)\b/gi, '')
@@ -4478,7 +4499,7 @@ class Component extends DCLogic {
       title = title.replace(/^(an|daran,?|dass)\s+/i, '').replace(/^(den|die|das|dem|der)\s+/i, '');
       if ((typeof EC_REAL !== 'undefined' && EC_REAL)) { const r0 = ecTodoText(line); title = r0.title || ecTitleClean(title); if (r0.due) due = r0.due; }
       title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';
-      return { title, who, proj, due: due || '2026-11-20', h }; };
+      return { title, who, proj, due: due || ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY_ISO : '2026-11-20'), h }; };
     const makeTodo = td => { const inProj = !!td.proj, bossOf2 = BOSS[td.who], sameTeam = TEAM_OF[td.who] && TEAM_OF[td.who] === TEAM_OF['Du'];
       if (td.who === 'Du' || inProj || bossOf2 === 'Du') { const id = this.quickTask({ title: td.title, proj: td.proj || 'Ohne Projekt', owner: td.who, due: td.due, h: td.h }); return Object.assign({}, td, { id, mode: td.who === 'Du' ? 'mir' : (inProj ? 'projekt' : 'chef') }); }
       return Object.assign({}, td, { id: null, mode: sameTeam ? 'annahme' : 'freigabe', boss: bossOf2 }); };
@@ -4513,7 +4534,7 @@ class Component extends DCLogic {
       [/einstellung.*projekt|projekt.*einstell|stufe|modul/i, 'Projekteinstellungen öffnest du im Projekt über das Zahnrad oben rechts: Stammdaten, Stufe und Module, Buckets, Etiketten, Rollen, Automatisierungen, Archivieren.', 'Zu SM42', { screen: 'projekt', proj: 'sm42', ptab: 'uebersicht' }],
       [/lpa|audit-?tool|schnittstelle|\bapi\b|mcp|integration|webhook/i, 'Schnittstellen findest du unter Verwaltung › „Integrationen“: Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein, „erledigt“ wird in beiden Apps abgeglichen und vom Auditor bestätigt. REST-API und MCP-Server sind geplant.', 'Zu den Integrationen', { screen: 'admin', adview: 'integ', adMsg: '' }],
       [/import|excel|csv|übernehm.*liste/i, 'Aufgabenlisten aus Excel übernimmst du unter Projekte › „⇪ Import aus Excel“: Zellen kopieren und einfügen oder CSV wählen, Spalten prüfen, übernehmen.', 'Zum Import', { screen: 'import' }],
-      [/aufgabe.*(anleg|erstell)|to-?do anleg|neue aufgabe/i, 'Aufgaben legst du mit „+ Neu“ oben an, direkt in Board, Liste, Kalender oder Personen mit „+ Aufgabe“, oder hier im Chat mit „To-do: …“.', 'Zu Meine Aufgaben', { screen: 'arbeit', arbTab: 'aufgaben' }],
+      [/aufgabe.*(anleg|erstell|\ban\b)|(leg|erstell|mach)\w*\s+(ich\s+)?(eine\s+|ein\s+)?(neue\s+)?aufgabe|to-?do anleg|neue aufgabe/i, 'Aufgaben legst du mit „+ Neu“ oben an, direkt in Board, Liste, Kalender oder Personen mit „+ Aufgabe“, oder hier im Chat mit „To-do: …“.', 'Zu Meine Aufgaben', { screen: 'arbeit', arbTab: 'aufgaben' }],
       [/team.*(geben|vergeben|zuweisen)|an ein team/i, 'An ein Team gibst du eine Aufgabe über „+ Neu“ › „Wer erledigt es?“ › „Ein Team“.', 'Neu öffnen', { panel: { kind: 'new', id: 'new', from: s.screen } }]];
     const isQuestion = tx => /\?\s*$|^(wie|wo|was|wann|warum|wieso|kann|könnte|gibt es|hilfe|zeig|finde|erklär)/i.test(tx) || /\bwo finde|wo (kann|stelle|trage|sehe)|wie (kann|mache|lege|stelle|ändere)/i.test(tx);
     const TODO_SIG = /^(to-?do|aufgabe|notiz)\b|erinnere mich|leg(e)?\b.*\ban\b|nicht vergessen|\b[A-ZÄÖÜ]\.\s?[A-Za-zäöüß]+\s+(soll|muss)\b|^für\s+([A-ZÄÖÜ]|mich)|\b(ich muss|ich sollte|muss noch)\b|^bitte .* (bis|morgen|heute)/i;
@@ -4526,14 +4547,15 @@ class Component extends DCLogic {
       if (/^(hallo|hi|hey|moin|servus|guten (morgen|tag|abend))\b[!. ]*$/i.test(tx)) return chatPush([me, { who: 'bot', kind: 'text', text: 'Hallo! Wobei kann ich helfen? Du kannst einfach schreiben, mich nach dem Weg in der Software fragen, To-dos anlegen lassen oder eine Mail aus Stichpunkten bekommen.' }], { chatIn: '' });
       if (/^(danke|merci|super|top|passt|ok(ay)?)\b/i.test(tx) && tx.length < 40) return chatPush([me, { who: 'bot', kind: 'text', text: 'Gern! Sag Bescheid, wenn du noch etwas brauchst.' }], { chatIn: '' });
       if (/was kannst du|wer bist du|wie funktionierst du|hilfe$/i.test(tx)) return chatPush([me, { who: 'bot', kind: 'text', text: 'Ich kann:\n• dir den Weg in der Software zeigen („Wo trage ich Urlaub ein?“)\n• To-dos anlegen, wenn du es sagst („To-do: …“, „erinnere mich …“, „L. Wagner soll …“)\n• Aufgaben abhaken oder in den Fokus legen („habe ich erledigt“, „bin gerade dran“)\n• Mails aus Stichpunkten schreiben („Mail an …: …“)\n• sagen, was heute ansteht\n\nOben im Chat stellst du ein, ob ich To-dos sofort anlege oder vorher frage.' }], { chatIn: '' });
-      if (/\b(was steht|was ist|was habe ich).*(heute|an|offen)|überfällig\b/i.test(tx)) { const mine = TASKS.filter(x => this.ownerOf(x) === 'Du' && !this.isDone(x)), over = mine.filter(x => x.due < '2026-11-13'), today = mine.filter(x => x.due === '2026-11-13');
+      if (/\b(was steht|was ist|was habe ich).*(heute|an|offen)|überfällig\b/i.test(tx)) { const mine = TASKS.filter(x => this.ownerOf(x) === 'Du' && !this.isDone(x)), over = mine.filter(x => x.due < TODAY_ISO), today = mine.filter(x => x.due === TODAY_ISO);
         return chatPush([me, { who: 'bot', kind: 'text', text: (over.length ? 'Überfällig (' + over.length + '):\n' + over.map(x => '• ' + this.kenn(x) + ' ' + x.title + ' (' + fmt(D(x.due)) + ')').join('\n') + '\n\n' : '') + (today.length ? 'Heute fällig:\n' + today.map(x => '• ' + this.kenn(x) + ' ' + x.title).join('\n') : 'Heute ist nichts mehr fällig.') + '\n\nSoll ich etwas davon auf Montag legen? Schreib z. B. „SM42-102 auf Montag“.' }], { chatIn: '' }); }
       const mv2 = tx.match(/\b([A-Z]{2,4}\d*-\d{3})\b.*\bauf\s+(montag|dienstag|mittwoch|donnerstag|freitag|\d{1,2}\.\d{1,2}\.?)/i);
       if (mv2) { const x = TASKS.find(z => this.kenn(z).toLowerCase() === mv2[1].toLowerCase()), d2 = WD[mv2[2].toLowerCase()] || parseTodo('bis ' + mv2[2]).due; if (x) { this.setDue(x.id, d2); return chatPush([me, { who: 'bot', kind: 'text', text: '„' + x.title + '“ ist jetzt fällig am ' + fmt(D(d2)) + '2026.' }], { chatIn: '' }); } }
-      if ((typeof EC_REAL !== 'undefined' && EC_REAL) && /\b(status|stand|wie läuft|wie steht|was ist los)\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx);
-      if (isQuestion(tx) && !/^(to-?do|aufgabe|notiz)|erinnere mich|[A-ZÄÖÜ]\.\s?[A-Za-zäöüß]+\s+(soll|muss)/i.test(tx)) { const hits = HELP.filter(([r]) => r.test(tx)).slice(0, 2);
+      if ((typeof EC_REAL !== 'undefined' && EC_REAL) && /\b(status|stand|wie läuft|wie steht|was ist los)\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx, HELP);
+      if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && chatMode !== 'fragen' && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx) && ecTodoChat(this, tx, parseTodo, makeTodo)) return;
+      if (isQuestion(tx) && !(((typeof EC_REAL !== 'undefined' && EC_REAL)) && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) && !/^(to-?do|aufgabe|notiz)|erinnere mich|[A-ZÄÖÜ]\.\s?[A-Za-zäöüß]+\s+(soll|muss)/i.test(tx)) { const hits = HELP.filter(([r]) => r.test(tx)).slice(0, 2);
         if (hits.length) return chatPush([me, { who: 'bot', kind: 'help', text: hits.map(h => h[1]).join('\n\n'), btns: hits.map(h => ({ label: h[2] + ' ›', patch: h[3] })) }], { chatIn: '' });
-        if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecAsk(this, tx);
+        if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecAsk(this, tx, HELP);
         return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf keine Antwort hinterlegt. Im fertigen Cockpit beantwortet das lokale Modell freie Fragen und durchsucht dafür die Hilfe und eure Wissensseiten.\n\nVersuch es z. B. mit „Wo trage ich Urlaub ein?“, „Wie lege ich ein Projekt an?“ oder „Wo finde ich den Papierkorb?“.', btns: [] }], { chatIn: '' }); }
       // Statusmeldungen zu vorhandenen Aufgaben: erledigt, in Arbeit, warte auf
       const ST_DONE = /\b(erledigt|fertig|abgeschlossen|freigegeben|abgehakt|geschafft|gemacht|ist durch|ist raus|verschickt|versendet|gesendet|habe ich (schon|bereits)|hab ich (schon|bereits)|ist (schon|bereits) (freigegeben|erledigt|fertig))\b|\b(habe|hab) ich\b[^.!?]*\b(ge\w+(t|en)|\w+iert|freigeben|erledigt)\b/i;
@@ -4574,7 +4596,7 @@ class Component extends DCLogic {
       chatPush([{ who: 'bot', kind: 'todo', text: todos.length === 1 ? 'Angelegt:' : todos.length + ' To-dos angelegt:', todos }], { rev: (this.state.rev || 0) + 1, sent: (this.state.sent || []).concat(todos.filter(td => !td.id).map(td => ({ title: td.title, who: td.who, proj: 'Ohne Projekt', h: td.h, status: td.mode === 'annahme' ? 'annahme' : 'wartet', boss: td.boss }))) }); };
     const TONES = [['freundlich', 'Freundlich'], ['formell', 'Formell'], ['knapp', 'Kürzer'], ['frist', 'Mit Frist']];
     const chat = { right: s.panel && !s.chatOpen ? 'auto' : '16px', left: s.panel && !s.chatOpen ? '16px' : 'auto', open: !!s.chatOpen, openA: s.chatOpen ? 'true' : 'false', btn: s.chatOpen ? '✕ Schließen' : '✨ Assistent', btnI: s.chatOpen ? '✕' : '✨', btnT: s.chatOpen ? 'Schließen' : 'Assistent', toggle: () => this.setState({ chatOpen: !s.chatOpen }),
-      sub: 'Lokales Modell auf dem Cockpit-Server · im Entwurf mit Regeln nachgebildet', clear: () => this.setState({ chat: null, chatIn: '' }),
+      sub: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KI auf dem Cockpit-Server · Daten bleiben auf dem Server' : 'Lokales Modell auf dem Cockpit-Server · im Entwurf mit Regeln nachgebildet', clear: () => this.setState({ chat: null, chatIn: '' }),
       input: s.chatIn || '', setIn: e => this.setState({ chatIn: e && e.target ? e.target.value : '' }), send: () => { const v0 = this.state.chatIn; this.setState({ chatIn: '' }); sendChat(v0); },
       key: e => { if (!e || e.key !== 'Enter' || e.shiftKey || e.isComposing) return; if (e.preventDefault) e.preventDefault(); const v0 = e.target && e.target.value !== undefined ? e.target.value : this.state.chatIn; if (e.target) e.target.value = ''; this.setState({ chatIn: '' }); sendChat(v0); },
       sugs: [['Wo finde ich …?', 'Wo trage ich meinen Urlaub ein?'], ['Was steht heute an?', 'Was steht heute an?'], ['Status melden', 'Stromlaufplan der Schutztür habe ich schon freigegeben. Weiterhin bin ich gerade am SPS-Baustein FB_Zuführung testen dran'], ['To-do für mich', 'Erinnere mich morgen an die Rechnung Würth'], ['To-do für L. Wagner', 'L. Wagner soll in SM42 bis Freitag den Greifer prüfen, 3 h'], ['Mail aus Stichpunkten', 'Mail an Hr. Maier (Rexroth): liefertermin kw 50 ok? brauchen die IBN-doku asap. können wir mo telefonieren?']].map(([l, v]) => ({ label: l, go: () => sendChat(v) })),
@@ -4599,7 +4621,7 @@ class Component extends DCLogic {
         if (m.kind === 'mail') Object.assign(base, { subject: m.mail.subject, body: m.mail.body, setSubject: e => updM({ subject: e && e.target ? e.target.value : '' }), setBody: e => updM({ body: e && e.target ? e.target.value : '' }),
           tones: TONES.map(([k, l]) => ({ label: l, pressed: m.mail.tone === k ? 'true' : 'false', ring: m.mail.tone === k ? '#5B2D90' : t.border, bg: m.mail.tone === k ? t.soft : t.surface, go: () => { const r = this.polishMail(m.mail.body, k, { to: m.mail.to, subject: m.mail.subject }); updM({ body: r.text, tone: k, note: '✨ ' + l + ' überarbeitet. Deine Änderungen sind eingeflossen.' }); } })),
           hasNote: !!m.mail.note, note: m.mail.note || '',
-          toOutlook: () => updM({ note: 'Würde jetzt als Entwurf in Outlook › Entwürfe liegen (Vorschau: simuliert, kein Outlook angebunden). Nutze „Im Mailprogramm öffnen“, um ihn wirklich zu öffnen.' }),
+          toOutlook: () => (window.ecDesktop ? window.ecDesktop.outlook.mail({ an: m.mail.to || '', betreff: m.mail.subject || '', text: m.mail.body || '' }).then(r => updM({ note: r && r.fehler ? 'Outlook: ' + r.fehler : 'Der Entwurf ist in Outlook geöffnet: prüfen und senden.' })) : updM({ note: ((typeof EC_REAL !== 'undefined' && EC_REAL)) ? 'In Outlook öffnen geht in der Desktop-App. Im Browser: „Im Mailprogramm öffnen“.' : 'Würde jetzt als Entwurf in Outlook › Entwürfe liegen (Vorschau: simuliert, kein Outlook angebunden). Nutze „Im Mailprogramm öffnen“, um ihn wirklich zu öffnen.' })),
           mailto: () => { let ok = false; try { if (typeof window !== 'undefined' && window.open) ok = !!window.open('mailto:?subject=' + encodeURIComponent(m.mail.subject) + '&body=' + encodeURIComponent(m.mail.body), '_blank'); } catch (er) { ok = false; } updM({ note: ok ? 'Dein Mailprogramm öffnet den Entwurf.' : 'Der Browser lässt hier kein Mailprogramm öffnen. Kopieren geht immer.' }); },
           copy: () => { let ok = false; try { if (typeof navigator !== 'undefined' && navigator.clipboard) { navigator.clipboard.writeText('Betreff: ' + m.mail.subject + '\n\n' + m.mail.body); ok = true; } } catch (er) { ok = false; } updM({ note: ok ? 'Kopiert, mit Betreff.' : 'Kopieren hat der Browser blockiert. Text markieren und Strg+C.' }); } });
         return base; }) };
@@ -4610,13 +4632,13 @@ class Component extends DCLogic {
     const crN = Object.assign({ title: '', desc: '', days: 0, cost: '', nodes: [] }, s.crNew || {}), setCrN = patch => this.setState({ crNew: Object.assign({}, crN, patch) });
     const CRC = { eingereicht: '#8A3707', 'bei H. Lorenz': '#8764B8', genehmigt: '#107C10', abgelehnt: '#C50F1F' };
     const crCost = v => +String(v || '0').replace(/\./g, '').replace(',', '.') || 0;
-    const crApprover = cr => (cr.cost <= 5000 && cr.days <= 5 ? 'Du (Projektleitung)' : 'H. Lorenz (über 5.000 € oder mehr als 5 Tage)');
+    const crApprover = cr => (cr.cost <= 5000 && cr.days <= 5 ? 'Du (Projektleitung)' : '' + (window.EC_CHEF || 'Geschäftsleitung') + ' (über 5.000 € oder mehr als 5 Tage)');
     const crNodes = []; const crWalk = l => l.forEach(n => { if (n.type !== 'phase') crNodes.push(n); if (n.children) crWalk(n.children); }); crWalk(PTREE_OF[CRK] || TREE); if (!crNodes.length) { const crW2 = l => l.forEach(n => { if (!(n.children || []).length) crNodes.push(n); if (n.children) crW2(n.children); }); crW2(PTREE_OF[CRK] || TREE); } crNodes.splice(12);
     const applyCr = cr => { (cr.nodes || []).forEach(id => { const n = NODE[id]; if (!n || !cr.days) return; const oldE = n.end; n.end = addDays(n.end, cr.days); if (n.type === 'gate') n.start = n.end; this.logH('n:' + id, 'Ende (' + cr.id + ')', fmt(D(oldE)), fmt(D(n.end))); });
       if (cr.cost) { const add = Object.assign({}, this.state.invAdd); add[CRK] = (add[CRK] || []).concat([[cr.id + ' · Nachtrag', fE(cr.cost) + ' · ' + cr.title, 'plan']]); this.setState({ invAdd: add }); } };
-    const decide = (cr, ok) => { const l = crList.map(z => (z.id === cr.id ? Object.assign({}, z, { status: ok ? 'genehmigt' : 'abgelehnt', decided: (cr.status === 'bei H. Lorenz' ? 'H. Lorenz' : 'Du') + ', 13.11.' }) : z)); if (ok) applyCr(cr);
+    const decide = (cr, ok) => { const l = crList.map(z => (z.id === cr.id ? Object.assign({}, z, { status: ok ? 'genehmigt' : 'abgelehnt', decided: (cr.status === 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '' ? (window.EC_CHEF || 'Geschäftsleitung') : 'Du') + ', ' + TODAY_DM + '' }) : z)); if (ok) applyCr(cr);
       setCr(l, cr.id + (ok ? ' genehmigt.' + (cr.days ? ' ' + cr.nodes.map(id => NODE[id] ? NODE[id].name : id).join(', ') + ' verschoben um ' + cr.days + ' Tage; im Gantt als Abweichung zur Baseline sichtbar.' : '') + (cr.cost ? ' ' + fE(cr.cost) + ' stehen unter Finanzen als Nachtrag.' : '') : ' abgelehnt.' + (cr.by === 'Du' ? '' : ' ' + cr.by + ' ist benachrichtigt.'))); this.setState({ rev: (this.state.rev || 0) + 1 }); };
-    const crx = { count: '(' + crList.filter(c => c.status === 'eingereicht' || c.status === 'bei H. Lorenz').length + ' offen)', open: () => this.setState({ panel: { kind: 'crs', id: 'crs', from: CRFROM }, crMsg: '' }),
+    const crx = { count: '(' + crList.filter(c => c.status === 'eingereicht' || c.status === 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '').length + ' offen)', open: () => this.setState({ panel: { kind: 'crs', id: 'crs', from: CRFROM }, crMsg: '' }),
       hasMsg: !!s.crMsg, msg: s.crMsg || '',
       items: crList.map(c => ({ id: c.id, title: c.title, status: c.status, color: CRC[c.status] || t.strong, sub: 'von ' + c.by + ', ' + c.when + ' · ' + (c.days ? '+' + c.days + ' Tage' : 'kein Terminverzug') + ' · ' + (c.cost ? fE(c.cost) : 'keine Mehrkosten'), open: () => this.setState({ panel: { kind: 'cr', id: c.id, from: CRFROM } }) })),
       nTitle: crN.title, setTitle: e => setCrN({ title: e && e.target ? e.target.value : '' }), nDesc: crN.desc, setDesc: e => setCrN({ desc: e && e.target ? e.target.value : '' }), nCost: crN.cost, setCost: e => setCrN({ cost: e && e.target ? e.target.value : '' }),
@@ -4624,13 +4646,13 @@ class Component extends DCLogic {
       nodes: crNodes.map(n => { const on = crN.nodes.includes(n.id); return { label: (on ? '✓ ' : '+ ') + n.name, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => setCrN({ nodes: on ? crN.nodes.filter(z => z !== n.id) : crN.nodes.concat([n.id]) }) }; }),
       rule: 'Entscheidet: ' + crApprover({ cost: crCost(crN.cost), days: crN.days }), ruleColor: crCost(crN.cost) <= 5000 && crN.days <= 5 ? GREEN : '#8764B8',
       submit: () => { if (!crN.title.trim()) return this.setState({ crMsg: 'Bitte einen Titel eingeben.' }); if (crN.days && !crN.nodes.length) return this.setState({ crMsg: 'Bei einer Terminauswirkung bitte die betroffenen Meilensteine wählen.' });
-        const cr = { id: 'CR-' + String(crList.length + 1).padStart(2, '0'), title: crN.title.trim(), desc: crN.desc || '', reason: crN.desc || '–', days: crN.days, cost: crCost(crN.cost), nodes: crN.nodes, by: 'Du', when: '13.11.' };
-        const small = cr.cost <= 5000 && cr.days <= 5; cr.status = small ? 'eingereicht' : 'bei H. Lorenz';
-        setCr(crList.concat([cr]), cr.id + ' eingereicht. ' + (small ? 'Du entscheidest als Projektleitung.' : 'Geht zur Freigabe an H. Lorenz.')); this.setState({ crNew: null }); } };
+        const cr = { id: 'CR-' + String(crList.length + 1).padStart(2, '0'), title: crN.title.trim(), desc: crN.desc || '', reason: crN.desc || '–', days: crN.days, cost: crCost(crN.cost), nodes: crN.nodes, by: 'Du', when: TODAY_DM };
+        const small = cr.cost <= 5000 && cr.days <= 5; cr.status = small ? 'eingereicht' : 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '';
+        setCr(crList.concat([cr]), cr.id + ' eingereicht. ' + (small ? 'Du entscheidest als Projektleitung.' : 'Geht zur Freigabe an ' + (window.EC_CHEF || 'Geschäftsleitung') + '.')); this.setState({ crNew: null }); } };
     const crCur = s.panel && s.panel.kind === 'cr' ? crList.find(c => c.id === s.panel.id) : null;
     const crd1 = crCur ? { back: () => this.setState({ panel: { kind: 'crs', id: 'crs', from: CRFROM } }), status: crCur.status, color: CRC[crCur.status] || t.strong, meta: 'von ' + crCur.by + ', ' + crCur.when + (crCur.decided ? ' · entschieden ' + crCur.decided : ''),
       desc: crCur.desc, reason: crCur.reason, daysText: crCur.days ? '+' + crCur.days + ' Tage' : 'kein Verzug', dayColor: crCur.days ? RED : GREEN, costText: crCur.cost ? fE(crCur.cost) : 'keine', nodesText: (crCur.nodes || []).map(id => NODE[id] ? NODE[id].name : id).join(', ') || '–', approver: crApprover(crCur),
-      canDecide: crCur.status === 'eingereicht' || crCur.status === 'bei H. Lorenz', approveLabel: crCur.status === 'bei H. Lorenz' ? 'Als H. Lorenz genehmigen (Demo)' : 'Genehmigen und Termine anpassen', approve: () => decide(crCur, true), reject: () => decide(crCur, false),
+      canDecide: crCur.status === 'eingereicht' || crCur.status === 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '', approveLabel: crCur.status === 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '' ? 'Als ' + (window.EC_CHEF || 'Geschäftsleitung') + ' genehmigen (Demo)' : 'Genehmigen und Termine anpassen', approve: () => decide(crCur, true), reject: () => decide(crCur, false),
       isDone: crCur.status === 'genehmigt' || crCur.status === 'abgelehnt', doneText: crCur.status === 'genehmigt' ? 'Genehmigt' + (crCur.decided ? ' (' + crCur.decided + ')' : '') + '. Termine und Budget sind angepasst, die Baseline zeigt die Abweichung.' : 'Abgelehnt' + (crCur.decided ? ' (' + crCur.decided + ')' : '') + '. Nichts wurde geändert.' }
       : { back: () => {}, status: '', color: t.strong, meta: '', desc: '', reason: '', daysText: '', dayColor: t.text, costText: '', nodesText: '', approver: '', canDecide: false, approveLabel: '', approve: () => {}, reject: () => {}, isDone: false, doneText: '' };
 
@@ -4668,7 +4690,7 @@ class Component extends DCLogic {
       v2File: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return; try { const rd = new FileReader(); rd.onload = () => this.loadV2(String(rd.result || '')); rd.onerror = () => this.setState({ v2Msg: 'Datei konnte nicht gelesen werden. Alternativ: Inhalt einfügen.' }); rd.readAsText(f, 'utf-8'); } catch (er) { this.setState({ v2Msg: 'Datei konnte nicht gelesen werden. Alternativ: Inhalt einfügen.' }); } },
       v2PasteOpen: !!s.v2Paste, v2PasteLabel: s.v2Paste ? 'Einfügen schließen' : 'Oder Inhalt einfügen', v2PasteToggle: () => this.setState({ v2Paste: !s.v2Paste }), v2Raw: s.v2Raw || '', v2SetRaw: e => this.setState({ v2Raw: e && e.target ? e.target.value : '' }), v2LoadRaw: () => this.loadV2(this.state.v2Raw || ''),
       v2HasMsg: !!s.v2Msg, v2Msg: s.v2Msg || '', v2Has: !!(s.v2Keys || []).length,
-      v2List: (s.uprojs || []).filter(u => (s.v2Keys || []).includes(u.key)).map(u => { const tk = TASKS.filter(x => x.proj === u.name), dn = tk.filter(x => this.isDone(x)).length; return { code: u.code, name: u.name, color: u.color, sub: (u.v2status || '') + ' · ' + tk.length + ' Aufgaben, ' + dn + ' erledigt' + ((u.nodes || []).length ? ' · ' + u.nodes.length + ' Phasen' : ''), open: () => this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null }) }; }),
+      v2List: (s.uprojs || []).filter(u => (s.v2Keys || []).includes(u.key)).map(u => { const tk = TASKS.filter(x => x.proj === u.name), dn = tk.filter(x => this.isDone(x)).length; return { code: u.code, name: u.name, color: u.color, sub: (u.v2status || '') + ' · ' + tk.length + ' Aufgaben, ' + dn + ' erledigt' + ((u.nodes || []).length ? ' · ' + u.nodes.length + ' Phasen' : ''), open: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.openProject(u.key) : this.setState({ screen: 'pn', upSel: u.key, upTab: 'uebersicht', panel: null })) }; }),
       raw: ix_impRaw, setRaw: e => this.setState({ impRaw: e && e.target ? e.target.value : '', impMap: {}, impOff: {}, impMsg: '', impDone: false }), sample: () => this.setState({ impRaw: ix_IMP_SAMPLE, impMap: {}, impOff: {}, impMsg: '', impDone: false }), clear: () => this.setState({ impRaw: '', impMap: {}, impOff: {}, impMsg: '', impDone: false }),
       pickFile: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return; if (/\.xlsx?$/i.test(f.name) && (typeof EC_REAL !== 'undefined' && EC_REAL)) { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }
         if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen. In Excel „Speichern unter › CSV“ oder Zellen kopieren und einfügen.' });
@@ -4759,10 +4781,10 @@ class Component extends DCLogic {
       estPlus: () => { if (akKind !== 'task') return; EST[akObj.id] = akEst + 0.5; this.setState({ rev: (s.rev || 0) + 1, akMsg: 'Schätzung jetzt ' + EST[akObj.id].toLocaleString('de-DE') + ' h. Kapazität und Mein Tag rechnen neu.' }); },
       times: tList.slice().reverse().map(([day, who, h, note]) => ({ day, who, h: h.toLocaleString('de-DE') + ' h', note: note || '–', ini: ini(who), av: AV[who] || '#5C5C5C' })), noTimes: tList.length === 0,
       tHours: [0.5, 1, 1.5, 2, 3, 4].map(h => pk3(s.akH === h, h.toLocaleString('de-DE') + ' h', () => this.setState({ akH: h }))),
-      tDays: [['heute', 'heute 13.11.'], ['gestern', 'Do 12.11.'], ['mi', 'Mi 11.11.']].map(([k, l]) => pk3(s.akD === k, l, () => this.setState({ akD: k }))),
+      tDays: [['heute', 'heute ' + TODAY_DM + ''], ['gestern', 'Do 12.11.'], ['mi', 'Mi 11.11.']].map(([k, l]) => pk3(s.akD === k, l, () => this.setState({ akD: k }))),
       tWho: (akPk === 'sm42' ? ['Du'].concat(memA.filter(n2 => n2 !== 'Du')) : ['Du']).map(n2 => pk3(s.akWho === n2, n2, () => this.setState({ akWho: n2 }))), tWhoNote: akPk === 'sm42' ? 'Als Projektleitung kannst du auch für andere buchen (z. B. nachgetragen).' : '',
       timeCmp: akObj ? cmp('tm:' + akKey, { always: true, optional: true, title: 'Notiz zur Buchung (freiwillig)', ph: 'Was hast du gemacht?', chips: ['Recherche', 'Abstimmung', 'Umsetzung', 'Test', 'Doku'], send: 'Zeit buchen',
-        onSend: v => setAk('times', [({ heute: '13.11.', gestern: '12.11.', mi: '11.11.' })[s.akD], s.akWho, s.akH, v], s.akH.toLocaleString('de-DE') + ' h für ' + (s.akWho === 'Du' ? 'dich' : s.akWho) + ' gebucht. Erscheint im Wochenzettel KW 46.') }) : noCmp,
+        onSend: v => setAk('times', [({ heute: TODAY_DM, gestern: '12.11.', mi: '11.11.' })[s.akD], s.akWho, s.akH, v], s.akH.toLocaleString('de-DE') + ' h für ' + (s.akWho === 'Du' ? 'dich' : s.akWho) + ' gebucht. Erscheint im Wochenzettel ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '.') }) : noCmp,
       // Kosten und Rechnungen
       invList: invAll.slice().reverse().map(([sup, amount, kind, status, note]) => ({ sup, amount: fmtE(amount), kind, status, note, stBg: /freigegeben|bezahlt/.test(status) ? GREEN : (/bei /.test(status) ? '#8764B8' : t.strong) })), noInv: invAll.length === 0,
       invSum: invAll.length ? 'Summe an diesem Objekt: ' + fmtE(invSum) : '',
@@ -4776,13 +4798,13 @@ class Component extends DCLogic {
       kinds: ['Material', 'Dienstleistung', 'Reisekosten', 'Werkzeug'].map(n2 => pk3(s.akKind === n2, n2, () => this.setState({ akKind: n2 }))),
       amt: s.akAmt || '', setAmt: e => this.setState({ akAmt: e && e.target ? e.target.value : '' }),
       amtChips: ['240', '1.480', '6.900'].map(v2 => pk3(s.akAmt === v2, v2 + ' €', () => this.setState({ akAmt: v2 }))),
-      rule: 'Bis 5.000 € gibt die Projektleitung (' + (PL_OF[akPk] === 'Du' ? 'du' : PL_OF[akPk]) + ') frei, darüber H. Lorenz. Danach geht die Rechnung an die Buchhaltung.' + (amtNum ? ' Dieser Betrag: ' + (amtNum > 5000 ? 'Freigabe durch H. Lorenz.' : (PL_OF[akPk] === 'Du' ? 'gibst du selbst frei.' : 'Freigabe durch ' + PL_OF[akPk] + '.')) : ''),
+      rule: 'Bis 5.000 € gibt die Projektleitung (' + (PL_OF[akPk] === 'Du' ? 'du' : PL_OF[akPk]) + ') frei, darüber ' + (window.EC_CHEF || 'Geschäftsleitung') + '. Danach geht die Rechnung an die Buchhaltung.' + (amtNum ? ' Dieser Betrag: ' + (amtNum > 5000 ? 'Freigabe durch ' + (window.EC_CHEF || 'Geschäftsleitung') + '.' : (PL_OF[akPk] === 'Du' ? 'gibst du selbst frei.' : 'Freigabe durch ' + PL_OF[akPk] + '.')) : ''),
       belegText: s.akBeleg ? '✓ Beleg angehängt: Rechnung_' + s.akSup.replace(/\s/g, '') + '.pdf' : 'Noch kein Beleg', belegColor: s.akBeleg ? GREEN : t.muted,
       addBeleg: () => this.setState({ akBeleg: true }),
       submitInv: () => { if (!amtNum) return this.setState({ akMsg: 'Bitte den Betrag eintragen.' }); if (!s.akBeleg) return this.setState({ akMsg: 'Bitte den Beleg anhängen: Foto oder PDF der Rechnung.' });
-        const pl = PL_OF[akPk], status = amtNum > 5000 ? 'bei H. Lorenz' : (pl === 'Du' ? 'freigegeben' : 'bei ' + pl), note = amtNum > 5000 ? 'über 5.000 €: Freigabe Bereichsleitung' : (pl === 'Du' ? 'von dir freigegeben, geht an die Buchhaltung' : 'Freigabe Projektleitung');
+        const pl = PL_OF[akPk], status = amtNum > 5000 ? 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '' : (pl === 'Du' ? 'freigegeben' : 'bei ' + pl), note = amtNum > 5000 ? 'über 5.000 €: Freigabe Bereichsleitung' : (pl === 'Du' ? 'von dir freigegeben, geht an die Buchhaltung' : 'Freigabe Projektleitung');
         const add = Object.assign({}, this.state.invAdd); add[akPk] = (add[akPk] || []).concat([[s.akSup + ' · ' + s.akKind, fmtE(amtNum) + ' · ' + akTitle, status === 'freigegeben' ? 'plan' : 'pruefung']]);
-        if ((s.uprojs || []).some(u0 => u0.key === akPk)) { const pi = Object.assign({}, this.state.pInv); pi[akPk] = (pi[akPk] || []).concat([{ id: 'iv' + Date.now().toString(36), sup: s.akSup, amt: amtNum, kind: s.akKind, where: akTitle, beleg: 'Rechnung_' + s.akSup.replace(/\s/g, '') + '.pdf', status: status === 'freigegeben' ? 'freigegeben' : status, appr: amtNum > 5000 ? 'H. Lorenz' : (pl === 'Du' ? 'Du' : pl), date: fmt(TODAY) }]); this.setState({ pInv: pi }); }
+        if ((s.uprojs || []).some(u0 => u0.key === akPk)) { const pi = Object.assign({}, this.state.pInv); pi[akPk] = (pi[akPk] || []).concat([{ id: 'iv' + Date.now().toString(36), sup: s.akSup, amt: amtNum, kind: s.akKind, where: akTitle, beleg: 'Rechnung_' + s.akSup.replace(/\s/g, '') + '.pdf', status: status === 'freigegeben' ? 'freigegeben' : status, appr: amtNum > 5000 ? (window.EC_CHEF || 'Geschäftsleitung') : (pl === 'Du' ? 'Du' : pl), date: fmt(TODAY) }]); this.setState({ pInv: pi }); }
         setAk('inv', [s.akSup, amtNum, s.akKind, status, note], 'Rechnung über ' + fmtE(amtNum) + ' eingereicht: ' + note + '. Steht auch unter Projekt › Finanzen.', { akAmt: '', akBeleg: false, invAdd: add }); },
       // Beteiligte am Meilenstein
       nOwn: akKind === 'node' ? memA.concat(['Geschäftsführung', 'Kunde']).map(n2 => pk3(akObj.owner === n2, n2, () => { akObj.owner = n2; this.setState({ rev: (s.rev || 0) + 1, akMsg: n2 + ' ist jetzt verantwortlich für „' + akTitle + '“.' }); })) : [],
@@ -4831,15 +4853,15 @@ class Component extends DCLogic {
               up: () => { if (!i) return; const o = ck.slice(); [o[i - 1], o[i]] = [o[i], o[i - 1]]; setC(o); }, del: () => setC(ck.filter((z, k) => k !== i)),
               ...(() => { const HS = [0.5, 1, 1.5, 2, 3, 4], h0 = c.h || 1, tid = c.task && TASK[c.task] ? c.task : null, inF = !!tid && this.bucketOf(TASK[tid]) === 'Fokus', fmtHh = v => v.toLocaleString('de-DE') + ' h';
                 const patchC = p => setC(((this.state.chk || {})[x.id] || ck).map((z, k) => (k === i ? Object.assign({}, z, p) : z)));
-                const ensure = () => { if (tid) return tid; const nid = this.quickTask({ title: c.t + ' (' + x.title + ')', proj: x.proj, due: x.due < '2026-11-13' ? '2026-11-13' : x.due, owner: 'Du', h: h0, bucket: 'Fokus' }); patchC({ task: nid }); return nid; };
-                const SL = [['Früh 7:00', '2026-11-13', 7], ['Mittag 11:30', '2026-11-13', 11.5], ['Nachmittag 13:30', '2026-11-13', 13.5], ['Morgen 7:00', '2026-11-16', 7]];
+                const ensure = () => { if (tid) return tid; const nid = this.quickTask({ title: c.t + ' (' + x.title + ')', proj: x.proj, due: x.due < TODAY_ISO ? TODAY_ISO : x.due, owner: 'Du', h: h0, bucket: 'Fokus' }); patchC({ task: nid }); return nid; };
+                const SL = [['Früh 7:00', TODAY_ISO, 7], ['Mittag 11:30', TODAY_ISO, 11.5], ['Nachmittag 13:30', TODAY_ISO, 13.5], ['Morgen 7:00', '2026-11-16', 7]];
                 const planKey = 'ckp:' + x.id + ':' + i, pl = (this.state.ckPlan || {})[planKey];
                 return { hLabel: fmtHh(h0), hCycle: () => { const nh = HS[(HS.indexOf(h0) + 1) % HS.length]; patchC({ h: nh }); if (tid) EST[tid] = nh; },
                   fokusIc: inF ? '★' : '☆', fokusFg: inF ? accent : t.muted, fokusBd: inF ? accent : t.border, fokusAria: inF ? 'Im Fokus (eigene Aufgabe). Klick nimmt ihn heraus.' : 'Diesen Punkt als eigene Aufgabe in den Fokus legen',
                   fokus: () => { if (inF) return this.toggleFocus(tid); const nid = ensure(); if (tid) this.toggleFocus(nid); this.setState({ pMsg: '„' + c.t + '“ liegt jetzt als eigene Aufgabe (' + fmtHh(h0) + ') in deinem Fokus.' }); },
                   planOpen: this.state.ckPlanOpen === planKey, planToggle: () => this.setState({ ckPlanOpen: this.state.ckPlanOpen === planKey ? null : planKey }), hasPlan: !!pl, planText: pl ? '🕘 eingeplant: ' + pl : '',
                   slots: SL.map(([lab, iso, st]) => ({ label: lab, go: () => { const nid = ensure(); const cur = ((this.state.dayPlan || {})[iso] || []).filter(p => p.id !== nid); let a0 = st; const clash = b => cur.some(p => b < p.start + p.h && b + h0 > p.start); while (clash(a0) && a0 + h0 <= 17) a0 += 0.5;
-                    const hh = v => String(Math.floor(v)).padStart(2, '0') + ':' + (v % 1 ? '30' : '00'), when = (iso === '2026-11-13' ? 'heute ' : 'Mo 16.11. ') + hh(a0) + '–' + hh(a0 + h0);
+                    const hh = v => String(Math.floor(v)).padStart(2, '0') + ':' + (v % 1 ? '30' : '00'), when = (iso === TODAY_ISO ? 'heute ' : 'Mo 16.11. ') + hh(a0) + '–' + hh(a0 + h0);
                     this.setState({ dayPlan: Object.assign({}, this.state.dayPlan, { [iso]: cur.concat([{ id: nid, start: a0, h: h0 }]) }), ckPlan: Object.assign({}, this.state.ckPlan, { [planKey]: when }), ckPlanOpen: null, pMsg: '„' + c.t + '“ eingeplant: ' + when + (a0 !== st ? ' (nächste freie Zeit)' : '') + '. Steht in Mein Tag planen.' }); } })) }; })() })),
             chkHas: ck.length > 0, chkSum: ck.length ? nDone + ' von ' + ck.length + ' erledigt' : '', chkW: pct(ck.length ? nDone / ck.length * 100 : 0),
             chkNew: s.chkNew || '', setChkNew: e => this.setState({ chkNew: e && e.target ? e.target.value : '' }),
@@ -4877,7 +4899,7 @@ class Component extends DCLogic {
         waitSub: w ? (w.until && w.until !== 'ohne' ? 'Nachfassen am ' + w.until + '. Das Cockpit erinnert dich an dem Tag und kann ' + w.who + ' direkt anschreiben.' : 'Ohne Nachfass-Termin.') : '',
         waitWho: WHO.map(n2 => pk2(wd.who === n2, n2, { who: n2 })), waitUntil: ['16.11.', '18.11.', '20.11.', '27.11.', 'ohne'].map(d => pk2(wd.until === d, d === 'ohne' ? 'ohne Termin' : d, { until: d })),
         waitCmp: editing ? cmp('wt:' + x.id, { always: true, optional: true, title: 'Warum wartest du? (freiwillig, hilft beim Nachfassen)', ph: 'z. B. Angebot angefragt am 04.11., Rückmeldung zugesagt bis 11.11.', chips: ['Angebot', 'Freigabe', 'Zeichnung / Plan', 'Teile / Lieferung', 'Rückmeldung Kunde'], send: 'Speichern',
-          onSend: v => this.setState({ wait: Object.assign({}, this.state.wait, { [x.id]: { who: wd.who, why: v || (w ? w.why : ''), until: wd.until, since: w ? w.since : '13.11.' } }), waitAsk: null, waitEdit: null, pMsg: wd.who + ' sieht in der Aufgabe, dass du wartest.' }) }) : noCmp,
+          onSend: v => this.setState({ wait: Object.assign({}, this.state.wait, { [x.id]: { who: wd.who, why: v || (w ? w.why : ''), until: wd.until, since: w ? w.since : TODAY_DM } }), waitAsk: null, waitEdit: null, pMsg: wd.who + ' sieht in der Aufgabe, dass du wartest.' }) }) : noCmp,
         waitChange: () => this.setState({ waitEdit: x.id }), waitNudge: () => this.setState({ pMsg: 'Nachricht an ' + (w ? w.who : '') + ' gesendet: „Kurze Erinnerung: ' + x.title + '. Wie ist der Stand?“ Steht auch unten im Verlauf.', comments: Object.assign({}, s.comments, { [x.id]: (s.comments[x.id] || []).concat([['Du', 'gerade eben', 'Erinnerung an ' + (w ? w.who : '') + ': Wie ist der Stand?']]) }) }),
         comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ini(who), av: AV[who] || '#5C5C5C' })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
         cmCmp: cmp('cm:' + x.id, { always: true, title: 'Kommentar oder Nachricht', ph: 'Schreiben … @ benachrichtigt Personen und Teams', chips: mentionable.map(n2 => '@' + n2), send: 'Senden', err: 'Bitte etwas schreiben.',
@@ -4921,9 +4943,9 @@ class Component extends DCLogic {
           if (gOpen !== 'nein') n.done = true;
           let extra = '';
           if (gOpen === 'auflage') { const pk = this.pkOfNode(n.id), tid = 'tauf' + Object.keys(this.state.gateRes).length + n.id; const own = ['Geschäftsführung', 'Kunde'].includes(n.owner) ? 'Du' : n.owner;
-            const tk = { id: tid, title: 'Auflage ' + n.name.split(':')[0] + ': ' + v.slice(0, 60), proj: this.pnm(pk), due: '2026-11-27', bucket: 'Fokus', prio: 'Hoch', owner: own, mine: own === 'Du', ms: n.id, desc: 'Auflage aus der Gate-Entscheidung vom 13.11.: ' + v };
+            const tk = { id: tid, title: 'Auflage ' + n.name.split(':')[0] + ': ' + v.slice(0, 60), proj: this.pnm(pk), due: '2026-11-27', bucket: 'Fokus', prio: 'Hoch', owner: own, mine: own === 'Du', ms: n.id, desc: 'Auflage aus der Gate-Entscheidung vom ' + TODAY_DM + ': ' + v };
             TASKS.push(tk); TASK[tid] = tk; n.tasks = (n.tasks || []).concat([tid]); extra = ' Die Auflage steht als Aufgabe bei ' + (own === 'Du' ? 'dir' : own) + '.'; }
-          this.setState({ rev: (this.state.rev || 0) + 1, gateRes: Object.assign({}, this.state.gateRes, { [n.id]: { r: gOpen, text: v, by: 'Du', when: '13.11.' } }), mvMsg: n.name + ': ' + GATE_CHIP[gOpen].label.replace(/^[✓✗] /, '') + '.' + extra });
+          this.setState({ rev: (this.state.rev || 0) + 1, gateRes: Object.assign({}, this.state.gateRes, { [n.id]: { r: gOpen, text: v, by: 'Du', when: TODAY_DM } }), mvMsg: n.name + ': ' + GATE_CHIP[gOpen].label.replace(/^[✓✗] /, '') + '.' + extra });
         } })) : noCmp,
         gateNote: 'Bestanden: Gate grün. Mit Auflage: bestanden, die Auflage wird eine Aufgabe mit Termin. Nicht bestanden: Gate bleibt offen, das Team sieht die Begründung.',
         gateReset: () => { const o = Object.assign({}, s.gateRes); delete o[n.id]; n.done = false; this.setState({ gateRes: o, rev: (s.rev || 0) + 1 }); } });
@@ -4973,7 +4995,7 @@ class Component extends DCLogic {
       p = Object.assign(p, {
         isStory: true, kindLabel: 'User Story · ' + st2.key, title: st2.title,
         chip: status === 'Done' ? { label: '✓ Done', bg: GREEN, fg: '#FFFFFF', bd: GREEN } : { label: status, bg: t.surface, fg: t.text, bd: t.strong },
-        dates: st2.sprint === 4 ? 'Sprint 4 · 02.11.–13.11.' : '',
+        dates: st2.sprint === 4 ? 'Sprint 4 · 02.11.–' + TODAY_DM + '' : '',
         crumbs: [{ label: 'Retrofit Linie 2', open: () => this.openProject('rl2') }, { label: 'Epic ' + st2.epic, open: () => this.setState({ sview: 'backlog' }) }],
         role: st2.role, goal: st2.goal, benefit: st2.benefit, epic: st2.epic, mo: st2.mo, sp: st2.sp + ' SP', owner: st2.owner,
         acCount: a.filter(Boolean).length + '/' + a.length, noAc: st2.ac.length === 0,
@@ -5031,16 +5053,16 @@ class Component extends DCLogic {
       mx: (() => { const TM = { analyse: 'risk', risiken: 'risk', zeiten: 'zeit', kapazitaet: 'res', status: 'status', opl: 'opl', abschluss: 'close', aenderungen: 'cr', verlauf: 'audit' };
         if (s.screen === 'pn' && s.upSel) { const U0 = (s.uprojs || []).find(u => u.key === s.upSel); if (U0) { const ps0 = Object.assign({ stufe: U0.stufe, mods: U0.mods || {} }, (s.psetBy || {})[U0.key] || {}); return this.modX(U0.key, TM[s.upTab] || '', t, accent, k => { const m = P_MODS.find(x => x[0] === k); return ps0.mods && ps0.mods[k] !== undefined ? ps0.mods[k] : (m ? m[2] <= ps0.stufe : true); }); } }
         return this.modX(s.screen === 'projekt' ? s.proj : null, TM[s.ptab] || '', t, accent, modC); })(),
-      mbr: this.memberUI(OVK, t, accent, modC('raci')), projArch, ecChef: (window.EC_CHEF || 'Geschäftsleitung'), ecFirma: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? !!window.EC_FIRMA : true), ecReal: (typeof EC_REAL !== 'undefined' && EC_REAL), ecDemo: !(typeof EC_REAL !== 'undefined' && EC_REAL), ecTut: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecTutorial(this) : { show: false, steps: [] }, ecDueTxt: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDueText(this) : '2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen', ecPriv: ((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), projects: projectsAll, ...(() => { const sp = this.tabSplit(ptabs.filter(x => x.show !== false)); return { ptabs: sp.main, ptMore: sp }; })(), pnw, pn, pt, msCounters, nextMs, projOverdue, team, board,
+      mbr: this.memberUI(OVK, t, accent, modC('raci')), projArch, ecChef: (window.EC_CHEF || 'Geschäftsleitung'), ecFirma: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? !!window.EC_FIRMA : true), ecReal: (typeof EC_REAL !== 'undefined' && EC_REAL), ecDemo: !(typeof EC_REAL !== 'undefined' && EC_REAL), ecTut: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecTutorial(this) : { show: false, steps: [] }, ecDueTxt: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDueText(this) : '2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen', ecPriv: ((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), ecLogoutGo: () => { if (typeof window !== 'undefined' && window.ecLogout) window.ecLogout(); }, ecHeute: TODAY_DE, ecKwNow: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46'), projects: projectsAll, ...(() => { const sp = this.tabSplit(ptabs.filter(x => x.show !== false)); return { ptabs: sp.main, ptMore: sp }; })(), pnw, pn, pt, msCounters, nextMs, projOverdue, team, board,
       members, raciCols: PRACI[OVK].cols, raciRows, akv, akvBtn, akvIsTable: s.akv === 'tabelle' ? 'true' : 'false', akvIsDiagram: s.akv === 'diagramm' ? 'true' : 'false',
       akvShowTable: s.akv === 'tabelle', akvShowDiagram: s.akv === 'diagramm',
       akvTable: () => this.setState({ akv: 'tabelle' }), akvDiagram: () => this.setState({ akv: 'diagramm' }),
       anfHint: (n0 => ({ has: n0 > 0, label: n0 + (n0 === 1 ? ' Aufgaben-Anfrage wartet' : ' Aufgaben-Anfragen warten') + ' im Posteingang', go: () => this.setState({ screen: 'eingang', anfOpen: true, panel: null }) }))(reqMe.filter(q2 => q2.acts.length).length),
       anfBox: (n0 => ({ open: s.anfOpen !== false, openA: s.anfOpen !== false ? 'true' : 'false', icon: s.anfOpen !== false ? '▾' : '▸', bg: s.anfOpen !== false ? t.soft : t.surface, count: n0 ? n0 + ' offen' : 'nichts offen', toggle: () => this.setState({ anfOpen: s.anfOpen === false }) }))(reqMe.filter(q2 => q2.acts.length).length),
-      arb: (() => { const hid = s.arbHide || {}, vis = ARB_T.filter(x => !hid[x[0]] && !(x[0] === 'abwesenheit' && (typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false))).map(x => x[0]), cur = vis.includes(s.arbTab) ? s.arbTab : 'aufgaben';
+      arb: (() => { const hid = s.arbHide || {}, vis = ARB_T.filter(x => !hid[x[0]] && !(x[0] === 'abwesenheit' && ((typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false) || !!s.absOff))).map(x => x[0]), cur = vis.includes(s.arbTab) ? s.arbTab : 'aufgaben';
         return { tag: cur === 'tag', aufgaben: cur === 'aufgaben', fokus: cur === 'fokus', anfragen: false, besprechung: cur === 'besprechung', abwesenheit: cur === 'abwesenheit', fokusInline: cur === 'aufgaben' && !!hid.fokus,
           cfgOpen: !!s.arbCfg, cfgToggle: () => this.setState({ arbCfg: !s.arbCfg }),
-          opts: ARB_T.filter(x => x[3] && !(x[0] === 'abwesenheit' && (typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false))).map(([k, ic, l]) => { const on = !hid[k]; return { label: (on ? '✓ ' : '+ ') + l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ arbHide: Object.assign({}, this.state.arbHide, { [k]: on }) }) }; }) }; })(), mt, ntf,
+          opts: ARB_T.filter(x => x[3] && !(x[0] === 'abwesenheit' && ((typeof window !== 'undefined' && window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false) || !!s.absOff))).map(([k, ic, l]) => { const on = !hid[k]; return { label: (on ? '✓ ' : '+ ') + l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ arbHide: Object.assign({}, this.state.arbHide, { [k]: on }) }) }; }) }; })(), mt, ntf,
       arbTabs: ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(([k, icon, label]) => { const vis2 = ARB_T.filter(x => !(s.arbHide || {})[x[0]]).map(x => x[0]), cur2 = vis2.includes(s.arbTab) ? s.arbTab : 'aufgaben', on = cur2 === k, n2 = k === 'fokus' ? TASKS.filter(x => x.mine && this.bucketOf(x) === 'Fokus' && !this.isDone(x)).length : 0;
         return { icon, label, sel: on ? 'true' : 'false', bg: on ? t.surface : 'transparent', fg: on ? t.text : t.muted, sh: on ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', hasBadge: n2 > 0, badge: String(n2), go: () => this.setState({ arbTab: k }) }; }),
       imp, crx, crd1, chat, trs: (tl => ({ n: String(tl.length + (s.pTrash || []).length), has: tl.length + (s.pTrash || []).length > 0, go: () => this.setState({ screen: 'papierkorb', panel: null, trMsg: '' }), hdBg: s.screen === 'papierkorb' ? t.soft : t.surface,
@@ -5053,7 +5075,7 @@ class Component extends DCLogic {
       bl: (() => { const all = Object.values(NODE).filter(n => blMap[n.id]), moved = all.filter(n => dd(D(blMap[n.id][1]), D(n.end)) !== 0), late = moved.filter(n => dd(D(blMap[n.id][1]), D(n.end)) > 0), mx = moved.reduce((m0, n) => Math.max(m0, dd(D(blMap[n.id][1]), D(n.end))), 0);
         return { onA: blOn ? 'true' : 'false', ring: blOn ? accent : t.border, btn: blOn ? '▬ Baseline an' : '▬ Baseline aus', toggle: () => this.setState({ blOn: !blOn }),
           text: blCur ? 'Baseline vom ' + blCur.date + ': ' + (moved.length ? moved.length + ' Termine verschoben, ' + late.length + ' später' + (mx > 0 ? ', größte Verschiebung +' + mx + ' Tage' : '') + '. Grauer Balken = Plan laut Baseline.' : 'alle Termine wie geplant.') : 'Noch keine Baseline gespeichert.',
-          save: () => { const map = {}; Object.values(NODE).forEach(n => { if (!n.pd) map[n.id] = [n.start, n.end]; }); this.setState({ blBy: Object.assign({}, s.blBy, { sm42: { date: '13.11.2026', map } }), blMsg: 'Neue Baseline gespeichert (13.11.2026). Die alte bleibt im Verlauf; Abweichungen zählen ab jetzt gegen diesen Stand.' }); },
+          save: () => { const map = {}; Object.values(NODE).forEach(n => { if (!n.pd) map[n.id] = [n.start, n.end]; }); this.setState({ blBy: Object.assign({}, s.blBy, { sm42: { date: '' + TODAY_DE + '', map } }), blMsg: 'Neue Baseline gespeichert (' + TODAY_DE + '). Die alte bleibt im Verlauf; Abweichungen zählen ab jetzt gegen diesen Stand.' }); },
           hasMsg: !!s.blMsg, msg: s.blMsg || '' }; })(),
       mta: this.mtaUI({ key: 'sm42', tree: TREE, blMap, blDate: blCur ? blCur.date : '', reports: MTA_REPORTS, hist: MTA_HIST, t, accent, accentText }),
 
@@ -5062,7 +5084,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      pcat, kto, vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), fgr: (typeof ecFirmaVals === 'function' ? ecFirmaVals(this) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -5072,7 +5094,7 @@ class Component extends DCLogic {
       navShow: s.erst ? { projekte: true, teams: false, wissen: false, berichte: false, eingang: false } : (h => ({ projekte: !h.projekte, teams: !h.teams && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), wissen: !h.wissen, berichte: !h.berichte, eingang: !h.eingang }))(s.navHide || {}), navCls: s.navOpen ? 'open' : '', navOpen: !!s.navOpen, navOpenA: s.navOpen ? 'true' : 'false',
       burger: () => this.setState({ navOpen: !s.navOpen }), navClose: () => this.setState({ navOpen: false }), navCfg: () => this.setState({ screen: 'profil', navOpen: false, panel: null, profMsg: 'Unter „Darstellung und Sprache“ legst du fest, welche Bereiche im Menü und welche Reiter in Meine Arbeit erscheinen.' }),
       openProfil: () => this.setState({ screen: 'profil', panel: null, profMsg: '' }), prf,
-      openAdmin: () => this.setState({ screen: 'admin', panel: null, adMsg: '' }),
+      openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
       vtSave: () => this.setState({ vtSet: true, adMsg: 'Vertretung festgelegt: ' + s.vtBy + ' gibt vom 21.12.2026 bis 06.01.2027 an deiner Stelle frei. ' + s.vtBy + ' ist benachrichtigt.' }),
       aSteps, aIs, aClar, aTech, aZone, aTeams, aEff, aStart, aCap, aNoCap: aCap.length === 0, aSum, aF, aNext, aBack, myAntraege, zt,
       aHasMsg: !!s.aMsg, aMsg: s.aMsg, aDraft: () => this.setState({ aMsg: 'Entwurf gespeichert. Du findest ihn unter Projekte › Meine Anträge.' }),
@@ -5084,15 +5106,15 @@ class Component extends DCLogic {
       cfmOn: !!s.cfm, cfmText: s.cfm || '', cfmOk: () => { const b = this._cfmBtn, f = this._cfmFn; this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); if (typeof f === 'function') { try { f({ target: b, currentTarget: b, preventDefault() {}, stopPropagation() {} }); } catch (er) { if (typeof console !== 'undefined') console.error(er); } } else if (b && b.isConnected) { b.__ecOk = true; b.click(); } }, cfmNo: () => { this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); },
       rViews, rv1, rConf, rKpis, rHasMsg: !!s.rMsg, rMsg: s.rMsg, rFilterOn: s.rFilter !== 'alle', rFilterLabel: RF[s.rFilter] || '',
       rClearFilter: () => this.setState({ rFilter: 'alle' }), portRows, portEmpty: portRows.length === 0, portAll,
-      rMonths, rToday: rp('2026-11-13'), roadRows, capRows, reportRows, rAutoBtn, rAutoPressed: s.rAuto ? 'true' : 'false',
+      rMonths, rToday: rp(TODAY_ISO), roadRows, capRows, reportRows, rAutoBtn, rAutoPressed: s.rAuto ? 'true' : 'false',
       rToggleAuto: () => this.setState({ rAuto: !s.rAuto, rMsg: s.rAuto ? 'Automatischer Versand aus.' : 'Der Statusbericht geht ab jetzt jeden Freitag um 12:00 an die Geschäftsführung.' }),
       rExport: () => { const esc = v => String(v == null ? '' : v).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
         const rowsH = reportRows.map(r => '<tr><td>' + esc(r.rank) + '</td><td><b>' + esc(r.name) + '</b><br><small>' + esc(r.sub) + '</small></td><td>' + esc(r.model) + '</td></tr>').join('');
-        const html = '<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Statusbericht KW 46</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:32px;color:#1b1b1b}h1{font-size:22px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}small{color:#616161}@media print{button{display:none}}</style></head><body><h1>Statusbericht KW 46 · Engineering Cockpit</h1><p>Stand 13.11.2026 · ' + reportRows.length + ' Projekte nach Priorität</p><table><tr><th>#</th><th>Projekt</th><th>Modell</th></tr>' + rowsH + '</table><p><button onclick="window.print()">Als PDF drucken</button></p></body></html>';
+        const html = '<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Statusbericht ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:32px;color:#1b1b1b}h1{font-size:22px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:left;vertical-align:top}small{color:#616161}@media print{button{display:none}}</style></head><body><h1>Statusbericht ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + ' · Engineering Cockpit</h1><p>Stand ' + TODAY_DE + ' · ' + reportRows.length + ' Projekte nach Priorität</p><table><tr><th>#</th><th>Projekt</th><th>Modell</th></tr>' + rowsH + '</table><p><button onclick="window.print()">Als PDF drucken</button></p></body></html>';
         let ok = false; try { if (typeof Blob !== 'undefined' && typeof document !== 'undefined') { const url = URL.createObjectURL(new Blob([html], { type: 'text/html' })), a = document.createElement('a'); a.href = url; a.download = 'Statusbericht_KW46.html'; document.body.appendChild(a); a.click(); a.remove(); ok = true; } } catch (er) { ok = false; }
         this.setState({ rMsg: ok ? 'Statusbericht_KW46.html heruntergeladen. Öffnen und „Als PDF drucken“ wählen. Im fertigen Cockpit erzeugt der Server das PDF direkt.' : 'Der Browser hat den Download blockiert. Im fertigen Cockpit erzeugt der Server das PDF.' }); },
-      rMail: () => { const body = 'Hallo,\n\nanbei der Statusbericht KW 46:\n\n' + reportRows.map(r => r.rank + '. ' + r.name + ' – ' + r.sub).join('\n') + '\n\nViele Grüße';
-        let ok = false; try { if (typeof window !== 'undefined' && window.open) { ok = !!window.open('mailto:?subject=' + encodeURIComponent('Statusbericht KW 46') + '&body=' + encodeURIComponent(body), '_blank'); } } catch (er) { ok = false; }
+      rMail: () => { const body = 'Hallo,\n\nanbei der Statusbericht ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + ':\n\n' + reportRows.map(r => r.rank + '. ' + r.name + ' – ' + r.sub).join('\n') + '\n\nViele Grüße';
+        let ok = false; try { if (typeof window !== 'undefined' && window.open) { ok = !!window.open('mailto:?subject=' + encodeURIComponent('Statusbericht ' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46') + '') + '&body=' + encodeURIComponent(body), '_blank'); } } catch (er) { ok = false; }
         this.setState({ rMsg: ok ? 'Dein Mailprogramm öffnet einen Entwurf mit dem Statusbericht. Empfänger eintragen und senden.' : 'Der Browser lässt hier kein Mailprogramm öffnen. Im fertigen Cockpit legt der Server den Entwurf über Microsoft Graph in Outlook ab.' }); },
       wNew: () => this.setState({ wEd: s.wEd ? null : { cat: s.wcat && s.wcat !== 'alle' ? s.wcat : 'Lessons Learned', kind: 'verbessern', title: '', a: '', b: '', c: '', tags: '', okey: '' }, wMsg: '' }),
       wF: (() => { const E = s.wEd; if (!E) return { open: false };
@@ -5116,6 +5138,1017 @@ class Component extends DCLogic {
       openSettings: () => this.setState({ panel: { kind: 'settings', id: 'settings', from: s.screen === 'pn' ? 'pn' : 'projekt' }, setSub: null, setMsg: '' }), set
     };
   }
+}
+
+/* Wird von build_real.py in app.js eingesetzt (gleicher Gültigkeitsbereich wie die App-Konstanten).
+   ecRealReset() entfernt die Beispielinhalte der Vorlage und richtet Personen/Teams aus echten Benutzern ein. */
+function ecRealReset(users, me) {
+  const clr = get => { try { const o = get(); if (Array.isArray(o)) o.length = 0; else if (o && typeof o === 'object') Object.keys(o).forEach(k => { delete o[k]; }); } catch (e) { /* in dieser Version nicht vorhanden */ } };
+  // Beispielinhalte (Aufgaben, Posteingang, Wissen, Portfolio, Akten, Verläufe …)
+  [() => TASKS, () => TASK, () => COMMENTS, () => INBOX, () => WISSEN, () => PORT, () => LPA_SEED, () => AKTE_SEED, () => PLOG, () => RISK_SEED, () => REQS_SM,
+    () => CR_SEED, () => CRX_SEED, () => REQ_ME, () => KT_SEED, () => OPL_SEED, () => DEC_SEED, () => HIST_SEED, () => BL_SEED, () => CHK_SEED, () => MTA_HIST, () => ABW_SEED,
+    () => LBL_SEED, () => LNK_SEED, () => DEP_SEED, () => PROJ_OPEN].forEach(clr);
+  const others = users.filter(u => u.id !== me.id);
+  // Personen: Farben und Verzeichnis aus echten Benutzern
+  users.forEach((u, i) => { if (!AV[u.kuerzel]) AV[u.kuerzel] = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#8A3707', '#2B5797', '#107C10', '#C239B3', '#004E8C', '#8E562E'][i % 10]; });
+  try { DIR.length = 0; others.forEach(u => DIR.push([u.kuerzel, u.team || ''])); } catch (e) { /* ohne Verzeichnis */ }
+  try { NT_PEOPLE.length = 0; others.forEach(u => NT_PEOPLE.push(u.kuerzel)); } catch (e) { /* ohne */ }
+  // Teams: bis eigene Teams gepflegt werden (Release 1.1) ein Team „Alle“ mit allen Benutzern
+  try {
+    const oldKeys = Object.keys(TEAMS); oldKeys.forEach(k => { delete TEAMS[k]; });
+    const lead = (users.find(u => u.rolle === 'admin') || me).kuerzel;
+    TEAMS.alle = { name: 'Alle', code: 'AL', color: '#0F6CBD', lead: lead === me.kuerzel ? 'Du' : lead,
+      members: users.map(u => [u.id === me.id ? 'Du' : u.kuerzel, u.titel || (u.rolle === 'admin' ? 'Admin' : 'Mitarbeiter'), [0, 0, 0, 0, 0, 0]]),
+      skills: [], levels: {}, inbox: [], certs: [] };
+    users.forEach(u => { const n = u.id === me.id ? 'Du' : u.kuerzel; TEAMS.alle.levels[n] = []; });
+    // alte Team-Schlüssel der Vorlage unsichtbar auf „Alle“ zeigen lassen (keine Abstürze, keine Doppelungen in Listen)
+    oldKeys.forEach(k => { if (k !== 'alle') Object.defineProperty(TEAMS, k, { value: TEAMS.alle, enumerable: false, configurable: true, writable: true }); });
+  } catch (e) { /* ohne Teams */ }
+}
+// Platzhalter, damit leere Listen (Posteingang …) die Oberfläche nicht stören
+const EC_LEER_MAIL = { id: '__leer', type: 'system', typeLabel: 'Hinweis', from: 'System', time: '', context: '', title: 'Keine Nachrichten', sub: '', body: 'Hier erscheinen Freigaben, Anfragen, Erwähnungen und Hinweise, sobald es welche gibt.' };
+// Eigenes Projekt wie ein Standardprojekt anmelden (Stammdaten, die die Projektseite je Projekt erwartet)
+function ecRegProject(u) {
+  if (!u || !u.key) return;
+  const k = u.key, mem = (PMEMBERS[k] || (u.members || ['Du']).map(m => [m, m === (PL_OF[k] || 'Du') ? 'Owner' : 'Bearbeiter'])).filter(m => !m[4]);
+  if (!PMEMBERS[k]) PMEMBERS[k] = mem;
+  PNAME_OF[k] = u.name; PK_OF[u.name] = k; if (!PL_OF[k]) PL_OF[k] = 'Du'; PCODE[u.name] = u.code;
+  if (u.tree) { PTREE_OF[k] = u.tree; const reg = (l, p) => l.forEach(n => { n.children = n.children || []; n.tasks = n.tasks || []; NODE[n.id] = n; PARENT[n.id] = p; reg(n.children, n.id); }); reg(u.tree, null); }
+  else if (!PTREE_OF[k]) PTREE_OF[k] = [];
+  const rows = (PTREE_OF[k] || []).map(n => n.name).slice(0, 12), cols = mem.map(m => m[0]).slice(0, 8);
+  if (!PTHEME[k]) PTHEME[k] = [];
+  if (!PRACI[k] || PRACI[k].cols.join() !== cols.join() || PRACI[k].rows.join() !== (rows.length ? rows : ['Planung', 'Umsetzung', 'Abnahme']).join()) PRACI[k] = { rows: rows.length ? rows : ['Planung', 'Umsetzung', 'Abnahme'], cols, init: (rows.length ? rows : [1, 2, 3]).map(() => cols.map(() => '')) };
+  if (!PBRIEF[k]) PBRIEF[k] = { auf: u.desc || '', ziel: '', nutzen: '' };
+  PTEAM[k] = mem.map(m => [m[0], m[1], m[3] || '']);
+  if (!PAKV[k]) PAKV[k] = [];
+  if (!PDOCS[k]) PDOCS[k] = [];
+  const cost = (u.costs || []).reduce((a, c) => a + (+c[1] || 0), 0);
+  PFIN[k] = { B: [['Budget (Plan)', u.budget || 0], ['Ist', cost], ['Obligo', 0], ['Prognose', cost]], hours: [], hmax: 1, inv: [] };
+  if (!PSTACEY[k]) PSTACEY[k] = [1, 0];
+  [() => PLOG, () => OPL_SEED, () => DEC_SEED, () => RISK_SEED, () => CRX_SEED, () => ABW_SEED, () => KT_SEED, () => CR_SEED, () => LPA_SEED].forEach(g => { try { const m = g(); if (m && !Array.isArray(m) && m[k] === undefined) m[k] = []; } catch (e) { /* ohne */ } });
+  if (!PSHARE[k]) PSHARE[k] = {};
+  try { if (!PSET0[k]) PSET0[k] = { stufe: u.stufe || 2, mods: u.mods || {} }; } catch (e) { /* ohne */ }
+}
+// darf die Standard-Projektseite dieses Projekt öffnen?
+let EC_UKEYS = new Set();
+function ecIsProj(k) { return ['sm42', 'rl2', 'pd', 'ih'].includes(k) || EC_UKEYS.has(k); }
+// Posteingang aus echten Nachrichten füllen (state.ecMsgs, vom Abgleich geliefert)
+const EC_MSG_TYP = { zuweisung: ['freigabe', 'Aufgabe'], projekt: ['system', 'Projekt'], erwaehnung: ['erwaehnung', 'Erwähnung'], antrag: ['antrag', 'Antrag'], system: ['system', 'Hinweis'] };
+function ecRel(iso) { if (!iso) return ''; const d = new Date(iso), m = Math.round((Date.now() - d) / 60000); if (m < 1) return 'gerade eben'; if (m < 60) return 'vor ' + m + ' Min.'; if (m < 60 * 24) return 'vor ' + Math.round(m / 60) + ' Std.'; return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.'; }
+function ecFillInbox(s) {
+  const L = Object.values(s.ecMsgs || {}).filter(m => m && m.toMe).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));
+  INBOX.length = 0; Object.keys(INB).forEach(k => { delete INB[k]; });
+  L.forEach(m => { const ty = EC_MSG_TYP[m.typ] || EC_MSG_TYP.system, ref = m.ref || {};
+    const an = ref.antrag ? (s.antraege || {})[ref.antrag] : null, offen = an && an.an === 'Du' && ['eingereicht', 'bewertung'].includes(an.status);
+    const it = { id: m.id, ec: true, type: ty[0], typeLabel: ty[1], from: m.from || 'System', time: ecRel(m.at), context: m.ctx || '', title: m.titel || '', sub: String(m.text || '').slice(0, 110), body: (m.text || '') + (an && !offen && an.an === 'Du' ? ' – Stand: ' + ({ genehmigt: 'genehmigt', abgelehnt: 'abgelehnt', rueckfrage: 'Rückfrage gestellt' }[an.status] || an.status) + '.' : ''),
+      act: (app, label) => (offen && /^Genehmigen/.test(label) ? (app.antragDecide(ref.antrag, label), true) : false),
+      needs: offen ? { [m.id + '|Rückfrage stellen']: { title: 'Rückfrage an ' + an.von, ph: 'Was fehlt dir für die Entscheidung?', chips: ['Welche Einsparung erwartest du pro Jahr?', 'Wer ist im Team, mit wie viel Zeit?', 'Gibt es ein Angebot oder eine Kostenschätzung?', 'Bis wann muss es fertig sein?'], send: 'Rückfrage senden', err: 'Bitte die Frage kurz formulieren.', res: v => { window.dcApp.antragDecide(ref.antrag, 'Rückfrage', v); return 'Rückfrage an ' + an.von + ' gesendet: „' + v + '“'; } },
+        [m.id + '|Ablehnen']: { title: 'Begründung für ' + an.von, ph: 'Warum nicht? Was müsste anders sein?', chips: ['Kein Budget in diesem Jahr', 'Nutzen nicht belegt', 'Andere Projekte haben Vorrang', 'Bitte später neu einreichen'], send: 'Ablehnen und senden', optional: true, res: v => { window.dcApp.antragDecide(ref.antrag, 'Ablehnen', v || ''); return 'Abgelehnt' + (v ? ': „' + v + '“' : '') + '. ' + an.von + ' ist informiert.'; } } } : null,
+      acts: offen ? [['Genehmigen und Projekt anlegen', null, 'p'], ['Rückfrage stellen', null, 's'], ['Ablehnen', null, 's']] : (ref.task || ref.proj ? [[ref.task ? 'Aufgabe öffnen' : 'Projekt öffnen', null, 'p'], ['Erledigt', 'Erledigt.', 's']] : [['Erledigt', 'Erledigt.', 'p']]),
+      go: app => (ref.task && TASK[ref.task] ? app.openTask(ref.task, 'eingang') : (ref.proj ? app.openProject(ref.proj) : null)) };
+    INBOX.push(it); INB[it.id] = it; });
+}
+// Dashboard mit echten Daten: Wochen ab heute, Auslastung aus eigenen Aufgaben und Projektanteilen
+function ecMonday(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+function ecIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function ecKw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - n + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); }
+function ecKws() { const m = ecMonday(TODAY), out = []; for (let i = 0; i < 6; i++) { const d = new Date(m); d.setDate(m.getDate() + 7 * i); out.push('KW ' + ecKw(d)); } return out; }
+function ecDays() { const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], out = []; const d = new Date(TODAY); while (out.length < 5) { if (d.getDay() > 0 && d.getDay() < 6) out.push([WD[d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.', ecIso(d)]); d.setDate(d.getDate() + 1); } return out; }
+function ecMyLoad(app) { const m = ecMonday(TODAY), share = projPctOf('Du').sum, out = [];
+  for (let i = 0; i < 6; i++) { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); const A = ecIso(a), B = ecIso(b);
+    const h = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x) && x.due >= A && x.due <= B).reduce((s0, x) => s0 + (+x.est || 0), 0);
+    out.push(Math.round(h / CAP_WEEK_H * 100 + share)); }
+  return out; }
+// leere Besprechung als Platzhalter (bis die erste angelegt ist)
+const EC_LEER_MTG = { id: '__keine', day: '', time: '', title: 'Noch keine Besprechung', proj: 'Ohne Projekt', who: ['Du'], agenda: [], notes: '' };
+// Glocke: dieselben echten Nachrichten wie im Posteingang
+function ecNtf(app) { const IC = { zuweisung: ['frist', '📋'], projekt: ['freigabe', '👥'], erwaehnung: ['mention', '@'], antrag: ['freigabe', '✔'], system: ['frist', 'ℹ'] };
+  return Object.values(app.state.ecMsgs || {}).filter(m => m && m.toMe).sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 30)
+    .map(m => { const ic = IC[m.typ] || IC.system; return [m.id, ic[0], ic[1], m.titel || '', m.ctx || '', ecRel(m.at), () => app.openInbox(m.id)]; }); }
+// Startseite: echte Fälligkeiten und Tutorial „Erste Schritte“ (normale Oberfläche)
+function ecDueText(app) { const mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x)), iso = ecIso(TODAY), o = mine.filter(x => x.due < iso).length, h = mine.filter(x => x.due === iso).length;
+  return (o || h ? (o ? o + (o === 1 ? ' Aufgabe ist' : ' Aufgaben sind') + ' überfällig' : '') + (o && h ? ', ' : '') + (h ? h + ' heute fällig' : '') : 'Nichts überfällig, nichts heute fällig') + ' · Kacheln lassen sich per Ziehen umordnen'; }
+function ecTutorial(app) { const s = app.state, mine = TASKS.filter(x => app.ownerOf(x) === 'Du'), U = s.uprojs || [];
+  const invited = U.some(u => (PMEMBERS[u.key] || []).filter(m => !m[4]).length > 1) || !!s.mbrLink;
+  const dash = Object.keys(s.dHidden || {}).some(k => !s.dHidden[k]);
+  const go = p => () => app.setState(Object.assign({ panel: null }, p));
+  const S = [['Lege deine erste Aufgabe an', 'Meine Arbeit › „Aufgabe hinzufügen“: Titel, Termin, Enter.', mine.length > 0, go({ screen: 'arbeit', arbTab: 'aufgaben' })],
+    ['Hake eine Aufgabe ab', 'Auf den Kreis vor der Aufgabe klicken. Erledigtes verschwindet nach zwei Monaten aus den Listen.', mine.some(x => app.isDone(x)), go({ screen: 'arbeit', arbTab: 'aufgaben' })],
+    ['Lege dein erstes Projekt an', 'Projekte › „+ Neues Projekt“: Vorgehen und Vorlage wählen, Name, Stufe, Team.', U.length > 0, go({ screen: 'projekte' })],
+    ['Hol Kollegen ins Projekt', 'Im Projekt › Team › „+ Person oder Team einladen“: aus der Liste wählen oder einen Einladungslink schicken.', invited, () => (U.length ? app.setState({ screen: 'projekt', proj: U[0].key, ptab: 'team', panel: null }) : app.setState({ screen: 'projekte', panel: null }))],
+    ['Richte deine Startseite ein', 'Hier oben „Dashboard anpassen“: Kacheln einblenden, ziehen, Größe ändern.', dash, go({ screen: 'start', editDash: true })]];
+  const n = S.filter(x => x[2]).length, show = !s.tutDone && n < S.length;
+  return { show, title: 'Erste Schritte', sub: n + ' von ' + S.length + ' erledigt', w: Math.round(n / S.length * 100) + '%',
+    steps: S.map(([l, tx, d, g], i) => ({ nr: String(i + 1), label: l, text: tx, mark: d ? '✓' : String(i + 1), bg: d ? '#107C10' : 'transparent', fg: d ? '#FFFFFF' : '#5E5E5E', strike: d ? 'line-through' : 'none', todo: !d, go: g })),
+    hide: () => app.setState({ tutDone: true }) }; }
+// Berichte/Portfolio aus echten Projekten; Kapazität je echtem Team
+function ecPorder(app) { const act = (app.state.uprojs || []).filter(u => !Object.assign({}, (app.state.psetBy || {})[u.key]).archived).map(u => u.key);
+  return (app.state.porder || []).filter(k => act.includes(k)).concat(act.filter(k => !(app.state.porder || []).includes(k))); }
+function ecPortSync(app) { const s = app.state;
+  for (let i = PORT.length - 1; i >= 0; i--) { delete PORTK[PORT[i].key]; PORT.splice(i, 1); }
+  CAP_TEAMS.length = 0; Object.keys(TEAMS).forEach(k => CAP_TEAMS.push([k, TEAMS[k].name, TEAMS[k].members.length]));
+  const teamKeyOf = n => Object.keys(TEAMS).find(k => TEAMS[k].members.some(m => m[0] === n));
+  (s.uprojs || []).forEach(u => { const k = u.key, tree = PTREE_OF[k] || [], flat = []; (function w(l) { l.forEach(n => { flat.push(n); w(n.children || []); }); })(tree);
+    const tk = TASKS.filter(x => x.proj === u.name), open = tk.filter(x => !app.isDone(x)), iso = ecIso(TODAY);
+    const lateN = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) === 'ueberfaellig').length + open.filter(x => x.due < iso).length;
+    const cost = (u.costs || []).reduce((a, c) => a + (+c[1] || 0), 0), bud = u.budget || 0;
+    const nx = flat.filter(n => n.type !== 'phase' && app.nodeStatus(n) !== 'erledigt').sort((a, b) => (a.end < b.end ? -1 : 1))[0] || open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).map(x => ({ name: x.title, end: x.due }))[0];
+    const pst = Object.assign({}, (s.psetBy || {})[k]).pstatus || null;
+    const demand = {}; if (!pst) (PMEMBERS[k] || []).forEach(m => { const t0 = teamKeyOf(m[0]), p = pctNum(m[3]); if (t0 && p) demand[t0] = (demand[t0] || 0) + Math.round(p / 100 * CAP_WEEK_H); });
+    const d0 = flat.length ? flat.reduce((a, n) => (n.start < a ? n.start : a), flat[0].start) : (u.start || iso), d1 = flat.length ? flat.reduce((a, n) => (n.end > a ? n.end : a), flat[0].end) : (u.end && u.end > d0 ? u.end : app.isoAdd(d0, 60));
+    const x = { key: k, code: u.code, name: u.name, color: u.color, model: (u.model || '').split(' ')[0], pl: PL_OF[k] || 'Du', status: pst && pst.s === 'pausiert' ? 'pausiert' : 'laufend', pgrund: pst ? pst.grund : '', start: d0, end: d1, ec: true,
+      budget: [Math.round(cost / 1000), Math.round(bud / 1000)], amp: [lateN ? 'rot' : 'gruen', bud ? (cost > bud ? 'rot' : 'gruen') : 'weiss', 'weiss'],
+      next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
+      stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',
+      progress: (tk.length ? Math.round((tk.length - open.length) / tk.length * 100) : 0) + '%' };
+    PORT.push(x); PORTK[k] = x; PROJ_OPEN[k] = true; });
+  // gespeicherte Portfolio-Reihenfolge bereinigen: unbekannte Kennungen raus, neue Projekte hinten dran
+  const po = Array.isArray(s.porder) ? s.porder : []; if (po.some(k => !PORTK[k]) || PORT.some(x => !po.includes(x.key))) s.porder = po.filter(k => PORTK[k]).concat(PORT.map(x => x.key).filter(k => !po.includes(k)));
+}
+// Roadmap-Zeitraum aus den Projekten: vom frühesten Start bis zum spätesten Ende (mindestens 6 Monate)
+function ecRoadRange() { const ds = PORT.map(x => [x.start, x.end]).flat().filter(Boolean).sort(), t0 = ecIso(TODAY);
+  const a = D(ds.length ? (ds[0] < t0 ? ds[0] : t0) : t0), b = D(ds.length ? ds[ds.length - 1] : t0);
+  const s0 = new Date(a.getFullYear(), a.getMonth(), 1); let e0 = new Date(b.getFullYear(), b.getMonth() + 2, 1);
+  if ((e0 - s0) / 864e5 < 180) e0 = new Date(s0.getFullYear(), s0.getMonth() + 6, 1);
+  R0.setTime(s0.getTime()); R1.setTime(e0.getTime()); }
+function ecRoadMonths() { const MN = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], out = [], span = dd(R0, R1);
+  for (let m = new Date(R0); m < R1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) out.push({ label: MN[m.getMonth()] + (m.getMonth() === 0 || !out.length ? ' ' + String(m.getFullYear()).slice(2) : ''), left: pct(dd(R0, m) / span * 100) });
+  return out; }
+// V-Modell aus den Phasen eines eigenen Projekts: linker Ast (Spezifikation), unten Umsetzung, rechter Ast (Tests); Gegenstücke verbunden
+function ecIsOwnV(app, key) { const u = (app.state.uprojs || []).find(x => x.key === key); return !!u && /V-Modell/.test(u.model || ''); }
+function ecVNodes(app, key) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return [];
+  const ph = (u.tree || []).filter(n => n.type === 'phase'), n = ph.length; if (!n) return [];
+  // Spitze unten = Umsetzung (am Namen erkannt), sonst die mittlere Phase; davor linker Ast, danach rechter Ast
+  let b = ph.findIndex(p => /umsetz|implement|realisier|codier|fertigung|bau|herstell|programmier/i.test(p.name));
+  if (b < 0) b = n % 2 === 1 ? Math.floor(n / 2) : -1;
+  const left = b >= 0 ? ph.slice(0, b) : ph.slice(0, n / 2), right = b >= 0 ? ph.slice(b + 1) : ph.slice(n / 2);
+  // Äste weiter außen, damit auch die unterste Ebene Platz für „verifiziert“ zwischen den Kästen hat
+  const pos = (i, cnt) => ({ x: Math.round(11 + (cnt > 1 ? i * 23 / (cnt - 1) : 12)), y: Math.round(11 + (cnt > 1 ? i * 60 / (cnt - 1) : 40)) });
+  const kidsOf = p => (p.children || []).map(c => [c.name, c.end, app.nodeStatus(c) === 'erledigt']);
+  const mk = (p, side, x, y, pair) => { const k = kidsOf(p), dn = k.filter(z => z[2]).length; return { id: p.id, nodeId: p.id, name: p.name, x, y, side, pair, start: p.start, end: p.end, owner: p.owner, kids: k, cov: k.length ? Math.round(dn / k.length * 100) : 0 }; };
+  const out = [], R = right.length, Lc = left.length;
+  left.forEach((p, i) => { const q = pos(i, Lc), r = right[R - 1 - i]; out.push(mk(p, 'L', q.x, q.y, r ? r.id : null)); });
+  if (b >= 0) out.push(mk(ph[b], 'B', 50, 89, null));
+  right.forEach((p, j) => { const l = left[R - 1 - j], q = l ? pos(R - 1 - j, Lc) : pos(R - 1 - j, R); out.push(mk(p, 'R', 100 - q.x, q.y, l ? l.id : null)); });
+  return out;
+}
+// Scrum: Sprints = Phasen eines eigenen Projekts; Aufgaben je Sprint (verknüpft oder fällig im Sprint), Board des laufenden Sprints
+function ecScrum(app, key, t, accent) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return { none: true, sprints: [], cols: [], hasCur: false, curName: '' };
+  const iso = ecIso(TODAY), ph = ecScSprints(u);
+  const sub = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
+  const tk = TASKS.filter(x => x.proj === u.name), used = new Set();
+  const tasksOf = p => { const a = p.sc ? tk.filter(x => x.sprint === p.id) : (ids => tk.filter(x => ids.has(x.ms) || (!x.ms && x.due >= p.start && x.due <= p.end)))(sub(p)); a.forEach(x => used.add(x.id)); return a; };
+  const scM = ph.some(p => p.sc), cur = scM ? (ph.find(p => p.status === 'laufend') || null) : (ph.find(p => p.start <= iso && iso <= p.end) || ph.find(p => p.start > iso) || ph[ph.length - 1]);
+  const scGo = v => () => app.setState({ upPlanV: Object.assign({}, app.state.upPlanV, { [key]: v }) });
+  const sprints = ph.map((p, i) => { const a = tasksOf(p), dn = a.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
+    return { name: p.name, range: fmt(D(p.start)) + ' – ' + fmt(D(p.end)), count: a.length + (a.length === 1 ? ' Aufgabe' : ' Aufgaben') + (a.length ? ', ' + dn + ' erledigt' : ''), pct: (a.length ? Math.round(dn / a.length * 100) : 0) + '%',
+      state: now ? 'läuft' : (past ? 'abgeschlossen' : 'geplant'), ring: now ? accent : t.border, bg: now ? t.soft : t.surface, fw: now ? '700' : '600', open: p.sc ? scGo(now ? 'sprint' : 'velo') : () => app.openNode(p.id, 'planung') }; });
+  const curTasks = cur ? tasksOf(cur) : [];
+  const COLS = [['Backlog', 'Offen'], ['Fokus', 'In Arbeit'], ['Warten auf', 'Wartet'], ['Erledigt', 'Erledigt']];
+  const cols = COLS.map(([b, l]) => { const it = curTasks.filter(x => (app.isDone(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog')) === b);
+    return { name: l, n: String(it.length), items: it.map(x => ({ title: x.title, who: app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x), due: x.due ? fmt(D(x.due)) : '', open: () => app.openTask(x.id, 'projekt') })), empty: !it.length }; });
+  const back = tk.filter(x => !used.has(x.id) && !app.isDone(x)).length;
+  // Werte für den Scrum-Zyklus der Vorlage
+  const GR = '#107C10', node = (sub, go, hot) => ({ sub, go, bd: hot ? accent : t.border, bg: hot ? t.soft : t.surface });
+  const ci = cur ? ph.indexOf(cur) : -1, nxt = ci >= 0 ? ph[ci + 1] : null, curDone = curTasks.filter(x => app.isDone(x)).length;
+  const days = cur ? Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1) : 1, day = cur ? Math.min(days, Math.max(1, Math.round((TODAY - D(cur.start)) / 864e5) + 1)) : 0;
+  const openNode = p => () => (p ? (p.sc ? scGo(p.status === 'laufend' ? 'sprint' : 'velo')() : app.openNode(p.id, 'planung')) : null), toTasks = scM || u.scrum ? scGo('backlog') : () => app.setState({ ptab: 'aufgaben' });
+  const zy = { backlog: node((back ? back : 0) + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' ohne Sprint', toTasks),
+    planning: node(nxt ? nxt.name + ' ab ' + fmt(D(nxt.start)) : 'kein weiterer Sprint geplant', openNode(nxt)),
+    sprintBacklog: node(curTasks.length + (curTasks.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Sprint', openNode(cur)),
+    sprint: { go: openNode(cur), day: 'Tag ' + day + ' / ' + days, sp: curDone + ' von ' + curTasks.length + ' erledigt', aria: (cur ? cur.name : '') + ', Tag ' + day + ' von ' + days + ', ' + curDone + ' von ' + curTasks.length + ' Aufgaben erledigt.' },
+    increment: node(curDone + (curDone === 1 ? ' Aufgabe fertig' : ' Aufgaben fertig'), openNode(cur)),
+    review: node(cur && cur.end === iso ? 'heute: Ergebnisse vorstellen' : (cur ? 'am ' + fmt(D(cur.end)) : '–'), openNode(cur), !!(cur && cur.end === iso)),
+    retro: node('Verbesserungen im Wissen festhalten', () => app.setState({ screen: 'wissen' })),
+    range: cur ? fmt(D(cur.start)) + '–' + fmt(D(cur.end)) : '', label: cur ? cur.name.toUpperCase() : '', ziel: cur && cur.desc ? 'Ziel: ' + cur.desc : (cur ? 'Sprintziel in der Phase eintragen' : ''),
+    end: u.end ? 'Ende ' + fmt(D(u.end)) : 'Projektende', reviewTag: cur && cur.end === iso ? 'heute' : 'Sprintende' };
+  const ring = { time: Math.round(597 * (cur ? day / days : 0)) + ' 597', sp: Math.round(490 * (curTasks.length ? curDone / curTasks.length : 0)) + ' 490' };
+  const strip = ph.map(p => { const a2 = tasksOf(p), d2 = a2.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
+    return { label: p.name, sub: past ? '✓ ' + d2 + ' von ' + a2.length + ' erledigt' : (now ? 'läuft · bis ' + fmt(D(p.end)) : 'geplant · ab ' + fmt(D(p.start))), bg: past ? GR : (now ? accent : t.surface), fg: past || now ? '#FFFFFF' : t.text, bd: past ? GR : (now ? accent : t.border), go: openNode(p) }; });
+  const lastP = ph[ph.length - 1], nStart = lastP ? ecIsoPlus(lastP.end, 1) : ecIso(TODAY);
+  return { next: u.scrum ? scGo('backlog') : () => ecNextSprint(app, key), nextTitle: 'Sprint ' + (ph.length + 1) + ' anlegen: ' + fmt(D(nStart)) + ' – ' + fmt(D(ecIsoPlus(nStart, 13))) + ' (2 Wochen, mit Review am Ende)', zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
+}
+
+// Feiertags-Regionen: bei Firmen nur die vom Firmen-Admin freigegebenen
+const EC_REGIONEN = [['NW', 'Nordrhein-Westfalen'], ['HE', 'Hessen'], ['BW', 'Baden-Württemberg'], ['BY', 'Bayern'], ['TH', 'Thüringen'], ['SN', 'Sachsen'], ['NI', 'Niedersachsen'], ['RP', 'Rheinland-Pfalz'], ['BE', 'Berlin'], ['HH', 'Hamburg'], ['ST', 'Sachsen-Anhalt'], ['BB', 'Brandenburg'], ['MV', 'Mecklenburg-Vorpommern'], ['SH', 'Schleswig-Holstein'], ['SL', 'Saarland'], ['HB', 'Bremen'], ['AT', 'Österreich'], ['CZ', 'Tschechien'], ['CH', 'Schweiz']];
+function ecSites(def) { const f = window.EC_FIRMA_CFG; if (!f || !Array.isArray(f.feiertage) || !f.feiertage.length) return def; return EC_REGIONEN.filter(r => f.feiertage.includes(r[0])); }
+
+// KI auf dem Cockpit-Server: Projektstand zusammenfassen (Ergebnis bleibt privat in kiSum)
+function ecKiSum(app, key, fakten) {
+  if (app.state.kiBusy) return;
+  app.setState({ kiBusy: key, kiErr: '' });
+  fetch('api/v1/ki/text', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aufgabe: 'zusammenfassung', eingabe: fakten }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => {
+      if (!ok) return app.setState({ kiBusy: null, kiErr: j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.' });
+      const d = new Date(), am = String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      app.setState({ kiBusy: null, kiSum: Object.assign({}, app.state.kiSum, { [key]: { text: j.text, am, dauer: j.dauer } }) });
+    })
+    .catch(() => app.setState({ kiBusy: null, kiErr: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+}
+
+// KI auf dem Server: Besprechungsprotokoll. Regeln (ausdrückliche „Beschluss:“-Zeilen) + KI zusammengeführt.
+function ecKiProt(app, m, notizen, regel, alt, setProt, dueDef) {
+  if (app.state.kiBusy) return;
+  const leute = (m.who || []).map(n => String(n).replace(' (extern)', ''));
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-zäöüß0-9 ]/g, '').trim();
+  const wer = w => { const n = norm(w); if (!n) return 'Du';
+    const hit = leute.find(p => { const q = norm(p), last = q.split(' ').pop(), first = q.split(' ')[0]; return q === n || (last.length > 2 && n.split(' ').includes(last)) || (first.length > 2 && n.split(' ')[0] === first); });
+    return hit || 'Du'; };
+  const dazu = (liste, neu) => { neu.forEach(x => { const k = norm(x); if (k && !liste.some(y => norm(y).includes(k) || k.includes(norm(y)))) liste.push(x); }); return liste; };
+  app.setState({ kiBusy: 'prot', mtMsg: '✨ Die KI schreibt das Protokoll … das dauert etwa 20 Sekunden.' });
+  fetch('api/v1/ki/protokoll', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notizen, teilnehmer: leute, datum: m.day }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => {
+      app.setState({ kiBusy: null });
+      const keep = alt ? alt.acts.filter(a => a.task) : [];
+      if (!ok) { const pr = regel; setProt(Object.assign(pr, { acts: keep.concat(pr.acts.filter(a => !keep.some(k => k.text === a.text))) }), 'Die KI war nicht erreichbar (' + (j.fehler || j.detail || 'Fehler') + '). Protokoll nach festen Regeln erstellt.'); return; }
+      const dec = dazu(regel.dec.slice(), j.dec || []), info = dazu((j.info || []).slice(), []);
+      const acts = (j.acts || []).filter(a => a && a.text).map(a => ({ text: a.text.charAt(0).toUpperCase() + a.text.slice(1), who: wer(a.who), due: a.due || dueDef, task: null }));
+      regel.acts.forEach(a => { if (!acts.some(b => norm(b.text).includes(norm(a.text).slice(0, 18)))) acts.push(a); });
+      const pr = { dec, info: info.filter(x => !dec.some(d => norm(d) === norm(x))), acts: keep.concat(acts.filter(a => !keep.some(k => k.text === a.text))), sent: alt ? !!alt.sent : false, ki: true };
+      setProt(pr, '✨ Protokoll von der KI (' + String(j.dauer).replace('.', ',') + ' s): ' + pr.dec.length + ' Beschlüsse, ' + pr.acts.length + ' Maßnahmen, ' + pr.info.length + ' Informationen. Bitte prüfen, vor allem Wer und Bis.');
+    })
+    .catch(() => { app.setState({ kiBusy: null }); setProt(regel, 'Server nicht erreichbar. Protokoll nach festen Regeln erstellt.'); });
+}
+
+// KI auf dem Server: Risiken für ein Projekt vorschlagen (Vorschläge nur in der Sitzung)
+function ecKiRisk(app, pk, text, vorhanden) {
+  if (app.state.kiBusy) return;
+  const setErr = m => app.setState({ kiBusy: null, rkErr: Object.assign({}, app.state.rkErr, { [pk]: m }) });
+  app.setState({ kiBusy: 'risk:' + pk, rkErr: Object.assign({}, app.state.rkErr, { [pk]: '' }) });
+  fetch('api/v1/ki/risiken', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ projekt: text, vorhanden }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { if (!ok) return setErr(j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.');
+      app.setState({ kiBusy: null, rkSug: Object.assign({}, app.state.rkSug, { [pk]: j.risiken || [] }) }); })
+    .catch(() => setErr('Server nicht erreichbar, bitte später erneut versuchen.'));
+}
+
+// Einstellungen › API und MCP: Schlüssel laden, erzeugen, widerrufen (nur Anzeige-Zustand, Daten liegen auf dem Server)
+let ecApiLaedt = false;
+function ecApiLoad(app) {
+  if (ecApiLaedt) return; ecApiLaedt = true;
+  fetch('api/v1/schluessel', { credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { ecApiLaedt = false; app.setState(ok ? { apiKeys: j } : { apiKeys: [], apiMsg: j.fehler || j.detail || 'Schlüssel konnten nicht geladen werden.' }); })
+    .catch(() => { ecApiLaedt = false; app.setState({ apiKeys: [], apiMsg: 'Server nicht erreichbar.' }); });
+}
+function ecApiVals(app, t, accent) {
+  const s = app.state, base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  if (s.prfCat === 'api' && s.screen === 'profil' && s.apiKeys === undefined) setTimeout(() => ecApiLoad(app), 0);
+  const dm = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '');
+  const recht = s.apiRecht || 'lesen', keys = s.apiKeys || [];
+  const call = (m, p, b) => fetch('api/v1/' + p, { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().then(j => [r.ok, j]));
+  const neu = s.apiNeu || null, tok = neu ? neu.schluessel : 'ec_DEIN_SCHLUESSEL';
+  return {
+    name: s.apiName || '', setName: e => app.setState({ apiName: e && e.target ? e.target.value : '' }),
+    rechte: [['lesen', 'nur lesen'], ['schreiben', 'lesen und schreiben']].map(([k, l]) => ({ label: l, pressed: recht === k ? 'true' : 'false', ring: recht === k ? accent : t.border, bg: recht === k ? t.soft : t.surface, go: () => app.setState({ apiRecht: k }) })),
+    create: () => { const n = (app.state.apiName || '').trim(); if (!n) return app.setState({ apiMsg: 'Erst einen Namen eingeben, z. B. „Claude Desktop“.' });
+      call('POST', 'schluessel', { name: n, rechte: app.state.apiRecht || 'lesen' }).then(([ok, j]) => { if (!ok) return app.setState({ apiMsg: j.fehler || j.detail || 'Fehler beim Erzeugen.' }); app.setState({ apiNeu: j, apiName: '', apiMsg: '', apiCopied: false, apiKeys: undefined }); })
+        .catch(() => app.setState({ apiMsg: 'Server nicht erreichbar.' })); },
+    hasNeu: !!neu, neuTok: neu ? neu.schluessel : '', neuName: neu ? neu.name : '', copyLabel: s.apiCopied ? '✓ kopiert' : 'Kopieren',
+    copy: () => { try { navigator.clipboard.writeText(neu.schluessel).then(() => app.setState({ apiCopied: true })).catch(() => app.setState({ apiMsg: 'Kopieren nicht erlaubt – bitte markieren und mit Strg+C kopieren.' })); } catch (e) { app.setState({ apiMsg: 'Bitte markieren und mit Strg+C kopieren.' }); } },
+    hideNeu: () => app.setState({ apiNeu: null, apiCopied: false }),
+    hasMsg: !!s.apiMsg, msg: s.apiMsg || '',
+    none: keys.length === 0, noneText: s.apiKeys === undefined ? 'Lädt …' : 'Noch keine Schlüssel.',
+    list: keys.map(k => ({ name: k.name, rechte: k.rechte === 'schreiben' ? 'lesen und schreiben' : 'nur lesen', chipBg: k.rechte === 'schreiben' ? '#A33F06' : '#107C10',
+      sub: k.anfang + '… · erstellt ' + dm(k.erstellt) + ' · ' + (k.zuletzt ? 'zuletzt genutzt ' + dm(k.zuletzt) : 'noch nie genutzt'),
+      del: () => call('DELETE', 'schluessel/' + k.id).then(([ok, j]) => app.setState(ok ? { apiKeys: undefined, apiMsg: 'Schlüssel „' + k.name + '“ widerrufen.' } : { apiMsg: j.fehler || j.detail || 'Fehler.' })) })),
+    mcpUrl: base + 'mcp',
+    cc: 'claude mcp add --transport http engineering-cockpit ' + base + 'mcp --header "Authorization: Bearer ' + tok + '"',
+    cd: JSON.stringify({ mcpServers: { 'engineering-cockpit': { command: 'npx', args: ['mcp-remote', base + 'mcp', '--header', 'Authorization: Bearer ${EC_KEY}'], env: { EC_KEY: tok } } } }, null, 2),
+    rest: 'GET  ' + base + 'api/v1/ext/projekte\nGET  ' + base + 'api/v1/ext/aufgaben?projekt=…&nur_offen=true&nur_meine=false&suche=…\nPOST ' + base + 'api/v1/ext/aufgaben   {"titel": "…", "projekt": "…", "faellig": "2026-12-01", "prioritaet": "Hoch"}\nPOST ' + base + 'api/v1/ext/aufgaben/{id}/erledigt   {"erledigt": true}\n\nBeispiel (PowerShell):\nInvoke-RestMethod ' + base + 'api/v1/ext/aufgaben -Headers @{ Authorization = "Bearer ' + tok + '" }'
+  };
+}
+
+// ---------- Assistent: Datum relativ zu heute ----------
+function ecPlus(n) { const d = new Date(TODAY); d.setDate(d.getDate() + n); return ecIso(d); }
+function ecWD() { const N = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'], o = {}; for (let i = 1; i <= 7; i++) { const d = new Date(TODAY); d.setDate(d.getDate() + i); o[N[d.getDay()]] = ecIso(d); } return o; }
+function ecNextMonday() { const d = new Date(TODAY); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return ecIso(d); }
+function ecMonthEnd() { return ecIso(new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0)); }
+function ecDmIso(t, m, j) { let y = j ? +j : TODAY.getFullYear(); if (y < 100) y += 2000; let d = new Date(y, m - 1, t); if (!j && d < new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - 60)) d = new Date(y + 1, m - 1, t); return ecIso(d); }
+// „Lege eine Aufgabe Test123 an, die fällig ist“ → „Test123“
+function ecTitleClean(t) {
+  return String(t || '')
+    .replace(/^(bitte\s+)?(leg(e)?|erstell(e)?|mach(e)?|notier(e)?|schreib(e)?|trag(e)?)\s+(mir\s+|uns\s+)?(eine?n?\s+)?(neue\s+)?(aufgabe|to-?do|erinnerung|notiz)\s*(an\s*)?[:,-]?\s*/i, '')
+    .replace(/^(eine?n?\s+)?(neue\s+)?(aufgabe|to-?do)\s*[:,-]?\s*/i, '')
+    .replace(/[\s,]+an(\s*[,.]?\s*(die|das|der|welche)\b.*)?$/i, '')
+    .replace(/[\s,]+(die|das|welche)\s+(ist\s+)?fällig(\s+ist|\s+wird|\s+sein soll)?\s*$/i, '')
+    .replace(/[\s,]+(ist\s+)?fällig(\s+ist|\s+am|\s+bis)?\s*$/i, '')
+    .replace(/(^|\s)(übermorgen|morgen|heute)(?=\s|$)/gi, ' ')
+    .replace(/^\s*(an|daran,?|dass)\s+/i, '')
+    .replace(/\s+/g, ' ').replace(/^[\s,:.-]+|[\s,:.-]+$/g, '');
+}
+
+// ---------- Assistent: Fragen an die KI mit echten Daten ----------
+function ecFindProj(app, tx) {
+  const U = (app.state.uprojs || []).filter(u => u && u.name), q = ' ' + String(tx).toLowerCase() + ' ';
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return U.find(u => q.includes(u.name.toLowerCase())) || U.find(u => u.code && new RegExp('[^a-z0-9äöü]' + esc(u.code.toLowerCase()) + '[^a-z0-9äöü]').test(q))
+    || U.find(u => u.name.toLowerCase().split(/[^a-z0-9äöüß]+/).filter(w => w.length >= 4).some(w => new RegExp('[^a-z0-9äöüß]' + esc(w) + '[^a-z0-9äöüß]').test(q)));
+}
+function ecProjFakten(app, u) {
+  const T = TASKS.filter(x => x.proj === u.name), heute = TODAY_ISO, offen = T.filter(x => !app.isDone(x)), dmy = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : 'ohne Termin');
+  const ueber = offen.filter(x => x.due && x.due < heute).sort((a, b) => (a.due < b.due ? -1 : 1));
+  const naechste = offen.filter(x => !x.due || x.due >= heute).sort((a, b) => ((a.due || '9') < (b.due || '9') ? -1 : 1)).slice(0, 5);
+  const nodes = []; (function walk(l) { (l || []).forEach(n => { if (n) { nodes.push(n); walk(n.children); } }); })(u.tree || u.nodes || []);
+  const st = n => { try { return NODE[n.id] ? app.nodeStatus(NODE[n.id]) : ''; } catch (e) { return ''; } };
+  const ms = nodes.filter(n => n.type !== 'phase'), msNext = ms.filter(n => (n.end || n.start || '') >= heute && st(n) !== 'erledigt').sort((a, b) => ((a.end || a.start) < (b.end || b.start) ? -1 : 1)).slice(0, 3);
+  const msUeber = ms.filter(n => (n.end || n.start) && (n.end || n.start) < heute && st(n) !== 'erledigt');
+  const phase = nodes.find(n => n.type === 'phase' && n.start <= heute && (n.end || '9') >= heute);
+  let R = []; try { R = app.risksOf(u.key) || []; } catch (e) { R = u.risks || []; }
+  const Rh = R.filter(r => r.st !== 'geschlossen' && (r.w || 0) * (r.a || 0) >= 12);
+  const pl = (typeof PL_OF !== 'undefined' && PL_OF[u.key]) || (u.members || [])[0] || '';
+  const L = ['Projekt: ' + u.name + (u.code ? ' (' + u.code + ')' : '') + ', Vorgehen ' + (u.model || '–') + (pl ? ', Projektleitung ' + (pl === 'Du' ? 'die fragende Person' : pl) : '') + (u.archived ? ', archiviert' : ''),
+    'Heute ist der ' + dmy(heute) + '.' + (phase ? ' Aktuelle Phase: ' + phase.name + ' (bis ' + dmy(phase.end) + ').' : ''),
+    'Aufgaben: ' + T.length + ' insgesamt, ' + (T.length - offen.length) + ' erledigt, ' + offen.length + ' offen, davon ' + ueber.length + ' überfällig.'];
+  if (ueber.length) L.push('Überfällige Aufgaben: ' + ueber.slice(0, 6).map(x => '„' + x.title + '“ (fällig ' + dmy(x.due) + ', ' + (app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x)) + ')').join('; ') + '.');
+  if (naechste.length) L.push('Nächste offene Aufgaben: ' + naechste.map(x => '„' + x.title + '“ (' + dmy(x.due) + ')').join('; ') + '.');
+  if (msUeber.length) L.push('Überfällige Meilensteine/Gates: ' + msUeber.slice(0, 4).map(n => '„' + n.name + '“ (' + dmy(n.end || n.start) + ')').join('; ') + '.');
+  if (msNext.length) L.push('Nächste Meilensteine/Gates: ' + msNext.map(n => '„' + n.name + '“ am ' + dmy(n.end || n.start)).join('; ') + '.'); else if (!ms.length) L.push('Es sind keine Meilensteine geplant.');
+  L.push('Risiken: ' + R.filter(r => r.st !== 'geschlossen').length + ' offen' + (Rh.length ? ', hoch bewertet: ' + Rh.map(r => '„' + r.t + '“').join(', ') : ', keines hoch bewertet') + '.');
+  if (u.budget) L.push('Budget: ' + Math.round(u.budget).toLocaleString('de-DE') + ' €.');
+  return L.join('\n');
+}
+function ecMeineFakten(app) {
+  const heute = TODAY_ISO, mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x)), dmy = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
+  const U = (app.state.uprojs || []).filter(u => !u.archived);
+  return ['Heute ist der ' + heute.slice(8, 10) + '.' + heute.slice(5, 7) + '.' + heute.slice(0, 4) + '.',
+    'Offene Aufgaben der Person: ' + mine.length + ', überfällig ' + mine.filter(x => x.due && x.due < heute).length + ', heute fällig ' + mine.filter(x => x.due === heute).length + '.',
+    'Die nächsten: ' + mine.slice().sort((a, b) => ((a.due || '9') < (b.due || '9') ? -1 : 1)).slice(0, 8).map(x => '„' + x.title + '“ (' + dmy(x.due) + (x.proj ? ', ' + x.proj : '') + ')').join('; ') + '.',
+    'Projekte: ' + U.slice(0, 20).map(u => u.name + ' (' + TASKS.filter(x => x.proj === u.name && !app.isDone(x)).length + ' offene Aufgaben)').join(', ') + '.',
+    'Hilfe zur Bedienung: Aufgaben unter „Meine Arbeit“, Projekte unter „Projekte“, Gelöschtes im Papierkorb (Symbol neben der Glocke), Einstellungen über das eigene Bild oben rechts, Verwaltung nur für Admins.'].join('\n');
+}
+function ecAsk(app, tx, help) {
+  const id = 'q' + Date.now().toString(36), u = ecFindProj(app, tx);
+  const btns = u ? [{ label: 'Zum Projekt ' + u.name + ' ›', patch: { screen: 'projekt', proj: u.key, ptab: 'uebersicht' } }] : [];
+  const chat0 = app.state.chat || [];
+  app.setState({ chatIn: '', chat: chat0.concat([{ who: 'me', kind: 'text', text: tx }, { who: 'bot', kind: 'text', text: '… die KI denkt nach (einige Sekunden)', ecQ: id }]) });
+  const setA = (text, b) => app.setState({ chat: (app.state.chat || []).map(m => (m && m.ecQ === id ? { who: 'bot', kind: b && b.length ? 'help' : 'text', text, btns: b || [] } : m)) });
+  // Bedienfragen („Wie lege ich …“, „Wo finde ich …“) mit der Bedienhilfe beantworten, sonst mit den eigenen Daten
+  const how = !u && /^(wie|wo|womit|wohin|kann ich|könnte ich|gibt es eine möglichkeit)\b/i.test(String(tx).trim()), hilfe = (help || []).map(h => '- ' + h[1]).join('\n');
+  const eingabe = 'Frage: ' + tx + '\n\n' + (how && hilfe ? 'Bedienhilfe des Cockpits (nur daraus antworten, kurz und konkret: wo klicken):\n' + hilfe : 'Kontext aus dem Cockpit:\n' + (u ? ecProjFakten(app, u) : ecMeineFakten(app)));
+  fetch('api/v1/ki/text', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aufgabe: 'frage', eingabe }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => setA(ok ? j.text + '\n\n(KI auf dem Cockpit-Server, bitte prüfen)' : (j.fehler || 'Die KI ist gerade nicht erreichbar.') + (u ? '\n\nDie Fakten:\n' + ecProjFakten(app, u) : ''), btns))
+    .catch(() => setA('Server nicht erreichbar.' + (u ? '\n\nDie Fakten:\n' + ecProjFakten(app, u) : ''), btns));
+}
+
+// ---------- Vorgehensmodelle ----------
+function ecIsoPlus(iso, n) { const d = new Date(String(iso).slice(0, 10) + 'T00:00:00'); d.setDate(d.getDate() + n); return ecIso(d); }
+// Kanban-Projekte: Fluss mit WIP-Limits (gleiche Schlüssel wie die Standard-Buckets, damit Fokus/Erledigt weiter stimmen)
+function ecKanbanDef(app, pk) {
+  const u = (app.state.uprojs || []).find(x => x.key === pk);
+  if (!u || !/Kanban/.test(u.model || '')) return null;
+  return ecKanbanLim(app, pk, [{ key: 'Backlog', name: 'Backlog', cat: 'offen', color: '#5C5C5C' }, { key: 'Fokus', name: 'In Arbeit', cat: 'aktiv', color: '#0F6CBD', lim: 3 },
+    { key: 'Warten auf', name: 'Prüfung / Warten', cat: 'wartet', color: '#A33F06', lim: 2 }, { key: 'Erledigt', name: 'Erledigt', cat: 'fertig', color: '#107C10' }]);
+}
+// Scrum: nächsten Sprint (2 Wochen, Review am Ende) hinter den letzten hängen
+function ecNextSprint(app, key) {
+  const u = (app.state.uprojs || []).find(x => x.key === key); if (!u) return;
+  u.tree = u.tree || [];
+  const ph = u.tree.filter(n => n.type === 'phase').sort((a, b) => (a.start < b.start ? -1 : 1)), last = ph[ph.length - 1];
+  const nr = ph.length + 1, start = last ? ecIsoPlus(last.end, 1) : ecIso(TODAY), end = ecIsoPlus(start, 13), id = key + 'x' + Object.keys(NODE).length + 's';
+  const rv = { id: id + 'r', name: 'Review Sprint ' + nr, type: 'gate', start: end, end, owner: 'Du', tasks: [], msPoint: false, kindLabel: 'Quality Gate', checks: ['Inkrement vorgestellt', 'Feedback aufgenommen', 'Backlog aktualisiert'], children: [] };
+  const n = { id, name: 'Sprint ' + nr, type: 'phase', start, end, children: [rv], owner: 'Du', tasks: [], kindLabel: 'Phase' };
+  u.tree.push(n); NODE[id] = n; PARENT[id] = null; NODE[rv.id] = rv; PARENT[rv.id] = id;
+  u.tree.sort((a, b) => (a.start < b.start ? -1 : 1));
+  app.setState({ rev: (app.state.rev || 0) + 1, uprojs: (app.state.uprojs || []).slice(), pnMsg: 'Sprint ' + nr + ' angelegt: ' + fmt(D(start)) + ' – ' + fmt(D(end)) + '. Sprintziel im Detail des Sprints eintragen.' });
+}
+// Abwesenheiten: je Person an- und abwählbar (Firmen-Admins können sie zusätzlich für alle ausschalten)
+function ecAbsCls(app) {
+  const firmaAus = !!(window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false), aus = firmaAus || !!app.state.absOff;
+  if (document.body.classList.contains('ec-no-abs') !== aus) document.body.classList.toggle('ec-no-abs', aus);
+  return '';
+}
+function ecAbsSw(app, t, accent) {
+  const firmaAus = !!(window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.urlaub === false), on = !app.state.absOff;
+  return { show: !firmaAus, checked: on ? 'true' : 'false', track: on ? '#107C10' : t.strong, justify: on ? 'flex-end' : 'flex-start',
+    sub: on ? 'Urlaub, Krankheit, Schulung und Dienstreisen eintragen; die Tage sind in der Planung gesperrt.' : 'Aus: Reiter „Abwesenheit“ und alle Abwesenheits-Bereiche sind ausgeblendet.',
+    toggle: () => app.setState({ absOff: !app.state.absOff }), hide: () => app.setState({ absOff: true }) };
+}
+
+// ================= Scrum als eigenes Verfahren (ohne Meilensteine/Gates) =================
+// Daten im Projekt: u.tiefe (Methodentreue 5–100 %), u.scrum = { ziel, len, dod[], rollen{po,sm}, sprints[] }
+// Backlog-Einträge = Aufgaben des Projekts mit x.sp (Story Points), x.sprint (Sprint-ID oder null), x.rank (Reihenfolge)
+const EC_SP = [1, 2, 3, 5, 8, 13];
+function ecScDefault() {
+  return { ziel: '', len: 14, rollen: { po: 'Du', sm: '' }, sprints: [],
+    dod: ['Akzeptanzkriterien erfüllt', 'Vom Team geprüft (Review / Vier-Augen)', 'Getestet', 'Dokumentation aktualisiert', 'Vom Product Owner abgenommen'] };
+}
+function ecTiefe(u) { const v = +(u && u.tiefe); return v >= 5 && v <= 100 ? v : 50; }
+function ecScLevel(v) { return v <= 25 ? 1 : (v <= 50 ? 2 : (v <= 75 ? 3 : 4)); }
+function ecScFeat(v) { const L = ecScLevel(v); return { L, sp: L >= 2, ziel: L >= 2, velo: L >= 2, burn: L >= 3, daily: L >= 3, retro: L >= 3, pgoal: L >= 3, dod: L >= 3, dodCheck: L >= 4, usFormat: L >= 4, estReq: L >= 4, roles: L >= 4 }; }
+function ecScSprints(u) {
+  if (u.scrum) return (u.scrum.sprints || []).map(sp => ({ id: sp.id, sc: true, name: 'Sprint ' + sp.nr, start: sp.start, end: sp.end, desc: sp.ziel || '', status: sp.status }));
+  return (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+}
+function ecSaveU(app, key, fn, extra) {
+  app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { scrum: Object.assign({}, x.scrum || ecScDefault()) })) : x)) }, extra || {}));
+}
+function ecScrum2(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u) return { none: true };
+  const sc = Object.assign(ecScDefault(), u.scrum || {}), tiefe = ecTiefe(u), F = ecScFeat(tiefe), iso = ecIso(TODAY), GR = '#107C10', RED = '#C50F1F';
+  const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' : '');
+  const all = TASKS.filter(x => x.proj === u.name), done = x => app.isDone(x), spOf = x => (typeof x.sp === 'number' ? x.sp : 0);
+  const sprints = sc.sprints || [], cur = sprints.find(z => z.status === 'laufend') || null, closed = sprints.filter(z => z.status === 'abgeschlossen');
+  const msg = m => app.setState({ scMsg: m });
+  const touch = (m) => app.setState({ rev: (app.state.rev || 0) + 1, scMsg: m || '' });
+  // ---------- Methodentreue ----------
+  const LV = [[1, 'Leicht', 'Product Backlog und Sprints mit Board.'], [2, 'Mittel', '+ Sprintziel, Story Points, Velocity.'], [3, 'Fortgeschritten', '+ Produktziel, Burndown, Daily, Review und Retrospektive, Definition of Done.'], [4, 'Lehrbuch', '+ Rollen (PO, SM, Developers), User-Story-Format Pflicht, nur geschätzte Stories im Sprint, Done erst nach abgehakter DoD, feste Timebox.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '),
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); ecSaveU(app, key, x => Object.assign(x, { tiefe: v })); },
+    marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })), open: !!s.scTie, toggle: () => app.setState({ scTie: !app.state.scTie }), btn: s.scTie ? 'Weniger' : 'Was ist aktiv?' };
+  // ---------- Product Backlog ----------
+  const bl = all.filter(x => !x.sprint && !done(x)).sort((a, b) => ((a.rank || 1e9) - (b.rank || 1e9)) || (a.title < b.title ? -1 : 1));
+  const reorder = (x, d) => { const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
+  const pick = s.scPick || {}, picked = bl.filter(x => pick[x.id]), pickedSP = picked.reduce((a, x) => a + spOf(x), 0);
+  const veloL = closed.slice(-3).map(z => z.doneSP || 0), avg = veloL.length ? Math.round(veloL.reduce((a, b) => a + b, 0) / veloL.length) : null;
+  const NB = s.scNew || {}, setNB = k => e => app.setState({ scNew: Object.assign({}, app.state.scNew, { [k]: e && e.target ? e.target.value : '' }) });
+  const blItems = bl.map((x, i) => { const est = typeof x.sp === 'number';
+    return { title: x.title, nr: String(i + 1), desc: x.us ? (x.desc || '') : '', hasDesc: !!(x.us && x.desc), sp: est ? x.sp + ' SP' : '?', spBg: est ? t.surface2 : '#FFF4CE', unest: F.sp && !est,
+      chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { x.sp = v; touch(); } })),
+      spBtn: est ? x.sp + ' SP' : '? SP', spRing: est ? t.border : '#C19C00', spNext: () => { const i = EC_SP.indexOf(x.sp); x.sp = i < 0 ? EC_SP[0] : (i === EC_SP.length - 1 ? null : EC_SP[i + 1]); touch(); },
+      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); x.sprint = cur.id; x.due = cur.end;
+        ecSaveU(app, key, y => { y.scrum.sprints = y.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { added: (z.added || 0) + spOf(x) }) : z)); return y; }, { rev: (app.state.rev || 0) + 1, scMsg: '„' + x.title + '“ ist jetzt in Sprint ' + cur.nr + '.' + (F.L >= 3 ? ' Achtung: Nachträgliche Einträge dürfen das Sprintziel nicht gefährden.' : '') }); },
+      up: () => reorder(x, -1), down: () => reorder(x, 1), open: () => app.openTask(x.id, 'projekt'),
+      picked: pick[x.id] ? 'true' : 'false', pickMark: pick[x.id] ? '✓' : '', pickBg: pick[x.id] ? t.soft : t.surface, pickRing: pick[x.id] ? accent : t.border,
+      togglePick: () => app.setState({ scPick: Object.assign({}, app.state.scPick, { [x.id]: !pick[x.id] }) }) }; });
+  const addStory = () => { const N = app.state.scNew || {}, r = (N.r || '').trim(), z = (N.z || '').trim(), n2 = (N.n || '').trim(), tt = (N.t || '').trim();
+    let title = tt, desc = '';
+    if (F.usFormat || r || z) { if (!r || !z) return msg('User Story im Format: „Als …“ und „möchte ich …“ ausfüllen' + (F.usFormat ? ' (Pflicht bei Lehrbuch-Scrum).' : '.'));
+      desc = 'Als ' + r + ' möchte ich ' + z + (n2 ? ', damit ' + n2 : '') + '.'; title = tt || (z.charAt(0).toUpperCase() + z.slice(1)); }
+    if (!title) return msg('Erst eine Story oder einen Eintrag beschreiben.');
+    const id = app.quickTask({ title, proj: u.name, owner: 'Du' }), x = TASK[id];
+    Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, us: true, desc: desc || 'Product-Backlog-Eintrag', rank: bl.length + 1, sp: N.sp ? +N.sp : null });
+    app.setState({ scNew: { sp: N.sp }, scMsg: '„' + title + '“ steht im Product Backlog (Platz ' + (bl.length + 1) + ').', rev: (app.state.rev || 0) + 1 }); };
+  // ---------- Sprint Planning ----------
+  const LENS = [[7, '1 Woche'], [14, '2 Wochen'], [21, '3 Wochen'], [28, '4 Wochen']], len = s.scLen || sc.len || 14;
+  const startSprint = () => {
+    if (cur) return msg('Es läuft schon ' + 'Sprint ' + cur.nr + '. Erst abschließen, dann den nächsten planen.');
+    if (!picked.length) return msg('Im Product Backlog die Einträge für den Sprint anhaken (Sprint Planning).');
+    if (F.estReq && picked.some(x => typeof x.sp !== 'number')) return msg('Lehrbuch-Scrum: Alle Einträge im Sprint brauchen Story Points (Refinement).');
+    const ziel = (s.scZiel || '').trim(); if (F.ziel && !ziel) return msg('Bitte ein Sprintziel formulieren: Was soll am Ende des Sprints nutzbar sein?');
+    const nr = sprints.length + 1, last = sprints[sprints.length - 1], start = iso, end = ecIsoPlus(start, len - 1), id = 'sp' + Date.now().toString(36);
+    picked.forEach(x => { x.sprint = id; x.due = end; if (x.owner === 'Team') { x.owner = 'Team'; } });
+    ecSaveU(app, key, x => { x.scrum.len = len; x.scrum.sprints = (x.scrum.sprints || []).concat([{ id, nr, start, end, ziel, status: 'laufend', commit: pickedSP, daily: [] }]); return x; },
+      { scPick: {}, scZiel: '', rev: (app.state.rev || 0) + 1, upPlanV: Object.assign({}, app.state.upPlanV, { [key]: 'sprint' }), scMsg: 'Sprint ' + nr + ' gestartet: ' + dm(start) + ' – ' + dm(end) + ', ' + picked.length + ' Einträge' + (F.sp ? ', ' + pickedSP + ' Story Points' : '') + '.' }); };
+  // ---------- laufender Sprint ----------
+  const inS = cur ? all.filter(x => x.sprint === cur.id) : [];
+  const COLS = [['Backlog', 'Offen'], ['Fokus', 'In Arbeit'], ['Warten auf', 'Review'], ['Erledigt', 'Done']];
+  const colOf = x => (done(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog'));
+  const moveTo = (x, b) => { if (b === 'Erledigt' && F.dodCheck && !done(x)) return app.setState({ scDod: { id: x.id, ok: {} } }); app.bucketTo(x.id, b); };
+  const cols = COLS.map(([b, l], ci) => { const it = inS.filter(x => colOf(x) === b);
+    return { name: l, n: String(it.length), sp: F.sp ? it.reduce((a, x) => a + spOf(x), 0) + ' SP' : '', empty: !it.length,
+      items: it.map(x => ({ title: x.title, sp: F.sp && typeof x.sp === 'number' ? x.sp + ' SP' : '', hasSp: F.sp && typeof x.sp === 'number', who: x.owner === 'Team' ? 'noch niemand' : (x.owner === 'Du' ? 'du' : x.owner),
+        mine: x.owner === 'Team' && !done(x), take: () => { x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
+        canL: ci > 0, canR: ci < COLS.length - 1, left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt'),
+        drag: app.dragStart('sc:' + x.id), back: () => { x.sprint = null; x.rank = 0; touch('„' + x.title + '“ ist zurück im Product Backlog (oben).'); }, canBack: !done(x) })),
+      over: app.dragOver('sc|' + b), drop: app.dropOn('sc|' + b, id => { const x = typeof id === 'string' && id.indexOf('sc:') === 0 ? TASK[id.slice(3)] : null; if (x && colOf(x) !== b) moveTo(x, b); }), hot: s.dragOver === 'sc|' + b ? accent : t.border }; });
+  const totalSP = inS.reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0), doneNow = inS.filter(done).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0);
+  // Burndown: Ideal (gerade Linie) und Ist (Rest am Tagesende, bis heute)
+  let bd = { has: false };
+  if (cur && F.burn) {
+    const days = Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1), W = 560, H = 180, X0 = 40, Y0 = 10, max = Math.max(1, totalSP);
+    const px = i => X0 + Math.round(i * W / Math.max(1, days - 1)), py = v => Y0 + Math.round(H - v / max * H);
+    const pts = []; for (let i = 0; i < days; i++) { const d = ecIsoPlus(cur.start, i); if (d > iso) break; const rest = totalSP - inS.filter(x => done(x) && x.doneAt && x.doneAt <= d).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0); pts.push(px(i) + ',' + py(rest)); }
+    const ti = Math.min(days - 1, Math.max(0, Math.round((TODAY - D(cur.start)) / 864e5)));
+    bd = { has: true, ideal: px(0) + ',' + py(max) + ' ' + px(days - 1) + ',' + py(0), actual: pts.join(' '), todayX: String(px(ti)), y0: String(Y0), y1: String(Y0 + H), x0: String(X0), x1: String(X0 + W), yb: String(Y0 + H),
+      maxL: String(totalSP), unit: F.sp ? 'Story Points' : 'Einträge', startL: dm(cur.start), endL: dm(cur.end), lx: String(X0 + W), ly: String(Y0 + H + 16),
+      state: (() => { const rest = totalSP - doneNow, ideal = max - max * ti / Math.max(1, days - 1); return rest <= ideal + 0.01 ? 'Im Plan: ' + rest + ' von ' + totalSP + ' offen.' : 'Hinter dem Plan: ' + rest + ' offen, ideal wären ' + Math.round(ideal) + '.'; })() };
+  }
+  const days = cur ? Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1) : 0, day = cur ? Math.min(days, Math.max(1, Math.round((TODAY - D(cur.start)) / 864e5) + 1)) : 0;
+  const daily = cur ? (cur.daily || []).slice().reverse().map(d0 => ({ d: dm(d0.d), text: d0.text, hind: !!d0.h, bg: d0.h ? '#FDF3F4' : t.surface2 })) : [];
+  const addDaily = h => () => { const v = (app.state.scDaily || '').trim(); if (!v) return msg('Kurz notieren: Was hat sich seit gestern bewegt, was blockiert?');
+    ecSaveU(app, key, x => { x.scrum.sprints = x.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { daily: (z.daily || []).concat([{ d: iso, text: v, h: !!h }]) }) : z)); return x; }, { scDaily: '', scMsg: h ? 'Hindernis festgehalten. Der Scrum Master kümmert sich darum.' : 'Daily-Notiz gespeichert.' }); };
+  const E = s.scEnd || null, setE = k => e => app.setState({ scEnd: Object.assign({}, app.state.scEnd, { [k]: e && e.target ? e.target.value : '' }) });
+  const endSprint = () => { const E2 = app.state.scEnd || {};
+    if (F.retro && !(E2.gut || E2.besser)) return msg('Retrospektive: Was lief gut, was verbessern wir? Mindestens eins ausfüllen.');
+    const open = inS.filter(x => !done(x)), dSP = inS.filter(done).reduce((a, x) => a + spOf(x), 0);
+    open.forEach((x, i) => { x.sprint = null; x.rank = i + 1; }); bl.forEach((x, i) => { x.rank = open.length + i + 1; });
+    if (E2.mass) { const id = app.quickTask({ title: 'Retro-Maßnahme: ' + E2.mass, proj: u.name, owner: 'Du' }); Object.assign(TASK[id], { rank: 0, desc: 'Aus der Retrospektive von Sprint ' + cur.nr }); }
+    ecSaveU(app, key, x => { x.scrum.sprints = x.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { status: 'abgeschlossen', end: z.end > iso ? iso : z.end, doneSP: F.sp ? dSP : inS.filter(done).length, doneN: inS.filter(done).length, review: E2.review || '', retro: { gut: E2.gut || '', besser: E2.besser || '', mass: E2.mass || '' } }) : z)); return x; },
+      { scEnd: null, rev: (app.state.rev || 0) + 1, upPlanV: Object.assign({}, app.state.upPlanV, { [key]: 'backlog' }), scMsg: 'Sprint ' + cur.nr + ' abgeschlossen' + (F.sp ? ': ' + dSP + ' Story Points erledigt' : '') + '.' + (open.length ? ' ' + open.length + ' unfertige Einträge sind zurück im Product Backlog (oben).' : '') + ' Jetzt den nächsten Sprint planen.' }); };
+  // DoD-Prüfung (Lehrbuch)
+  const DQ = s.scDod || null, dqx = DQ ? TASK[DQ.id] : null;
+  const dodQ = dqx ? { title: dqx.title, items: sc.dod.map((d0, i) => ({ text: d0, checked: DQ.ok[i] ? 'true' : 'false', mark: DQ.ok[i] ? '✓' : '', bd: DQ.ok[i] ? GR : t.strong,
+      go: () => app.setState({ scDod: Object.assign({}, app.state.scDod, { ok: Object.assign({}, app.state.scDod.ok, { [i]: !DQ.ok[i] }) }) }) })),
+    allOk: sc.dod.every((d0, i) => DQ.ok[i]), confirm: () => { if (!sc.dod.every((d0, i) => DQ.ok[i])) return msg('Erst alle Punkte der Definition of Done abhaken.'); app.bucketTo(dqx.id, 'Erledigt'); app.setState({ scDod: null, scMsg: '„' + dqx.title + '“ ist Done.' }); },
+    cancel: () => app.setState({ scDod: null }) } : null;
+  // ---------- Velocity ----------
+  const vmax = Math.max(1, ...closed.map(z => Math.max(z.commit || 0, z.doneSP || 0)));
+  const velo = { none: !closed.length, avg: avg === null ? '–' : avg + (F.sp ? ' SP' : ''), bars: closed.map(z => ({ label: 'Sprint ' + z.nr, commit: String(z.commit || 0), done: String(z.doneSP || 0),
+      h1: Math.round((z.commit || 0) / vmax * 140) + 'px', h2: Math.round((z.doneSP || 0) / vmax * 140) + 'px', ziel: z.ziel || '', retro: z.retro && (z.retro.gut || z.retro.besser) ? 'Retro: ' + [z.retro.gut && '+ ' + z.retro.gut, z.retro.besser && '△ ' + z.retro.besser].filter(Boolean).join(' · ') : '' })) };
+  // ---------- Definition of Done / Rollen ----------
+  const dod = { items: sc.dod.map((d0, i) => ({ text: d0, del: () => ecSaveU(app, key, x => { x.scrum.dod = x.scrum.dod.filter((z, k) => k !== i); return x; }) })), newT: s.scDodNew || '',
+    setNew: e => app.setState({ scDodNew: e && e.target ? e.target.value : '' }), add: () => { const v = (app.state.scDodNew || '').trim(); if (!v) return; ecSaveU(app, key, x => { x.scrum.dod = (x.scrum.dod || []).concat([v]); return x; }, { scDodNew: '' }); } };
+  const mem = (u.members || ['Du']).slice(0, 12), rolle = (k, lbl) => ({ label: lbl, opts: [''].concat(mem).map(m => ({ label: m || '–', pressed: (sc.rollen || {})[k] === m ? 'true' : 'false', ring: (sc.rollen || {})[k] === m ? accent : t.border, bg: (sc.rollen || {})[k] === m ? t.soft : t.surface,
+    go: () => ecSaveU(app, key, x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
+  const legacy = !u.scrum ? (u.tree || []).filter(n => n.type === 'phase') : [];
+  const migrate = () => { const ph = legacy.slice().sort((a, b) => (a.start < b.start ? -1 : 1)), sub2 = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
+    const out = []; let nr = 0;
+    ph.forEach(p => { const ids = sub2(p), tk = all.filter(x => ids.has(x.ms) || (!x.ms && x.due >= p.start && x.due <= p.end));
+      if (p.start > iso) { tk.forEach(x => { x.sprint = null; x.ms = null; }); return; }
+      nr++; const id = 'sp' + Date.now().toString(36) + nr, run = p.end >= iso && !out.some(z => z.status === 'laufend');
+      tk.forEach(x => { x.sprint = id; x.ms = null; });
+      out.push({ id, nr, start: p.start, end: p.end, ziel: p.desc || '', status: run ? 'laufend' : 'abgeschlossen', commit: tk.length, doneSP: tk.filter(done).length, doneN: tk.filter(done).length, daily: [] }); });
+    all.filter(x => !x.sprint).forEach((x, i) => { x.rank = i + 1; x.ms = null; });
+    ecSaveU(app, key, y => { y.scrum = Object.assign(ecScDefault(), { sprints: out }); y.tree = []; y.tiefe = y.tiefe || 50; return y; }, { rev: (app.state.rev || 0) + 1, scMsg: 'Umgestellt: ' + out.length + ' Sprint(s) übernommen, Phasen entfernt. Story Points bitte im Backlog schätzen.' }); };
+  return {
+    none: false, F, tie, legacy: legacy.length > 0, legacyTxt: legacy.length + (legacy.length === 1 ? ' Phase' : ' Phasen') + ' („' + legacy.map(p => p.name).slice(0, 3).join('“, „') + '“)', migrate, msg: s.scMsg || '', hasMsg: !!s.scMsg,
+    roles: [rolle('po', 'Product Owner (ordnet das Backlog, nimmt ab)'), rolle('sm', 'Scrum Master (Prozess, beseitigt Hindernisse)')], devs: 'Developers: ' + (mem.filter(m => m !== (sc.rollen || {}).po && m !== (sc.rollen || {}).sm).join(', ') || mem.join(', ') + ' (im kleinen Team übernimmt eine Person auch eine zweite Rolle)'),
+    pgoal: sc.ziel || '', setPgoal: e => ecSaveU(app, key, x => { x.scrum.ziel = e && e.target ? e.target.value : ''; return x; }),
+    bl: { items: blItems, none: !blItems.length, count: blItems.length + (blItems.length === 1 ? ' Eintrag' : ' Einträge'), spSum: F.sp ? blItems.length ? bl.reduce((a, x) => a + spOf(x), 0) + ' SP gesamt' + (bl.some(x => typeof x.sp !== 'number') ? ' · ' + bl.filter(x => typeof x.sp !== 'number').length + ' noch nicht geschätzt (Refinement)' : '') : '' : '',
+      t: NB.t || '', r: NB.r || '', z: NB.z || '', n: NB.n || '', setT: setNB('t'), setR: setNB('r'), setZ: setNB('z'), setN: setNB('n'), add: addStory,
+      spNew: EC_SP.map(v => ({ label: String(v), pressed: String(NB.sp) === String(v) ? 'true' : 'false', ring: String(NB.sp) === String(v) ? accent : t.border, bg: String(NB.sp) === String(v) ? t.soft : t.surface, go: () => app.setState({ scNew: Object.assign({}, app.state.scNew, { sp: String(NB.sp) === String(v) ? null : v }) }) })) },
+    plan: { can: !cur, running: !!cur, runTxt: cur ? 'Sprint ' + cur.nr + ' läuft bis ' + dm(cur.end) + ' Die nächste Planung startet nach dem Abschluss. Einzelne Einträge holst du links mit „→ In Sprint“ dazu.' : '',
+      picked: picked.length + (picked.length === 1 ? ' Eintrag' : ' Einträge') + (F.sp ? ', ' + pickedSP + ' SP' : ''), cap: F.velo && avg !== null ? 'Velocity der letzten Sprints: Ø ' + avg + ' SP' + (pickedSP > avg ? ' – das ist mehr, als das Team bisher geschafft hat.' : '') : (F.velo ? 'Noch keine Velocity: Der erste Sprint zeigt, was das Team schafft.' : ''), capWarn: F.velo && avg !== null && pickedSP > avg,
+      ziel: s.scZiel || '', setZiel: e => app.setState({ scZiel: e && e.target ? e.target.value : '' }), start: startSprint, nr: String(sprints.length + 1),
+      lens: LENS.map(([v, l]) => ({ label: l, pressed: len === v ? 'true' : 'false', ring: len === v ? accent : t.border, bg: len === v ? t.soft : t.surface, go: () => app.setState({ scLen: v }) })) },
+    sp: { has: !!cur, none: !cur, name: cur ? 'Sprint ' + cur.nr : '', range: cur ? dm(cur.start) + ' – ' + dm(cur.end) + ' · Tag ' + day + ' von ' + days : '', ziel: cur && cur.ziel ? cur.ziel : '', hasZiel: !!(cur && cur.ziel),
+      prog: totalSP ? Math.round(doneNow / totalSP * 100) + '%' : '0%', progTxt: doneNow + ' von ' + totalSP + (F.sp ? ' Story Points' : ' Einträgen') + ' erledigt', cols, bd,
+      dodTxt: F.dod ? 'Done heißt: ' + sc.dod.join(' · ') : '', daily, noDaily: !daily.length, dailyIn: s.scDaily || '', setDaily: e => app.setState({ scDaily: e && e.target ? e.target.value : '' }), addDaily: addDaily(false), addHind: addDaily(true),
+      endOpen: !!E, endBtn: () => app.setState({ scEnd: E ? null : {} }), review: (E || {}).review || '', gut: (E || {}).gut || '', besser: (E || {}).besser || '', mass: (E || {}).mass || '',
+      setReview: setE('review'), setGut: setE('gut'), setBesser: setE('besser'), setMass: setE('mass'), end: endSprint, openN: String(inS.filter(x => !done(x)).length) },
+    dodQ, hasDodQ: !!dodQ, velo, dod
+  };
+}
+
+// ================= V-Modell XT als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten im Projekt: u.tiefe, u.vxt = { typ, merk{hw,sw,sich,fp}, extra[], prod{pid:{st,wer}}, rollen{rid:name}, dp{dpid:{am,von}} }
+const VXT_VB = [
+  { id: 'pm', name: 'Projektmanagement', kern: true, prod: [['p_phb', 'Projekthandbuch'], ['p_plan', 'Projektplan'], ['p_risk', 'Risikoliste'], ['p_stat', 'Projektstatusbericht'], ['p_absch', 'Projektabschlussbericht']], rollen: [['r_pl', 'Projektleiter'], ['r_la', 'Lenkungsausschuss']] },
+  { id: 'qs', name: 'Qualitätssicherung', kern: true, prod: [['p_qsh', 'QS-Handbuch'], ['p_pspd', 'Prüfspezifikation Dokument'], ['p_pprd', 'Prüfprotokoll Dokument']], rollen: [['r_qs', 'QS-Verantwortlicher'], ['r_pr', 'Prüfer']] },
+  { id: 'km', name: 'Konfigurationsmanagement', kern: true, prod: [['p_kmh', 'KM-Handbuch'], ['p_konf', 'Produktkonfiguration']], rollen: [['r_km', 'KM-Verantwortlicher']] },
+  { id: 'pam', name: 'Problem- und Änderungsmanagement', kern: true, prod: [['p_aea', 'Änderungsantrag / Problemmeldung'], ['p_aesl', 'Änderungsstatusliste']], rollen: [['r_ccb', 'Änderungssteuerungsgruppe']] },
+  { id: 'af', name: 'Anforderungsfestlegung', ag: true, prod: [['p_anf', 'Anforderungen (Lastenheft)'], ['p_abn', 'Abnahmeerklärung']], rollen: [['r_ana', 'Anforderungsanalytiker (AG)']] },
+  { id: 'se', name: 'Systemerstellung', an: true, prod: [['p_gss', 'Gesamtsystemspezifikation (Pflichtenheft)'], ['p_sarch', 'Systemarchitektur'], ['p_sspez', 'Systemspezifikation'], ['p_psps', 'Prüfspezifikation System'], ['p_sys', 'System (integriert)'], ['p_pprs', 'Prüfprotokoll System'], ['p_lief', 'Lieferung']], rollen: [['r_sa', 'Systemarchitekt'], ['r_si', 'Systemintegrator']] },
+  { id: 'hw', name: 'Hardwareentwicklung', merk: 'hw', prod: [['p_hwa', 'Hardwarearchitektur'], ['p_hws', 'Hardwarespezifikation'], ['p_hwe', 'Hardwareelement'], ['p_pphw', 'Prüfprotokoll Hardware']], rollen: [['r_hwa', 'HW-Architekt'], ['r_hwe', 'HW-Entwickler']] },
+  { id: 'sw', name: 'Softwareentwicklung', merk: 'sw', prod: [['p_swa', 'Softwarearchitektur'], ['p_sws', 'Softwarespezifikation'], ['p_swe', 'Softwareelement'], ['p_ppsw', 'Prüfprotokoll Software']], rollen: [['r_swa', 'SW-Architekt'], ['r_swe', 'SW-Entwickler']] },
+  { id: 'sich', name: 'Sicherheit', merk: 'sich', prod: [['p_sana', 'Sicherheitsanalyse'], ['p_skon', 'Sicherheitskonzept']], rollen: [['r_sb', 'Sicherheitsbeauftragter']] },
+  { id: 'fp', name: 'Evaluierung von Fertigprodukten', merk: 'fp', prod: [['p_mfp', 'Marktsichtung Fertigprodukte'], ['p_bfp', 'Bewertung Fertigprodukte']], rollen: [] },
+  { id: 'ma', name: 'Messung und Analyse', opt: true, prod: [['p_mak', 'Messkonzept'], ['p_mdat', 'Messdaten und Auswertung']], rollen: [] },
+  { id: 'kpm', name: 'Kaufmännisches Projektmanagement', opt: true, prod: [['p_kalk', 'Kalkulation'], ['p_nkalk', 'Nachkalkulation']], rollen: [] }
+];
+const VXT_DP = [
+  ['dp1', 'Projekt genehmigt', []], ['dp2', 'Projekt definiert', ['p_phb', 'p_plan', 'p_qsh', 'p_kmh']], ['dp3', 'Anforderungen festgelegt', ['p_anf', 'p_sana', 'p_mfp']],
+  ['dp4', 'System spezifiziert', ['p_gss', 'p_skon']], ['dp5', 'System entworfen', ['p_sarch', 'p_sspez', 'p_psps', 'p_bfp']], ['dp6', 'Feinentwurf abgeschlossen', ['p_hwa', 'p_hws', 'p_swa', 'p_sws']],
+  ['dp7', 'Systemelemente realisiert', ['p_hwe', 'p_pphw', 'p_swe', 'p_ppsw']], ['dp8', 'System integriert', ['p_sys', 'p_pprs', 'p_konf']], ['dp9', 'Lieferung durchgeführt', ['p_lief']],
+  ['dp10', 'Abnahme erfolgt', ['p_abn']], ['dp11', 'Projekt abgeschlossen', ['p_absch']]
+];
+const VXT_ST = [['offen', 'nicht begonnen', '#8A8886'], ['bearb', 'in Bearbeitung', '#0F6CBD'], ['vorg', 'vorgelegt (QS)', '#A33F06'], ['fertig', 'fertiggestellt', '#107C10']];
+function ecVxtDefault() { return { typ: 'an', merk: { hw: true, sw: true, sich: false, fp: false }, extra: [], prod: {}, rollen: { r_pl: 'Du' }, dp: {} }; }
+function ecVxtLevel(v) { const L = ecScLevel(v); return { L, prod: L >= 2, dp: L >= 3, rollen: L >= 3, tail: L >= 4, strict: L >= 4 }; }
+function ecVxtVB(vx, F) {
+  if (!F.tail) return VXT_VB.filter(b => b.kern || ['af', 'se'].includes(b.id));
+  return VXT_VB.filter(b => b.kern || (b.ag && vx.typ !== 'an') || (b.an && vx.typ !== 'ag') || (b.merk && vx.merk[b.merk]) || (b.opt && (vx.extra || []).includes(b.id)));
+}
+function ecVxt(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u) return { none: true };
+  const vx = Object.assign(ecVxtDefault(), u.vxt || {}), tiefe = ecTiefe(u), F = ecVxtLevel(tiefe), iso = ecIso(TODAY), GR = '#107C10';
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { vxt: Object.assign(ecVxtDefault(), x.vxt || {}) })) : x)) }, extra || {}));
+  const msg = m => app.setState({ vxMsg: m });
+  const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '');
+  const LV = [[1, 'Leicht', 'V-Darstellung mit Ebenen und Zeitplan.'], [2, 'Mittel', '+ Produkte (Ergebnisse) mit Zustand und Verantwortlichen.'], [3, 'Fortgeschritten', '+ Entscheidungspunkte (Freigabe erst mit fertigen Produkten), Rollen.'], [4, 'Lehrbuch', '+ Tailoring (Projektmerkmale → Vorgehensbausteine → Produkte und Rollen), Kernbausteine Pflicht, Entscheidungspunkte der Reihe nach, fertiggestellt nur über „vorgelegt“ (QS).']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.vxTie, toggle: () => app.setState({ vxTie: !app.state.vxTie }), btn: s.vxTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  const vbs = ecVxtVB(vx, F), active = {}; vbs.forEach(b => b.prod.forEach(([pid, n]) => { active[pid] = { n, vb: b.name }; }));
+  const stOf = pid => ((vx.prod || {})[pid] || {}).st || 'offen', isF = pid => stOf(pid) === 'fertig';
+  const mem = (u.members || ['Du']).slice(0, 12);
+  // ---------- Produkte ----------
+  const setProd = (pid, patch, m) => save(x => { x.vxt.prod = Object.assign({}, x.vxt.prod, { [pid]: Object.assign({}, (x.vxt.prod || {})[pid], patch) }); return x; }, { vxMsg: m || '' });
+  const stepSt = (pid, d) => { const i = VXT_ST.findIndex(z => z[0] === stOf(pid)), j = Math.max(0, Math.min(VXT_ST.length - 1, i + d));
+    if (F.strict && d > 0 && VXT_ST[j][0] === 'fertig' && stOf(pid) !== 'vorg') return msg('Lehrbuch: „' + active[pid].n + '“ erst vorlegen, die QS prüft und stellt dann fertig.');
+    if (F.strict && d > 0 && VXT_ST[j][0] === 'vorg' && !(((vx.prod || {})[pid] || {}).files || []).length) return msg('Lehrbuch: Zum Vorlegen gehört das Dokument – erst „📎“ eine Datei anhängen.');
+    setProd(pid, { st: VXT_ST[j][0], am: iso }, '„' + active[pid].n + '“: ' + VXT_ST[j][1] + '.'); };
+  const groups = vbs.map(b => ({ name: b.name, tag: b.kern ? 'Kern' : (b.opt ? 'optional' : ''), hasTag: !!(b.kern || b.opt),
+    rows: b.prod.map(([pid, n]) => { const st = stOf(pid), z = VXT_ST.find(q => q[0] === st), p = (vx.prod || {})[pid] || {};
+      return { name: n, st: z[1], col: z[2], am: p.am ? 'seit ' + dm(p.am) : '', wer: p.wer || '–', canUp: st !== 'fertig', canDown: st !== 'offen', up: () => stepSt(pid, 1), down: () => stepSt(pid, -1),
+        upL: st === 'vorg' ? 'Fertigstellen' : (st === 'bearb' ? 'Vorlegen' : (st === 'offen' ? 'Beginnen' : '')),
+        who: mem.map(m => ({ label: m, pressed: p.wer === m ? 'true' : 'false', ring: p.wer === m ? accent : t.border, go: () => setProd(pid, { wer: p.wer === m ? '' : m }) })),
+        files: (p.files || []).map(f => ({ name: f.n, url: f.url })), hasFiles: !!(p.files || []).length,
+        upload: e => ecUploadOne(key, e, (f, err) => { if (!f) return msg(err); const cur = (((app.state.uprojs || []).find(x => x.key === key) || {}).vxt || {}).prod || {}; setProd(pid, { files: ((cur[pid] || {}).files || []).concat([f]) }, '„' + f.n + '“ an „' + n + '“ angehängt.'); }) }; }) }));
+  const nP = Object.keys(active).length, nF = Object.keys(active).filter(isF).length;
+  // ---------- Entscheidungspunkte ----------
+  const dps = VXT_DP.map(([id, name, req], i) => ({ id, name, req: req.filter(p => active[p]), i })).filter(d => d.req.length || d.id === 'dp1');
+  const dpRows = dps.map((d, k) => { const ok = d.req.every(isF), fr = (vx.dp || {})[d.id], prevOk = k === 0 || !!(vx.dp || {})[dps[k - 1].id];
+    return { name: d.name, nr: String(k + 1), frei: !!fr, offen: !fr, frTxt: fr ? 'freigegeben ' + dm(fr.am) + (fr.von ? ' · ' + fr.von : '') : '', bd: fr ? GR : (ok ? accent : t.border), dot: fr ? GR : t.surface,
+      req: d.req.map(p => ({ n: active[p].n, st: VXT_ST.find(q => q[0] === stOf(p))[1], col: VXT_ST.find(q => q[0] === stOf(p))[2] })), noReq: !d.req.length,
+      can: !fr && ok && (!F.strict || prevOk), dis: !fr && ok && (!F.strict || prevOk) ? 'false' : 'true', op: !fr && ok && (!F.strict || prevOk) ? '1' : '0.45', why: fr ? '' : (!ok ? 'Fehlt: ' + d.req.filter(p => !isF(p)).map(p => active[p].n).join(', ') : (F.strict && !prevOk ? 'Erst „' + dps[k - 1].name + '“ freigeben (Reihenfolge).' : 'Bereit zur Entscheidung.')),
+      go: () => { if (!(d.req.every(isF))) return msg('„' + d.name + '“: Erst alle Produkte fertigstellen.'); if (F.strict && !prevOk) return msg('Lehrbuch: Entscheidungspunkte der Reihe nach.');
+        save(x => { x.vxt.dp = Object.assign({}, x.vxt.dp, { [d.id]: { am: iso, von: (x.vxt.rollen || {}).r_la || (x.vxt.rollen || {}).r_pl || 'Du' } }); return x; }, { vxMsg: 'Entscheidungspunkt „' + d.name + '“ freigegeben.' }); },
+      undo: () => save(x => { const o = Object.assign({}, x.vxt.dp); delete o[d.id]; x.vxt.dp = o; return x; }, { vxMsg: '„' + d.name + '“ wieder offen.' }) }; });
+  const nD = dps.filter(d => (vx.dp || {})[d.id]).length, nextDp = dpRows.find(d => d.offen);
+  // ---------- Rollen ----------
+  const rollen = []; vbs.forEach(b => b.rollen.forEach(([rid, n]) => { if (!rollen.some(r => r.rid === rid)) rollen.push({ rid, n, vb: b.name }); }));
+  const rows = rollen.map(r => ({ name: r.n, vb: r.vb, wer: (vx.rollen || {})[r.rid] || '', none: !(vx.rollen || {})[r.rid],
+    opts: mem.map(m => ({ label: m, pressed: (vx.rollen || {})[r.rid] === m ? 'true' : 'false', ring: (vx.rollen || {})[r.rid] === m ? accent : t.border, bg: (vx.rollen || {})[r.rid] === m ? t.soft : t.surface,
+      go: () => save(x => { x.vxt.rollen = Object.assign({}, x.vxt.rollen, { [r.rid]: (x.vxt.rollen || {})[r.rid] === m ? '' : m }); return x; }) })) }));
+  // ---------- Tailoring ----------
+  const chip = (on, label, go, sub) => ({ label, sub: sub || '', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
+  const tail = {
+    typ: [['an', 'Auftragnehmer (wir entwickeln)'], ['ag', 'Auftraggeber (wir beauftragen)'], ['agan', 'beides (interne Entwicklung)']].map(([k, l]) => chip(vx.typ === k, l, () => save(x => { x.vxt.typ = k; return x; }))),
+    merk: [['hw', 'Hardware wird entwickelt'], ['sw', 'Software wird entwickelt'], ['sich', 'Sicherheitsrelevant'], ['fp', 'Fertigprodukte (Zukauf) einsetzen']].map(([k, l]) => chip(!!vx.merk[k], l, () => save(x => { x.vxt.merk = Object.assign({}, x.vxt.merk, { [k]: !x.vxt.merk[k] }); return x; }))),
+    extra: VXT_VB.filter(b => b.opt).map(b => chip((vx.extra || []).includes(b.id), b.name, () => save(x => { const e = x.vxt.extra || []; x.vxt.extra = e.includes(b.id) ? e.filter(z => z !== b.id) : e.concat([b.id]); return x; }))),
+    vbs: vbs.map(b => ({ name: b.name, why: b.kern ? 'Kern, Pflicht' : (b.opt ? 'zusätzlich gewählt' : (b.merk ? 'aus Projektmerkmal' : 'aus Projekttyp')), n: b.prod.length + ' Produkte' + (b.rollen.length ? ', ' + b.rollen.length + ' Rollen' : '') })),
+    sum: vbs.length + ' Vorgehensbausteine · ' + nP + ' Produkte · ' + rollen.length + ' Rollen · ' + dps.length + ' Entscheidungspunkte'
+  };
+  return { none: false, F, tie, msg: s.vxMsg || '', hasMsg: !!s.vxMsg,
+    prod: { groups, sum: nF + ' von ' + nP + ' Produkten fertiggestellt', pct: (nP ? Math.round(nF / nP * 100) : 0) + '%', strictTxt: F.strict ? 'Lehrbuch: fertiggestellt nur über „vorgelegt“ (QS-Prüfung).' : '' },
+    dp: { rows: dpRows, sum: nD + ' von ' + dps.length + ' Entscheidungspunkten freigegeben' + (nextDp ? ' · nächster: „' + nextDp.name + '“' : ' · alle durchlaufen') },
+    rollen: { rows, sum: rows.filter(r => !r.none).length + ' von ' + rows.length + ' Rollen besetzt' }, tail };
+}
+
+// ================= Wasserfall / Gantt als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten: u.tiefe, u.wf = { abn{phaseId:{am,von,erg}}, doks{lh,ph:{st,ver,am}}, crUsed }
+function ecWfLevel(v) { const L = ecScLevel(v); return { L, abn: L >= 2, doks: L >= 3, base: L >= 3, seq: L >= 3, strict: L >= 4 }; }
+function ecWf(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u) return { none: true };
+  const wf = Object.assign({ abn: {}, doks: {}, crUsed: 0 }, u.wf || {}), tiefe = ecTiefe(u), F = ecWfLevel(tiefe), iso = ecIso(TODAY), GR = '#107C10', RED = '#C50F1F', AMB = '#A33F06';
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { wf: Object.assign({ abn: {}, doks: {}, crUsed: 0 }, x.wf || {}) })) : x)) }, extra || {}));
+  const msg = m => app.setState({ wfMsg: m });
+  const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '–');
+  const LV = [[1, 'Leicht', 'Gantt mit Phasen.'], [2, 'Mittel', '+ Phasen mit Status und förmlicher Abnahme.'], [3, 'Fortgeschritten', '+ Lasten- und Pflichtenheft mit Freigabe, Baseline-Vergleich; Abnahme erst mit erledigten Aufgaben und Gates, Phasen der Reihe nach.'], [4, 'Lehrbuch', '+ Pflichtenheft erst nach freigegebenem Lastenheft, Abnahme ab Phase 2 nur mit beiden Dokumenten und Abnahmeprotokoll, Änderungen an freigegebenen Dokumenten und Terminen nur mit genehmigtem Change Request.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.wfTie, toggle: () => app.setState({ wfTie: !app.state.wfTie }), btn: s.wfTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  // Change Requests des Projekts (Modul „Change Requests“)
+  const CR = ((s.crBy || {})[key]) || [], crOk = CR.filter(c => c.st === 'genehmigt').length, crOpen = CR.filter(c => c.st === 'eingereicht').length, crFree = Math.max(0, crOk - (wf.crUsed || 0));
+  const toCR = () => app.setState({ ptab: 'aenderungen' });
+  // ---------- Dokumente ----------
+  const DOKS = [['lh', 'Lastenheft', 'Was soll erreicht werden? (Auftraggeber: Anforderungen, Rahmenbedingungen, Abnahmekriterien)'], ['ph', 'Pflichtenheft', 'Wie wird es umgesetzt? (Auftragnehmer: Lösung, Technik, Prüfplan)']];
+  const DST = [['entwurf', 'Entwurf', '#8A8886'], ['pruef', 'in Prüfung', AMB], ['frei', 'freigegeben', GR]];
+  const dOf = k => Object.assign({ st: 'entwurf', ver: 0 }, (wf.doks || {})[k]), freiD = k => dOf(k).st === 'frei';
+  const setD = (k, patch, m, extra) => save(x => { x.wf.doks = Object.assign({}, x.wf.doks, { [k]: Object.assign({}, dOf(k), patch) }); if (extra) extra(x); return x; }, { wfMsg: m || '' });
+  const doks = DOKS.map(([k, n, sub]) => { const d = dOf(k), z = DST.find(q => q[0] === d.st);
+    return { name: n, sub, st: z[1], col: z[2], ver: d.ver ? 'Version ' + d.ver + (d.am ? ' · freigegeben ' + dm(d.am) : '') : 'noch keine freigegebene Version', frei: d.st === 'frei', nichtFrei: d.st !== 'frei',
+      nextL: d.st === 'entwurf' ? 'Zur Prüfung geben' : 'Freigeben',
+      next: () => { if (F.strict && k === 'ph' && !freiD('lh')) return msg('Lehrbuch: Das Pflichtenheft baut auf dem freigegebenen Lastenheft auf.');
+        if (d.st === 'entwurf' && F.strict && !(d.files || []).length) return msg('Lehrbuch: Erst das ' + n + ' als Datei anhängen („📎“), dann zur Prüfung geben.');
+        if (d.st === 'entwurf') return setD(k, { st: 'pruef' }, n + ' liegt zur Prüfung vor.');
+        setD(k, { st: 'frei', ver: (d.ver || 0) + 1, am: iso }, n + ' freigegeben (Version ' + ((d.ver || 0) + 1) + ').'); },
+      files: (d.files || []).map(f => ({ name: f.n, url: f.url, am: f.am ? fmt(D(f.am)) : '' })), hasFiles: !!(d.files || []).length,
+      upload: e => ecUploadOne(key, e, (f, err) => { if (!f) return msg(err); setD(k, { files: (dOf(k).files || []).concat([f]) }, '„' + f.n + '“ als ' + n + ' angehängt.'); }),
+      change: () => { if (F.strict && crFree < 1) return msg('Lehrbuch: Ein freigegebenes ' + n + ' ändert sich nur über einen genehmigten Change Request (Reiter „Change Requests“).');
+        setD(k, { st: 'entwurf' }, n + ' wird überarbeitet' + (F.strict ? ' (genehmigter Change Request verbraucht)' : '') + '.', F.strict ? x => { x.wf.crUsed = (x.wf.crUsed || 0) + 1; } : null); } }; });
+  // ---------- Phasen ----------
+  const ph = (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
+  const T = TASKS.filter(x => x.proj === u.name);
+  const sub = p => { const ids = new Set([p.id]), gates = []; (function w(l) { (l || []).forEach(c => { ids.add(c.id); if (c.type === 'gate') gates.push(c); w(c.children); }); })(p.children); return { ids, gates }; };
+  const stN = n => { try { return NODE[n.id] ? app.nodeStatus(NODE[n.id]) : ''; } catch (e) { return ''; } };
+  const E = s.wfErg || {};
+  const phases = ph.map((p, i) => { const sb = sub(p), tk = T.filter(x => sb.ids.has(x.ms) || (!x.ms && x.due && x.due >= p.start && x.due <= p.end)), tkD = tk.filter(x => app.isDone(x)).length, gD = sb.gates.filter(g => stN(g) === 'erledigt').length;
+    const a = (wf.abn || {})[p.id], prev = ph[i - 1], prevOk = !prev || !!(wf.abn || {})[prev.id], allDone = tkD === tk.length && gD === sb.gates.length;
+    const status = a ? 'abgenommen' : (p.start > iso ? 'geplant' : (allDone && (tk.length || sb.gates.length) ? 'bereit zur Abnahme' : (p.end < iso ? 'überfällig' : 'läuft')));
+    const col = { abgenommen: GR, geplant: '#8A8886', 'bereit zur Abnahme': accent, 'überfällig': RED, 'läuft': AMB }[status];
+    const block = !a && F.seq && !prevOk && p.start <= iso ? 'Vorige Phase „' + prev.name + '“ ist noch nicht abgenommen.' : '';
+    const why = () => { if (F.seq && !allDone) return 'Erst alle Aufgaben (' + tkD + '/' + tk.length + ') und Gates (' + gD + '/' + sb.gates.length + ') erledigen.';
+      if (F.seq && !prevOk) return 'Erst „' + prev.name + '“ abnehmen (Reihenfolge).';
+      if (F.strict && i > 0 && !(freiD('lh') && freiD('ph'))) return 'Lehrbuch: Ab Phase 2 müssen Lasten- und Pflichtenheft freigegeben sein.';
+      if (F.strict && !(E[p.id] || '').trim()) return 'Lehrbuch: Abnahmeprotokoll (Ergebnis der Abnahme) eintragen.'; return ''; };
+    return { id: p.id, nr: String(i + 1), name: p.name, range: dm(p.start) + ' – ' + dm(p.end), status, col, prog: tk.length ? Math.round(tkD / tk.length * 100) + '%' : (a ? '100%' : '0%'),
+      sub: tkD + ' von ' + tk.length + ' Aufgaben · ' + gD + ' von ' + sb.gates.length + ' Gates', abg: !!a, offen: !a, abTxt: a ? 'abgenommen am ' + dm(a.am) + ' von ' + (a.von === 'Du' ? 'dir' : a.von) + (a.erg ? ': „' + a.erg + '“' : '') : '',
+      block, hasBlock: !!block, erg: E[p.id] || '', setErg: e => app.setState({ wfErg: Object.assign({}, app.state.wfErg, { [p.id]: e && e.target ? e.target.value : '' }) }),
+      abnehmen: () => { const w = why(); if (w) return msg(w); save(x => { x.wf.abn = Object.assign({}, x.wf.abn, { [p.id]: { am: iso, von: 'Du', erg: (E[p.id] || '').trim() } }); return x; }, { wfMsg: 'Phase „' + p.name + '“ abgenommen.' }); },
+      undo: () => save(x => { const o = Object.assign({}, x.wf.abn); delete o[p.id]; x.wf.abn = o; return x; }, { wfMsg: 'Abnahme von „' + p.name + '“ zurückgenommen.' }),
+      open: () => app.openNode(p.id, 'planung') }; });
+  // ---------- Baseline ----------
+  const bl = (s.blBy || {})[key], flat = []; (function w(l) { (l || []).forEach(n => { flat.push(n); w(n.children); }); })(u.tree || []);
+  const dd = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+  const blRows = bl ? flat.filter(n => bl.map && bl.map[n.id]).map(n => { const d = dd(bl.map[n.id][1], n.end); return { name: n.name, kind: n.type === 'phase' ? 'Phase' : (n.type === 'gate' ? 'Gate' : 'Meilenstein'), bl: dm(bl.map[n.id][1]), now: dm(n.end), d: d === 0 ? '±0' : (d > 0 ? '+' + d : String(d)) + ' Tage', col: d > 0 ? RED : (d < 0 ? GR : t.muted), late: d > 0 }; }) : [];
+  const late = blRows.filter(r => r.late).length;
+  const saveBl = () => { const map = {}; flat.forEach(n => { map[n.id] = [n.start, n.end]; }); app.setState({ blBy: Object.assign({}, app.state.blBy, { [key]: { date: dm(iso), iso, map } }), wfMsg: 'Baseline gespeichert. Ab jetzt zeigt das Cockpit jede Terminabweichung.' }); };
+  return { none: false, F, tie, msg: s.wfMsg || '', hasMsg: !!s.wfMsg,
+    phases, noPh: !phases.length, phSum: phases.filter(p => p.abg).length + ' von ' + phases.length + ' Phasen abgenommen',
+    doks, crTxt: CR.length ? crOk + ' genehmigte, ' + crOpen + ' offene Change Requests' + (F.strict ? ' · ' + crFree + ' noch nicht für eine Änderung verwendet' : '') : 'noch keine Change Requests', toCR,
+    bl: { has: !!bl, none: !bl, date: bl ? bl.date : '', rows: blRows, late: String(late), save: saveBl, warn: F.strict && late > 0 && crOk === 0, warnTxt: late + ' Termine liegen hinter der Baseline, aber es gibt keinen genehmigten Change Request. Lehrbuch: Planänderungen nur über Change Requests.' } };
+}
+
+// ================= Liste als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten: u.tiefe, u.lst = { review: 'JJJJ-MM-TT' }; Aufgaben: x.wichtig (Eisenhower)
+function ecLstLevel(v) { const L = ecScLevel(v); return { L, termine: L >= 2, board: L >= 3, eisen: L >= 4, pflicht: L >= 4, review: L >= 4 }; }
+function ecLstViews(u) { const F = ecLstLevel(ecTiefe(u)); return ['liste'].concat(F.eisen ? ['eisen'] : [], F.board ? ['board'] : [], F.termine ? ['kalender'] : [], F.board ? ['personen'] : []); }
+function ecLstReq(app, pk, due) {
+  const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u || !/Liste/.test(u.model || '')) return '';
+  return ecLstLevel(ecTiefe(u)).pflicht && !due ? 'Lehrbuch: Jede Aufgabe braucht eine Fälligkeit (Datum neben dem Titel) und eine verantwortliche Person.' : '';
+}
+function ecLst(app, key, t, accent) {
+  const s = app.state, u = (s.uprojs || []).find(x => x.key === key); if (!u || !/Liste/.test(u.model || '')) return { show: false, Q: [], cls: '' };
+  const tiefe = ecTiefe(u), F = ecLstLevel(tiefe), iso = ecIso(TODAY), lst = Object.assign({ review: '' }, u.lst || {});
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { lst: Object.assign({ review: '' }, x.lst || {}) })) : x)) }, extra || {}));
+  const LV = [[1, 'Leicht', 'Liste zum Abhaken.'], [2, 'Mittel', '+ Kalender, Termine und Verantwortliche.'], [3, 'Fortgeschritten', '+ Board, Personen-Ansicht, Etiketten und Filter.'], [4, 'Lehrbuch', '+ Eisenhower-Matrix (wichtig/dringend), Fälligkeit und Verantwortliche Pflicht, wöchentliche Durchsicht.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.lsTie, toggle: () => app.setState({ lsTie: !app.state.lsTie }), btn: s.lsTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  const days = lst.review ? Math.round((TODAY - D(lst.review)) / 864e5) : null, due = F.review && (days === null || days >= 7);
+  const T = TASKS.filter(x => x.proj === u.name && !app.isDone(x)), dringend = x => !!x.due && Math.round((D(x.due) - TODAY) / 864e5) <= 3, wichtig = x => x.wichtig === true || (x.wichtig === undefined && x.prio === 'Hoch');
+  const card = x => ({ title: x.title, due: x.due ? fmt(D(x.due)) : 'ohne Termin', who: app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x), star: wichtig(x) ? '★ wichtig' : '☆ wichtig', starFg: wichtig(x) ? '#A33F06' : t.muted,
+    toggle: () => { x.wichtig = !wichtig(x); app.setState({ rev: (app.state.rev || 0) + 1 }); }, open: () => app.openTask(x.id, 'aufgaben'), done: () => app.toggleDone(x.id) });
+  const Q = [['Sofort erledigen', 'wichtig und dringend', '#C50F1F', x => wichtig(x) && dringend(x)], ['Einplanen', 'wichtig, nicht dringend', '#0F6CBD', x => wichtig(x) && !dringend(x)],
+    ['Delegieren', 'dringend, nicht wichtig', '#A33F06', x => !wichtig(x) && dringend(x)], ['Weglassen oder später', 'weder wichtig noch dringend', '#8A8886', x => !wichtig(x) && !dringend(x)]]
+    .map(([n, sub, col, f]) => { const it = T.filter(f).map(card); return { name: n, sub, col, items: it, n: String(it.length), empty: !it.length }; });
+  return { show: true, cls: F.L === 1 ? 'ec-l1' : (F.L === 2 ? 'ec-l2' : ''), F, tie, Q, review: F.review, reviewDue: due, reviewTxt: lst.review ? 'Letzte Durchsicht ' + fmt(D(lst.review)) + (days ? ' (vor ' + days + ' Tagen)' : ' (heute)') : 'Noch keine Durchsicht',
+    reviewDo: () => save(x => { x.lst.review = iso; return x; }, { boardMsg: 'Durchsicht erledigt: Liste geprüft, Prioritäten und Termine aktuell.' }),
+    pflichtTxt: F.pflicht ? 'Lehrbuch: Beim Anlegen sind Fälligkeit und Verantwortliche Pflicht. Dringend = fällig in höchstens 3 Tagen.' : '' };
+}
+
+// ================= Kanban als eigenes Verfahren (Methodentreue 5–100 %) =================
+// Daten: u.tiefe, u.kbx = { regeln{bucketKey: text}, nachschub: 'JJJJ-MM-TT' }; Aufgaben: x.created, x.kbIn{bucket: datum}, x.klasse
+const KB_KL = [['expedite', 'Expedite', '#C50F1F'], ['termin', 'Fester Termin', '#A33F06'], ['standard', 'Standard', '#0F6CBD'], ['intangibel', 'Intangibel', '#5C5C5C']];
+function ecKbLevel(v) { const L = ecScLevel(v); return { L, wip: L >= 2, metrik: L >= 3, cfd: L >= 3, klassen: L >= 4, regeln: L >= 4, sle: L >= 4, nachschub: L >= 4 }; }
+function ecIsKanban(app, pk) { const u = (app.state.uprojs || []).find(x => x.key === pk); return u && /Kanban/.test(u.model || '') ? u : null; }
+// Spaltenwechsel merken (für Durchlaufzeit und Flussdiagramm)
+function ecKbTrack(app, x, b) { if (!x || !ecIsKanban(app, ecPkOfTask(app, x))) return; x.kbIn = Object.assign({}, x.kbIn || {}, { [b]: x.kbIn && x.kbIn[b] && b !== 'Fokus' ? x.kbIn[b] : ecIso(TODAY) }); if (!x.created) x.created = ecIso(TODAY); }
+function ecPkOfTask(app, x) { const u = (app.state.uprojs || []).find(z => z.name === x.proj); return u ? u.key : null; }
+// Pull-Regeln: Expedite höchstens 1 in Arbeit (Lehrbuch)
+function ecKbBlock(app, pk, x, c) {
+  const u = ecIsKanban(app, pk); if (!u || !x) return ''; const F = ecKbLevel(ecTiefe(u));
+  if (F.klassen && c === 'Fokus' && x.klasse === 'expedite' && TASKS.some(z => z !== x && z.proj === u.name && z.klasse === 'expedite' && !app.isDone(z) && app.bucketOf(z) === 'Fokus')) return 'Expedite: Es darf immer nur eine Expedite-Karte in Arbeit sein.';
+  return '';
+}
+function ecKb(app, key, t, accent) {
+  const s = app.state, u = ecIsKanban(app, key); if (!u) return { show: false };
+  const tiefe = ecTiefe(u), F = ecKbLevel(tiefe), iso = ecIso(TODAY), kbx = Object.assign({ regeln: {}, nachschub: '' }, u.kbx || {});
+  const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { kbx: Object.assign({ regeln: {}, nachschub: '' }, x.kbx || {}) })) : x)) }, extra || {}));
+  const LV = [[1, 'Leicht', 'Board mit Spalten, ohne Limits.'], [2, 'Mittel', '+ WIP-Limits (volle Spalte nimmt nichts mehr an).'], [3, 'Fortgeschritten', '+ Fluss-Kennzahlen (Durchlaufzeit, Durchsatz, Alter in Arbeit) und kumulatives Flussdiagramm.'], [4, 'Lehrbuch', '+ Service-Klassen (Expedite höchstens 1), Spaltenregeln, Service-Level-Ziel, wöchentliches Nachschub-Meeting.']];
+  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.kbTie, toggle: () => app.setState({ kbTie: !app.state.kbTie }), btn: s.kbTie ? 'Weniger' : 'Was ist aktiv?',
+    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
+  const T = TASKS.filter(x => x.proj === u.name), dd = (a, b) => Math.max(0, Math.round((D(b) - D(a)) / 864e5));
+  const done = T.filter(x => app.isDone(x) && x.doneAt), lead = done.map(x => dd(x.created || (x.kbIn || {}).Backlog || x.doneAt, x.doneAt)), cyc = done.filter(x => (x.kbIn || {}).Fokus).map(x => dd(x.kbIn.Fokus, x.doneAt));
+  const avg = a => (a.length ? Math.round(a.reduce((p, q) => p + q, 0) / a.length * 10) / 10 : null), p85 = a => { if (!a.length) return null; const b = a.slice().sort((p, q) => p - q); return b[Math.min(b.length - 1, Math.ceil(b.length * 0.85) - 1)]; };
+  const thr7 = done.filter(x => x.doneAt > ecPlus(-7)).length, thr28 = done.filter(x => x.doneAt > ecPlus(-28)).length;
+  const wip = T.filter(x => !app.isDone(x) && app.bucketOf(x) !== 'Backlog');
+  const aging = wip.map(x => ({ title: x.title, tage: dd((x.kbIn || {})[app.bucketOf(x)] || (x.kbIn || {}).Fokus || x.created || iso, iso), col: app.bucketName ? app.bucketName(x, app.bucketOf(x)) : app.bucketOf(x) })).sort((a, b) => b.tage - a.tage).slice(0, 6)
+    .map(a => ({ title: a.title, txt: a.tage + (a.tage === 1 ? ' Tag' : ' Tage') + ' in „' + a.col + '“', warn: p85(cyc) !== null && a.tage > p85(cyc), fg: p85(cyc) !== null && a.tage > p85(cyc) ? '#C50F1F' : t.text }));
+  const fmtD = v => (v === null ? '–' : String(v).replace('.', ',') + ' Tage');
+  // Kumulatives Flussdiagramm (28 Tage): Anzahl je Zustand pro Tag
+  let cfd = { has: false };
+  if (F.cfd) {
+    const N = 28, W = 560, H = 160, X0 = 30, Y0 = 8, days = []; for (let i = N - 1; i >= 0; i--) days.push(ecPlus(-i));
+    const stateAt = (x, d) => { if (x.doneAt && x.doneAt <= d) return 3; const k = x.kbIn || {}; if (k['Warten auf'] && k['Warten auf'] <= d) return 2; if (k.Fokus && k.Fokus <= d) return 1; return (x.created || k.Backlog || '0000') <= d ? 0 : -1; };
+    const cnt = days.map(d => { const c = [0, 0, 0, 0]; T.forEach(x => { const st = stateAt(x, d); if (st >= 0) c[st]++; }); return c; });
+    const max = Math.max(1, ...cnt.map(c => c[0] + c[1] + c[2] + c[3])), px = i => X0 + Math.round(i * W / (N - 1)), py = v => Y0 + Math.round(H - v / max * H);
+    // gestapelt von unten: Erledigt, Prüfung/Warten, In Arbeit, Backlog
+    const order = [3, 2, 1, 0], cum = cnt.map(c => { let acc = 0; return order.map(k => (acc += c[k])); });
+    const poly = j => cnt.map((c, i) => px(i) + ',' + py(cum[i][j])).join(' ') + ' ' + cnt.map((c, i) => px(N - 1 - i) + ',' + py(j ? cum[N - 1 - i][j - 1] : 0)).join(' ');
+    cfd = { has: true, done: poly(0), wait: poly(1), work: poly(2), back: poly(3), x0: String(X0), x1: String(X0 + W), yb: String(Y0 + H), from: fmt(D(days[0])), to: fmt(D(days[N - 1])), max: String(max), ly: String(Y0 + H + 14), lx: String(X0 + W) };
+  }
+  // Service-Klassen
+  const open = T.filter(x => !app.isDone(x)).slice(0, 40);
+  const klassen = open.map(x => ({ title: x.title, col: app.bucketName ? app.bucketName(x, app.bucketOf(x)) : app.bucketOf(x),
+    opts: KB_KL.map(([k, l, c]) => ({ label: l, pressed: (x.klasse || 'standard') === k ? 'true' : 'false', ring: (x.klasse || 'standard') === k ? c : t.border, fg: (x.klasse || 'standard') === k ? c : t.muted, go: () => { x.klasse = k; app.setState({ rev: (app.state.rev || 0) + 1 }); } })) }));
+  const BK = app.bucketsOf(key);
+  const regeln = BK.map(b => ({ name: b.name, text: (kbx.regeln || {})[b.key] || '', set: e => save(x => { x.kbx.regeln = Object.assign({}, x.kbx.regeln, { [b.key]: e && e.target ? e.target.value : '' }); return x; }) }));
+  const nd = kbx.nachschub ? dd(kbx.nachschub, iso) : null;
+  return { show: true, F, tie, wip: String(wip.length),
+    m: { lead: fmtD(avg(lead)), cyc: fmtD(avg(cyc)), thr7: String(thr7), thr28: String(thr28), n: String(done.length), aging, noAging: !aging.length,
+      sle: p85(cyc) !== null ? '85 % der Karten sind nach höchstens ' + p85(cyc) + (p85(cyc) === 1 ? ' Tag' : ' Tagen') + ' in Arbeit fertig.' : 'Service-Level-Ziel entsteht, sobald Karten über „In Arbeit“ erledigt wurden.' },
+    cfd, klassen, noKl: !klassen.length, regeln,
+    nachschubDue: F.nachschub && (nd === null || nd >= 7), nachschubTxt: kbx.nachschub ? 'Letztes Nachschub-Meeting ' + fmt(D(kbx.nachschub)) : 'Noch kein Nachschub-Meeting',
+    nachschubDo: () => save(x => { x.kbx.nachschub = iso; return x; }, { boardMsg: 'Nachschub-Meeting erledigt: Backlog geordnet, nächste Karten ausgewählt.' }) };
+}
+// Kanban Leicht: ohne WIP-Limits
+function ecKanbanLim(app, pk, def) { const u = ecIsKanban(app, pk); if (!u || !def) return def; return ecKbLevel(ecTiefe(u)).wip ? def : def.map(b => Object.assign({}, b, { lim: null })); }
+
+// Datei hochladen (Projekt-Dateiablage) und Ergebnis zurückgeben: { n, url }
+function ecUploadOne(key, e, cb) {
+  const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return;
+  const fd = new FormData(); fd.append('datei', f, f.name);
+  fetch('api/v1/dateien?projekt=' + encodeURIComponent(key), { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { if (e.target) e.target.value = ''; cb(ok && j.url ? { n: j.name, url: j.url.replace(/^\//, ''), am: ecIso(TODAY) } : null, ok ? '' : (j.fehler || j.detail || 'Hochladen fehlgeschlagen.')); })
+    .catch(() => cb(null, 'Server nicht erreichbar.'));
+}
+
+// Teams aus dem Organigramm der Firma (je Abteilung ein Team, Teamleitung aus dem Organigramm). Eigene Änderungen am Team gehen vor.
+function ecOrgTeams() {
+  const org = window.EC_ORG || [], me = (window.EC_USERS || []).find(x => x.ich) || null, meK = me ? me.kuerzel : null, out = {}, COLS = ['#0F6CBD', '#0E7A6E', '#8764B8', '#A33F06', '#5C5C5C', '#B4009E'];
+  const by = {}; org.forEach(p => { if (p.abt) (by[p.abt] = by[p.abt] || []).push(p); });
+  Object.keys(by).sort().forEach((abt, i) => { const ps = by[abt], ld = ps.find(p => p.lead) || ps[0], nm = k => (k === meK ? 'Du' : k);
+    out['org_' + abt.toLowerCase().replace(/[^a-z0-9äöüß]+/g, '_')] = { name: abt, code: abt.replace(/[^A-Za-zÄÖÜ]/g, '').slice(0, 2).toUpperCase() || 'TM', color: COLS[i % COLS.length], lead: nm(ld.k), org: true,
+      members: ps.map(p => [nm(p.k), p === ld ? 'Teamleitung' : 'Mitarbeiter']), skills: [], levels: {} }; });
+  return out;
+}
+
+// Eigene Vertretung (nur Firmenmitglieder)
+function ecVertr(app, t, accent) {
+  const org = window.EC_ORG || [], me = (window.EC_USERS || []).find(x => x.ich) || null, my = me ? org.find(p => p.k === me.kuerzel) : null, s = app.state;
+  if (!window.EC_FIRMA_CFG || !me) return { show: false, opts: [] };
+  const V = s.vtF || { k: (my && my.vertr) || '', von: (my && my.vvon) || '', bis: (my && my.vbis) || '' }, set = k => e => app.setState({ vtF: Object.assign({}, V, { [k]: e && e.target ? e.target.value : '' }) });
+  const send = body => fetch('api/v1/firma/vertretung', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => { if (!ok) return app.setState({ vtMsg: j.fehler || j.detail || 'Speichern fehlgeschlagen.' }); if (my) { my.vertr = body.kuerzel || ''; my.vvon = body.von || ''; my.vbis = body.bis || ''; } app.setState({ vtF: null, vtMsg: body.kuerzel ? 'Vertretung gespeichert: ' + body.kuerzel + ' vom ' + fmt(D(body.von)) + ' bis ' + fmt(D(body.bis)) + '. Freigaben, die an dich gehen, landen in dieser Zeit dort.' : 'Vertretung entfernt.' }); })
+    .catch(() => app.setState({ vtMsg: 'Server nicht erreichbar.' }));
+  return { show: true, cur: my && my.vertr ? 'Aktuell: ' + my.vertr + ' vom ' + fmt(D(my.vvon)) + ' bis ' + fmt(D(my.vbis)) : 'Keine Vertretung eingetragen.', von: V.von, bis: V.bis, setVon: set('von'), setBis: set('bis'),
+    opts: org.filter(p => p.k !== me.kuerzel).map(p => ({ label: p.n + ' (' + p.k + ')', pressed: V.k === p.k ? 'true' : 'false', ring: V.k === p.k ? accent : t.border, bg: V.k === p.k ? t.soft : t.surface, go: () => app.setState({ vtF: Object.assign({}, V, { k: V.k === p.k ? '' : p.k }) }) })),
+    save: () => { if (!V.k) return app.setState({ vtMsg: 'Erst eine Person wählen.' }); send({ kuerzel: V.k, von: V.von, bis: V.bis }); }, clear: () => send({ kuerzel: '' }),
+    msg: s.vtMsg || '', hasMsg: !!s.vtMsg, noOrg: !org.length };
+}
+
+// ================= Assistent: Aufgaben aus freiem Text verstehen =================
+// Ist das ein Auftrag, eine Aufgabe anzulegen? (Frage oder Befehl, egal wie formuliert)
+function ecIsTodoIntent(tx) {
+  const s = String(tx || '').trim();
+  if (/^(wie|wo|welche[rsmn]?|was|wann|warum|wieso|weshalb|gibt es|zeig)\b/i.test(s)) return false;
+  if (/^(to-?do|todo|aufgabe|notiz|reminder)\b/i.test(s)) return true;
+  return /\b(aufgabe|to-?do|todo|to-?do-?liste|aufgabenliste|erinnerung)\b/i.test(s) && /\b(anleg|erstell|leg|setz|plan|eintrag|trag|notier|merk|vormerk|hinzu|füg|aufnehm|aufschreib|schreib|mach|anlegen|neue?n?|für morgen|für heute|bitte|kannst|könntest|würdest)/i.test(s)
+    || /\b(erinner|notier dir|merk dir|vormerken|einplanen|plane\b.*\bein\b|trag\b.*\bein\b)/i.test(s) || /\b(auf|in) (die|meine|unsere) (liste|to-?do)/i.test(s);
+}
+// Datum aus dem Text (immer nach festen Regeln, nie von der KI)
+function ecTodoDate(s) {
+  const t = ' ' + String(s || '').toLowerCase() + ' ', B = '(^|[^a-zäöüß])', E = '([^a-zäöüß]|$)';
+  const dm = t.match(/(\d{1,2})\.(\d{1,2})\.?(\d{2,4})?/); if (dm) return ecDmIso(+dm[1], +dm[2], dm[3]);
+  if (new RegExp(B + 'übermorgen' + E).test(t)) return ecPlus(2);
+  if (new RegExp(B + '(morgen|morgigen|morgige)' + E).test(t)) return ecPlus(1);
+  if (new RegExp(B + '(heute|heutigen|heutige)' + E).test(t)) return ecPlus(0);
+  const n = t.match(/in (\d{1,3}) (tag|tagen|woche|wochen)\b/); if (n) return ecPlus(+n[1] * (/woche/.test(n[2]) ? 7 : 1));
+  if (/(ende|ende der|ende dieser) woche|bis freitag|zum wochenende/.test(t)) { const d = (5 - TODAY.getDay() + 7) % 7; return ecPlus(d === 0 && TODAY.getDay() !== 5 ? 7 : d); }
+  if (/nächste[nr]? woche/.test(t)) return ecNextMonday();
+  if (/ende des monats|monatsende|ende monat/.test(t)) return ecMonthEnd();
+  const W = ['sonntag', 'montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag', 'samstag'];
+  for (let i = 0; i < 7; i++) if (new RegExp(B + W[i] + E).test(t)) { let d = (i - TODAY.getDay() + 7) % 7; if (d === 0) d = 7; return ecPlus(d); }
+  return '';
+}
+// Titel aus dem Text: Anführungszeichen → nach dem Doppelpunkt → Satz ohne Bitte/Befehl/Zeitangabe; „zum Umprogrammieren der Maschine“ → „Maschine umprogrammieren“
+function ecTodoText(line) {
+  let s = String(line || '').trim(), title = '';
+  const q = s.match(/[‚'"„“”«»‹›]([^‚'"„“”«»‹›]{2,140})[‘'"“”»«›‹]/); if (q) title = q[1];
+  if (!title) { const c = s.match(/^([^:]{0,80}):\s*(.{2,})$/); if (c && /(aufgabe|to-?do|todo|notiz|erinner|morgen|heute|übermorgen|woche|montag|dienstag|mittwoch|donnerstag|freitag|bitte|neu|für)/i.test(c[1])) title = c[2]; }
+  const DATE =/\s(für\s+)?(den\s+|am\s+|bis\s+(zum\s+)?|zum\s+)?(heutigen\s+tag|morgigen\s+tag|übermorgen|morgen|heute|nächste[nr]?\s+woche|ende\s+(der|dieser)\s+woche|ende\s+des\s+monats|monatsende|in\s+\d+\s+(tag|tagen|woche|wochen)|(nächsten\s+)?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|\d{1,2}\.\d{1,2}\.?(\d{2,4})?)(?=[\s,])/gi;
+  if (title && !q) title = (' ' + title + ' ').replace(DATE, ' ').replace(/\s+/g, ' ').trim();
+  if (!title) {
+    // Nebensätze, die nur den Auftrag beschreiben („…, bitte als Aufgabe anlegen“), abtrennen
+    const segs = s.replace(/[?!.]+\s*$/, '').split(/\s*,\s*/), keep = segs.filter(g => !/(aufgabe|to-?do|anlegen|erstellen|eintragen|notier|liste|einplanen)/i.test(g));
+    let t = ' ' + (keep.length && keep.length < segs.length ? keep.join(', ') : segs.join(', ')) + ' ';
+    t = t.replace(DATE, ' ');
+    t = t.replace(/\s(muss|müssen|sollte|sollten|soll|möchte|will)\s+(ich|wir)\s/gi, ' ').replace(/\s(kannst|könntest|würdest|kann|könnte)\s+du\s/gi, ' ').replace(/\s(bitte|mal|doch|gerne|schnell|noch)\s/gi, ' ').replace(/\s(für\s+mich|für\s+uns)\s/gi, ' ').replace(/\s(mir|uns|mich)\s/gi, ' ')
+      .replace(/\s(ich|wir)\s+(muss|müssen|sollte|sollten|möchte|möchten|will|wollen)\s/gi, ' ').replace(/\s(für\s+mich)\s/gi, ' ')
+      .replace(/\serinnere?\s+(daran,?\s*)?/gi, ' ').replace(/\sdaran,?\s/gi, ' ').replace(/\sdass\s/gi, ' ')
+      .replace(/\s(auf|in)\s+(meine|die|unsere)\s+(to-?do-?liste|todo-?liste|aufgabenliste|liste)\s/gi, ' ')
+      .replace(/\s(eine|einen|die|der|neue|neuen|eine neue)?\s*(aufgabe|to-?do|todo|erinnerung|notiz)\s/gi, ' ')
+      .replace(/\s(anlegen|erstellen|erstelle|anlege|eintragen|einplanen|notieren|notiere|vormerken|hinzufügen|aufnehmen|aufschreiben|setzen|setz|setze|plane|planen|leg|lege|trag|trage|füg|füge|merk|merke|mach|mache|machen)\s/gi, ' ')
+      .replace(/\s(an|ein|vor|hinzu|auf)\s*$/i, ' ').replace(/\s(zum|zur|fürs|für das|für den|für die)\s*$/i, ' ');
+    const nom = t.match(/(zum|zur|fürs|für das)\s+([A-ZÄÖÜ][a-zäöüß]+en)\s+(der|des|von|vom|von der|von den)\s+(.+?)\s*$/);
+    if (nom) t = nom[4].replace(/^(der|die|das|den|dem|des)\s+/i, '') + ' ' + nom[2].toLowerCase();
+    t = t.replace(/\b(\w+?)zu(\w{3,}en)\b/g, (m0, a, b) => (/^(um|an|auf|aus|ein|ab|nach|vor|mit|weg|zurück|durch|her|hin|fest|frei|los|zusammen|vorbei)$/i.test(a) ? a + b : m0)).replace(/\bzu\s+(\w+en)\b/g, '$1');
+    title = t.replace(/\s+/g, ' ').trim().replace(/^(die|der|das|den|dem|eine|einen|ein)\s+/i, '');
+  }
+  if (!q && typeof ecTitleClean === 'function') title = ecTitleClean(title);
+  title = title.replace(/\s+/g, ' ').replace(/^[\s,:;.\-–]+|[\s,:;.!?\-–]+$/g, '');
+  title = title ? title.charAt(0).toUpperCase() + title.slice(1) : '';
+  const ok = title.length >= 3 && title.split(' ').length <= 9 && !(!q && /\b(dass|damit|weil|ob)\s+(ich|wir|du)\b/i.test(s)) &&!/\b(bitte|kannst|könntest|aufgabe|to-?do|erstell\w*|anleg\w*|einplan\w*|liste|erinner\w*)\b/i.test(title);
+  return { title, due: ecTodoDate(s), ok };
+}
+// Chat: Aufgabe anlegen – Regeln zuerst, bei unsicherem Titel die KI auf dem Server
+function ecTodoChat(app, tx, parseTodo, makeTodo) {
+  const items = String(tx).split(/\n+|;\s*|\s+und dann\s+/).map(l => l.trim()).filter(l => l.length > 2); if (!items.length) return false;
+  const me = { who: 'me', kind: 'text', text: tx }, R = items.map(ecTodoText), sentOf = todos => (app.state.sent || []).concat(todos.filter(td => !td.id).map(td => ({ title: td.title, who: td.who, proj: 'Ohne Projekt', h: td.h, status: td.mode === 'annahme' ? 'annahme' : 'wartet', boss: td.boss })));
+  const build = (l, r, kiTitle) => { const p = parseTodo(l); if (kiTitle || r.title) p.title = kiTitle || r.title; if (r.due) p.due = r.due; return p; };
+  if (R.every(r => r.ok)) { const todos = items.map((l, i) => makeTodo(build(l, R[i])));
+    app.setState({ chat: (app.state.chat || []).concat([me, { who: 'bot', kind: 'todo', text: todos.length === 1 ? 'Erledigt, ich habe angelegt:' : todos.length + ' To-dos angelegt:', todos }]), chatIn: '', rev: (app.state.rev || 0) + 1, sent: sentOf(todos) }); return true; }
+  const id = 'kt' + Date.now().toString(36);
+  app.setState({ chatIn: '', chat: (app.state.chat || []).concat([me, { who: 'bot', kind: 'text', text: '… die KI liest die Aufgabe heraus', ecQ: id }]) });
+  Promise.all(items.map((l, i) => (R[i].ok ? Promise.resolve(null) : fetch('api/v1/ki/aufgabe', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: l }) })
+    .then(r => (r.ok ? r.json() : null)).catch(() => null))))
+    .then(K => { const todos = items.map((l, i) => makeTodo(build(l, R[i], K[i] && K[i].titel ? K[i].titel.charAt(0).toUpperCase() + K[i].titel.slice(1) : '')));
+      app.setState({ chat: (app.state.chat || []).map(m => (m && m.ecQ === id ? { who: 'bot', kind: 'todo', text: (todos.length === 1 ? 'Erledigt, ich habe angelegt:' : todos.length + ' To-dos angelegt:') + (K.some(Boolean) ? ' (Titel von der KI erkannt, bitte kurz prüfen)' : ''), todos } : m)), rev: (app.state.rev || 0) + 1, sent: sentOf(todos) }); });
+  return true;
+}
+
+// ================= Desktop-App: Outlook auf diesem PC (nur wenn window.ecDesktop da ist) =================
+const EC_DL = 'https://github.com/MJung02/Engineering-Cockpit/releases';
+let ecOL = {}, ecOLs = { started: false, ok: false, version: '', err: '', at: 0 };
+function ecOlLoad(app) {
+  const D0 = window.ecDesktop; if (!D0) return;
+  ecOLs.at = Date.now();
+  D0.outlook.status().then(st => { ecOLs.ok = !!(st && st.ok); ecOLs.version = (st && st.version) || ''; ecOLs.err = (st && st.fehler) || ''; });
+  D0.outlook.termine(ecPlus(-7), ecPlus(42)).then(r => {
+    if (!r || r.fehler) { ecOLs.err = (r && r.fehler) || 'Outlook antwortet nicht.'; app.setState({ olRev: Date.now() }); return; }
+    const L = Array.isArray(r.termine) ? r.termine : (r.termine ? [r.termine] : []), m = {};
+    L.forEach(x => { if (!x || !x.start || x.ganztags) return; const day = x.start.slice(0, 10), hh = x.start.slice(11, 16), h = Math.max(0.25, Math.round((new Date(x.ende) - new Date(x.start)) / 36e5 * 4) / 4);
+      const kind = /fokus|focus|blocker/i.test((x.titel || '') + ' ' + (x.kategorien || '')) ? 'fokus' : (/mittag|pause/i.test(x.titel || '') ? 'pause' : 'termin');
+      (m[day] = m[day] || []).push([hh, h, x.titel || '(ohne Titel)', x.ort || '', kind]); });
+    ecOL = m; ecOLs.err = ''; app.setState({ olRev: Date.now() });
+  });
+}
+function ecOlInit(app) {
+  if (!window.ecDesktop || ecOLs.started) return '';
+  ecOLs.started = true; document.body.classList.add('ec-desktop');
+  setTimeout(() => { ecOlLoad(app); ecMailLoad(app); }, 0); setInterval(() => { ecOlLoad(app); ecMailLoad(app); }, 5 * 60e3);
+  window.addEventListener('focus', () => { if (Date.now() - ecOLs.at > 60e3) ecOlLoad(app); if (Date.now() - ecMB.at > 60e3) ecMailLoad(app); });
+  return '';
+}
+function ecOutlookMap() { return ecOL; }
+function ecMeetMap() { const o = {}; Object.keys(ecOL).forEach(d => { o[d] = ecOL[d].filter(e => e[4] === 'termin').map(e => [e[0] + ' ' + e[2], e[3]]); }); return o; }
+const ecHHMM = v => String(Math.floor(v)).padStart(2, '0') + ':' + String(Math.round((v % 1) * 60)).padStart(2, '0');
+function ecDayToOutlook(app, dPlan, dIso) {
+  if (!dPlan.length) return app.setState({ dayMsg: 'Noch nichts eingeplant.' });
+  app.setState({ dayMsg: 'Trage ' + dPlan.length + ' Blöcke in Outlook ein …' });
+  const run = (i, n) => { if (i >= dPlan.length) { app.setState({ dayMsg: n + ' Blöcke als „Fokuszeit“ in deinem Outlook-Kalender eingetragen. Kollegen sehen dich dort als beschäftigt.' }); ecOlLoad(app); return; }
+    const p = dPlan[i], x = TASK[p.id];
+    window.ecDesktop.outlook.termin({ titel: 'Fokuszeit: ' + (x ? x.title : 'Aufgabe'), start: dIso + 'T' + ecHHMM(p.start), ende: dIso + 'T' + ecHHMM(p.start + p.h), kategorie: 'Fokuszeit', text: x ? (x.proj ? 'Projekt: ' + x.proj + '\n' : '') + 'Aus dem Engineering Cockpit eingeplant.' : '' })
+      .then(r => (r && r.fehler ? app.setState({ dayMsg: 'Outlook: ' + r.fehler }) : run(i + 1, n + 1))); };
+  run(0, 0);
+}
+function ecMeetToOutlook(m) {
+  const [h0, m0] = String(m.time || '09:00').split(':').map(Number), end = ecHHMM(h0 + (m0 || 0) / 60 + 1);
+  window.ecDesktop.outlook.termin({ titel: m.title, start: m.day + 'T' + String(m.time || '09:00').slice(0, 5), ende: m.day + 'T' + end, ort: m.proj && m.proj !== 'Ohne Projekt' ? m.proj : '',
+    text: ((m.agenda || []).length ? 'Tagesordnung:\n- ' + m.agenda.join('\n- ') + '\n\n' : '') + 'Teilnehmer: ' + (m.who || []).join(', ') + '\n(aus dem Engineering Cockpit)', anzeigen: true });
+}
+function ecOlNote() {
+  if (window.ecDesktop) return ecOLs.err ? 'Desktop-App: ' + ecOLs.err : 'Verbunden mit Outlook auf diesem PC' + (ecOLs.version ? ' (Version ' + ecOLs.version + ')' : '') + '. „Mein Tag“ zeigt deine Termine; ins Outlook schreibt das Cockpit nur auf deinen Klick.';
+  return 'Outlook gibt es in der Desktop-App „Engineering Cockpit“: dort zeigt „Mein Tag“ deine Termine, Fokuszeiten und Besprechungen landen in Outlook, Mail-Entwürfe öffnen sich dort. Im Browser ist Outlook ausgeblendet. Download: ' + EC_DL;
+}
+
+// ---------- Outlook-Mails → KI-Antwortentwürfe (nur Desktop-App, nur mit „KI-Hilfe mit Outlook“) ----------
+// Die App liest ungelesene Mails (7 Tage), überspringt Newsletter und automatische Mails, ordnet sie einem Projekt zu
+// und lässt die KI auf dem Server nacheinander einen Entwurf schreiben. Gesendet wird nie automatisch.
+const ecMB = { list: [], err: '', at: 0, busy: false, dr: {} };
+const EC_AUTO_VON = /no-?reply|do-?not-?reply|newsletter|news@|notification|notify|benachrichtigung|mailer-daemon|postmaster|@microsoft\.com|microsoftonline|power ?apps|power ?automate|sharepoint|yammer|linkedin|xing|marketing|bounce/i;
+const EC_AUTO_BETR = /newsletter|abwesenheit|out of office|automatische antwort|automatic reply|unzustellbar|undeliverable|delivery status|abonnement|unsubscribe|webinar/i;
+function ecMailAuto(m) { return (m.klasse && !/^IPM\.Note/i.test(m.klasse)) || EC_AUTO_VON.test((m.von || '') + ' ' + (m.adresse || '')) || EC_AUTO_BETR.test(m.betreff || '') || /abmelden|unsubscribe|abbestellen/i.test(String(m.text || '').slice(-1500)); }
+function ecMailWann(iso) { if (!iso) return ''; const d = new Date(iso); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '. ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function ecMailLoad(app) {
+  if (!window.ecDesktop || !window.ecDesktop.outlook || !window.ecDesktop.outlook.mails || ecMB.busy) return;
+  const P = app.state.kiPref || {}; if (!P.outlook || !P.drafts || P.replies === false) return;
+  if (window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.ki === false) { ecMB.list = []; ecMB.err = 'Die KI-Hilfe ist für deine Firma ausgeschaltet.'; return; }
+  ecMB.busy = true;
+  window.ecDesktop.outlook.mails(7, 25).then(r => {
+    ecMB.busy = false; ecMB.at = Date.now();
+    if (!r || r.fehler) { ecMB.err = (r && r.fehler) || 'Outlook antwortet nicht.'; app.setState({ olRev: Date.now() }); return; }
+    ecMB.list = (Array.isArray(r.mails) ? r.mails : (r.mails ? [r.mails] : [])).filter(m => m && m.id && !ecMailAuto(m));
+    ecMB.err = ''; app.setState({ olRev: Date.now() }); ecMailKi(app);
+  }, () => { ecMB.busy = false; });
+}
+let ecMailKiLaeuft = false;
+function ecMailKi(app) {
+  if (ecMailKiLaeuft) return;
+  const m = ecMB.list.find(x => !ecMB.dr[x.id] && !(app.state.drState || {})['m:' + x.id]); if (!m) return;
+  ecMailKiLaeuft = true; ecMB.dr[m.id] = { busy: true }; app.setState({ olRev: Date.now() });
+  let u = null; try { u = ecFindProj(app, (m.betreff || '') + ' ' + String(m.text || '').slice(0, 3000)); } catch (e) { u = null; }
+  let fakten = ''; try { fakten = u ? ecProjFakten(app, u) : ecMeineFakten(app); } catch (e) { fakten = ''; }
+  const eingabe = 'E-Mail von ' + (m.von || m.adresse || 'unbekannt') + ' am ' + ecMailWann(m.zeit) + '\nBetreff: ' + (m.betreff || '') + '\n\n' + String(m.text || '').slice(0, 3500)
+    + (fakten ? '\n\nFakten aus dem Cockpit (nur diese verwenden):\n' + fakten : '');
+  const fertig = (text, err) => { ecMB.dr[m.id] = { text: text || '', err: err || '', proj: u ? u.name : '' }; ecMailKiLaeuft = false; app.setState({ olRev: Date.now() }); setTimeout(() => ecMailKi(app), 200); };
+  fetch('api/v1/ki/text', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aufgabe: 'mailantwort', eingabe }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => (ok && j.text ? fertig(j.text) : fertig('', j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.')))
+    .catch(() => fertig('', 'Server nicht erreichbar.'));
+}
+function ecMailDrafts(app) {
+  if (!window.ecDesktop) return [];
+  return ecMB.list.map(m => {
+    const d = ecMB.dr[m.id], warte = !d || d.busy, vn = String(m.von || '').replace(/^.*,\s*/, '').split(' ')[0] || '';
+    const text = warte ? '' : (d.text || ('Hallo ' + vn + ',\n\n[bitte ergänzen]\n\nViele Grüße'));
+    return { id: 'm:' + m.id, olId: m.id, kind: 'Antwort auf Mail', icon: '✉', ch: 'mail', pref: 'replies',
+      to: (m.von || '') + (m.adresse && m.adresse !== m.von ? ' <' + m.adresse + '>' : ''),
+      subject: /^(aw|re|antw|wg|fw):/i.test(m.betreff || '') ? m.betreff : 'AW: ' + (m.betreff || '(ohne Betreff)'),
+      why: (warte ? '⏳ Die KI schreibt gerade den Entwurf … ' : (d.err ? 'KI nicht verfügbar (' + d.err + '), Vorlage zum Ausfüllen. ' : ''))
+        + (d && d.proj ? 'Passt zu Projekt „' + d.proj + '“.' : 'Ungelesene Mail, keinem Projekt zugeordnet.'),
+      orig: { from: (m.von || '') + (m.adresse ? ' <' + m.adresse + '>' : ''), when: ecMailWann(m.zeit), subject: m.betreff || '', text: String(m.text || '').trim().slice(0, 1500) },
+      vars: [['Entwurf', text]] };
+  });
+}
+function ecMailOpen(app, d, text, done) {
+  app.setState({ drMsg: 'Öffne die Antwort in Outlook …' });
+  window.ecDesktop.outlook.antworten({ id: d.olId, text }).then(r => (r && r.fehler ? app.setState({ drMsg: 'Outlook: ' + r.fehler })
+    : done('outlook', 'Die Antwort auf „' + d.orig.subject + '“ ist in Outlook geöffnet, dein Text steht über der Originalmail. Dort prüfen und selbst senden.')));
+}
+function ecMailNote() {
+  if (!window.ecDesktop) return 'Antwortentwürfe auf deine Mails gibt es in der Desktop-App „Engineering Cockpit“: Sie liest deine ungelesenen Outlook-Mails, die KI schreibt einen Vorschlag, und „In Outlook öffnen“ öffnet die Antwort auf die Originalmail. Download: ' + EC_DL;
+  return (ecMB.err ? 'Outlook: ' + ecMB.err + ' ' : '') + 'Die Desktop-App liest deine ungelesenen Mails der letzten 7 Tage aus Outlook (ohne Newsletter und automatische Mails). Die KI auf dem Cockpit-Server schreibt einen Vorschlag mit Fakten aus deinen Projekten; fehlende Angaben stehen als [bitte ergänzen] drin. „In Outlook öffnen“ öffnet die Antwort auf die Originalmail. Senden kannst nur du.';
+}
+
+// ---------- Profil › Meine Daten: Konto löschen (Export ist ein direkter Download) ----------
+function ecDsgVals(app) {
+  const s = app.state;
+  return {
+    best: s.dsgBest || '', msg: s.dsgMsg || '',
+    setBest: e => app.setState({ dsgBest: e && e.target ? e.target.value : '', dsgMsg: '' }),
+    del: () => {
+      if (!(s.dsgBest || '').trim()) return app.setState({ dsgMsg: 'Bitte zur Bestätigung deine E-Mail-Adresse eintragen.' });
+      if (!window.confirm('Konto wirklich endgültig löschen? Das lässt sich nicht rückgängig machen.')) return;
+      fetch('api/v1/ich/loeschen', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bestaetigung: s.dsgBest }) })
+        .then(r => r.json().then(j => [r.ok, j]))
+        .then(([ok, j]) => { if (!ok) return app.setState({ dsgMsg: j.fehler || j.detail || 'Löschen fehlgeschlagen.' }); try { localStorage.clear(); } catch (e) { /* egal */ } location.replace(location.pathname); })
+        .catch(() => app.setState({ dsgMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+    }
+  };
+}
+
+// ---------- Profil › Firma: Firmenbereich selbst anlegen ----------
+function ecFirmaVals(app) {
+  const s = app.state, f = (window.ecMe && window.ecMe.firma) || null;
+  return {
+    drin: !!f, frei: !f, name: f ? f.name : '', rolle: f ? (f.rolle === 'admin' ? 'Admin' : 'Mitglied') : '',
+    wert: s.fgrName || '', msg: s.fgrMsg || '',
+    setWert: e => app.setState({ fgrName: e && e.target ? e.target.value : '', fgrMsg: '' }),
+    go: () => {
+      const n = (s.fgrName || '').trim(); if (n.length < 2) return app.setState({ fgrMsg: 'Bitte den Namen der Firma eingeben.' });
+      if (!window.confirm('Firmenbereich „' + n + '“ anlegen? Du wirst Admin dieser Firma.')) return;
+      fetch('api/v1/firma/gruenden', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: n }) })
+        .then(r => r.json().then(j => [r.ok, j]))
+        .then(([ok, j]) => (ok ? location.reload() : app.setState({ fgrMsg: j.fehler || j.detail || 'Anlegen fehlgeschlagen.' })))
+        .catch(() => app.setState({ fgrMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+    }
+  };
 }
 
 return Component;

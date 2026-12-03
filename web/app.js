@@ -1,9 +1,9 @@
-/* Engineering Cockpit – App, Stand 2026-12-03 08:13 */
+/* Engineering Cockpit – App, Stand 2026-12-03 08:23 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
 function D(s) { const p = String(s || (typeof EC_TODAY !== 'undefined' ? EC_TODAY : '2026-11-13')).slice(0, 10).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
-const TODAY_ISO = (typeof EC_REAL !== 'undefined' && EC_REAL) ? EC_TODAY : '' + TODAY_ISO + ''; const TODAY = D(TODAY_ISO); const TODAY_DM = fmt(TODAY), TODAY_DE = fmt(TODAY) + TODAY.getFullYear();
+const TODAY_ISO = (typeof EC_REAL !== 'undefined' && EC_REAL) ? EC_TODAY : '2026-11-13'; const TODAY = D(TODAY_ISO); const TODAY_DM = fmt(TODAY), TODAY_DE = fmt(TODAY) + TODAY.getFullYear();
 const START = D('2026-09-01');
 const END = D('2027-02-01');
 const SPAN = Math.round((END - START) / DAY);

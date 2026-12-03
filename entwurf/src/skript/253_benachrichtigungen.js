@@ -1,7 +1,7 @@
 
     // Benachrichtigungen
     const ntRead = s.ntfRead || {};
-    const NTF = [
+    const NTF = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecNtf(this) : [
       ['n1', 'mention', '@', 'T. Brandt hat dich erwähnt: „Bitte bis Montag freigeben.“', 'Review Stromlaufplan =S1', 'vor 20 Min.', () => this.openTask('t1', 'start')],
       ['n2', 'freigabe', '✔', 'Freigabe nötig: Rechnung Bosch Rexroth 18.400 €', 'SM42 · wartet seit 2 Tagen', 'vor 1 Std.', () => this.setState({ screen: 'eingang', panel: null })],
       ['n3', 'frist', '⏰', 'Morgen fällig: SPS-Update Presse 3 einspielen', 'Team Automatisierung', 'vor 2 Std.', () => this.setState({ screen: 'teams', team: 'automatisierung', panel: null })],

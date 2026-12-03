@@ -1,6 +1,6 @@
 
     // Personen (Auslastung je Woche, Aufgaben per Ziehen neu zuweisen)
-    const WEEKS = [['KW 46', '2026-11-09'], ['KW 47', '2026-11-16'], ['KW 48', '2026-11-23'], ['KW 49', '2026-11-30'], ['KW 50', '2026-12-07'], ['KW 51', '2026-12-14']];
+    const WEEKS = [[((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46'), '2026-11-09'], ['KW 47', '2026-11-16'], ['KW 48', '2026-11-23'], ['KW 49', '2026-11-30'], ['KW 50', '2026-12-07'], ['KW 51', '2026-12-14']];
     const weekOf = x => { const d = D(x.due); if (d < D(WEEKS[1][1])) return 0; for (let j = WEEKS.length - 1; j >= 0; j--) if (d >= D(WEEKS[j][1])) return d < new Date(D(WEEKS[j][1]).getTime() + 7 * DAY) ? j : -1; return -1; };
     const shareOf = p => ((PSHARE[mvPk] || {})[p] || 0.5);
     const people = uniq(ctxTasks.map(ownerOf).concat(ctxTasks.reduce((a, x) => a.concat(this.coOf(x)), []))).sort((a, b) => (a === 'Du' ? -1 : (b === 'Du' ? 1 : a.localeCompare(b))));

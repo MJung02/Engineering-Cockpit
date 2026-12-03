@@ -5,7 +5,7 @@
             <button onClick="{{goProjekte}}" style="align-self: flex-start; border: 0; background: transparent; padding: 4px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Projekte</button>
             <div>
               <h1 style="margin: 0; font-size: 28px; font-weight: 700">Projekt einreichen</h1>
-              <div style="color: {{t.muted}}; margin-top: 4px">Geht an deinen Chef H. Lorenz. Du kannst jederzeit als Entwurf speichern und siehst danach unter „Meine Anträge“ den Stand.</div>
+              <div style="color: {{t.muted}}; margin-top: 4px">Geht an deinen Chef {{ecChef}}. Du kannst jederzeit als Entwurf speichern und siehst danach unter „Meine Anträge“ den Stand.</div>
             </div>
             <ol aria-label="Schritte" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none">
               <sc-for list="{{aSteps}}" as="st" hint-placeholder-count="4">
@@ -106,7 +106,7 @@
                 <div style="display: grid; grid-template-columns: 140px 1fr; gap: 8px 14px; font-size: 14px">
                   <sc-for list="{{aSum}}" as="r" hint-placeholder-count="6"><span style="color: {{t.muted}}">{{r.k}}</span><span style="font-weight: 600">{{r.v}}</span></sc-for>
                 </div>
-                <div style="padding: 12px 14px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px">Nach dem Einreichen bekommt H. Lorenz den Antrag in den Posteingang. Rückfragen kommen als Kommentar zu dir zurück.</div>
+                <div style="padding: 12px 14px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px">Nach dem Einreichen bekommt {{ecChef}} den Antrag in den Posteingang. Rückfragen kommen als Kommentar zu dir zurück.</div>
               </sc-if>
 
               <sc-if value="{{aHasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 14px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font-size: 13px; font-weight: 600">{{aMsg}}</div></sc-if>

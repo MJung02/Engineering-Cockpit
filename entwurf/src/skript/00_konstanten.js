@@ -1,7 +1,7 @@
 
 const DAY = 86400000;
-function D(s) { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
-const TODAY = D('2026-11-13');
+function D(s) { const p = String(s || (typeof EC_TODAY !== 'undefined' ? EC_TODAY : '2026-11-13')).slice(0, 10).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+const TODAY_ISO = (typeof EC_REAL !== 'undefined' && EC_REAL) ? EC_TODAY : '2026-11-13'; const TODAY = D(TODAY_ISO); const TODAY_DM = fmt(TODAY), TODAY_DE = fmt(TODAY) + TODAY.getFullYear();
 const START = D('2026-09-01');
 const END = D('2027-02-01');
 const SPAN = Math.round((END - START) / DAY);
@@ -68,7 +68,7 @@ if (typeof document !== 'undefined' && !window.__ecKeys) { window.__ecKeys = tru
 }
 const PCODE = { 'SM42 Schraubstation': 'SM42', 'Retrofit Linie 2': 'RL2', 'Prüfstand Drehmoment': 'PD', 'Instandhaltung Halle 2': 'IH', 'Ohne Projekt': 'ICH', 'MES-Anbindung Halle 1': 'MES' }, KCNT = {};
 const LNK_SEED = { t12: [['blockiert durch', 't1']] };
-const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['13.11. 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };
+const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['' + TODAY_DM + ' 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };
 const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true], ['abwesenheit', '🏖', 'Abwesenheit', true]];
 const PRIO = { 'Dringend': '#C50F1F', 'Hoch': '#5B2D90', 'Mittel': '#0E6E7A', 'Niedrig': '#5C5C5C' }; const PRIO0 = Object.assign({}, PRIO);
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
@@ -109,19 +109,19 @@ const AV = { 'Du': '#5B2D90', 'T. Brandt': '#0E6E7A', 'S. Keller': '#A33F06', 'L
 function ini(n) { return n === 'Du' ? 'DU' : (n === 'System' ? 'EC' : n.split(/[ .]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase()); }
 
 const TR = {
-  de: { start: 'Start', arbeit: 'Meine Arbeit', projekte: 'Projekte', teams: 'Teams', wissen: 'Wissen', berichte: 'Berichte', eingang: 'Posteingang', search: 'Projekte, Aufgaben, Wissen durchsuchen', neu: 'Neu', greeting: 'Guten Morgen', date: 'Freitag, 13. November 2026', tabs: ['Übersicht', 'Aufgaben', 'Planung', 'Team', 'Analyse', 'Dokumente', 'Finanzen'] },
-  en: { start: 'Home', arbeit: 'My work', projekte: 'Projects', teams: 'Teams', wissen: 'Knowledge', berichte: 'Reports', eingang: 'Inbox', search: 'Search projects, tasks, knowledge', neu: 'New', greeting: 'Good morning', date: 'Friday, 13 November 2026', tabs: ['Overview', 'Tasks', 'Planning', 'Team', 'Analysis', 'Documents', 'Finance'] },
-  es: { start: 'Inicio', arbeit: 'Mi trabajo', projekte: 'Proyectos', teams: 'Equipos', wissen: 'Conocimiento', berichte: 'Informes', eingang: 'Bandeja de entrada', search: 'Buscar proyectos, tareas, conocimiento', neu: 'Nuevo', greeting: 'Buenos días', date: 'Viernes, 13 de noviembre de 2026', tabs: ['Resumen', 'Tareas', 'Planificación', 'Equipo', 'Análisis', 'Documentos', 'Finanzas'] },
-  pl: { start: 'Start', arbeit: 'Moja praca', projekte: 'Projekty', teams: 'Zespoły', wissen: 'Wiedza', berichte: 'Raporty', eingang: 'Skrzynka odbiorcza', search: 'Szukaj projektów, zadań, wiedzy', neu: 'Nowy', greeting: 'Dzień dobry', date: 'Piątek, 13 listopada 2026', tabs: ['Przegląd', 'Zadania', 'Planowanie', 'Zespół', 'Analiza', 'Dokumenty', 'Finanse'] },
-  tr: { start: 'Başlangıç', arbeit: 'İşlerim', projekte: 'Projeler', teams: 'Ekipler', wissen: 'Bilgi', berichte: 'Raporlar', eingang: 'Gelen kutusu', search: 'Proje, görev ve bilgi ara', neu: 'Yeni', greeting: 'Günaydın', date: '13 Kasım 2026, Cuma', tabs: ['Genel bakış', 'Görevler', 'Planlama', 'Ekip', 'Analiz', 'Belgeler', 'Finans'] }
+  de: { start: 'Start', arbeit: 'Meine Arbeit', projekte: 'Projekte', teams: 'Teams', wissen: 'Wissen', berichte: 'Berichte', eingang: 'Posteingang', search: 'Projekte, Aufgaben, Wissen durchsuchen', neu: 'Neu', greeting: 'Guten Morgen', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Freitag, 13. November 2026'), tabs: ['Übersicht', 'Aufgaben', 'Planung', 'Team', 'Analyse', 'Dokumente', 'Finanzen'] },
+  en: { start: 'Home', arbeit: 'My work', projekte: 'Projects', teams: 'Teams', wissen: 'Knowledge', berichte: 'Reports', eingang: 'Inbox', search: 'Search projects, tasks, knowledge', neu: 'New', greeting: 'Good morning', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Friday, 13 November 2026'), tabs: ['Overview', 'Tasks', 'Planning', 'Team', 'Analysis', 'Documents', 'Finance'] },
+  es: { start: 'Inicio', arbeit: 'Mi trabajo', projekte: 'Proyectos', teams: 'Equipos', wissen: 'Conocimiento', berichte: 'Informes', eingang: 'Bandeja de entrada', search: 'Buscar proyectos, tareas, conocimiento', neu: 'Nuevo', greeting: 'Buenos días', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Viernes, 13 de noviembre de 2026'), tabs: ['Resumen', 'Tareas', 'Planificación', 'Equipo', 'Análisis', 'Documentos', 'Finanzas'] },
+  pl: { start: 'Start', arbeit: 'Moja praca', projekte: 'Projekty', teams: 'Zespoły', wissen: 'Wiedza', berichte: 'Raporty', eingang: 'Skrzynka odbiorcza', search: 'Szukaj projektów, zadań, wiedzy', neu: 'Nowy', greeting: 'Dzień dobry', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Piątek, 13 listopada 2026'), tabs: ['Przegląd', 'Zadania', 'Planowanie', 'Zespół', 'Analiza', 'Dokumenty', 'Finanse'] },
+  tr: { start: 'Başlangıç', arbeit: 'İşlerim', projekte: 'Projeler', teams: 'Ekipler', wissen: 'Bilgi', berichte: 'Raporlar', eingang: 'Gelen kutusu', search: 'Proje, görev ve bilgi ara', neu: 'Yeni', greeting: 'Günaydın', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '13 Kasım 2026, Cuma'), tabs: ['Genel bakış', 'Görevler', 'Planlama', 'Ekip', 'Analiz', 'Belgeler', 'Finans'] }
 };
 const LANGS = [['de', 'DE', 'Deutsch'], ['en', 'EN', 'English'], ['es', 'ES', 'Español'], ['pl', 'PL', 'Polski'], ['tr', 'TR', 'Türkçe']];
 
 const TASKS = [
   { id: 't1', title: 'Stromlaufplan Schutztür freigeben', proj: 'SM42 Schraubstation', due: '2026-11-10', bucket: 'Fokus', prio: 'Hoch', owner: 'Du', mine: true, ms: 'm22', desc: 'Freigabe des Stromlaufplans für die Schutztürüberwachung nach dem Review durch T. Brandt. Blockiert das Gate G2.' },
   { id: 't2', title: 'Angebot Servoantriebe nachfassen', proj: 'SM42 Schraubstation', due: '2026-11-11', bucket: 'Warten auf', prio: 'Mittel', owner: 'Du', mine: true, ms: 'm32', desc: 'Rückmeldung des Lieferanten steht seit 04.11. aus. Ohne Bestellung bis 20.11. verschiebt sich die Montage.' },
-  { id: 't3', title: 'SPS-Baustein FB_Zuführung testen', proj: 'SM42 Schraubstation', due: '2026-11-13', bucket: 'Fokus', prio: 'Hoch', owner: 'Du', mine: true, ms: 'm51', desc: 'Test am Simulationsmodell: Teilezuführung, Leerfahrt, Störungsquittierung.' },
-  { id: 't4', title: 'Wartung Presse 3: Hydrauliköl wechseln', proj: 'Instandhaltung Halle 2', due: '2026-11-13', bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Wartungsplan alle 2.000 Betriebsstunden. Zertifikat Hydraulik erforderlich.' },
+  { id: 't3', title: 'SPS-Baustein FB_Zuführung testen', proj: 'SM42 Schraubstation', due: TODAY_ISO, bucket: 'Fokus', prio: 'Hoch', owner: 'Du', mine: true, ms: 'm51', desc: 'Test am Simulationsmodell: Teilezuführung, Leerfahrt, Störungsquittierung.' },
+  { id: 't4', title: 'Wartung Presse 3: Hydrauliköl wechseln', proj: 'Instandhaltung Halle 2', due: TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Wartungsplan alle 2.000 Betriebsstunden. Zertifikat Hydraulik erforderlich.' },
   { id: 't5', title: 'FAT-Checkliste vorbereiten', proj: 'SM42 Schraubstation', due: '2026-11-17', bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: 'g3', desc: 'Prüfschritte aus dem Lastenheft ableiten und mit dem Kunden abstimmen.' },
   { id: 't6', title: 'Review Lastenheft Kapitel 4', proj: 'Retrofit Linie 2', due: '2026-11-19', bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Anforderungen an die neue Sicherheitssteuerung prüfen.' },
   { id: 't7', title: 'Schulung TIA Portal für das Team planen', proj: 'Team Automatisierung', due: '2026-11-30', bucket: 'Backlog', prio: 'Niedrig', owner: 'Du', mine: true, ms: null, desc: 'Termin und Inhalte mit dem Teamleiter abstimmen.' },
@@ -168,10 +168,10 @@ const SUPPLIERS = [['Würth', '70012', 'Normteile, Befestigung'], ['Festo', '701
   ['Hoffmann Group', '70124', 'Werkzeug'], ['Bürkert', '70137', 'Ventile'], ['Schunk', '70150', 'Greifer, Spanntechnik'], ['ifm electronic', '70163', 'Sensorik'], ['Hydac', '70171', 'Hydraulik, Filter'],
   ['TÜV Rheinland', '70185', 'Prüfung, Abnahme'], ['Conrad Electronic', '70199', 'Elektronik, Kleinteile'], ['Mercateo', '70203', 'Büro, Verbrauch'], ['Deutsche Bahn', '70220', 'Reisekosten'], ['Hotel Lindenhof', '70231', 'Reisekosten']];
 const AKTE_SEED = {
-  't:t1': { doku: [['Protokoll', 'T. Brandt', '12.11. 15:40', 'Review Stromlaufplan =S1 v3: Schutztürkreis K3 und K7 prüfen, sonst in Ordnung.']], files: [['PDF', 'Stromlaufplan_S1_v3.pdf', '1,2 MB', 'T. Brandt', '11.11.']], times: [['12.11.', 'Du', 1.5, 'Review vorbereitet'], ['13.11.', 'Du', 0.5, '']] },
+  't:t1': { doku: [['Protokoll', 'T. Brandt', '12.11. 15:40', 'Review Stromlaufplan =S1 v3: Schutztürkreis K3 und K7 prüfen, sonst in Ordnung.']], files: [['PDF', 'Stromlaufplan_S1_v3.pdf', '1,2 MB', 'T. Brandt', '11.11.']], times: [['12.11.', 'Du', 1.5, 'Review vorbereitet'], [TODAY_DM, 'Du', 0.5, '']] },
   't:t4': { files: [['IMG', 'Presse3_Oelstand.jpg', '2,3 MB', 'K. Weber', '12.11.'], ['IMG', 'Presse3_Typenschild.jpg', '1,9 MB', 'K. Weber', '12.11.']], doku: [['Messwert', 'K. Weber', '12.11. 06:20', 'Ölstand Min-Marke, Öltemperatur 54 °C, keine Leckage sichtbar.']] },
   't:t12': { files: [['PDF', 'Pneumatikplan_v2_Anmerkungen.pdf', '860 KB', 'S. Keller', '10.11.']], times: [['10.11.', 'S. Keller', 2, 'Prüfung, Ventilinsel zu klein']] },
-  'n:m32': { files: [['PDF', 'Angebot_Rexroth_2026-118.pdf', '420 KB', 'Du', '04.11.']], inv: [['Bosch Rexroth', 18400, 'Material', 'bei H. Lorenz', 'über 5.000 €: Freigabe Bereichsleitung']], doku: [['Entscheidung', 'Du', '04.11. 10:12', 'Servoantriebe von Rexroth statt Siemens: Lieferzeit 3 statt 9 Wochen, Mehrpreis 6 %.']] },
+  'n:m32': { files: [['PDF', 'Angebot_Rexroth_2026-118.pdf', '420 KB', 'Du', '04.11.']], inv: [['Bosch Rexroth', 18400, 'Material', 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '', 'über 5.000 €: Freigabe Bereichsleitung']], doku: [['Entscheidung', 'Du', '04.11. 10:12', 'Servoantriebe von Rexroth statt Siemens: Lieferzeit 3 statt 9 Wochen, Mehrpreis 6 %.']] },
   'n:m42': { doku: [['Notiz', 'L. Wagner', '11.11. 14:05', 'Grundgestell ist geliefert, Montage startet nach Freigabe Pneumatikplan.']], files: [['IMG', 'Grundgestell_Anlieferung.jpg', '3,1 MB', 'L. Wagner', '11.11.']], inv: [['Würth', 1480, 'Material', 'freigegeben', 'Normteile, von dir freigegeben']] },
   'n:m23': { doku: [['Protokoll', 'T. Brandt', '10.11. 09:00', 'Gate-Vorbereitung: 4 von 5 Punkten erfüllt, Stromlaufplan offen.']] }
 };
@@ -207,7 +207,7 @@ const TEAMS = {
     levels: { 'R. Fischer': [3, 3, 3, 3, 2], 'K. Weber': [4, 1, 2, 2, 3], 'A. Schulz': [1, 2, 3, 4, 1], 'D. Petrov': [2, 4, 3, 3, 1] },
     inbox: [
       { id: 'b1', type: 'Störung', typeBg: RED, title: 'Förderband 4: Antrieb blockiert', needs: 'Mechanik ≥ 3, Elektrik ≥ 2', due: 'heute', suggest: 'A. Schulz (Mechanik 4, Frühschicht)', sug: 'A. Schulz' },
-      { id: 'b2', type: 'Wartung', typeBg: '#0E6E7A', title: 'Presse 3: Hydrauliköl wechseln', needs: 'Hydraulik ≥ 3, Zertifikat Hydraulik', due: '13.11.', suggest: 'D. Petrov (Hydraulik 4, Zertifikat gültig)', sug: 'D. Petrov' },
+      { id: 'b2', type: 'Wartung', typeBg: '#0E6E7A', title: 'Presse 3: Hydrauliköl wechseln', needs: 'Hydraulik ≥ 3, Zertifikat Hydraulik', due: TODAY_DM, suggest: 'D. Petrov (Hydraulik 4, Zertifikat gültig)', sug: 'D. Petrov' },
       { id: 'b3', type: 'Auftrag', typeBg: '#0F6CBD', title: 'Lichtschranke Tor 2 tauschen', needs: 'Elektrik ≥ 3, Schaltberechtigung', due: '18.11.', suggest: 'K. Weber (Elektrik 4, ab KW 49 im Urlaub)', sug: 'K. Weber' } ],
     certs: [['K. Weber', 'Schaltberechtigung', '2026-11-28'], ['D. Petrov', 'Hydraulik-Fachkunde', '2026-12-31'], ['R. Fischer', 'Elektrofachkraft', '2028-03-31']] },
   konstruktion: { name: 'Konstruktion', code: 'KO', color: '#0F6CBD', lead: 'L. Wagner',
@@ -225,7 +225,7 @@ const TEAMS = {
       { id: 'd1', type: 'Bug', typeBg: RED, title: 'MES-Schnittstelle liefert Fehler 500', needs: 'OPC UA ≥ 3', due: '14.11.', suggest: 'E. Lang (OPC UA 3, Backend)', sug: 'E. Lang' } ],
     certs: [] }
 };
-const KWS = ['KW 46', 'KW 47', 'KW 48', 'KW 49', 'KW 50', 'KW 51'];
+const KWS = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecKws() : ['KW 46', 'KW 47', 'KW 48', 'KW 49', 'KW 50', 'KW 51'];
 
 const INBOX = [
   { id: 'i1', type: 'freigabe', typeLabel: 'Freigabe', from: 'T. Brandt', time: 'vor 20 Min.', context: 'SM42 Schraubstation › Gate G2', title: 'Gate G2: Konstruktionsfreigabe', sub: 'Bitte um Freigabe, 4 von 5 Punkten erfüllt', body: 'Die Konstruktion ist bis auf die Freigabe des Stromlaufplans abgeschlossen. Ich bitte um Freigabe mit Auflage, damit die Bestellung der Schaltschrankteile starten kann.' },
@@ -319,14 +319,14 @@ const PORT = [
     demand: { auto: 60, kon: 30, sw: 10 },
     stand: 'Konstruktion abgeschlossen, Elektroplanung bei 80 %. Zwei Aufgaben überfällig.', schritte: 'Servoantriebe bestellen, Schaltschrankbau starten.', bedarf: 'Gate G2 ist seit 10.11. überfällig. Freigabe durch die Geschäftsführung fehlt.' },
   { key: 'rl2', code: 'RL', name: 'Retrofit Linie 2', color: '#0E7A6E', model: 'Scrum', pl: 'T. Brandt', status: 'laufend', start: '2026-09-21', end: '2027-01-08', budget: [96, 180], amp: ['weiss', 'gruen', 'gruen'], next: 'Sprint-4-Review heute',
-    ms: [['2026-10-02', 'Sprint 1', 'erledigt'], ['2026-10-16', 'Sprint 2', 'erledigt'], ['2026-10-30', 'Sprint 3', 'erledigt'], ['2026-11-13', 'Sprint 4 Review', 'plan'], ['2027-01-08', 'Release 1', 'plan']],
+    ms: [['2026-10-02', 'Sprint 1', 'erledigt'], ['2026-10-16', 'Sprint 2', 'erledigt'], ['2026-10-30', 'Sprint 3', 'erledigt'], [TODAY_ISO, 'Sprint 4 Review', 'plan'], ['2027-01-08', 'Release 1', 'plan']],
     demand: { auto: 40, sw: 50 },
     stand: 'Sprint 4 von 8, Velocity im Mittel 23 SP. Inkrement HMI-Grundbild abgenommen.', schritte: 'Review heute, danach Planung Sprint 5 (Safety).', bedarf: '' },
   { key: 'pd', code: 'PD', name: 'Prüfstand Drehmoment', color: '#5B2D90', model: 'V-Modell', pl: 'N. Becker', status: 'laufend', start: '2026-06-01', end: '2027-03-31', budget: [310, 290], amp: ['rot', 'rot', 'weiss'], next: 'Messverstärker-Modul',
     ms: [['2026-06-30', 'Anforderungen abgestimmt', 'erledigt'], ['2026-09-30', 'Systementwurf', 'erledigt'], ['2026-11-06', 'Modulentwurf', 'ueberfaellig'], ['2027-03-31', 'Abnahme beim Kunden', 'plan']],
     demand: { kon: 40, sw: 20, auto: 20 },
     stand: 'Feinentwurf Messverstärker verspätet, Budget um 7 % überschritten.', schritte: 'Modultests vorbereiten, Nachtrag beim Kunden klären.', bedarf: 'Budgetüberschreitung 20 T€: Nachtrag beim Kunden oder interne Freigabe.' },
-  { key: 'ih', code: 'IH', name: 'Instandhaltung Halle 2', color: '#A33F06', model: 'Kanban', pl: 'R. Fischer', status: 'laufend', start: '2026-06-01', end: null, budget: [41, 120], amp: ['weiss', 'gruen', 'weiss'], next: 'Wartung Presse 3 · 13.11.',
+  { key: 'ih', code: 'IH', name: 'Instandhaltung Halle 2', color: '#A33F06', model: 'Kanban', pl: 'R. Fischer', status: 'laufend', start: '2026-06-01', end: null, budget: [41, 120], amp: ['weiss', 'gruen', 'weiss'], next: 'Wartung Presse 3 · ' + TODAY_DM + '',
     ms: [['2026-11-30', 'UVV-Prüfung Hallenkran', 'plan']],
     demand: { ih: 150 },
     stand: '3 von 3 Plätzen „In Arbeit“ belegt, Durchlaufzeit 3,8 Tage.', schritte: 'Ersatzteil Servomotor Presse 2 nachfassen (9 Tage Wartezeit).', bedarf: '' },
@@ -342,7 +342,7 @@ const PORT = [
 const PROJ_OPEN = { sm42: true, rl2: true, pd: true, ih: true };
 PORT.push({ key: 'tl3', code: 'TL', name: 'Teileerkennung Linie 3', color: '#8E562E', model: 'Scrum', pl: 'M. Yilmaz', status: 'genehmigt', start: '2027-02-01', end: '2027-07-30', budget: [0, 85], amp: ['weiss', 'weiss', 'weiss'], next: 'Kick-off 01.02.2027',
   ms: [['2027-02-01', 'Kick-off', 'plan'], ['2027-07-30', 'Abnahme Linie 3', 'plan']], demand: { auto: 20, sw: 15 },
-  stand: 'Antrag von M. Yilmaz genehmigt am 13.11.2026, Bewertung 3,6 von 5.', schritte: 'Backlog anlegen, Kamera-Muster bestellen.', bedarf: '' });
+  stand: 'Antrag von M. Yilmaz genehmigt am ' + TODAY_DE + ', Bewertung 3,6 von 5.', schritte: 'Backlog anlegen, Kamera-Muster bestellen.', bedarf: '' });
 const PORTK = {}; PORT.forEach(x => { PORTK[x.key] = x; });
 function capFill(order) {
   const gap = {}, free = {};
@@ -405,14 +405,14 @@ const WISSEN = [
 const WK = {}; WISSEN.forEach(w => { WK[w.id] = w; });
 
 // ── Aufgaben anlegen und freigeben ──
-const BOSS = { 'Du': 'H. Lorenz', 'S. Keller': 'Du', 'L. Wagner': 'Du', 'T. Brandt': 'L. Wagner', 'M. Yilmaz': 'S. Keller', 'J. Novak': 'S. Keller', 'K. Weber': 'R. Fischer' };
+const BOSS = { 'Du': (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller': 'Du', 'L. Wagner': 'Du', 'T. Brandt': 'L. Wagner', 'M. Yilmaz': 'S. Keller', 'J. Novak': 'S. Keller', 'K. Weber': 'R. Fischer' };
 const TEAM_OF = { 'Du': 'Automatisierung', 'S. Keller': 'Automatisierung', 'M. Yilmaz': 'Automatisierung', 'J. Novak': 'Automatisierung', 'L. Wagner': 'Konstruktion', 'T. Brandt': 'Konstruktion', 'K. Weber': 'Instandhaltung', 'R. Fischer': 'Instandhaltung' };
 const LOAD47 = { 'Du': 86, 'S. Keller': 92, 'L. Wagner': 90, 'T. Brandt': 82, 'M. Yilmaz': 68, 'J. Novak': 74, 'K. Weber': 75 };
 const DIR = (() => { const F = ['Anna', 'Ben', 'Clara', 'David', 'Elena', 'Felix', 'Greta', 'Hannes', 'Ida', 'Jonas', 'Katrin', 'Lukas', 'Mara', 'Nils', 'Olga', 'Paul', 'Rita', 'Sven', 'Tanja', 'Uwe', 'Vera', 'Willi', 'Yasemin', 'Zoe', 'Ahmet'];
   const L = ['Bauer', 'Becker', 'Braun', 'Fuchs', 'Hahn', 'Hartmann', 'Hoffmann', 'Jung', 'Kaiser', 'Klein', 'Koch', 'Krause', 'Lang', 'Lehmann', 'Meyer', 'Müller', 'Neumann', 'Peters', 'Richter', 'Schmitz'];
-  const T = [['Konstruktion', 'L. Wagner'], ['Elektroplanung', 'T. Brandt'], ['Instandhaltung', 'R. Fischer'], ['Qualität', 'H. Lorenz'], ['Einkauf', 'H. Lorenz'], ['Logistik', 'H. Lorenz'], ['Produktion', 'H. Lorenz'], ['IT', 'H. Lorenz'], ['Automatisierung', 'S. Keller'], ['Vertrieb', 'H. Lorenz']];
-  const out = []; for (let i = 0; i < 500; i++) { const n = F[i % F.length] + ' ' + L[Math.floor(i / F.length) % L.length], tm = T[(i * 7) % T.length]; out.push([n, tm[0]]); BOSS[n] = tm[1]; TEAM_OF[n] = tm[0]; LOAD47[n] = 40 + ((i * 37) % 70); } return out; })();
-const NT_PEOPLE = ['M. Yilmaz', 'J. Novak', 'S. Keller', 'L. Wagner', 'K. Weber'];
+  const T = [['Konstruktion', 'L. Wagner'], ['Elektroplanung', 'T. Brandt'], ['Instandhaltung', 'R. Fischer'], ['Qualität', (window.EC_CHEF || 'Geschäftsleitung')], ['Einkauf', (window.EC_CHEF || 'Geschäftsleitung')], ['Logistik', (window.EC_CHEF || 'Geschäftsleitung')], ['Produktion', (window.EC_CHEF || 'Geschäftsleitung')], ['IT', (window.EC_CHEF || 'Geschäftsleitung')], ['Automatisierung', 'S. Keller'], ['Vertrieb', (window.EC_CHEF || 'Geschäftsleitung')]];
+  const out = []; for (let i = 0; i < ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 0 : 500); i++) { const n = F[i % F.length] + ' ' + L[Math.floor(i / F.length) % L.length], tm = T[(i * 7) % T.length]; out.push([n, tm[0]]); BOSS[n] = tm[1]; TEAM_OF[n] = tm[0]; LOAD47[n] = 40 + ((i * 37) % 70); } return out; })();
+const NT_PEOPLE = (typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : ['M. Yilmaz', 'J. Novak', 'S. Keller', 'L. Wagner', 'K. Weber'];
 const P_FAM = [['liste', '☐', 'Liste und Board', 'Aufgaben als Liste und Board mit Buckets. Für kleine Vorhaben ohne Ballast.', '#5C5C5C'], ['kanban', '▥', 'Kanban', 'Laufende Arbeit im Fluss mit WIP-Limits, z. B. Instandhaltung, Support.', '#A33F06'],
   ['wf', '▭', 'Wasserfall', 'Phasen, Meilensteine und Quality Gates im Gantt. Klassisch für Anlagen und Maschinen.', '#0F6CBD'], ['v', 'V', 'V-Modell', 'Anforderungen bis Validierung mit Verfolgbarkeit, z. B. Sicherheitsfunktionen.', '#5B2D90'], ['scrum', '⟳', 'Scrum', 'Sprints mit Backlog, Planning und Review, z. B. Software.', '#0E7A6E']];
 const P_TPL = {
@@ -446,7 +446,7 @@ const DEC_SEED = { sm42: [{ id: 'E-01', t: 'Servoantriebe von Bosch Rexroth stat
 const KST0 = { sm42: '4711-SM', rl2: '4712-RL', pd: '4713-PD', ih: '4720-IH' }, IA0 = { sm42: 'IA-26-0412', pd: 'IA-26-0388' };
 const PSET0 = { sm42: { stufe: 3, mods: {} }, rl2: { stufe: 2, mods: { res: true } }, pd: { stufe: 4, mods: {} }, ih: { stufe: 1, mods: { plan: true, docs: true, zeit: true } } };
 const PCOLORS = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#C50F1F', '#107C10', '#8A3707', '#3B3A39'];
-const KO0 = { status: 'offen', pl: 'M. Yilmaz', due: '2027-01-15', date: '2027-01-12', time: '10:00', dur: 2, place: 'Besprechungsraum 2', ppl: ['M. Yilmaz', 'H. Lorenz', 'S. Keller', 'E. Lang'], agenda: {},
+const KO0 = { status: 'offen', pl: 'M. Yilmaz', due: '2027-01-15', date: '2027-01-12', time: '10:00', dur: 2, place: 'Besprechungsraum 2', ppl: ['M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller', 'E. Lang'], agenda: {},
   goal: 'Roboterzelle Linie 3 erkennt Teile per Kamera und wechselt den Greifer ohne Werkzeug, damit die Umrüstzeit sinkt.', ef: [], us: [], out: [], risks: [], model: null, vorlage: null, invited: false };
 const NT_PROJ = ['Ohne Projekt', 'SM42 Schraubstation', 'Retrofit Linie 2', 'Prüfstand Drehmoment', 'Instandhaltung Halle 2'];
 const NT_H = [2, 4, 8, 16];
@@ -458,7 +458,7 @@ const REQ_ME = [
 
 // ── Verwaltung: Organisation ──
 const ORG_UNITS = [
-  { id: 'gf', name: 'Geschäftsführung', lead: 'H. Lorenz', parent: null, color: '#3B3A39' },
+  { id: 'gf', name: 'Geschäftsführung', lead: (window.EC_CHEF || 'Geschäftsleitung'), parent: null, color: '#3B3A39' },
   { id: 'tech', name: 'Bereich Technik', lead: 'Du', parent: 'gf', color: '#4A4A8C' },
   { id: 'auto', name: 'Automatisierung', lead: 'S. Keller', parent: 'tech', color: '#5B2D90' },
   { id: 'kon', name: 'Konstruktion', lead: 'L. Wagner', parent: 'tech', color: '#0F6CBD' },
@@ -472,7 +472,7 @@ const FACH = { 'J. Novak': 'N. Becker (Antriebssoftware)', 'F. Roth': 'S. Keller
 const TEAM_LOAD = { auto: '93 %', kon: '84 %', sw: '86 %', ih: '74 %' };
 const AD_GROUPS = [
   { name: 'Gate-Prüfer Elektrik', members: ['S. Keller', 'K. Weber'], used: 'Gate G2 in SM42, Checkliste Inbetriebnahme Schaltschrank' },
-  { name: 'Freigeber Rechnung', members: ['Du', 'H. Lorenz'], used: 'Rechnungen ab 5.000 €, Nachträge' },
+  { name: 'Freigeber Rechnung', members: ['Du', (window.EC_CHEF || 'Geschäftsleitung')], used: 'Rechnungen ab 5.000 €, Nachträge' },
   { name: 'Sicherheitsbeauftragte', members: ['K. Weber', 'A. Schulz'], used: 'Automatisierung „Störung mit Sicherheitsbezug“' }
 ];
 
@@ -504,7 +504,7 @@ const REQS_SM = [
 
 // ── Scrum: Sprints als Meilensteine, Stories als Aufgaben ──
 const SST_BUCKET = { 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' };
-const RL_SPRINTS = [['rS1', 'Sprint 1', '2026-09-21', '2026-10-02'], ['rS2', 'Sprint 2', '2026-10-05', '2026-10-16'], ['rS3', 'Sprint 3', '2026-10-19', '2026-10-30'], ['rS4', 'Sprint 4', '2026-11-02', '2026-11-13'],
+const RL_SPRINTS = [['rS1', 'Sprint 1', '2026-09-21', '2026-10-02'], ['rS2', 'Sprint 2', '2026-10-05', '2026-10-16'], ['rS3', 'Sprint 3', '2026-10-19', '2026-10-30'], ['rS4', 'Sprint 4', '2026-11-02', TODAY_ISO],
   ['rS5', 'Sprint 5', '2026-11-16', '2026-11-27'], ['rS6', 'Sprint 6', '2026-11-30', '2026-12-11'], ['rS7', 'Sprint 7', '2026-12-14', '2026-12-23'], ['rS8', 'Sprint 8', '2027-01-04', '2027-01-08']];
 const RL_CHILD = RL_SPRINTS.map(([id, name, a, b], i) => { const n = { id, name, type: 'ms', start: a, end: b, owner: 'Du', tasks: [], done: i < 3, rl: true }; NODE[id] = n; PARENT[id] = 'rR1'; return n; });
 NODE.rREL = { id: 'rREL', name: 'Release 1 (HMI, Safety)', type: 'gate', start: '2027-01-08', end: '2027-01-08', owner: 'Du', tasks: [], rl: true }; PARENT.rREL = 'rR1';
@@ -512,7 +512,7 @@ const RL_TREE = [{ id: 'rR1', name: 'Release 1', type: 'phase', start: '2026-09-
 NODE.rR1 = RL_TREE[0];
 Object.keys(STORIES).forEach((sid, i) => {
   const st = STORIES[sid], id = 'rt' + sid, sp = st.sprint === 4 ? 'rS4' : null;
-  const x = { id, title: st.key + ' ' + st.title, proj: 'Retrofit Linie 2', due: st.sprint === 4 ? '2026-11-13' : (i < 7 ? '2026-11-27' : '2026-12-11'), bucket: 'Backlog',
+  const x = { id, title: st.key + ' ' + st.title, proj: 'Retrofit Linie 2', due: st.sprint === 4 ? TODAY_ISO : (i < 7 ? '2026-11-27' : '2026-12-11'), bucket: 'Backlog',
     prio: st.mo === 'Must' ? 'Hoch' : (st.mo === 'Should' ? 'Mittel' : 'Niedrig'), owner: st.owner, mine: false, ms: sp, story: sid, est: st.sp * 3,
     desc: 'Als ' + st.role + ' möchte ich ' + st.goal + ', damit ' + st.benefit + '.' };
   TASKS.push(x); TASK[id] = x; if (sp) NODE[sp].tasks.push(id);
@@ -520,14 +520,14 @@ Object.keys(STORIES).forEach((sid, i) => {
 
 // ── Kanban: Karten als Aufgaben, Wartungstermine als Meilensteine ──
 const KB_BUCKET = { neu: 'Backlog', eingang: 'Backlog', geplant: 'Backlog', arbeit: 'Fokus', teile: 'Warten auf', erledigt: 'Erledigt' };
-const IH_DUE = { k1: '2026-11-13', k4: '2026-11-16', k7: '2026-11-17', k2: '2026-11-13', k6: '2026-11-30', k5: '2026-11-20', k11: '2026-11-19', k3: '2026-11-18', k8: '2026-11-12', k9: '2026-11-10', k10: '2026-11-12', k12: '2026-11-13' };
+const IH_DUE = { k1: TODAY_ISO, k4: '2026-11-16', k7: '2026-11-17', k2: TODAY_ISO, k6: '2026-11-30', k5: '2026-11-20', k11: '2026-11-19', k3: '2026-11-18', k8: '2026-11-12', k9: '2026-11-10', k10: '2026-11-12', k12: TODAY_ISO };
 const IH_EST = { 'Störung': 3, 'Wartung': 4, 'Auftrag': 2 };
-const IH_MS = [['iW1', 'Ölwechsel Presse 3', '2026-11-13', '2026-11-13', 'gate', 'D. Petrov', ['k2']], ['iW2', 'UVV-Prüfung Hallenkran', '2026-11-23', '2026-11-30', 'ms', 'R. Fischer', ['k6']],
+const IH_MS = [['iW1', 'Ölwechsel Presse 3', TODAY_ISO, TODAY_ISO, 'gate', 'D. Petrov', ['k2']], ['iW2', 'UVV-Prüfung Hallenkran', '2026-11-23', '2026-11-30', 'ms', 'R. Fischer', ['k6']],
   ['iW3', 'Jahreswartung Kompressoren', '2026-12-07', '2026-12-15', 'ms', 'A. Schulz', ['k5']], ['iW4', 'Großinspektion Presse 2 (Betriebsruhe)', '2026-12-21', '2026-12-31', 'ms', 'D. Petrov', ['k8']],
   ['iW5', 'DGUV V3 ortsveränderliche Geräte', '2027-01-11', '2027-01-22', 'ms', 'K. Weber', []]];
 const IH_MS_OF = {}; IH_MS.forEach(m => m[6].forEach(k => { IH_MS_OF[k] = m[0]; }));
 const IH_CHILD = IH_MS.map(([id, name, a, b, type, owner]) => { const n = { id, name, type, start: a, end: b, owner, tasks: [], ih: true }; NODE[id] = n; PARENT[id] = 'iP'; return n; });
-const IH_TREE = [{ id: 'iP', name: 'Wartungsplan Halle 2', type: 'phase', start: '2026-11-13', end: '2027-01-22', owner: 'R. Fischer', children: IH_CHILD, ih: true }];
+const IH_TREE = [{ id: 'iP', name: 'Wartungsplan Halle 2', type: 'phase', start: TODAY_ISO, end: '2027-01-22', owner: 'R. Fischer', children: IH_CHILD, ih: true }];
 NODE.iP = IH_TREE[0];
 KB.forEach(k => {
   const id = 'ik' + k.id, ms = IH_MS_OF[k.id] || null;
@@ -549,9 +549,9 @@ const PSHARE = {
 const PNAME_OF = { sm42: 'SM42 Schraubstation', rl2: 'Retrofit Linie 2', pd: 'Prüfstand Drehmoment', ih: 'Instandhaltung Halle 2' };
 const PTREE_OF = { sm42: TREE, rl2: RL_TREE, pd: PD_TREE, ih: IH_TREE };
 const BL_SEED = (() => { const map = {}; const walk = l => l.forEach(n => { map[n.id] = [n.start, n.end]; if (n.children) walk(n.children); }); walk(TREE);
-  if (map.m23) map.m23 = ['2026-11-06', '2026-11-06']; if (map.m32) map.m32 = [map.m32[0], '2026-11-13']; return { sm42: { date: '01.10.2026 (Projektstart)', map } }; })();
+  if (map.m23) map.m23 = ['2026-11-06', '2026-11-06']; if (map.m32) map.m32 = [map.m32[0], TODAY_ISO]; return { sm42: { date: '01.10.2026 (Projektstart)', map } }; })();
 const MTA_REPORTS = ['2026-10-01', '2026-10-15', '2026-10-29'];
-const MTA_HIST = { m22: ['2026-11-06', '2026-10-30', '2026-11-06'], m23: ['2026-11-06', '2026-11-06', '2026-11-10'], m32: ['2026-11-13', '2026-11-13', '2026-11-17'], m51: ['2026-11-27', '2026-11-27', '2026-11-27'], m52: ['2027-01-20', '2027-01-15', '2027-01-20'] };
+const MTA_HIST = { m22: ['2026-11-06', '2026-10-30', '2026-11-06'], m23: ['2026-11-06', '2026-11-06', '2026-11-10'], m32: [TODAY_ISO, TODAY_ISO, '2026-11-17'], m51: ['2026-11-27', '2026-11-27', '2026-11-27'], m52: ['2027-01-20', '2027-01-15', '2027-01-20'] };
 const MTA_COLORS = ['#0F6CBD', '#C239B3', '#107C10', '#CA5010', '#5C2E91', '#038387', '#A4262C', '#8764B8', '#986F0B', '#4F6BED', '#00B7C3'];
 const SITES = [['NW', 'Nordrhein-Westfalen'], ['HE', 'Hessen'], ['BW', 'Baden-Württemberg'], ['TH', 'Thüringen'], ['SN', 'Sachsen'], ['AT', 'Österreich'], ['CZ', 'Tschechien']];
 const SITE0 = { 'T. Brandt': 'HE', 'L. Wagner': 'BW', 'M. Yilmaz': 'TH', 'J. Novak': 'CZ', 'A. Schulz': 'SN', 'D. Petrov': 'AT' };
@@ -562,11 +562,11 @@ const HOL_SITE = { NW: {}, HE: {}, BW: { '2027-01-06': 'Heilige Drei Könige' },
 const BR_DE = { '2026-12-24': 'Betriebsruhe', '2026-12-28': 'Betriebsruhe', '2026-12-29': 'Betriebsruhe', '2026-12-30': 'Betriebsruhe', '2026-12-31': 'Betriebsruhe' };
 const CAP_WEEK_H = 28; // 35 h × 80 % planbar = 100 %
 function pctNum(p) { const m = /([0-9]+)/.exec(String(p || '')); return m ? +m[1] : 0; }
-function projPctOf(name, skipPk) { let sum = 0; const list = []; for (const k in PMEMBERS) { if (k === skipPk) continue; const r = PMEMBERS[k].find(x => x[0] === name && !x[4]); if (r && pctNum(r[3])) { sum += pctNum(r[3]); list.push([k, pctNum(r[3])]); } } return { sum, list }; }
-function TODAY_ISO_EC() { return typeof TODAY_ISO !== 'undefined' ? TODAY_ISO : '2026-11-13'; }
+function projPctOf(name, skipPk) { let sum = 0; const list = []; for (const k in PMEMBERS) { if (k === skipPk || ((typeof EC_REAL !== 'undefined' && EC_REAL) && ['sm42', 'rl2', 'pd', 'ih'].includes(k))) continue; const r = PMEMBERS[k].find(x => x[0] === name && !x[4]); if (r && pctNum(r[3])) { sum += pctNum(r[3]); list.push([k, pctNum(r[3])]); } } return { sum, list }; }
+function TODAY_ISO_EC() { return typeof TODAY_ISO !== 'undefined' ? TODAY_ISO : TODAY_ISO; }
 function holAt(iso, site) { const S = HOL_SITE[site] || {}; if (S.only) return S[iso] || null; if (iso in S) return S[iso] || null; return HOL_DE[iso] || BR_DE[iso] || null; }
 const CR_SEED = { sm42: [
-  { id: 'CR-01', title: 'Schraubstation: Hub +50 mm für neues Teilespektrum', desc: 'Der Kunde will ab 2027 längere Bolzen verschrauben. Dafür braucht die Station 50 mm mehr Hub am Schraubzylinder.', reason: 'Kundenwunsch, neues Teilespektrum ab KW 3/2027', days: 7, cost: 4800, nodes: ['m42'], by: 'T. Brandt', when: '11.11.', status: 'bei H. Lorenz' },
+  { id: 'CR-01', title: 'Schraubstation: Hub +50 mm für neues Teilespektrum', desc: 'Der Kunde will ab 2027 längere Bolzen verschrauben. Dafür braucht die Station 50 mm mehr Hub am Schraubzylinder.', reason: 'Kundenwunsch, neues Teilespektrum ab KW 3/2027', days: 7, cost: 4800, nodes: ['m42'], by: 'T. Brandt', when: '11.11.', status: 'bei ' + (window.EC_CHEF || 'Geschäftsleitung') + '' },
   { id: 'CR-02', title: 'Servoantriebe Rexroth statt Siemens', desc: 'Lieferzeit Siemens 9 Wochen, Rexroth 3 Wochen. Mehrpreis 6 %.', reason: 'Termin halten', days: 0, cost: 1100, nodes: ['m32'], by: 'Du', when: '04.11.', status: 'genehmigt', decided: 'Du, 04.11.' }] };
 const PSTACEY = { sm42: [1, 0], rl2: [3, 3], pd: [2, 1], ih: [1, 1] };
 const PMEMBERS = {

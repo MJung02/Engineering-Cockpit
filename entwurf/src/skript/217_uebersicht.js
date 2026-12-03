@@ -1,6 +1,6 @@
 
     // Übersicht
-    const OVK = ['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42';
+    const OVK = ecIsProj(s.proj) ? s.proj : 'sm42';
     const ovMs = []; PTREE_OF[OVK].forEach(ph => { if (ph.type !== 'phase') ovMs.push(ph); (ph.children || []).forEach(c => ovMs.push(c)); });
     const cnt = x => ovMs.filter(n => this.nodeStatus(n) === x).length;
     const msCounters = [

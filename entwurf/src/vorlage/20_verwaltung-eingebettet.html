@@ -1,0 +1,5 @@
+
+        <!-- ═════ Verwaltung (eingebettet) ═════ -->
+        <sc-if value="{{is.ecadmin}}" hint-placeholder-val="{{false}}">
+          <iframe title="Verwaltung" src="{{is.ecAdmSrc}}" style="display: block; width: 100%; height: calc(100vh - 120px); min-height: 520px; border: 1px solid {{t.border}}; border-radius: 12px; background: {{t.surface}}"></iframe>
+        </sc-if>

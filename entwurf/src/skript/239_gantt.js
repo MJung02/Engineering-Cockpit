@@ -11,7 +11,7 @@
       PTREE.forEach(ph => { pushNode(ph, '8px', 700, ph.type === 'phase' ? t.surface2 : 'transparent'); (ph.children || []).forEach(c => pushNode(c, '24px', 500, 'transparent')); });
       const ticks = []; for (let d = new Date(PR0.getFullYear(), PR0.getMonth(), 1); d < PR1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) if (d >= PR0) ticks.push({ label: MON[d.getMonth()] + (d.getMonth() === 0 || ticks.length === 0 ? ' ' + d.getFullYear() : ''), left: gp(isoD(d)) });
       const GH = { pd: 'Ebenen des V-Modells als Zeitplan. Das V zeigt, was zusammengehört, der Gantt zeigt, wann es passiert und wo sich Ebenen überlappen.', rl2: 'Sprints und Release als Zeitplan. Der Sprint-Inhalt wird im Scrum-Zyklus geplant, nicht hier.', ih: 'Wartungsfenster und Prüftermine als Zeitplan. Störungen kommen ungeplant und laufen über das Kanban.' };
-      gantt = { rows, ticks, today: gp('2026-11-13'), hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
+      gantt = { rows, ticks, today: gp(TODAY_ISO), hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
     } else {
       const G0 = D('2026-11-02'), GSPAN = 42;
       const gq = d => pct(Math.max(0, Math.min(100, dd(G0, d) / GSPAN * 100)));

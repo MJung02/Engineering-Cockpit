@@ -5,7 +5,7 @@
             <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
               <div style="flex: 1 1 260px">
                 <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{tr.greeting}}</h1>
-                <div style="color: {{t.muted}}; margin-top: 4px">{{tr.date}} · 2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen</div>
+                <div style="color: {{t.muted}}; margin-top: 4px">{{tr.date}} · {{ecDueTxt}}</div>
               </div>
               <button onClick="{{toggleEdit}}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{editBtn.bd}}; background: {{editBtn.bg}}; color: {{editBtn.fg}}; font-weight: 600; cursor: pointer">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="4" rx="1.5"></rect><rect x="14" y="11" width="7" height="10" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
@@ -13,6 +13,13 @@
               </button>
             </div>
 
+            <sc-if value="{{ecTut.show}}" hint-placeholder-val="{{false}}">
+              <section aria-label="Erste Schritte" style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 2px solid {{accent}}; display: flex; flex-direction: column; gap: 10px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 17px; flex: 1">👋 {{ecTut.title}}</h2><span style="font-size: 12px; color: {{t.muted}}">{{ecTut.sub}}</span><button onClick="{{ecTut.hide}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">Ausblenden</button></div>
+                <div style="height: 6px; border-radius: 3px; background: {{t.track}}"><div style="height: 6px; border-radius: 3px; width: {{ecTut.w}}; background: #107C10"></div></div>
+                <sc-for list="{{ecTut.steps}}" as="tus" hint-placeholder-count="5"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid {{t.border}}"><span style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; border: 2px solid {{t.strong}}; background: {{tus.bg}}; color: {{tus.fg}}; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{tus.mark}}</span><span style="flex: 1 1 260px; min-width: 0"><b style="display: block; font-size: 14px; text-decoration: {{tus.strike}}">{{tus.label}}</b><span style="display: block; font-size: 12px; color: {{t.muted}}">{{tus.text}}</span></span><sc-if value="{{tus.todo}}" hint-placeholder-val="{{true}}"><button onClick="{{tus.go}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Los →</button></sc-if></div></sc-for>
+              </section>
+            </sc-if>
             <sc-if value="{{wn.bar}}" hint-placeholder-val="{{false}}"><div role="note" aria-label="Neu im Entwurf" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 12px; border: 1px solid {{t.border}}; border-left: 5px solid #5B2D90; background: {{t.surface}}">
               <span style="flex: 1 1 260px; font-size: 13px"><b>✨ Neu im Entwurf ({{wn.date}}):</b> {{wn.barTxt}}</span>
               <button onClick="{{wn.open}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">Was ist neu?</button><button onClick="{{fb.open}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">💬 Feedback geben</button><button onClick="{{wn.hide}}" aria-label="Hinweis ausblenden" style="width: 34px; height: 34px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">✕</button>

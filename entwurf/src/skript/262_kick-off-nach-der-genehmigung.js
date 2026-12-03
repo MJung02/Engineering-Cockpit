@@ -3,8 +3,8 @@
     const KS = s.ko, koSet = (patch, msg) => this.setState({ ko: Object.assign({}, this.state.ko, patch), koMsg: msg === undefined ? '' : msg, koErr: '' });
     const koSetF = (k) => e => this.setState({ [k]: e && e.target ? e.target.value : '' });
     const KO_AG = [['Projekt erklären', 'Ziel, Hintergrund und Nutzen aus dem Antrag'], ['Umfang und Abgrenzung', 'Was gehört dazu, was ausdrücklich nicht'], ['User Stories und Anforderungen', 'Wer will was und warum'], ['Erfolgsfaktoren und Abnahmekriterien', 'Woran messen wir, dass es geklappt hat'], ['Vorgehensmodell und Vorlage', 'Wie wir arbeiten: Scrum, Wasserfall, V-Modell, Kanban'], ['Rollen und Zuständigkeiten', 'RACI, Ansprechpartner, Vertretung'], ['Risiken', 'Was kann schiefgehen, was tun wir dagegen'], ['Termine und nächste Schritte', 'Meilensteine, erste Aufgaben, nächstes Treffen']];
-    const KO_PPL = ['M. Yilmaz', 'H. Lorenz', 'S. Keller', 'J. Novak', 'E. Lang', 'F. Roth', 'Du', 'Qualität', 'Kunde'];
-    const KO_REQ = KS ? [KS.pl, 'M. Yilmaz', 'H. Lorenz'] : [];
+    const KO_PPL = ['M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller', 'J. Novak', 'E. Lang', 'F. Roth', 'Du', 'Qualität', 'Kunde'];
+    const KO_REQ = KS ? [KS.pl, 'M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung')] : [];
     const KO_MOD = [['Scrum', 'sw', 'Scrum Standard'], ['Wasserfall', 'sm', 'Sondermaschine mit 4 Gates'], ['V-Modell', 'v', 'Sicherheitsfunktion (V-Modell)'], ['Kanban', 'klein', 'Board (Kanban)']];
     let ko = { has: false, none: true, back: () => this.setState({ screen: 'eingang' }), status: 'nicht genehmigt', stBg: t.strong, sub: '' };
     if (KS) {
@@ -21,7 +21,7 @@
         ppl: KO_PPL.map(n => { const on = KS.ppl.includes(n) || KO_REQ.includes(n), req = KO_REQ.includes(n); return { label: (on ? '✓ ' : '+ ') + n + (req ? ' (Pflicht)' : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
           go: () => { if (req) return this.setState({ koErr: n + ' muss beim Kick-off dabei sein.' }); koSet({ ppl: on ? KS.ppl.filter(x => x !== n) : KS.ppl.concat([n]), invited: false }); } }; }),
         inviteLabel: KS.invited ? 'Einladung erneut senden' : 'Einladung senden', inviteNote: KS.invited ? 'Eingeladen: ' + fmt(D(KS.date)) + ' ' + KS.time + ', ' + KS.dur + ' h, ' + KS.place : 'Mit Agenda und Antrag im Anhang',
-        invite: () => { const all = Array.from(new Set(KO_REQ.concat(KS.ppl))); koSet({ invited: true, status: koDone ? KS.status : 'geplant' }, 'Einladung „Kick-off Teileerkennung Linie 3“ für ' + fmt(D(KS.date)) + ' ' + KS.time + ' an ' + all.length + ' Teilnehmer, mit Agenda und Antrag. (Vorschau: simuliert, kein Outlook angebunden.)' + (KS.date > KS.due ? ' Achtung: liegt nach der Frist, ' + 'H. Lorenz wird informiert.' : '')); },
+        invite: () => { const all = Array.from(new Set(KO_REQ.concat(KS.ppl))); koSet({ invited: true, status: koDone ? KS.status : 'geplant' }, 'Einladung „Kick-off Teileerkennung Linie 3“ für ' + fmt(D(KS.date)) + ' ' + KS.time + ' an ' + all.length + ' Teilnehmer, mit Agenda und Antrag. (Vorschau: simuliert, kein Outlook angebunden.)' + (KS.date > KS.due ? ' Achtung: liegt nach der Frist, ' + '' + (window.EC_CHEF || 'Geschäftsleitung') + ' wird informiert.' : '')); },
         agenda: KO_AG.map(([title, sub], i) => { const on = !!KS.agenda[i]; return { n: String(i + 1), title, sub, checked: on ? 'true' : 'false', mark: on ? '✓' : '', ring: on ? GREEN : t.strong, fill: on ? GREEN : 'transparent', toggle: () => koSet({ agenda: Object.assign({}, KS.agenda, { [i]: !on }) }) }; }),
         goal: KS.goal, setGoal: e => koSet({ goal: e && e.target ? e.target.value : KS.goal }),
         ef: KS.ef.map((x, i) => ({ text: x, del: () => koSet({ ef: KS.ef.filter((z, k) => k !== i) }) })), efText: s.koEf || '', setEfText: koSetF('koEf'),

@@ -5,7 +5,7 @@
     const certAll = [].concat(...Object.keys(TEAMS).map(k => TEAMS[k].certs.map(c => ({ name: c[0], cert: c[1], until: c[2], team: TEAMS[k].name }))));
     const XW = {
       termine: { icon: '📅', title: 'Termine heute', desc: 'Outlook-Termine des Tages, Fokuszeit grün', opts: null,
-        rows: () => (OUTLOOK['2026-11-13'] || []).map(([st, h, title, where, kind]) => ({ label: st + ' ' + title, sub: where + ' · ' + fmtH2(h), val: kind === 'fokus' || /fokus/i.test(title) ? 'frei für Aufgaben' : '', color: kind === 'fokus' || /fokus/i.test(title) ? GREEN : '#8764B8', go: () => this.setState({ screen: 'arbeit', arbTab: 'tag' }) })), empty: 'Heute keine Termine.' },
+        rows: () => (OUTLOOK[TODAY_ISO] || []).map(([st, h, title, where, kind]) => ({ label: st + ' ' + title, sub: where + ' · ' + fmtH2(h), val: kind === 'fokus' || /fokus/i.test(title) ? 'frei für Aufgaben' : '', color: kind === 'fokus' || /fokus/i.test(title) ? GREEN : '#8764B8', go: () => this.setState({ screen: 'arbeit', arbTab: 'tag' }) })), empty: 'Heute keine Termine.' },
       teamein: { icon: '👥', title: 'Team-Eingang', desc: 'Offene Aufgaben eines Teams', optLabel: 'Team', opts: Object.keys(TEAMS).map(k => [k, TEAMS[k].name]), def: 'automatisierung',
         rows: o => TEAMS[o].inbox.concat((s.teamAdd || {})[o] || []).filter(it => !s.claimed[it.id]).map(it => ({ label: it.title, sub: it.type + ' · ' + it.needs, val: 'fällig ' + it.due, color: it.typeBg, go: () => this.setState({ screen: 'teams', team: o, tpH: 'woche', tpSel: it.id }) })), empty: '✓ Nichts offen.' },
       meilen: { icon: '◆', title: 'Meilensteine und Gates', desc: 'Was in den nächsten Tagen ansteht', optLabel: 'Zeitraum', opts: [[14, '14 Tage'], [30, '30 Tage'], [90, '90 Tage']], def: 30,

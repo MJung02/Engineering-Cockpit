@@ -42,6 +42,6 @@
           const g = bestGap(plan, id); if (g) { plan = plan.concat([{ id, start: g.a, h: g.h }]); cut.push(TASK[id].title + ' (' + fmtH2(g.h) + ' von ' + fmtH2(h) + ')'); } else miss.push(TASK[id].title); });
         if (!unplF.length) return this.setState({ dayMsg: 'Alle Fokusaufgaben haben schon eine Zeit.' });
         setPlan(plan, (unplF.length - miss.length) + ' Fokusaufgaben in freie Zeiten gelegt, Fokuszeit zuerst.' + (cut.length ? ' Gekürzt, Rest am Montag: ' + cut.join(', ') + '.' : '') + (miss.length ? ' Kein Platz mehr für: ' + miss.join(', ') + '.' : '')); },
-      toOutlook: () => this.setState({ dayMsg: dPlan.length ? dPlan.length + ' Blöcke würden als „Fokuszeit“ in deinen Outlook-Kalender eingetragen. Kollegen sähen dich dort als beschäftigt, Inhalte bleiben privat. (Vorschau: simuliert, hier ist kein Outlook angebunden.)' : 'Noch nichts eingeplant.' })
+      toOutlook: () => (window.ecDesktop && typeof ecDayToOutlook === 'function') ? ecDayToOutlook(this, dPlan, dIso) : this.setState({ dayMsg: ((typeof EC_REAL !== 'undefined' && EC_REAL) && dPlan.length) ? 'In Outlook eintragen geht in der Desktop-App (Einstellungen › Kalender und KI).' : dPlan.length ? dPlan.length + ' Blöcke würden als „Fokuszeit“ in deinen Outlook-Kalender eingetragen. Kollegen sähen dich dort als beschäftigt, Inhalte bleiben privat. (Vorschau: simuliert, hier ist kein Outlook angebunden.)' : 'Noch nichts eingeplant.' })
     };
 

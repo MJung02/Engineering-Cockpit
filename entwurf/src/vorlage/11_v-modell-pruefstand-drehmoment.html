@@ -56,7 +56,7 @@
                   </sc-if>
 
                   <!-- Board -->
-                  <sc-if value="{{mv.is.board}}" hint-placeholder-val="{{false}}">
+                  <sc-if value="{{mv.is.board}}" hint-placeholder-val="{{false}}"><sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px"><span style="font-size: 12px; color: {{t.muted}}">Gezeigt: diese und nächste Woche.</span><button onClick="{{mv.more.go}}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></div></sc-if>
                     <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
                       <span style="font-size: 13px; color: {{t.muted}}">Zeilen:</span>
                       <div role="group" aria-label="Zeilen" style="display: flex; padding: 3px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">

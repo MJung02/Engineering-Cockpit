@@ -1,0 +1,209 @@
+
+              <!-- ═════ V-Modell XT (eigene Projekte): Methodentreue, Produkte, Entscheidungspunkte, Rollen, Tailoring ═════ -->
+              <sc-if value="{{upv.isVxAny}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px">
+                <section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+                  <label for="vx-tiefe" style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</label>
+                  <input id="vx-tiefe" type="range" min="5" max="100" step="5" value="{{vx.tie.val}}" onInput="{{vx.tie.set}}" aria-valuetext="{{vx.tie.pct}} {{vx.tie.level}}" style="flex: 1 1 200px; max-width: 420px; accent-color: {{accent}}">
+                  <b style="font-size: 13px; white-space: nowrap">{{vx.tie.pct}} · {{vx.tie.level}}</b>
+                  <button onClick="{{vx.tie.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">{{vx.tie.btn}}</button>
+                  <sc-if value="{{vx.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (V-Modell XT). Aktiv: {{vx.tie.desc}}</div></sc-if>
+                </section>
+                <sc-if value="{{vx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{vx.msg}}</div></sc-if>
+
+                <!-- Produkte -->
+                <sc-if value="{{upv.isVxProd}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Produkte (Ergebnisse)</h2><span style="font-size: 12px; color: {{t.muted}}">{{vx.prod.sum}}</span></div>
+                  <div style="height: 8px; border-radius: 999px; background: {{t.track}}; overflow: hidden"><div style="width: {{vx.prod.pct}}; height: 100%; background: #107C10"></div></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Jedes Produkt durchläuft: nicht begonnen → in Bearbeitung → vorgelegt (QS) → fertiggestellt. Entscheidungspunkte brauchen fertiggestellte Produkte. {{vx.prod.strictTxt}}</div>
+                  <sc-for list="{{vx.prod.groups}}" as="vg" hint-placeholder-count="3"><div style="display: flex; flex-direction: column; gap: 4px; margin-top: 4px">
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700">{{vg.name}}<sc-if value="{{vg.hasTag}}" hint-placeholder-val="{{false}}"><span style="padding: 1px 8px; border-radius: 999px; background: {{t.surface2}}; font-size: 11px; font-weight: 600; color: {{t.muted}}">{{vg.tag}}</span></sc-if></div>
+                    <sc-for list="{{vg.rows}}" as="vp" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid {{t.border}}">
+                      <span style="width: 10px; height: 10px; border-radius: 50%; background: {{vp.col}}"></span>
+                      <span style="flex: 1 1 220px; font-size: 13px">{{vp.name}}<sc-if value="{{vp.hasFiles}}" hint-placeholder-val="{{false}}"><span style="display: block; font-size: 11px"><sc-for list="{{vp.files}}" as="vpf" hint-placeholder-count="1"><a href="{{vpf.url}}" target="_blank" rel="noopener" style="margin-right: 8px; color: {{accent}}">📄 {{vpf.name}}</a></sc-for></span></sc-if></span><label title="Dokument anhängen" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; display: flex; align-items: center; justify-content: center; cursor: pointer">📎<input type="file" aria-label="Dokument anhängen" onInput="{{vp.upload}}" style="display: none"></label>
+                      <span style="min-width: 120px; font-size: 12px; font-weight: 700; color: {{vp.col}}">{{vp.st}}</span><span style="min-width: 80px; font-size: 11px; color: {{t.muted}}">{{vp.am}}</span>
+                      <div role="group" aria-label="Verantwortlich" style="display: flex; gap: 3px"><sc-for list="{{vp.who}}" as="vw" hint-placeholder-count="2"><button onClick="{{vw.go}}" aria-pressed="{{vw.pressed}}" style="padding: 2px 8px; border-radius: 999px; border: 2px solid {{vw.ring}}; background: {{t.surface}}; color: {{t.text}}; font-size: 11px; cursor: pointer">{{vw.label}}</button></sc-for></div>
+                      <sc-if value="{{vp.canDown}}" hint-placeholder-val="{{false}}"><button onClick="{{vp.down}}" aria-label="Zustand zurück" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">←</button></sc-if>
+                      <sc-if value="{{vp.canUp}}" hint-placeholder-val="{{true}}"><button onClick="{{vp.up}}" style="min-width: 104px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vp.upL}} →</button></sc-if>
+                    </div></sc-for>
+                  </div></sc-for>
+                </section></sc-if>
+
+                <!-- Entscheidungspunkte -->
+                <sc-if value="{{upv.isVxDp}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 8px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Entscheidungspunkte</h2><span style="font-size: 12px; color: {{t.muted}}">{{vx.dp.sum}}</span></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Ein Entscheidungspunkt ist erreicht, wenn die zugehörigen Produkte fertiggestellt sind. Dann entscheidet der Lenkungsausschuss bzw. die Projektleitung über das Weitermachen.</div>
+                  <sc-for list="{{vx.dp.rows}}" as="vd" hint-placeholder-count="4"><div style="display: flex; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 2px solid {{vd.bd}}">
+                    <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 6px; transform: rotate(45deg) scale(0.75); border: 2px solid {{vd.bd}}; background: {{vd.dot}}"></span>
+                    <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                      <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><b style="font-size: 14px">{{vd.nr}}. {{vd.name}}</b><sc-if value="{{vd.frei}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; font-weight: 700; color: #107C10">✓ {{vd.frTxt}}</span></sc-if></div>
+                      <sc-if value="{{vd.noReq}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">Projektvorschlag und Genehmigung durch den Auftraggeber.</span></sc-if>
+                      <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vd.req}}" as="vq" hint-placeholder-count="2"><span style="padding: 2px 8px; border-radius: 999px; border: 1px solid {{vq.col}}; color: {{vq.col}}; font-size: 11px; font-weight: 600">{{vq.n}} · {{vq.st}}</span></sc-for></div>
+                      <sc-if value="{{vd.offen}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; color: {{t.muted}}">{{vd.why}}</span></sc-if>
+                    </div>
+                    <sc-if value="{{vd.offen}}" hint-placeholder-val="{{true}}"><button onClick="{{vd.go}}" aria-disabled="{{vd.dis}}" title="{{vd.why}}" style="align-self: center; height: 34px; padding: 0 12px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer; opacity: {{vd.op}}">Freigeben</button></sc-if>
+                    <sc-if value="{{vd.frei}}" hint-placeholder-val="{{false}}"><button onClick="{{vd.undo}}" style="align-self: center; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">Zurücknehmen</button></sc-if>
+                  </div></sc-for>
+                </section></sc-if>
+
+                <!-- Rollen -->
+                <sc-if value="{{upv.isVxRollen}}" hint-placeholder-val="{{false}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Rollen</h2><span style="font-size: 12px; color: {{t.muted}}">{{vx.rollen.sum}}</span></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Die Rollen ergeben sich aus den Vorgehensbausteinen. Eine Person kann mehrere Rollen haben, QS und Entwicklung sollten getrennt sein.</div>
+                  <sc-for list="{{vx.rollen.rows}}" as="vr" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid {{t.border}}">
+                    <span style="flex: 1 1 240px"><b style="font-size: 13px">{{vr.name}}</b><br><span style="font-size: 11px; color: {{t.muted}}">{{vr.vb}}</span></span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{vr.opts}}" as="vo" hint-placeholder-count="2"><button onClick="{{vo.go}}" aria-pressed="{{vo.pressed}}" style="padding: 3px 10px; border-radius: 999px; border: 2px solid {{vo.ring}}; background: {{vo.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vo.label}}</button></sc-for></div>
+                    <sc-if value="{{vr.none}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; color: #8A6100">unbesetzt</span></sc-if>
+                  </div></sc-for>
+                </section></sc-if>
+
+                <!-- Tailoring -->
+                <sc-if value="{{upv.isVxTail}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+                  <section style="flex: 1 1 360px; min-width: 0; padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                    <h2 style="margin: 0; font-size: 16px">Tailoring</h2><div style="font-size: 12px; color: {{t.muted}}">Projektmerkmale bestimmen, welche Vorgehensbausteine gelten, und damit Produkte, Rollen und Entscheidungspunkte.</div>
+                    <b style="font-size: 13px">Projekttyp</b><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vx.tail.typ}}" as="vt" hint-placeholder-count="3"><button onClick="{{vt.go}}" aria-pressed="{{vt.pressed}}" style="padding: 5px 12px; border-radius: 999px; border: 2px solid {{vt.ring}}; background: {{vt.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vt.label}}</button></sc-for></div>
+                    <b style="font-size: 13px">Projektmerkmale</b><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vx.tail.merk}}" as="vm" hint-placeholder-count="4"><button onClick="{{vm.go}}" aria-pressed="{{vm.pressed}}" style="padding: 5px 12px; border-radius: 999px; border: 2px solid {{vm.ring}}; background: {{vm.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vm.label}}</button></sc-for></div>
+                    <b style="font-size: 13px">Zusätzliche Bausteine</b><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{vx.tail.extra}}" as="ve" hint-placeholder-count="2"><button onClick="{{ve.go}}" aria-pressed="{{ve.pressed}}" style="padding: 5px 12px; border-radius: 999px; border: 2px solid {{ve.ring}}; background: {{ve.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{ve.label}}</button></sc-for></div>
+                  </section>
+                  <section style="flex: 1 1 360px; min-width: 0; padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
+                    <h2 style="margin: 0; font-size: 16px">Ergebnis</h2><div style="font-size: 13px; font-weight: 600">{{vx.tail.sum}}</div>
+                    <sc-for list="{{vx.tail.vbs}}" as="vb2" hint-placeholder-count="5"><div style="display: flex; align-items: baseline; gap: 8px; padding: 5px 0; border-top: 1px solid {{t.border}}; font-size: 13px"><span style="flex: 1"><b>{{vb2.name}}</b><br><span style="font-size: 11px; color: {{t.muted}}">{{vb2.why}}</span></span><span style="font-size: 12px; color: {{t.muted}}">{{vb2.n}}</span></div></sc-for>
+                  </section>
+                </div></sc-if>
+              </div></sc-if>
+              <sc-if value="{{upv.isV}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <span style="flex: 1"></span>
+                  <span style="font-size: 13px; color: {{t.muted}}">Ebenen = Phasen des Projekts.</span><button onClick="{{upv.addLevel}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">+ Ebene</button>
+                </div>
+                <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+                  <div style="position: relative; min-width: 940px; height: 520px">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+                      <polyline points="{{vpoly}}" fill="none" stroke="{{t.strong}}" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+                    </svg>
+                    <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
+                      <span aria-hidden="true" style="position: absolute; left: {{vl.left}}; width: {{vl.width}}; top: {{vl.top}}; border-top: 2px dashed {{accent}}"></span>
+                    </sc-for>
+                    <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
+                      <span style="position: absolute; left: 50%; top: {{vl.top}}; transform: translate(-50%, -50%); padding: 2px 10px; border-radius: 999px; background: {{t.surface}}; border: 1px solid {{accent}}; color: {{accentText}}; font-size: 11px; font-weight: 600; white-space: nowrap">verifiziert · {{vl.cov}}</span>
+                    </sc-for>
+                    <div style="position: absolute; left: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">Spezifikation ↓</div>
+                    <div style="position: absolute; right: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">↑ Integration und Test</div>
+                    <sc-for list="{{vnodes}}" as="vn" hint-placeholder-count="9">
+                      <button onClick="{{vn.open}}" aria-label="{{vn.aria}}" style="position: absolute; left: {{vn.left}}; top: {{vn.top}}; width: 20%; height: 13%; box-sizing: border-box; transform: translate(-50%, -50%); padding: 6px 10px; border-radius: 10px; border: 2px solid {{vn.bd}}; background: {{vn.bg}}; color: {{vn.fg}}; cursor: pointer; text-align: left; box-shadow: {{vn.shadow}}; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+                        <span style="font-weight: 700; font-size: 13px; line-height: 1.2">{{vn.name}}</span>
+                        <span style="font-size: 11px; opacity: 0.92">{{vn.sub}}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </div>
+                <div style="font-size: 13px; color: {{t.muted}}">Klick auf eine Ebene öffnet ihre Untermeilensteine, Aufgaben und die Gegenebene. Gestrichelte Linien zeigen, welche Testebene welche Spezifikationsebene verifiziert, mit Testabdeckung.</div>
+              </div>
+            </sc-if>
+              <sc-if value="{{upv.isScrum}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; flex-direction: column; gap: 14px">
+                  <sc-if value="{{scr.none}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; color: {{t.muted}}; font-size: 13px">Noch keine Sprints. In der Ansicht „Gantt“ für jeden Sprint eine Phase anlegen (z. B. „Sprint 1“, 2 Wochen).</div></sc-if>
+                  <sc-if value="{{scr.hasCur}}" hint-placeholder-val="{{false}}">
+                  <div style="display: flex; flex-direction: column; gap: 14px">
+                    <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+                      <div style="position: relative; width: 1000px; height: 420px; margin: 0 auto">
+                        <svg width="1000" height="420" viewBox="0 0 1000 420" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+                          <line x1="172" y1="145" x2="198" y2="145" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="205,145 196,140 196,150" fill="{{t.strong}}"></polygon>
+                          <line x1="329" y1="145" x2="353" y2="145" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="360,145 351,140 351,150" fill="{{t.strong}}"></polygon>
+                          <line x1="504" y1="150" x2="547" y2="150" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="554,150 545,145 545,155" fill="{{t.strong}}"></polygon>
+                          <line x1="747" y1="160" x2="782" y2="160" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="789,160 780,155 780,165" fill="{{t.strong}}"></polygon>
+                          <line x1="880" y1="214" x2="880" y2="282" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="880,289 875,280 885,280" fill="{{t.strong}}"></polygon>
+                          <line x1="788" y1="333" x2="754" y2="333" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="747,333 756,328 756,338" fill="{{t.strong}}"></polygon>
+                          <polyline points="553,350 95,350 95,240" fill="none" stroke="{{accent}}" stroke-width="2" stroke-dasharray="7 5"></polyline><polygon points="95,232 90,242 100,242" fill="{{accent}}"></polygon>
+                          <polyline points="600,298 600,282 265,282 265,199" fill="none" stroke="{{accent}}" stroke-width="2" stroke-dasharray="7 5"></polyline><polygon points="265,191 260,201 270,201" fill="{{accent}}"></polygon>
+                          <circle cx="650" cy="160" r="95" fill="{{t.surface2}}" stroke="{{t.track}}" stroke-width="12"></circle>
+                          <circle cx="650" cy="160" r="95" fill="none" stroke="{{accent}}" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{scr.ring.time}}" transform="rotate(-90 650 160)"></circle>
+                          <circle cx="650" cy="160" r="78" fill="none" stroke="{{t.track}}" stroke-width="9"></circle>
+                          <circle cx="650" cy="160" r="78" fill="none" stroke="#107C10" stroke-width="9" stroke-linecap="round" stroke-dasharray="{{scr.ring.sp}}" transform="rotate(-90 650 160)"></circle>
+                          <circle cx="738" cy="72" r="27" fill="{{t.surface}}" stroke="{{accent}}" stroke-width="2" stroke-dasharray="5 4"></circle>
+                          <polygon points="711,70 706,79 716,79" fill="{{accent}}"></polygon>
+                        </svg>
+
+                        <span aria-hidden="true" style="position: absolute; left: 28px; top: 52px; width: 150px; height: 170px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface2}}"></span>
+                        <span aria-hidden="true" style="position: absolute; left: 24px; top: 56px; width: 150px; height: 170px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface2}}"></span>
+                        <button onClick="{{scr.zy.backlog.go}}" style="position: absolute; left: 20px; top: 60px; width: 150px; height: 170px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.backlog.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">ARTEFAKT</span>
+                          <span style="font-weight: 700">Product Backlog</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.backlog.sub}}</span>
+                          <span style="flex: 1"></span>
+                          <span style="display: flex; flex-direction: column; gap: 3px"><span style="height: 6px; border-radius: 3px; background: #5B2D90; width: 90%"></span><span style="height: 6px; border-radius: 3px; background: #0E6E7A; width: 70%"></span><span style="height: 6px; border-radius: 3px; background: #5C5C5C; width: 50%"></span></span>
+                        </button>
+
+                        <button onClick="{{scr.zy.planning.go}}" style="position: absolute; left: 205px; top: 100px; width: 124px; height: 90px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.planning.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 10px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">EREIGNIS</span>
+                          <span style="font-weight: 700">Sprint-Planung</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.planning.sub}}</span>
+                        </button>
+
+                        <span aria-hidden="true" style="position: absolute; left: 368px; top: 52px; width: 142px; height: 170px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface2}}"></span>
+                        <button onClick="{{scr.zy.sprintBacklog.go}}" style="position: absolute; left: 360px; top: 60px; width: 142px; height: 170px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.sprintBacklog.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">ARTEFAKT</span>
+                          <span style="font-weight: 700">Sprint Backlog</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.sprintBacklog.sub}}</span>
+                          <span style="flex: 1"></span>
+                          <span style="font-size: 12px; font-weight: 600; color: {{accentText}}">{{scr.zy.ziel}}</span>
+                        </button>
+
+                        <button onClick="{{scr.zy.sprint.go}}" aria-label="{{scr.zy.sprint.aria}}" style="position: absolute; left: 571px; top: 81px; width: 158px; height: 158px; border-radius: 50%; border: 0; background: transparent; color: {{t.text}}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">{{scr.zy.label}}</span>
+                          <span style="font-size: 20px; font-weight: 700">{{scr.zy.sprint.day}}</span>
+                          <span style="font-size: 12px; color: #107C10; font-weight: 700">{{scr.zy.sprint.sp}}</span>
+                          <span style="font-size: 11px; color: {{t.muted}}">{{scr.zy.range}}</span>
+                        </button>
+                        <span style="position: absolute; left: 711px; top: 62px; width: 54px; text-align: center; font-size: 11px; font-weight: 700; color: {{accentText}}">Daily<br>24 h</span>
+
+                        <button onClick="{{scr.zy.increment.go}}" style="position: absolute; left: 790px; top: 110px; width: 180px; height: 104px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.increment.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">ARTEFAKT</span>
+                          <span style="font-weight: 700">Inkrement</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.increment.sub}}</span>
+                        </button>
+
+                        <button onClick="{{scr.zy.review.go}}" style="position: absolute; left: 790px; top: 290px; width: 180px; height: 86px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.review.bd}}; background: {{scr.zy.review.bg}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">EREIGNIS</span><span style="padding: 1px 8px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{scr.zy.reviewTag}}</span></span>
+                          <span style="font-weight: 700">Sprint Review</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.review.sub}}</span>
+                        </button>
+
+                        <button onClick="{{scr.zy.retro.go}}" style="position: absolute; left: 555px; top: 300px; width: 190px; height: 72px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.retro.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">EREIGNIS</span>
+                          <span style="font-weight: 700">Retrospektive</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.retro.sub}}</span>
+                        </button>
+
+                        <span style="position: absolute; left: 150px; top: 356px; font-size: 12px; font-weight: 600; color: {{accentText}}">Feedback aus Review und Retro fließt ins Product Backlog</span>
+                        <span style="position: absolute; left: 290px; top: 262px; font-size: 12px; font-weight: 600; color: {{accentText}}">Verbesserungen in die nächste Planung</span>
+                        <span style="position: absolute; left: 790px; top: 30px; width: 190px; font-size: 12px; color: {{t.muted}}">Äußerer Ring: Sprintzeit · innerer Ring: erledigte Aufgaben</span>
+                      </div>
+                    </div>
+
+                    <section style="padding: 14px 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px"><h2 style="margin: 0; font-size: 15px; flex: 1">Sprints bis Projektende</h2><span style="font-size: 12px; color: {{t.muted}}">Klick öffnet den Sprint</span></div>
+                      <div style="overflow-x: auto">
+                        <div style="display: flex; align-items: stretch; gap: 6px; min-width: 860px">
+                          <sc-for list="{{scr.strip}}" as="sp" hint-placeholder-count="8">
+                            <button onClick="{{sp.go}}" style="flex: 1; min-height: 64px; padding: 8px 10px; border-radius: 10px; border: 2px solid {{sp.bd}}; background: {{sp.bg}}; color: {{sp.fg}}; cursor: pointer; text-align: left">
+                              <span style="display: block; font-weight: 700; font-size: 13px">{{sp.label}}</span>
+                              <span style="display: block; font-size: 12px; opacity: 0.92">{{sp.sub}}</span>
+                            </button>
+                          </sc-for>
+                          <button onClick="{{scr.next}}" title="{{scr.nextTitle}}" style="flex: 0 0 auto; min-height: 64px; padding: 8px 14px; border-radius: 10px; border: 2px dashed {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; font-size: 13px; cursor: pointer">+ Nächster Sprint</button>
+                          <span style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 8px; color: {{accentText}}; font-weight: 700; font-size: 13px"><span style="width: 14px; height: 14px; transform: rotate(45deg); background: {{accent}}; margin-bottom: 6px"></span>{{scr.zy.end}}</span>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </sc-if>
+                  <sc-if value="{{scr.hasCur}}" hint-placeholder-val="{{false}}"><div style="font-weight: 700">Sprint-Board: {{scr.curName}}</div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px"><sc-for list="{{scr.cols}}" as="sc" hint-placeholder-count="4">
+                      <div style="padding: 10px; border-radius: 10px; background: {{t.surface2}}; display: flex; flex-direction: column; gap: 6px; min-height: 80px">
+                        <div style="font-size: 12px; font-weight: 700; color: {{t.muted}}">{{sc.name}} · {{sc.n}}</div>
+                        <sc-for list="{{sc.items}}" as="si" hint-placeholder-count="2"><button onClick="{{si.open}}" style="text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer"><span style="display: block; font-size: 13px; font-weight: 600">{{si.title}}</span><span style="font-size: 11px; color: {{t.muted}}">{{si.who}} · {{si.due}}</span></button></sc-for>
+                        <sc-if value="{{sc.empty}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">–</span></sc-if>
+                      </div></sc-for></div></sc-if>
+                  <sc-if value="{{scr.backlog}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">{{scr.backlog}}. Eine Aufgabe kommt in einen Sprint, wenn sie mit dessen Phase verknüpft ist oder in den Sprint fällig ist.</div></sc-if>
+                </div></sc-if>

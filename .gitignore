@@ -20,3 +20,6 @@ web/e2e-test.html
 *.backup*
 *.zip
 *.7z
+
+# Vorschau-Bau der CI
+_vorschau/

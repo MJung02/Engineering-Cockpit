@@ -5,7 +5,7 @@
             <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
               <div style="flex: 1 1 320px">
                 <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{tr.berichte}}</h1>
-                <div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Portfolio Bereich Technik · Sicht Bereichsleitung · Stand 13.11.2026</div>
+                <div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Portfolio Bereich Technik · Sicht Bereichsleitung · Stand {{ecHeute}}</div>
               </div>
               <button onClick="{{rBoard}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 700; cursor: pointer">📽 Lenkungskreis-Deck (.pptx)</button>
               <div role="tablist" aria-label="Berichtsansicht" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
@@ -248,7 +248,7 @@
               <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px">
                   <div style="flex: 1 1 260px">
-                    <h2 style="margin: 0; font-size: 18px">Statusbericht KW 46</h2>
+                    <h2 style="margin: 0; font-size: 18px">Statusbericht {{ecKwNow}}</h2>
                     <div style="font-size: 13px; color: {{t.muted}}">Automatisch aus Plänen, Ampeln und Kapazität erzeugt. Text pro Projekt kann die Projektleitung ergänzen.</div>
                   </div>
                   <button onClick="{{rExport}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Als PDF</button>

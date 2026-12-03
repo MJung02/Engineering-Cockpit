@@ -9,7 +9,7 @@
                 <sc-if value="{{projArch.has}}" hint-placeholder-val="{{false}}"><div role="group" aria-label="Projekte nach Status filtern" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px"><sc-for list="{{projArch.chips}}" as="pfc" hint-placeholder-count="4"><button onClick="{{pfc.go}}" aria-pressed="{{pfc.pressed}}" style="height: 30px; padding: 0 12px; border-radius: 999px; border: 2px solid {{pfc.ring}}; background: {{pfc.bg}}; color: {{t.text}}; font-size: 13px; font-weight: {{pfc.fw}}; opacity: {{pfc.op}}; cursor: pointer">{{pfc.label}}</button></sc-for></div></sc-if>
                 <sc-if value="{{projArch.empty}}" hint-placeholder-val="{{false}}"><div style="margin-top: 10px; font-size: 13px; color: {{t.muted}}">{{projArch.emptyText}}</div></sc-if>
               </div>
-              <button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Projekt einreichen</button>
+              <sc-if value="{{ecFirma}}" hint-placeholder-val="{{true}}"><button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Projekt einreichen</button></sc-if>
               <button onClick="{{imp.open}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">⇪ Import aus Excel</button>
               <button onClick="{{pnw.open}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">+ Neues Projekt</button>
             </div>
@@ -39,7 +39,7 @@
                 </sc-for>
               </div>
             </div>
-            <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+            <sc-if value="{{ecFirma}}" hint-placeholder-val="{{true}}"><section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
               <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px">
                 <h2 style="margin: 0; font-size: 16px; flex: 1">Meine Anträge</h2>
                 <button onClick="{{openAntrag}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 600; cursor: pointer">+ Neuer Antrag</button>
@@ -70,6 +70,6 @@
                   </sc-if>
                 </div>
               </sc-for>
-            </section>
+            </section></sc-if>
           </div>
         </sc-if>

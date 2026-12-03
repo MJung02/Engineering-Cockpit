@@ -21,7 +21,7 @@
         del: () => { if (Object.keys(TEAMS).length <= 1 && !TB[k]) return; this.setState({ teamsBy: Object.assign({}, this.state.teamsBy, { [k]: null }), team: Object.keys(TEAMS).find(x => x !== k) || 'alle', tmEd: false, tmMsg: 'Team „' + def.name + '“ gelöscht.' }); } }; })();
     const teamTabs = Object.keys(TEAMS).map(k => ({ name: TEAMS[k].name, color: TEAMS[k].color, sel: s.team === k ? 'true' : 'false', ring: s.team === k ? accent : t.border, bg: s.team === k ? t.soft : t.surface, go: () => this.setState({ team: k }) }));
     const TM0 = TEAMS[s.team], TM = Object.assign({}, TM0, { inbox: TM0.inbox.concat((s.teamAdd || {})[s.team] || []) });
-    const heatCell = v => v === 0 ? { label: 'Urlaub', bg: '#E1E1E3', fg: '#3B3A39' } : (v > 100 ? { label: v + ' %', bg: '#FDE7E9', fg: '#A4262C' } : (v >= 80 ? { label: v + ' %', bg: '#FFF4CE', fg: '#5C4300' } : { label: v + ' %', bg: '#DFF6DD', fg: '#0E4F0E' }));
+    const heatCell = v => v === 0 && !(typeof EC_REAL !== 'undefined' && EC_REAL) ? { label: 'Urlaub', bg: '#E1E1E3', fg: '#3B3A39' } : (v > 100 ? { label: v + ' %', bg: '#FDE7E9', fg: '#A4262C' } : (v >= 80 ? { label: v + ' %', bg: '#FFF4CE', fg: '#5C4300' } : { label: v + ' %', bg: '#DFF6DD', fg: '#0E4F0E' }));
     const heat = TM.members.map(([name, role, loads]) => ({ name, role, ini: ini(name), color: AV[name] || accent, cells: loads.map((v, i) => Object.assign({ title: name + ' ' + KWS[i] }, heatCell(v))) }));
     const allLoads = TM.members.map(m => m[2][0]);
     const avgLoad = Math.round(allLoads.reduce((a, b) => a + b, 0) / allLoads.length);

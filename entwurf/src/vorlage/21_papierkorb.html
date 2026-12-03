@@ -79,7 +79,7 @@
               <div style="flex: 2 1 560px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
                 <section style="padding: 16px 18px; border-radius: 12px; background: {{t.soft}}; border: 1px solid {{accent}}">
                   <h2 style="margin: 0 0 2px; font-size: 16px">Für dich vorgeschlagen</h2>
-                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px">Passend zu deinen nächsten Schritten in SM42 (Gate G2, dann Aufbau) und Retrofit Linie 2</div>
+                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px"><sc-if value="{{ecDemo}}" hint-placeholder-val="{{true}}">Passend zu deinen nächsten Schritten in SM42 (Gate G2, dann Aufbau) und Retrofit Linie 2</sc-if><sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}">Passend zu deinen laufenden Projekten</sc-if></div>
                   <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
                     <sc-for list="{{wSuggest}}" as="w" hint-placeholder-count="3">
                       <button onClick="{{w.open}}" style="padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left">

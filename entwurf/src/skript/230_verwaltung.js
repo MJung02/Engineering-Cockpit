@@ -1,6 +1,6 @@
 
     // Verwaltung
-    const BK = s.screen === 'pn' ? s.upSel : (['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42'), bPl = PL_OF[BK] || 'Du', bCan = bPl === 'Du', B0 = this.briefOf(BK), bEd = s.briefEdit === BK, BF = s.briefF || {}, bTh = this.themesOf(BK), bSel = BF.th || bTh;
+    const BK = s.screen === 'pn' ? s.upSel : (ecIsProj(s.proj) ? s.proj : 'sm42'), bPl = PL_OF[BK] || 'Du', bCan = bPl === 'Du', B0 = this.briefOf(BK), bEd = s.briefEdit === BK, BF = s.briefF || {}, bTh = this.themesOf(BK), bSel = BF.th || bTh;
     const brief = { edit: bEd, view: !bEd, canEdit: bCan && !bEd, cant: !bCan, canTxt: 'Ändern kann die Projektleitung (' + bPl + ').', hasMsg: !!s.briefMsg && !bEd, msg: s.briefMsg || '',
       rows: [['auf', 'Auftrag', 'Was ist zu tun?'], ['ziel', 'Ziel', 'Woran messen wir den Erfolg?'], ['nutzen', 'Nutzen', 'Warum, für wen, was bringt es?']].map(([k, l, q]) => ({ label: l, q, text: B0[k] || '', has: !!B0[k], none: !B0[k], val: BF[k] !== undefined ? BF[k] : (B0[k] || ''), set: e => this.setState({ briefF: Object.assign({}, this.state.briefF, { [k]: e && e.target ? e.target.value : '' }) }) })),
       themes: bTh.filter(k => TH[k]).map((k, j) => ({ label: TH[k].name, color: TH[k].color, main: j === 0 ? '★ ' : '' })), noThemes: !bTh.length,
@@ -14,7 +14,7 @@
       thErr: !!BF.err && !bSel.length };
     const ER = s.erst || null, erApp = !!ER && ER.stage === 'app', erLogin = !!ER && ER.stage === 'login', erF = s.erF || {}, erT = ER ? ER.tasks || [] : [], erP = ER ? ER.projects || [] : [], erTi = ER ? ER.tiles || [] : [], erFirma = !!ER && ER.type === 'firma';
     const erSet = patch => this.setState({ erst: Object.assign({}, this.state.erst, patch) }), erIn = k => e => this.setState({ erF: Object.assign({}, this.state.erF, { [k]: e && e.target ? e.target.value : '' }) });
-    const erD = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : ''), erToday = '2026-11-13', erIn7 = this.isoAdd(erToday, 7), erPn = id => ((erP.find(p0 => p0.id === id) || {}).name || '');
+    const erD = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : ''), erToday = TODAY_ISO, erIn7 = this.isoAdd(erToday, 7), erPn = id => ((erP.find(p0 => p0.id === id) || {}).name || '');
     const erEnter = (via, type, name, email, company) => { const iv = ER && ER.invite && !ER.invite.bad ? ER.invite : null; let extra = {}, join = null, msg = '';
       if (iv) { const bad = this.invCheck(iv); if (bad) return this.setState({ erMsg: bad }); const r = this.invJoin(iv, email); if (r.err) return this.setState({ erMsg: r.err }); extra = Object.assign({ invites: r.invites }, r.patch); join = r.join; msg = r.msg; if (join.firma) { type = 'firma'; company = join.firma; } }
       this.setState(Object.assign({ erst: Object.assign({}, this.state.erst, { stage: 'app', via, type, name, email, company: company || '', joined: join, joinMsg: msg, guest: !!iv && /Gast/.test(iv.r || ''), tutOff: !!iv }), erVia: null, erF: {}, screen: 'start', panel: null, navOpen: false, erMsg: '' }, extra)); };
@@ -41,8 +41,8 @@
     const erUnodes = erU.reduce((a, u) => a.concat((u.nodes || []).map(n => ({ n, u }))), []).filter(z => z.n.end >= erToday).sort((a, b) => (a.n.end < b.n.end ? -1 : 1)).slice(0, 6);
     const erWeek = Array.from({ length: 7 }, (_, i) => { const iso = this.isoAdd(erToday, i), its = erOpenAll.filter(z => z.due === iso); return { day: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(iso + 'T12:00:00').getDay()] + ' ' + erD(iso), n: its.length ? its.length + (its.length === 1 ? ' Aufgabe' : ' Aufgaben') : '–', titles: its.slice(0, 3).map(z => z.x.title).join(' · '), bg: i === 0 ? t.soft : t.surface2 }; });
     const er = { login: erLogin, app: erApp, firma: erFirma, privat: erApp && !erFirma, name: ER ? ER.name || '' : '', who: ER ? (ER.name || '') + (ER.email ? ' · ' + ER.email : '') : '', viaTxt: ER ? ({ mail: 'E-Mail und Passwort', apple: 'Apple', google: 'Google', facebook: 'Facebook', sso: 'Firmen-SSO (' + (ER.company || '') + ')' })[ER.via] || '' : '',
-      startDemo: () => this.setState(this.erStartPatch(null)),
-      exit: () => { const base = (ER && ER.baseU) || [], keep = (this.state.uprojs || []).filter(u => base.includes(u.key)), gone = (this.state.uprojs || []).filter(u => !base.includes(u.key)).map(u => u.name);
+      startDemo: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null))),
+      exit: () => { if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return window.ecLogout(); const base = (ER && ER.baseU) || [], keep = (this.state.uprojs || []).filter(u => base.includes(u.key)), gone = (this.state.uprojs || []).filter(u => !base.includes(u.key)).map(u => u.name);
         for (let i = TASKS.length - 1; i >= 0; i--) if (gone.includes(TASKS[i].proj)) { delete TASK[TASKS[i].id]; TASKS.splice(i, 1); }
         try { if (location.hash) history.replaceState(null, '', location.href.split('#')[0]); } catch (e) { /* ohne Verlauf */ }
         this.setState({ erst: null, erVia: null, erF: {}, screen: 'start', panel: null, uprojs: keep, invOpen: false, rev: (this.state.rev || 0) + 1 }); },
@@ -88,12 +88,12 @@
       notApp: !erApp, tut: erTut, tutN: erAll ? '' : 'Schritt ' + (erCur + 1) + ' von ' + erSteps.length, tutTitle: erAll ? '🎉 Geschafft!' : erStep[1], tutText: erAll ? 'Du kennst jetzt die Grundlagen. Teams, Berichte und Wissen kommen dazu, sobald du einem Team oder einer Firma beitrittst, zum Beispiel über einen Einladungslink.' : erStep[2],
       tutBar: erSteps.map((x, i) => ({ c: x[3] ? '#107C10' : (i === erCur ? accent : t.border) })), tutGo: () => { if (!erStep) return; if (erStep[4] === 'pn') { const u0 = (this.state.uprojs || []).filter(u => !(ER.baseU || []).includes(u.key))[0]; return u0 ? this.setState({ screen: 'pn', upSel: u0.key, upTab: 'aufgaben', panel: null, navOpen: false }) : this.setState({ screen: 'projekte' }); } this.setState({ screen: erStep[4], panel: null, navOpen: false, layOpen: erStep[0] === 'start' ? 'erstart' : this.state.layOpen }); }, tutCanGo: !erAll, tutAll: erAll,
       tutOff: () => erSet({ tutOff: true }), tutOn: () => erSet({ tutOff: false }), tutHidden: erApp && !!ER.tutOff };
-    const IVF = s.invF || { s: 'projekt', k: '', r: '', days: 7, max: 0, d: '', ap: false }, invBy = ER ? (ER.name || 'Du') : 'Manuel Jung';
+    const IVF = s.invF || { s: 'projekt', k: '', r: '', days: 7, max: 0, d: '', ap: false }, invBy = ER ? (ER.name || 'Du') : ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecMe ? window.ecMe.name : 'Manuel Jung');
     const invScopes = ER ? [['projekt', 'Projekt'], ['team', 'Team']].concat(erFirma ? [['firma', 'Firma']] : []) : [['firma', 'Firma'], ['team', 'Team'], ['projekt', 'Projekt']];
     const invTargets = IVF.s === 'projekt' ? (ER ? erU.filter(u => !u.invited).map(u => [u.key, u.name]) : Object.keys(PNAME_OF).map(k => [k, PNAME_OF[k]])) : (IVF.s === 'team' ? (ER ? [['meinteam', 'Team von ' + invBy]] : Object.keys(TEAMS).map(k => [k, 'Team ' + TEAMS[k].name])) : [['firma', ER ? (ER.company || 'Meine Firma') : 'Musterwerk GmbH']]);
     const invRoles = IVF.s === 'projekt' ? ['Mitglied', 'Gast (extern, nur dieses Projekt)', 'Projektleitung'] : (IVF.s === 'team' ? ['Mitglied', 'Teamleitung'] : ['Mitarbeiter', 'Admin']);
     const invK = invTargets.some(x => x[0] === IVF.k) ? IVF.k : (invTargets[0] || [''])[0], invR = invRoles.includes(IVF.r) ? IVF.r : invRoles[0], setIF = p => this.setState({ invF: Object.assign({}, IVF, { k: invK, r: invR }, p), invLink: '' });
-    const invList = (s.invites || []).map(x => ({ name: ({ projekt: 'Projekt', team: 'Team', firma: 'Firma' })[x.s] + ' „' + x.n + '“', role: x.r, exp: 'gültig bis ' + erD(x.exp), uses: (x.uses || 0) + (x.max ? ' von ' + x.max : '') + ' genutzt', st: x.st === 'widerrufen' ? 'widerrufen' : (x.exp < '2026-11-13' ? 'abgelaufen' : (x.max && x.uses >= x.max ? 'aufgebraucht' : 'aktiv')), stC: x.st === 'widerrufen' ? '#C50F1F' : '#107C10', link: x.link, active: x.st !== 'widerrufen',
+    const invList = (s.invites || []).map(x => ({ name: ({ projekt: 'Projekt', team: 'Team', firma: 'Firma' })[x.s] + ' „' + x.n + '“', role: x.r, exp: 'gültig bis ' + erD(x.exp), uses: (x.uses || 0) + (x.max ? ' von ' + x.max : '') + ' genutzt', st: x.st === 'widerrufen' ? 'widerrufen' : (x.exp < TODAY_ISO ? 'abgelaufen' : (x.max && x.uses >= x.max ? 'aufgebraucht' : 'aktiv')), stC: x.st === 'widerrufen' ? '#C50F1F' : '#107C10', link: x.link, active: x.st !== 'widerrufen',
       copy: () => { let ok2 = false; try { navigator.clipboard.writeText(x.link); ok2 = true; } catch (e) { ok2 = false; } if (typeof window !== 'undefined') window.__ecLastCopy = x.link; this.setState({ invMsg: ok2 ? 'Link kopiert.' : 'Link markieren und kopieren: ' + x.link }); },
       revoke: () => this.setState({ invites: (this.state.invites || []).map(y => (y.code === x.code ? Object.assign({}, y, { st: 'widerrufen' }) : y)), invMsg: 'Einladung widerrufen. Der Link funktioniert nicht mehr.' }), joined: (x.joined || []).join(', '), hasJoined: !!(x.joined || []).length }));
     const inv = { open: !!s.invOpen, close: () => this.setState({ invOpen: false }), openAdmin: () => this.setState({ invOpen: true, invF: { s: 'firma', k: 'firma', r: '', days: 7, max: 0, d: '', ap: false }, invLink: '', invMsg: '' }),
@@ -101,7 +101,7 @@
       roles: invRoles.map(r => erChip(invR === r, r, () => setIF({ r }))), days: [[1, '1 Tag'], [7, '7 Tage'], [30, '30 Tage']].map(([d, l]) => erChip((IVF.days || 7) === d, l, () => setIF({ days: d }))),
       maxes: [[1, 'einmal'], [10, 'bis 10×'], [0, 'unbegrenzt']].map(([m, l]) => erChip((IVF.max || 0) === m, l, () => setIF({ max: m }))), dom: IVF.d || '', setDom: e => setIF({ d: e && e.target ? e.target.value : '' }),
       apOn: IVF.ap ? 'true' : 'false', apLabel: (IVF.ap ? '✓ ' : '+ ') + 'Admin muss den Beitritt freigeben', apToggle: () => setIF({ ap: !IVF.ap }), showAp: IVF.s !== 'projekt' || !ER, guestNote: /Gast/.test(invR) ? 'Gäste (Kunden, Lieferanten) sehen nur dieses eine Projekt, keine anderen Projekte, Teams oder Personen.' : '',
-      create: () => { if (!invK) return this.setState({ invMsg: 'Erst ein Projekt anlegen, dann einladen.' }); const name = (invTargets.find(x => x[0] === invK) || ['', ''])[1].replace(/^Team /, ''), code = Math.random().toString(36).slice(2, 8), exp = this.isoAdd('2026-11-13', IVF.days || 7);
+      create: () => { if (!invK) return this.setState({ invMsg: 'Erst ein Projekt anlegen, dann einladen.' }); const name = (invTargets.find(x => x[0] === invK) || ['', ''])[1].replace(/^Team /, ''), code = Math.random().toString(36).slice(2, 8), exp = this.isoAdd(TODAY_ISO, IVF.days || 7);
         const tok = this.invEncode({ v: 1, c: code, s: IVF.s, k: invK, n: name, r: invR, by: invBy, exp, d: (IVF.d || '').trim().replace(/^@/, ''), ap: !!IVF.ap }), link = this.invBase() + '#einladung=' + tok;
         this.setState({ invites: [{ code, s: IVF.s, k: invK, n: name, r: invR, exp, max: IVF.max || 0, uses: 0, link, st: 'aktiv', d: IVF.d || '' }].concat(this.state.invites || []), invLink: link, invMsg: 'Einladungslink erzeugt. Kopieren und per Mail, Teams oder Chat verschicken.' }); },
       link: s.invLink || '', hasLink: !!s.invLink, msg: s.invMsg || '', hasMsg: !!s.invMsg,
@@ -131,7 +131,7 @@
     const WN = [['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
       ['18.11.', 'Word-Berichte', 'Status, Abnahme, Abschluss und Besprechung als .docx, auch aus deiner Word-Vorlage mit Platzhaltern.', goP('status', { wordOpen: true })],
       ['18.11.', 'Plan gegen Ist mit Prognose', 'Geplant, erreicht und Kosten im Vergleich, mit Prognose für Ende und Gesamtkosten.', goP('status')],
-      ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => this.setState(this.erStartPatch(null))],
+      ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null)))],
       ['18.11.', 'Einladungslinks', 'Link für Projekt, Team oder Firma erzeugen, kopieren und verschicken. Externe treten damit bei, auch als Gast.', () => this.setState({ screen: 'admin', adview: 'einl', wnOpen: false, panel: null })],
       ['18.11.', 'Feedback direkt aus dem Entwurf', '„💬 Feedback geben“ links unten oder auf der Startseite. Ort und Gerät schreibt das Cockpit selbst dazu.', null],
       ['17.11.', 'Abhängigkeiten im Gantt', 'Nachfolger hängen automatisch am Vorgänger, Pfeile zeigen den Ablauf, der kritische Pfad ist rot.', goP('planung', { mview: Object.assign({}, s.mview, { sm42p: 'gantt' }) })],
@@ -142,7 +142,7 @@
       ['17.11.', 'Teams-Dashboard anpassen', 'Bereiche ein- und ausblenden, verschieben, halbe oder ganze Breite.', () => this.setState({ screen: 'teams', wnOpen: false, panel: null })],
       ['17.11.', 'Rückfrage vor dem Löschen', 'Spalten, Projekte, Risiken und mehr werden erst nach „Ja, löschen“ entfernt.', null]];
     const wn = { open: () => this.setState({ wnOpen: true, fbOpen: false }), close: () => this.setState({ wnOpen: false }), isOpen: !!s.wnOpen, date: '18.11.', barTxt: 'Word-Berichte aus deiner Vorlage, Plan gegen Ist mit Prognose, LPA-Tool unter Verwaltung › Integrationen.',
-      bar: !s.wnHide && !wnSeen, hide: () => { try { localStorage.setItem('ecWnSeen', WN_VER); } catch (e) { /* ohne Speicher */ } this.setState({ wnHide: true }); },
+      bar: !(typeof EC_REAL !== 'undefined' && EC_REAL) && !s.wnHide && !wnSeen, hide: () => { try { localStorage.setItem('ecWnSeen', WN_VER); } catch (e) { /* ohne Speicher */ } this.setState({ wnHide: true }); },
       items: WN.map(([d, title, txt, go]) => ({ d, title, txt, canTry: !!go, go: go || (() => {}) })) };
     const AV_TABS = [['org', 'Organigramm'], ['personen', 'Personen'], ['regeln', 'Freigabewege'], ['gruppen', 'Gruppen und Vertretung'], ['einl', 'Einladungen'], ['ki', 'KI-Modell'], ['integ', 'Integrationen']];
     const adViews = AV_TABS.map(([k, label]) => ({ label, sel: s.adview === k ? 'true' : 'false', bg: s.adview === k ? t.surface : 'transparent', fg: s.adview === k ? t.text : t.muted, sh: s.adview === k ? '0 1px 3px rgba(0,0,0,0.15)' : 'none', go: () => this.setState({ adview: k, adMsg: '' }) }));
@@ -223,10 +223,10 @@
         adMsg: p + ' ist jetzt in ' + u.name + '. Offene Freigaben für ' + p + ' gehen ab sofort an ' + newBoss + ', bereits entschiedene bleiben bei ' + OU[orgOf[p]].lead + '.' });
     } }));
     const orgHist = s.orgHist.concat([
-      { text: 'F. Roth: Automatisierung → Softwareentwicklung, neuer Chef N. Becker', when: '01.10.2026, H. Lorenz' },
-      { text: 'Team Instandhaltung angelegt, Leitung R. Fischer', when: '01.06.2026, H. Lorenz' }
+      { text: 'F. Roth: Automatisierung → Softwareentwicklung, neuer Chef N. Becker', when: '01.10.2026, ' + (window.EC_CHEF || 'Geschäftsleitung') + '' },
+      { text: 'Team Instandhaltung angelegt, Leitung R. Fischer', when: '01.06.2026, ' + (window.EC_CHEF || 'Geschäftsleitung') + '' }
     ]);
-    const VERTR = [{ who: 'R. Fischer', by: 'K. Weber', period: '16.11. bis 20.11.2026', active: false }, { who: 'H. Lorenz', by: 'Du', period: '21.12.2026 bis 06.01.2027', active: false }];
+    const VERTR = [{ who: 'R. Fischer', by: 'K. Weber', period: '16.11. bis 20.11.2026', active: false }, { who: (window.EC_CHEF || 'Geschäftsleitung'), by: 'Du', period: '21.12.2026 bis 06.01.2027', active: false }];
     if (s.vtSet) VERTR.push({ who: 'Du', by: s.vtBy, period: '21.12.2026 bis 06.01.2027', active: false, mine: true });
     const vertrList = VERTR.map(v => ({ who: v.who === 'Du' ? 'Du' : v.who, by: v.by === 'Du' ? 'dir' : v.by, period: v.period, state: v.mine ? 'neu' : 'geplant', bg: v.mine ? GREEN : t.surface2, fg: v.mine ? '#FFFFFF' : t.text, bd: v.mine ? GREEN : t.strong }));
     const vtPick = ['S. Keller', 'L. Wagner', 'N. Becker'].map(n => ({ label: n, pressed: s.vtBy === n ? 'true' : 'false', ring: s.vtBy === n ? accent : t.border, bg: s.vtBy === n ? t.soft : t.surface, go: () => this.setState({ vtBy: n }) }));
@@ -244,7 +244,7 @@
     const rules = RULES.map(([k, what, who, rk]) => {
       const n = rk ? s.rem[rk] : 0;
       const setR = d => () => { const o = Object.assign({}, s.rem); o[rk] = Math.max(1, Math.min(10, n + d)); this.setState({ rem: o }); };
-      return { what, who, hasRem: !!rk, fixed: !rk, fixedText: 'festgelegt am 13.11.2026', rem: 'nach ' + n + (n === 1 ? ' Arbeitstag' : ' Arbeitstagen'),
+      return { what, who, hasRem: !!rk, fixed: !rk, fixedText: 'festgelegt am ' + TODAY_DE + '', rem: 'nach ' + n + (n === 1 ? ' Arbeitstag' : ' Arbeitstagen'),
         minus: rk ? setR(-1) : () => {}, plus: rk ? setR(1) : () => {}, minusLabel: what + ': Erinnerung früher', plusLabel: what + ': Erinnerung später' };
     });
     const pfBtns = [70, 75, 80, 85].map(v => ({ label: v + ' %', pressed: s.planF === v ? 'true' : 'false', ring: s.planF === v ? accent : t.border, bg: s.planF === v ? t.soft : t.surface, go: () => this.setState({ planF: v }) }));

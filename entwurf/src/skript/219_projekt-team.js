@@ -3,7 +3,7 @@
     const ROLE_BG = { Owner: '#5B2D90', Bearbeiter: '#0F6CBD', Mitwirkender: '#0E6E7A', Leser: '#5C5C5C', Gast: '#8A3707' };
     const members = PMEMBERS[OVK]
       .map(([name, role, tm2, p]) => ({ name, role, team: tm2, pct: p, ini: name === 'Kunde' ? 'KD' : ini(name), color: AV[name], roleBg: ROLE_BG[role] }));
-    const RQ = PRACI[OVK], raciM = OVK === 'sm42' ? s.raci : (s.raciBy[OVK] || RQ.init);
+    const RQ = PRACI[OVK], raciM0 = OVK === 'sm42' ? s.raci : ((s.raciBy || {})[OVK] || RQ.init), raciM = RQ.rows.map((nm0, r) => RQ.cols.map((c0, ci) => { const m0 = Array.isArray(raciM0) ? raciM0[r] : null; return (Array.isArray(m0) ? m0[ci] : '') || ''; }));
     const raciRows = RQ.rows.map((name, r) => {
       const row = raciM[r];
       const a = row.filter(v => v === 'A').length, rr = row.filter(v => v === 'R').length;
