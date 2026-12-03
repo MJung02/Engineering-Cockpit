@@ -148,3 +148,36 @@ Jede Persona hat beide Produkte mit ihrem Alltag „ausprobiert“: Engineering 
 1. **Nicht gegen Jira in der Software-Entwicklung antreten.** Dort verlieren wir 9 % zu 84 %.
 2. **Neben Jira gewinnen:** Projektleitung, PMO und Engineering im Mittelstand nutzen das Cockpit, Software-Teams bleiben in Jira – verbunden über Import (M1) und später die Jira-Brücke (K1).
 3. **Die nächsten Bausteine:** M1 Import → M2 Automatisierungen → M3 Teams/Slack/Webhooks → M4 Preise. Damit fallen die häufigsten Gründe weg, sich doch für Jira zu entscheiden.
+
+---
+
+## 7. Wie wir Software-Teams gewinnen
+
+Frontal gegen Jira („wir sind auch ein Issue-Tracker“) verlieren wir – Jira ist dort Gewohnheit, Lebenslauf-Skill und Ökosystem. Gewinnen können wir mit **einer klaren Lücke, die Jira teuer oder umständlich füllt**, plus **den Grundlagen, ohne die ein Entwickler-Team gar nicht erst wechselt**.
+
+### 7.1 Die Lücke: Software in technischen Produkten
+Embedded-, SPS-, Firmware- und Automatisierungs-Teams (Maschinenbau, Automotive, Medizintechnik) brauchen **Anforderungen ↔ Arbeitspakete ↔ Tests ↔ Freigaben** (Automotive SPICE, ISO 26262, IEC 62304, Maschinenrichtlinie). In Jira heißt das: Zusatz-Apps wie Xray/Zephyr/Requirements-Tools, Konfiguration, Berater. Bei uns gibt es V-Modell XT, Anforderungen, Testfälle, Gates und Verlauf schon.
+**Botschaft:** „Das Werkzeug für Software, die in Maschinen läuft – Anforderungen, Tests und Freigaben ohne Zusatz-Apps, nachweisbar für das Audit.“
+
+### 7.2 Die Grundlagen, ohne die kein Dev-Team wechselt
+| # | Baustein | Warum |
+|---|---|---|
+| S1 | **GitHub/GitLab-Anbindung**: Aufgaben-Kennung in Branch/Commit/PR verknüpft automatisch, PR gemergt → Aufgabe „Review“/„Erledigt“ | wichtigster Grund für Jira in der Entwicklung |
+| S2 | **Vorgangstypen** Bug / Story / Aufgabe / Epic mit eigenen Feldern (Schweregrad, Version, Komponente) | Entwickler denken in Typen |
+| S3 | **Tastatur zuerst**: Befehlspalette (Strg+K), Kürzel für Status/Person/Termin, Markdown und Code-Blöcke | Tempo ist das Argument gegen Jira (Linear zeigt es) |
+| S4 | **Releases/Versionen** mit Release-Notes aus erledigten Vorgängen | Standard-Ablauf in jedem Software-Team |
+| S5 | **Webhooks + Slack/Teams** | Arbeit passiert im Chat und in der CI |
+| S6 | **Import aus Jira** ✅ (gebaut 03.12.2026) und später **Zwei-Wege-Brücke** | Umstieg ohne Risiko, Parallelbetrieb möglich |
+
+### 7.3 Was Entwickler sonst überzeugt
+- **Selbst hosten mit einem Befehl** (Docker, Image auf GHCR): DevOps-Teams lieben das; Jira gibt es selbst betrieben nur als teures Data Center.
+- **KI lokal, keine Credits**, dazu REST-API, OpenAPI-Doku (`/api/v1/docs`) und MCP – Claude/Copilot arbeiten mit den Projekten.
+- **Einfacher Preis:** kostenlos für kleine Teams (großzügiger als Jira Free), danach ein Preis pro Nutzer, alles inklusive.
+- **Schnell:** Bereichswechsel in Millisekunden statt Ladekreise.
+
+### 7.4 Reihenfolge
+1. S1 Git-Anbindung und S2 Vorgangstypen (ohne die kein Test durch ein Dev-Team)
+2. S3 Befehlspalette und Tastatur
+3. Landingpage „Von Jira wechseln“ mit Import, Preisvergleich und der Embedded/V-Modell-Geschichte
+4. S4 Releases, S5 Webhooks/Chat
+5. Pilot mit 2–3 Embedded-/SPS-Teams aus dem Maschinenbau – dort ist der Wechselgrund am stärksten
