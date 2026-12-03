@@ -67,6 +67,7 @@
           const x = { id, title: rec.length > 90 ? w.title : rec, proj: name, due: addDays(nw.start, 14), bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Aus Lessons Learned „' + w.title + '“ (' + w.origin + ')', est: 2, co: [] }; TASKS.push(x); TASK[id] = x; });
         const u = { key, name, code, color: nw.color, tpl: nw.tpl, model: TP.model, stufe: nwStufe, mods: nw.mods, start: nw.start, members: nw.members.slice(), nodes, risks: [], costs: [], budget: nwStufe >= 3 ? 50000 : 0, reqs: [], archived: false };
         if (s.erst && s.erst.type === 'firma') u.pending = true;
+        if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }
         this.setState({ rev: (s.rev || 0) + 1, uprojs: UP.concat([u]), screen: 'pn', upSel: key, upTab: TP.tasks.length || !nodes.length ? 'aufgaben' : 'planung', newP: null, pnMsg: 'Projekt „' + name + '“ angelegt' + (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + ' Phasen und ' + nodes.filter(n => n.type === 'gate').length + ' Quality Gates' : '') + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
 
     const upCur = UP.find(u => u.key === (s.screen === 'projekt' && UP.some(x => x.key === s.proj) ? s.proj : s.upSel)) || null;

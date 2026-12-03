@@ -1,5 +1,5 @@
 
-  renderVals() { this.applyTeams();
+  renderVals() { if ((typeof EC_REAL !== 'undefined' && EC_REAL)) (this.state.uprojs || []).forEach(ecRegProject); this.applyTeams();
     this._pc = this.planCodes();
     if (!this._invChk && typeof location !== 'undefined') { this._invChk = true; const m = /#einladung=([A-Za-z0-9_-]+)/.exec(location.hash || ''); if (m) { const iv = this.invDecode(m[1]); setTimeout(() => this.setState(this.erStartPatch(iv || { bad: true })), 0); } }
     if (typeof document !== 'undefined' && !this._cfmHook) { this._cfmHook = true; document.addEventListener('click', e => { const b = e.target && e.target.closest ? e.target.closest('[data-confirm]') : null; if (!b || window.__ecAutoConfirm) return; if (b.__ecOk) { b.__ecOk = false; return; } e.preventDefault(); e.stopPropagation(); this._cfmBtn = b; this._cfmFn = b.__h && b.__h.click; this.setState({ cfm: b.getAttribute('data-confirm') }); }, true); }

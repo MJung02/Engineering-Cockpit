@@ -6,7 +6,7 @@
     const tp_WDN = ['Mo', 'Di', 'Mi', 'Do', 'Fr'], tp_WDNAME = ['montag', 'dienstag', 'mittwoch', 'donnerstag', 'freitag'], tp_NWEEKS = 26;
     const tp_kwOf = w => (w <= 6 ? 47 + w : w - 6);
     const tp_HOL = { '2026-12-24': 'Betriebsruhe', '2026-12-25': 'Weihnachten', '2026-12-28': 'Betriebsruhe', '2026-12-29': 'Betriebsruhe', '2026-12-30': 'Betriebsruhe', '2026-12-31': 'Betriebsruhe', '2027-01-01': 'Neujahr', '2027-03-26': 'Karfreitag', '2027-03-29': 'Ostermontag', '2027-05-06': 'Christi Himmelfahrt' };
-    const tp_PDAYS = []; for (let w = 0; w < tp_NWEEKS; w++) for (let di = 0; di < 5; di++) { const iso = new Date(Date.UTC(2026, 10, 16 + w * 7 + di)).toISOString().slice(0, 10);
+    const tp_PDAYS = []; for (let w = 0; w < tp_NWEEKS; w++) for (let di = 0; di < 5; di++) { const iso = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (m0 => new Date(Date.UTC(m0.getFullYear(), m0.getMonth(), m0.getDate() + w * 7 + di)))(ecMonday(TODAY)) : new Date(Date.UTC(2026, 10, 16 + w * 7 + di))).toISOString().slice(0, 10);
       tp_PDAYS.push({ w, di, iso, label: tp_WDN[di] + ' ' + iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.', mon: (+iso.slice(0, 4) - 2026) * 12 + (+iso.slice(5, 7)) - 12, hol: holAt(iso, 'NW'), holAny: SITES.map(([k, l]) => [k, holAt(iso, k)]).filter(z => z[1]) }); }
     const tp_ihWin = s.team === 'instandhaltung';
     const siteOf = n => (s.siteBy || {})[n] || SITE0[n] || 'NW';

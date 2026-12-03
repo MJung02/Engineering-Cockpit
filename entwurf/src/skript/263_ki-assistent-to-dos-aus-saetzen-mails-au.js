@@ -18,6 +18,7 @@
         .replace(/\b(bis|am|zum)\s+(\d{1,2}\.\d{1,2}\.?(\d{2,4})?|morgen|übermorgen|heute|montag|dienstag|mittwoch|donnerstag|freitag|nächste woche|ende des monats)\b/gi, '').replace(/\b(morgen|übermorgen|heute|nächste woche)\b/gi, '').replace(/,?\s*\d+(?:[.,]\d)?\s*(h|std\.?|stunden)\b/gi, '').replace(/\s+/g, ' ').replace(/^[\s,:.-]+|[\s,:.-]+$/g, '');
       if (who !== 'Du') title = title.replace(new RegExp('^' + who.split(' ').pop() + '\\s*', 'i'), '');
       title = title.replace(/^(an|daran,?|dass)\s+/i, '').replace(/^(den|die|das|dem|der)\s+/i, '');
+      if ((typeof EC_REAL !== 'undefined' && EC_REAL)) { const r0 = ecTodoText(line); title = r0.title || ecTitleClean(title); if (r0.due) due = r0.due; }
       title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';
       return { title, who, proj, due: due || '2026-11-20', h }; };
     const makeTodo = td => { const inProj = !!td.proj, bossOf2 = BOSS[td.who], sameTeam = TEAM_OF[td.who] && TEAM_OF[td.who] === TEAM_OF['Du'];
@@ -71,8 +72,10 @@
         return chatPush([me, { who: 'bot', kind: 'text', text: (over.length ? 'Überfällig (' + over.length + '):\n' + over.map(x => '• ' + this.kenn(x) + ' ' + x.title + ' (' + fmt(D(x.due)) + ')').join('\n') + '\n\n' : '') + (today.length ? 'Heute fällig:\n' + today.map(x => '• ' + this.kenn(x) + ' ' + x.title).join('\n') : 'Heute ist nichts mehr fällig.') + '\n\nSoll ich etwas davon auf Montag legen? Schreib z. B. „SM42-102 auf Montag“.' }], { chatIn: '' }); }
       const mv2 = tx.match(/\b([A-Z]{2,4}\d*-\d{3})\b.*\bauf\s+(montag|dienstag|mittwoch|donnerstag|freitag|\d{1,2}\.\d{1,2}\.?)/i);
       if (mv2) { const x = TASKS.find(z => this.kenn(z).toLowerCase() === mv2[1].toLowerCase()), d2 = WD[mv2[2].toLowerCase()] || parseTodo('bis ' + mv2[2]).due; if (x) { this.setDue(x.id, d2); return chatPush([me, { who: 'bot', kind: 'text', text: '„' + x.title + '“ ist jetzt fällig am ' + fmt(D(d2)) + '2026.' }], { chatIn: '' }); } }
+      if ((typeof EC_REAL !== 'undefined' && EC_REAL) && /\b(status|stand|wie läuft|wie steht|was ist los)\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx);
       if (isQuestion(tx) && !/^(to-?do|aufgabe|notiz)|erinnere mich|[A-ZÄÖÜ]\.\s?[A-Za-zäöüß]+\s+(soll|muss)/i.test(tx)) { const hits = HELP.filter(([r]) => r.test(tx)).slice(0, 2);
         if (hits.length) return chatPush([me, { who: 'bot', kind: 'help', text: hits.map(h => h[1]).join('\n\n'), btns: hits.map(h => ({ label: h[2] + ' ›', patch: h[3] })) }], { chatIn: '' });
+        if ((typeof EC_REAL !== 'undefined' && EC_REAL)) return ecAsk(this, tx);
         return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf keine Antwort hinterlegt. Im fertigen Cockpit beantwortet das lokale Modell freie Fragen und durchsucht dafür die Hilfe und eure Wissensseiten.\n\nVersuch es z. B. mit „Wo trage ich Urlaub ein?“, „Wie lege ich ein Projekt an?“ oder „Wo finde ich den Papierkorb?“.', btns: [] }], { chatIn: '' }); }
       // Statusmeldungen zu vorhandenen Aufgaben: erledigt, in Arbeit, warte auf
       const ST_DONE = /\b(erledigt|fertig|abgeschlossen|freigegeben|abgehakt|geschafft|gemacht|ist durch|ist raus|verschickt|versendet|gesendet|habe ich (schon|bereits)|hab ich (schon|bereits)|ist (schon|bereits) (freigegeben|erledigt|fertig))\b|\b(habe|hab) ich\b[^.!?]*\b(ge\w+(t|en)|\w+iert|freigeben|erledigt)\b/i;
@@ -103,7 +106,7 @@
         return chatPush([me, { who: 'bot', kind: 'status', text: [n0 ? 'Verstanden, ich habe ' + (n0 === 1 ? 'deine Aufgabe' : n0 + ' Aufgaben') + ' aktualisiert:' : '', statusActs.some(a1 => a1.pick) ? 'Welche Aufgabe meinst du? Tippe auf die richtige.' : '', statusActs.some(a1 => a1.none) ? 'Zu „' + statusActs.filter(a1 => a1.none).map(a1 => a1.text).join('“, „') + '“ habe ich keine passende offene Aufgabe von dir gefunden. Wenn es eine neue sein soll, schreib z. B. „To-do: …“.' : ''].filter(Boolean).join('\n'), acts: statusActs.filter(a1 => !a1.none), todos: todos2 }], { chatIn: '', rev: (this.state.rev || 0) + 1 }); }
       const items = tx.split(/\n+|;\s*|\s+und dann\s+/).map(l => l.trim()).filter(l => l.length > 2);
       if (!items.length) return;
-      const explicit = TODO_SIG.test(tx) || items.length > 1 && items.every(l => /^[-•*\d]/.test(l));
+      const explicit = TODO_SIG.test(tx) || (((typeof EC_REAL !== 'undefined' && EC_REAL)) && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) || items.length > 1 && items.every(l => /^[-•*\d]/.test(l));
       if (!explicit) return chatPush([me, { who: 'bot', kind: 'ask', text: 'Verstanden. Soll ich daraus ein To-do machen?', btns: [{ label: '+ Als To-do anlegen', todo: tx }, { label: 'Nein, nur notiert', none: true }] }], { chatIn: '' });
       if (chatMode === 'fragen') { const prev = items.map(parseTodo); return chatPush([me, { who: 'bot', kind: 'ask', text: 'Soll ich ' + (prev.length === 1 ? 'dieses To-do' : 'diese ' + prev.length + ' To-dos') + ' anlegen?\n' + prev.map(p2 => '• ' + p2.title + ' · ' + (p2.who === 'Du' ? 'für dich' : 'für ' + p2.who) + (p2.proj ? ' · ' + p2.proj : '') + ' · fällig ' + fmt(D(p2.due))).join('\n'), btns: [{ label: '✓ Anlegen', todo: tx, force: true }, { label: 'Abbrechen', none: true }] }], { chatIn: '' }); }
       const todos = items.map(parseTodo).map(makeTodo);

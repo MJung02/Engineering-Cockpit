@@ -56,7 +56,6 @@ code = sub(code, "    const DRAFTS = [", "    const DRAFTS = " + REAL + " ? (typ
 code = sub(code, "    const CH = { mail: ['In Outlook als Entwurf', 'Direkt senden'],", "    const CH = { mail: " + REAL + " ? ['In Outlook öffnen', null] : ['In Outlook als Entwurf', 'Direkt senden'],")
 code = sub(code, "        if (d.ch === 'mail') return done('outlook', '„' + d.subject + '“ würde jetzt in Outlook › Entwürfe liegen", "        if (d.ch === 'mail' && d.olId && window.ecDesktop) return ecMailOpen(this, d, textNow(), done);\n        if (d.ch === 'mail') return done('outlook', '„' + d.subject + '“ würde jetzt in Outlook › Entwürfe liegen")
 code = sub(code, "      note: 'Die KI auf dem Cockpit-Server liest neue Mails zu deinen Projekten (über Microsoft Graph)", "      note: (" + REAL + " && typeof ecMailNote === 'function') ? ecMailNote() : 'Die KI auf dem Cockpit-Server liest neue Mails zu deinen Projekten (über Microsoft Graph)")
-code = sub(code, "{ label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') }", "(" + REAL + " ? (() => { const A = Object.values(s.antraege || {}).filter(a => a && ['eingereicht', 'bewertung', 'rueckfrage'].includes(a.status)); return { label: 'Offene Anträge', value: A.length, sub: A.length ? A.filter(a => a.an === 'Du').length + ' warten auf deine Entscheidung' : 'keine offenen Anträge', color: accentText, ring: t.border, pressed: 'false', go: () => this.setState({ screen: 'eingang' }) }; })() : { label: 'Offene Anträge', value: 1, sub: 'Bewertung im Posteingang', color: accentText, ring: t.border, pressed: 'false', go: () => this.openInbox('i3') })")
 code = sub(code, "const KWS = [", "const KWS = " + REAL + " ? ecKws() : [")
 code = sub(code, "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso)", "Object.values(NODE).filter(n => n.type !== 'phase' && n.end === iso && (!" + REAL + " || !['sm42', 'rl2', 'pd', 'ih'].includes(this.pkOfNode(n.id))))")
 
@@ -85,7 +84,6 @@ code = _chef(code)
 tpl = tpl.replace('H. Lorenz', '{{ecChef}}')
 
 # --- Teamplanung ab der aktuellen Woche ---
-code = sub(code, "new Date(Date.UTC(2026, 10, 16 + w * 7 + di))", "(" + REAL + " ? (m0 => new Date(Date.UTC(m0.getFullYear(), m0.getMonth(), m0.getDate() + w * 7 + di)))(ecMonday(TODAY)) : new Date(Date.UTC(2026, 10, 16 + w * 7 + di)))")
 code = sub(code, "const tp_kwOf = w => (w <= 6 ? 47 + w : w - 6);", "const tp_kwOf = w => (" + REAL + " ? (m0 => { const d = new Date(m0); d.setDate(d.getDate() + 7 * w); return ecKw(d); })(ecMonday(TODAY)) : (w <= 6 ? 47 + w : w - 6));")
 
 # --- Teamplanung: nur echte Abwesenheiten (Profil), 0 % Auslastung heißt frei ---
@@ -167,7 +165,6 @@ def after_stmt(txt, marker, insert):
     return txt[:e] + ' ' + insert + txt[e:]
 
 
-code = sub(code, "  renderVals() {", "  renderVals() { if (" + REAL + ") (this.state.uprojs || []).forEach(ecRegProject);")
 code = sub(code, "const OVK = ['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42';", "const OVK = ecIsProj(s.proj) ? s.proj : 'sm42';")
 code = sub(code, "(['sm42', 'rl2', 'pd', 'ih'].includes(s.proj) ? s.proj : 'sm42')", "(ecIsProj(s.proj) ? s.proj : 'sm42')")
 code = sub(code, "const mvPk = PKS.includes(s.proj) ? s.proj : 'sm42';", "const mvPk = ecIsProj(s.proj) ? s.proj : 'sm42';")
@@ -195,9 +192,6 @@ tpl = sub(tpl, '<button onClick="{{prf.openAdmin}}" style="height: 36px; padding
           '<button onClick="{{prf.openAdmin}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Verwaltung öffnen ›</button><button onClick="{{prf.logout}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">⏻ Abmelden</button>')
 # --- Firmenmodus: Projektanträge nur mit Firma (Verwaltung › Firma) ---
 FIRMA = "(" + REAL + " ? !!window.EC_FIRMA : true)"
-code = sub(code, "projects: projectsAll,", "ecChef: " + CHEF + ", ecFirma: " + FIRMA + ", projects: projectsAll,")
-code = sub(code, "myAntraege.push({ name: 'Energiemonitoring", "if (!" + REAL + ") myAntraege.push({ name: 'Energiemonitoring")
-code = sub(code, "myAntraege.push({ name: 'Ersatzteillager digital'", "if (!" + REAL + ") myAntraege.push({ name: 'Ersatzteillager digital'")
 tpl = sub(tpl, '<button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget"', '<sc-if value="{{ecFirma}}" hint-placeholder-val="{{true}}"><button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget"')
 tpl = sub(tpl, '>Projekt einreichen</button>', '>Projekt einreichen</button></sc-if>')
 _h = tpl.index('<h2 style="margin: 0; font-size: 16px; flex: 1">Meine Anträge</h2>')
@@ -222,7 +216,6 @@ def _wrap_sc(t, start_marker, before, after):
     end = p - 8
     return t[:j] + before + t[j:end] + after + t[end:]
 tpl = _wrap_sc(tpl, '<sc-if value="{{is.admin}}"', '<sc-if value="{{ecReal}}" hint-placeholder-val="{{true}}"><iframe title="Verwaltung" src="{{is.ecAdmSrc}}" style="display: block; width: 100%; height: calc(100vh - 120px); min-height: 520px; border: 1px solid {{t.border}}; border-radius: 12px; background: {{t.surface}}"></iframe></sc-if><sc-if value="{{ecDemo}}" hint-placeholder-val="{{false}}">', '</sc-if>')
-code = sub(code, "projects: projectsAll,", "ecReal: " + REAL + ", ecDemo: !" + REAL + ", projects: projectsAll,")
 
 # --- keine Simulation „Erster Start“ in der echten App; echte Initialen ---
 code = sub(code, "startDemo: () => this.setState(this.erStartPatch(null)),", "startDemo: () => (" + REAL + " ? null : this.setState(this.erStartPatch(null))),")
@@ -240,7 +233,6 @@ if _s > 0:
 for _d, _loc in (("'Freitag, 13. November 2026'", 'de-DE'), ("'Friday, 13 November 2026'", 'en-GB'), ("'Viernes, 13 de noviembre de 2026'", 'es-ES'), ("'Piątek, 13 listopada 2026'", 'pl-PL'), ("'13 Kasım 2026, Cuma'", 'tr-TR')):
     code = sub(code, "date: " + _d, "date: (" + REAL + " ? TODAY.toLocaleDateString('" + _loc + "', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : " + _d + ")")
 code = sub(code, "bar: !s.wnHide && !wnSeen", "bar: !" + REAL + " && !s.wnHide && !wnSeen")
-code = sub(code, "projects: projectsAll,", "ecTut: " + REAL + " ? ecTutorial(this) : { show: false, steps: [] }, ecDueTxt: " + REAL + " ? ecDueText(this) : '2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen', projects: projectsAll,")
 tpl = sub(tpl, '{{tr.date}} · 2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen</div>', '{{tr.date}} · {{ecDueTxt}}</div>')
 TUT = """
             <sc-if value="{{ecTut.show}}" hint-placeholder-val="{{false}}">
@@ -385,9 +377,6 @@ code = sub(code, "due = '2026-11-16';", "due = " + REAL + " ? ecPlus(1) : '2026-
 code = sub(code, "due = '2026-11-20'; if (!due && /ende", "due = " + REAL + " ? ecNextMonday() : '2026-11-20'; if (!due && /ende")
 code = sub(code, "due = '2026-11-30';", "due = " + REAL + " ? ecMonthEnd() : '2026-11-30';")
 code = sub(code, "due: due || '2026-11-20', h }; };", "due: due || (" + REAL + " ? TODAY_ISO : '2026-11-20'), h }; };")
-code = sub(code, "      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';", "      if (" + REAL + ") { const r0 = ecTodoText(line); title = r0.title || ecTitleClean(title); if (r0.due) due = r0.due; }\n      title = title ? title.charAt(0).toUpperCase() + title.slice(1) : 'Neue Aufgabe';")
-code = sub(code, "      if (isQuestion(tx) && !/^(to-?do", "      if (" + REAL + " && /\\b(status|stand|wie läuft|wie steht|was ist los)\\b/i.test(tx) && ecFindProj(this, tx)) return ecAsk(this, tx);\n      if (isQuestion(tx) && !/^(to-?do")
-code = sub(code, "        return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf", "        if (" + REAL + ") return ecAsk(this, tx);\n        return chatPush([me, { who: 'bot', kind: 'help', text: 'Dazu habe ich im Entwurf")
 
 code = sub(code, "sub: 'Lokales Modell auf dem Cockpit-Server · im Entwurf mit Regeln nachgebildet',", "sub: " + REAL + " ? 'KI auf dem Cockpit-Server · Daten bleiben auf dem Server' : 'Lokales Modell auf dem Cockpit-Server · im Entwurf mit Regeln nachgebildet',")
 
@@ -460,9 +449,6 @@ code = sub(code, "    const scr = upv.isScrum && typeof ecScrum === 'function'",
 code = sub(code, "absSw: (typeof ecAbsSw", "sc2, absSw: (typeof ecAbsSw")
 # neue Scrum-Projekte: keine Phasen/Gates, sondern Sprints; Vorlagen-Aufgaben landen im Product Backlog
 code = sub(code, "const nodes = []; TP.phases.forEach(([pn2, a, b, g], i) => {", "const nodes = []; ((" + REAL + ") && TP.fam === 'scrum' ? [] : TP.phases).forEach(([pn2, a, b, g], i) => {")
-code = sub(code, "        if (s.erst && s.erst.type === 'firma') u.pending = true;\n",
-           "        if (s.erst && s.erst.type === 'firma') u.pending = true;\n"
-           "        if ((" + REAL + ") && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }\n")
 
 # --- Robust gegen gespeicherte Daten, die nicht mehr zum Projekt passen (RACI mit weniger Zeilen, kaputte Abwesenheiten) ---
 code = sub(code, "raciM = OVK === 'sm42' ? s.raci : (s.raciBy[OVK] || RQ.init);",
@@ -543,7 +529,6 @@ tpl = sub(tpl, '                <sc-if value="{{absSw.show}}" hint-placeholder-v
 
 # --- Assistent: Aufgaben-Wunsch in jeder Formulierung erkennen (Regeln, KI als Rückfall) ---
 code = sub(code, "      if (isQuestion(tx) && !/^(to-?do", "      if ((" + REAL + ") && chatMode !== 'fragen' && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx) && ecTodoChat(this, tx, parseTodo, makeTodo)) return;\n      if (isQuestion(tx) && !((" + REAL + ") && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) && !/^(to-?do")
-code = sub(code, "const explicit = TODO_SIG.test(tx) ||", "const explicit = TODO_SIG.test(tx) || ((" + REAL + ") && typeof ecIsTodoIntent === 'function' && ecIsTodoIntent(tx)) ||")
 
 # --- Assistent: Bedienfragen erkennen und mit der Bedienhilfe beantworten ---
 code = sub(code, "[/aufgabe.*(anleg|erstell)|to-?do anleg|neue aufgabe/i,", "[/aufgabe.*(anleg|erstell|\\ban\\b)|(leg|erstell|mach)\\w*\\s+(ich\\s+)?(eine\\s+|ein\\s+)?(neue\\s+)?aufgabe|to-?do anleg|neue aufgabe/i,")
@@ -564,7 +549,6 @@ code = sub(code, "['ical', 'Zusätzlich iCal-Abo für andere Kalender']].map(([k
 code = sub(code, "vtr: (typeof ecVertr", "_ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr")
 
 # --- Excel-Import: .xlsx liest der Server ---
-code = sub(code, r"if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.", "if (/\.xlsx?$/i.test(f.name) && " + REAL + ") { this.setState({ impMsg: '„' + f.name + '“ wird gelesen …' }); const fd = new FormData(); fd.append('datei', f, f.name); fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? this.setState({ impRaw: j.text, impMap: {}, impOff: {}, impDone: false, impMsg: '„' + f.name + '“ gelesen: Blatt „' + j.blatt + '“, ' + j.zeilen + ' Zeilen' + (j.blaetter.length > 1 ? ' (weitere Blätter: ' + j.blaetter.filter(b => b !== j.blatt).join(', ') + ')' : '') + '. Prüfe unten die Spaltenzuordnung.' }) : this.setState({ impMsg: j.fehler || j.detail || 'Die Excel-Datei konnte nicht gelesen werden.' }))).catch(() => this.setState({ impMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' })); return; }\n        if (/\.xlsx?$/i.test(f.name)) return this.setState({ impMsg: '.xlsx kann der Entwurf nicht lesen.")
 tpl = sub(tpl, 'accept=".csv,.txt,.tsv" onInput="{{imp.pickFile}}"', 'accept=".xlsx,.csv,.txt,.tsv" onInput="{{imp.pickFile}}"')
 tpl = sub(tpl, '.xlsx direkt hochladen kommt in der echten App (Server liest die Datei). Kopieren und Einfügen funktioniert schon hier.', '<sc-if value="{{ecDemo}}" hint-placeholder-val="{{true}}">.xlsx direkt hochladen kommt in der echten App (Server liest die Datei). Kopieren und Einfügen funktioniert schon hier.</sc-if><sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}">Excel-Datei (.xlsx), CSV oder Zellen kopieren und einfügen. Bei mehreren Blättern nimmt das Cockpit das erste mit Inhalt.</sc-if>')
 # --- eindeutige Projektkennungen (mehrere Nutzer legen unabhängig Projekte an) ---
@@ -572,15 +556,12 @@ code = sub(code, "const key = 'u' + UP.length + '_' + (s.rev || 0),", "const key
 code = sub(code, "const key = 'u' + Date.now().toString(36), words = a.titel", "const key = 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), words = a.titel")
 # --- Kontoart: Privatperson (ohne Firma) hat keine Teams, keine Freigaben durch Chefs, keine Anträge ---
 PRIV = "(" + REAL + " && !window.EC_FIRMA)"
-code = sub(code, "teams: !h.teams", "teams: !h.teams && !" + PRIV)
 code = sub(code, "navOpts: [['projekte', 'Projekte'], ['teams', 'Teams'],", "navOpts: [['projekte', 'Projekte']].concat(" + PRIV + " ? [] : [['teams', 'Teams']]).concat([")
 code = sub(code, "['berichte', 'Berichte'], ['eingang', 'Posteingang']].map(([k, l]) => { const on = !(s.navHide || {})[k];", "['berichte', 'Berichte'], ['eingang', 'Posteingang']]).map(([k, l]) => { const on = !(s.navHide || {})[k];")
 code = sub(code, "forBtns: [['ich', 'Ich'], ['andere', 'Eine Person'], ['team', 'Ein Team']]", "forBtns: [['ich', 'Ich'], ['andere', 'Eine Person']].concat(" + PRIV + " ? [] : [['team', 'Ein Team']])")
 code = sub(code, "const mode = toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));",
            "const mode = " + PRIV + " ? (!forOther || toTeam ? 'ich' : 'projekt') : toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));")
 code = sub(code, "const rViews = rOrd.order.filter(k => !rOrd.hide[k])", "const rViews = rOrd.order.filter(k => !rOrd.hide[k] && !(" + PRIV + " && k === 'kapazitaet'))")
-code = sub(code, "projects: projectsAll,", "ecPriv: " + PRIV + ", projects: projectsAll,")
-code = sub(code, "teams: s.screen === 'teams'", "teams: s.screen === 'teams' && !" + PRIV)
 tpl = sub(tpl, '                <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Vertretung bei Abwesenheit</div>', '                <div class="ec-firm-only"><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Vertretung bei Abwesenheit</div>')
 # --- V-Modell für eigene Projekte: Ansicht aus den eigenen Phasen statt Beispieldaten ---
 code = sub(code, "const vnodes = VN.map(v => {", "const VNx = " + REAL + " && ecIsOwnV(this, s.proj) ? ecVNodes(this, s.proj) : VN; const vnodes = VNx.map(v => {")
