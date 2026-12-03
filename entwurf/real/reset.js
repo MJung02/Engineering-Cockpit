@@ -1008,3 +1008,27 @@ function ecFirmaVals(app) {
     }
   };
 }
+
+// ---------- Projekte › Import: ganzes Projekt aus MS Project (XML) oder Jira (CSV) ----------
+function ecFremdVals(app) {
+  const s = app.state, st = s.fiSt || {};
+  return {
+    msg: st.msg || '', farbe: st.fehler ? '#B42318' : (st.ok ? '#107C10' : 'inherit'),
+    hinweise: (st.hinweise || []).map(t => ({ t })), hatHinweise: !!(st.hinweise && st.hinweise.length),
+    pick: e => {
+      const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return;
+      app.setState({ fiSt: { msg: '„' + f.name + '“ wird übernommen …' } });
+      const fd = new FormData(); fd.append('datei', f, f.name);
+      fetch('api/v1/import/projekt', { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(r => r.json().then(j => [r.ok, j]))
+        .then(([ok, j]) => {
+          if (e.target) e.target.value = '';
+          if (!ok) return app.setState({ fiSt: { fehler: true, msg: j.fehler || j.detail || 'Import fehlgeschlagen.' } });
+          app.setState({ fiSt: { ok: true, msg: j.hinweis + ' Das Projekt öffnet sich gleich.', hinweise: j.hinweise || [] } });
+          const auf = () => { if ((app.state.uprojs || []).some(u => u.key === j.projekt.key)) app.openProject(j.projekt.key); };
+          (window.ecSync && ecSync.pullNow ? ecSync.pullNow() : Promise.resolve()).then(() => setTimeout(auf, 300));
+        })
+        .catch(() => app.setState({ fiSt: { fehler: true, msg: 'Server nicht erreichbar, bitte später erneut versuchen.' } }));
+    }
+  };
+}

@@ -6587,6 +6587,12 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             <div><button onClick="{{imp.back}}" style="border: 0; background: transparent; padding: 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Projekte</button>
               <h1 style="margin: 4px 0 0; font-size: 28px; font-weight: 700">Aufgaben aus Excel übernehmen</h1>
               <div style="color: {{t.muted}}; margin-top: 4px">In Excel die Zeilen samt Überschrift markieren, Strg+C, hier einfügen. Oder eine CSV-Datei wählen. Das Cockpit erkennt die Spalten, du prüfst die Vorschau und übernimmst.</div></div>
+            <sc-if value="{{ecReal}}" hint-placeholder-val="{{false}}"><section aria-label="Aus Jira oder MS Project übernehmen" style="padding: 16px 18px; border-radius: 12px; background: {{t.soft}}; border: 2px solid {{accent}}; display: flex; flex-direction: column; gap: 10px">
+              <h2 style="margin: 0; font-size: 16px">Projekt aus Jira oder MS Project übernehmen</h2>
+              <div style="font-size: 13px; color: {{t.muted}}">Ganzes Projekt in einem Schritt: Phasen, Meilensteine, Aufgaben, Termine, Status und Abhängigkeiten. Du wirst Owner, bekannte Personen werden zugeordnet.<br><b>MS Project:</b> Datei › Speichern unter › „XML-Format (*.xml)“. <b>Jira:</b> Filter mit den Vorgängen › Exportieren › „CSV (alle Felder)“.</div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><label style="height: 38px; padding: 0 16px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center">Datei wählen (.xml oder .csv) …<input type="file" accept=".xml,.csv,.mpp" onInput="{{fi.pick}}" class="sr"></label><span role="status" style="font-size: 13px; font-weight: 600; color: {{fi.farbe}}">{{fi.msg}}</span></div>
+              <sc-if value="{{fi.hatHinweise}}" hint-placeholder-val="{{false}}"><ul style="margin: 0; padding-left: 18px; font-size: 12px; color: {{t.muted}}"><sc-for list="{{fi.hinweise}}" as="fih" hint-placeholder-count="1"><li>{{fih.t}}</li></sc-for></ul></sc-if>
+            </section></sc-if>
             <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 2px solid {{accent}}; display: flex; flex-direction: column; gap: 10px">
               <h2 style="margin: 0; font-size: 16px">Projekte aus v2.0 übernehmen</h2>
               <div style="font-size: 13px; color: {{t.muted}}">Datei <b>cockpit_import.json</b> aus <b>C:\temp\Engineering_Cockpit\v2_export</b> wählen. Die Datei wird nur in deinem Browser gelesen, nicht hochgeladen und nicht gespeichert. Nach dem Neuladen der Seite einfach wieder einlesen.</div>
@@ -7473,9 +7479,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-03_0822"></script>
-<script src="app.js?v=2026-12-03_0822"></script>
-<script src="sync.js?v=2026-12-03_0822"></script>
-<script src="boot.js?v=2026-12-03_0822"></script>
+<script src="dc-runtime.js?v=2026-12-03_0837"></script>
+<script src="app.js?v=2026-12-03_0837"></script>
+<script src="sync.js?v=2026-12-03_0837"></script>
+<script src="boot.js?v=2026-12-03_0837"></script>
 </body>
 </html>

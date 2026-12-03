@@ -710,6 +710,49 @@ def ki_text(body: dict = Body(...), u=Depends(ki_nutzer)):
         return JSONResponse({'fehler': str(e)}, status_code=503)
 
 
+@app.post('/api/v1/import/projekt')
+async def import_projekt(datei: UploadFile = File(...), u=Depends(current_user)):
+    """Projekt aus MS Project (XML) oder Jira (CSV-Export) übernehmen; die Person wird Owner."""
+    import fremdimport
+    daten = await datei.read()
+    if len(daten) > 20 * 1024 * 1024:
+        raise HTTPException(413, 'Datei zu groß (höchstens 20 MB).')
+    with db.tx() as cur:
+        kreis = store.kreis(cur, u['id'])
+        bekannte = [(r['kuerzel'], r['name']) for r in db.rows(cur.execute('SELECT id, kuerzel, name FROM benutzer WHERE id = ANY(?) AND aktiv = 1', list(kreis)))]
+    try:
+        umwandler = fremdimport.erkennen(datei.filename, daten)
+        erg = umwandler(daten, bekannte)
+    except fremdimport.ImportFehler as e:
+        raise HTTPException(400, str(e))
+    me = u['kuerzel']
+
+    def mine(v):
+        if isinstance(v, str):
+            return me if v == 'Du' else v
+        if isinstance(v, list):
+            return [mine(x) for x in v]
+        if isinstance(v, dict):
+            return {k: mine(x) for k, x in v.items()}
+        return v
+    p = dict(erg['projects'][0], pl=me)
+    ch = [{'typ': 'proj', 'id': p['key'], 'daten': mine(p), 'projekt': p['key']},
+          {'typ': 'pmem', 'id': p['key'], 'daten': [[me, 'Owner', '', '–']], 'projekt': p['key']}]
+    for t in erg['tasks']:
+        done = t.pop('done', False)
+        ch.append({'typ': 'task', 'id': t['id'], 'daten': mine(dict(t, mine=t.get('owner') == 'Du')), 'projekt': p['key']})
+        ch.append({'typ': 'st_bk', 'id': t['id'], 'daten': t['bucket'], 'projekt': p['key']})
+        ch.append({'typ': 'st_done', 'id': t['id'], 'daten': bool(done), 'projekt': p['key']})
+    for knoten, vorg in erg['deps'].items():
+        ch.append({'typ': 'st_deps', 'id': knoten, 'daten': vorg, 'projekt': p['key']})
+    res = store.push(u, ch)
+    if res.get('abgelehnt'):
+        raise HTTPException(500, 'Import unvollständig: ' + '; '.join(res.get('gruende') or []))
+    z = erg['zahlen']
+    return {'ok': True, 'projekt': {'key': p['key'], 'name': p['name'], 'model': p['model']}, 'zahlen': z, 'hinweise': erg['hinweise'],
+            'hinweis': '„%s“ übernommen: %d Aufgaben, %d Phasen, %d Meilensteine, %d Abhängigkeiten.' % (p['name'], z['aufgaben'], z['phasen'], z['meilensteine'], z['abhaengigkeiten'])}
+
+
 @app.post('/api/v1/import/xlsx')
 async def import_xlsx(datei: UploadFile = File(...), blatt: str = '', u=Depends(current_user)):
     import xlsx

@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 03.12.2026 08:22 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 03.12.2026 08:37 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -5084,7 +5084,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), fgr: (typeof ecFirmaVals === 'function' ? ecFirmaVals(this) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), fgr: (typeof ecFirmaVals === 'function' ? ecFirmaVals(this) : {}), fi: (typeof ecFremdVals === 'function' ? ecFremdVals(this) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -6147,6 +6147,30 @@ function ecFirmaVals(app) {
         .then(r => r.json().then(j => [r.ok, j]))
         .then(([ok, j]) => (ok ? location.reload() : app.setState({ fgrMsg: j.fehler || j.detail || 'Anlegen fehlgeschlagen.' })))
         .catch(() => app.setState({ fgrMsg: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+    }
+  };
+}
+
+// ---------- Projekte › Import: ganzes Projekt aus MS Project (XML) oder Jira (CSV) ----------
+function ecFremdVals(app) {
+  const s = app.state, st = s.fiSt || {};
+  return {
+    msg: st.msg || '', farbe: st.fehler ? '#B42318' : (st.ok ? '#107C10' : 'inherit'),
+    hinweise: (st.hinweise || []).map(t => ({ t })), hatHinweise: !!(st.hinweise && st.hinweise.length),
+    pick: e => {
+      const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return;
+      app.setState({ fiSt: { msg: '„' + f.name + '“ wird übernommen …' } });
+      const fd = new FormData(); fd.append('datei', f, f.name);
+      fetch('api/v1/import/projekt', { method: 'POST', body: fd, credentials: 'same-origin' })
+        .then(r => r.json().then(j => [r.ok, j]))
+        .then(([ok, j]) => {
+          if (e.target) e.target.value = '';
+          if (!ok) return app.setState({ fiSt: { fehler: true, msg: j.fehler || j.detail || 'Import fehlgeschlagen.' } });
+          app.setState({ fiSt: { ok: true, msg: j.hinweis + ' Das Projekt öffnet sich gleich.', hinweise: j.hinweise || [] } });
+          const auf = () => { if ((app.state.uprojs || []).some(u => u.key === j.projekt.key)) app.openProject(j.projekt.key); };
+          (window.ecSync && ecSync.pullNow ? ecSync.pullNow() : Promise.resolve()).then(() => setTimeout(auf, 300));
+        })
+        .catch(() => app.setState({ fiSt: { fehler: true, msg: 'Server nicht erreichbar, bitte später erneut versuchen.' } }));
     }
   };
 }
