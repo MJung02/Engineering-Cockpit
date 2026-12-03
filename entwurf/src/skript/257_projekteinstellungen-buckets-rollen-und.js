@@ -37,7 +37,7 @@
     const autoRules = s.rulesBy[SK] || RULES_INIT;
     const setRules = list => this.setState({ rulesBy: Object.assign({}, s.rulesBy, { [SK]: list }) });
     const partOf = (label, list, key) => ({ label, opts: list.map((l, i) => ({ label: l, pressed: rb[key] === i ? 'true' : 'false', ring: rb[key] === i ? accent : t.border, bg: rb[key] === i ? t.soft : t.surface, go: () => this.setState({ rb: Object.assign({}, rb, { [key]: i }) }) })) });
-    const SUBT = { buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen' };
+    const SUBT = { buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
     const set = {
       isMain: !s.setSub, isBuckets: s.setSub === 'buckets', isRollen: s.setSub === 'rollen', isAuto: s.setSub === 'auto', title: SUBT[s.setSub] || 'Einstellungen',
       hasMsg: !!s.setMsg, msg: s.setMsg || '', back: setGo(null),
@@ -96,7 +96,7 @@
           if (P.b) this.bkSet(SK, P.b);
           this.setState({ uprojs: (this.state.uprojs || []).map(u0 => (u0.key === SK ? Object.assign({}, u0, { model: m }) : u0)), psetBy: Object.assign({}, this.state.psetBy, { [SK]: Object.assign({}, psetOf(SK), { mods: Object.assign({}, psetOf(SK).mods, P.mods) }) }), rev: (this.state.rev || 0) + 1,
             setMsg: 'Vorgehen jetzt: ' + m + '. ' + done.join(', ') + '. Aufgaben, Termine und Dokumente bleiben erhalten.', pnMsg: 'Vorgehen auf ' + m + ' umgestellt: ' + done.join(', ') + '.' }); } })),
-      isStamm: s.setSub === 'stamm', isStufe: s.setSub === 'stufe', isModell: s.setSub === 'modell', isArch: s.setSub === 'arch',
+      isStamm: s.setSub === 'stamm', isStufe: s.setSub === 'stufe', isModell: s.setSub === 'modell', isArch: s.setSub === 'arch', isGit: s.setSub === 'git', git: (s.setSub === 'git' && typeof ecGitVals === 'function') ? ecGitVals(this, SK) : {},
       pname: PJS.name, pcode: PJS.code, kst: this.kstOf(SK), setKst: e => setPs(SK, { kst: e && e.target ? e.target.value : '' }), ia: this.iaOf(SK), setIa: e => setPs(SK, { ia: e && e.target ? e.target.value : '' }),
       colors: PCOLORS.map(c => ({ c, pressed: (PS.color || '') === c ? 'true' : 'false', ring: (PS.color || '') === c ? t.text : 'transparent', go: () => setPs(SK, { color: c }, 'Farbe geändert. Gilt in Projektliste, Kalender und Karten.') })),
       stufen: STUFEN.map(([n, name, desc]) => ({ n: String(n), name, desc, pressed: PS.stufe === n ? 'true' : 'false', ring: PS.stufe === n ? accent : t.border, bg: PS.stufe === n ? t.soft : t.surface,
@@ -133,5 +133,5 @@
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
       ['Mitglieder, Rollen und Rechte', PMEMBERS[SK].length + ' Mitglieder · ' + ROLES_P.length + ' Rollen', 'rollen'],
-      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto'], ['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
-    ].map(([name, sub, k]) => ({ name, sub, go: k ? setGo(k) : () => this.setState({ setMsg: name + ': im Entwurf nur angedeutet.' }) }));
+      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
+    ]).map(([name, sub, k]) => ({ name, sub, go: k ? setGo(k) : () => this.setState({ setMsg: name + ': im Entwurf nur angedeutet.' }) }));

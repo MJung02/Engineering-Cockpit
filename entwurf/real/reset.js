@@ -1032,3 +1032,25 @@ function ecFremdVals(app) {
     }
   };
 }
+
+// ---------- Projekteinstellungen › Git (GitHub/GitLab) ----------
+function ecGitVals(app, pk) {
+  const s = app.state, g = (s.gitSt && s.gitSt.pk === pk) ? s.gitSt : { pk };
+  const call = (m, p, b) => fetch('api/v1/projekte/' + encodeURIComponent(pk) + '/git' + (p || ''), { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().then(j => [r.ok, j]));
+  const laden = () => call('GET').then(([ok, j]) => app.setState({ gitSt: Object.assign({}, app.state.gitSt, { pk, liste: ok ? j : [], msg: ok ? '' : (j.fehler || 'Nicht verfügbar.'), geladen: true }) }));
+  if (!g.geladen && !g.laedt) { app.state.gitSt = Object.assign({}, g, { laedt: true }); setTimeout(laden, 0); }
+  const u = (s.uprojs || []).find(x => x.key === pk) || {}, code = (u.code || 'PR').toUpperCase();
+  const leitung = (typeof PL_OF !== 'undefined' && PL_OF[pk] === 'Du') || ((typeof PMEMBERS !== 'undefined' && PMEMBERS[pk]) || []).some(m => m[0] === 'Du' && m[1] === 'Owner');
+  const neu = anbieter => call('POST', '', { anbieter }).then(([ok, j]) => { if (!ok) return app.setState({ gitSt: Object.assign({}, app.state.gitSt, { msg: j.fehler || 'Fehlgeschlagen.' }) }); app.setState({ gitSt: Object.assign({}, app.state.gitSt, { neu: j, msg: '' }) }); laden(); });
+  const dm = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '. ' + iso.slice(11, 16) : 'noch nichts empfangen';
+  return {
+    leitung, beispiel: code + '-101', msg: g.msg || '', msgFarbe: '#B42318',
+    liste: (g.liste || []).map(v => ({ anbieter: v.anbieter === 'github' ? 'GitHub' : 'GitLab', repo: v.repo || '(Repository nach dem ersten Ereignis)', info: v.ereignisse + ' Ereignisse · zuletzt ' + dm(v.zuletzt),
+      weg: () => { if (!window.confirm('Git-Verbindung trennen? Bisherige Einträge an den Aufgaben bleiben.')) return; call('DELETE', '/' + v.id).then(laden); } })),
+    github: () => neu('github'), gitlab: () => neu('gitlab'),
+    hatNeu: !!g.neu, neuName: g.neu && g.neu.anbieter === 'gitlab' ? 'GitLab' : 'GitHub',
+    url: g.neu ? location.origin + g.neu.pfad : '', geheim: g.neu ? g.neu.geheimnis : '',
+    schritt: g.neu && g.neu.anbieter === 'gitlab' ? 'GitLab › Projekt › Settings › Webhooks: URL und Secret token eintragen, „Push events“ und „Merge request events“ anhaken, speichern.'
+      : 'GitHub › Repository › Settings › Webhooks › Add webhook: Payload URL und Secret eintragen, Content type „application/json“, Ereignisse „Pushes“, „Pull requests“ und „Branch or tag creation“, speichern.'
+  };
+}

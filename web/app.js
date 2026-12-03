@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-03 08:43 */
+/* Engineering Cockpit – App, Stand 2026-12-03 08:50 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4010,7 +4010,7 @@ class Component extends DCLogic {
     const autoRules = s.rulesBy[SK] || RULES_INIT;
     const setRules = list => this.setState({ rulesBy: Object.assign({}, s.rulesBy, { [SK]: list }) });
     const partOf = (label, list, key) => ({ label, opts: list.map((l, i) => ({ label: l, pressed: rb[key] === i ? 'true' : 'false', ring: rb[key] === i ? accent : t.border, bg: rb[key] === i ? t.soft : t.surface, go: () => this.setState({ rb: Object.assign({}, rb, { [key]: i }) }) })) });
-    const SUBT = { buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen' };
+    const SUBT = { buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
     const set = {
       isMain: !s.setSub, isBuckets: s.setSub === 'buckets', isRollen: s.setSub === 'rollen', isAuto: s.setSub === 'auto', title: SUBT[s.setSub] || 'Einstellungen',
       hasMsg: !!s.setMsg, msg: s.setMsg || '', back: setGo(null),
@@ -4069,7 +4069,7 @@ class Component extends DCLogic {
           if (P.b) this.bkSet(SK, P.b);
           this.setState({ uprojs: (this.state.uprojs || []).map(u0 => (u0.key === SK ? Object.assign({}, u0, { model: m }) : u0)), psetBy: Object.assign({}, this.state.psetBy, { [SK]: Object.assign({}, psetOf(SK), { mods: Object.assign({}, psetOf(SK).mods, P.mods) }) }), rev: (this.state.rev || 0) + 1,
             setMsg: 'Vorgehen jetzt: ' + m + '. ' + done.join(', ') + '. Aufgaben, Termine und Dokumente bleiben erhalten.', pnMsg: 'Vorgehen auf ' + m + ' umgestellt: ' + done.join(', ') + '.' }); } })),
-      isStamm: s.setSub === 'stamm', isStufe: s.setSub === 'stufe', isModell: s.setSub === 'modell', isArch: s.setSub === 'arch',
+      isStamm: s.setSub === 'stamm', isStufe: s.setSub === 'stufe', isModell: s.setSub === 'modell', isArch: s.setSub === 'arch', isGit: s.setSub === 'git', git: (s.setSub === 'git' && typeof ecGitVals === 'function') ? ecGitVals(this, SK) : {},
       pname: PJS.name, pcode: PJS.code, kst: this.kstOf(SK), setKst: e => setPs(SK, { kst: e && e.target ? e.target.value : '' }), ia: this.iaOf(SK), setIa: e => setPs(SK, { ia: e && e.target ? e.target.value : '' }),
       colors: PCOLORS.map(c => ({ c, pressed: (PS.color || '') === c ? 'true' : 'false', ring: (PS.color || '') === c ? t.text : 'transparent', go: () => setPs(SK, { color: c }, 'Farbe geändert. Gilt in Projektliste, Kalender und Karten.') })),
       stufen: STUFEN.map(([n, name, desc]) => ({ n: String(n), name, desc, pressed: PS.stufe === n ? 'true' : 'false', ring: PS.stufe === n ? accent : t.border, bg: PS.stufe === n ? t.soft : t.surface,
@@ -4106,8 +4106,8 @@ class Component extends DCLogic {
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
       ['Mitglieder, Rollen und Rechte', PMEMBERS[SK].length + ' Mitglieder · ' + ROLES_P.length + ' Rollen', 'rollen'],
-      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto'], ['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
-    ].map(([name, sub, k]) => ({ name, sub, go: k ? setGo(k) : () => this.setState({ setMsg: name + ': im Entwurf nur angedeutet.' }) }));
+      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
+    ]).map(([name, sub, k]) => ({ name, sub, go: k ? setGo(k) : () => this.setState({ setMsg: name + ': im Entwurf nur angedeutet.' }) }));
 
     // Neues Projekt (Assistent) und eigene Projekte
     TASKS.forEach(x => this.kenn(x));
@@ -4835,7 +4835,8 @@ class Component extends DCLogic {
           const allL = mine.concat(theirs).filter(l => TASK[l.o]), blk = this.blockersOf(x.id), lq = (s.lnkQ || '').toLowerCase();
           const hits = lq.length >= 2 ? TASKS.filter(z => z.id !== x.id && !allL.some(l => l.o === z.id) && ((z.title || '').toLowerCase().indexOf(lq) >= 0 || this.kenn(z).toLowerCase().indexOf(lq) >= 0)).slice(0, 6) : [];
           const delAsk = s.delAsk === x.id;
-          const lnkPart = { hasKid: true, kid: this.kenn(x), copyLink: () => { const url = (typeof location !== 'undefined' ? location.origin + location.pathname : '') + '#' + this.kenn(x); let ok = false; try { if (typeof navigator !== 'undefined' && navigator.clipboard) { navigator.clipboard.writeText(url); ok = true; } } catch (er) { ok = false; } this.setState({ pMsg: ok ? 'Link kopiert: ' + url : 'Direkter Link: ' + url }); },
+          const gitL = ((s.git || {})[x.id] || []).slice(0, 8).map(g => ({ icon: g.art === 'pr' ? '⇄' : (g.art === 'branch' ? '⎇' : '●'), titel: g.titel || '', ref: g.ref || '', url: g.url || '', hatUrl: !!g.url, ohneUrl: !g.url, meta: [g.repo, g.autor, g.status].filter(Boolean).join(' · ') }));
+          const lnkPart = { hasGit: gitL.length > 0, gitListe: gitL, hasKid: true, kid: this.kenn(x), copyLink: () => { const url = (typeof location !== 'undefined' ? location.origin + location.pathname : '') + '#' + this.kenn(x); let ok = false; try { if (typeof navigator !== 'undefined' && navigator.clipboard) { navigator.clipboard.writeText(url); ok = true; } } catch (er) { ok = false; } this.setState({ pMsg: ok ? 'Link kopiert: ' + url : 'Direkter Link: ' + url }); },
             lnks: allL.map(l => { const z = TASK[l.o], dn = this.isDone(z); return { type: l.ty, kid: this.kenn(z), title: z.title, strike: dn ? 'line-through' : 'none', color: /blockiert/.test(l.ty) ? (dn ? GREEN : RED) : accentText, open: () => this.openTask(z.id, pan.from), del: l.del }; }),
             lnkNone: allL.length === 0 && !s.lnkOpen, lnkOpen: !!s.lnkOpen, lnkBtn: s.lnkOpen ? 'Fertig' : '+ Verknüpfen', lnkToggle: () => this.setState({ lnkOpen: !s.lnkOpen, lnkQ: '' }),
             lnkBlocked: blk.length > 0, lnkBlockText: 'Blockiert durch ' + blk.map(o => this.kenn(TASK[o]) + ' „' + TASK[o].title + '“').join(', ') + '. Erst wenn das erledigt ist, kann es hier weitergehen.',
@@ -6175,6 +6176,28 @@ function ecFremdVals(app) {
         })
         .catch(() => app.setState({ fiSt: { fehler: true, msg: 'Server nicht erreichbar, bitte später erneut versuchen.' } }));
     }
+  };
+}
+
+// ---------- Projekteinstellungen › Git (GitHub/GitLab) ----------
+function ecGitVals(app, pk) {
+  const s = app.state, g = (s.gitSt && s.gitSt.pk === pk) ? s.gitSt : { pk };
+  const call = (m, p, b) => fetch('api/v1/projekte/' + encodeURIComponent(pk) + '/git' + (p || ''), { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().then(j => [r.ok, j]));
+  const laden = () => call('GET').then(([ok, j]) => app.setState({ gitSt: Object.assign({}, app.state.gitSt, { pk, liste: ok ? j : [], msg: ok ? '' : (j.fehler || 'Nicht verfügbar.'), geladen: true }) }));
+  if (!g.geladen && !g.laedt) { app.state.gitSt = Object.assign({}, g, { laedt: true }); setTimeout(laden, 0); }
+  const u = (s.uprojs || []).find(x => x.key === pk) || {}, code = (u.code || 'PR').toUpperCase();
+  const leitung = (typeof PL_OF !== 'undefined' && PL_OF[pk] === 'Du') || ((typeof PMEMBERS !== 'undefined' && PMEMBERS[pk]) || []).some(m => m[0] === 'Du' && m[1] === 'Owner');
+  const neu = anbieter => call('POST', '', { anbieter }).then(([ok, j]) => { if (!ok) return app.setState({ gitSt: Object.assign({}, app.state.gitSt, { msg: j.fehler || 'Fehlgeschlagen.' }) }); app.setState({ gitSt: Object.assign({}, app.state.gitSt, { neu: j, msg: '' }) }); laden(); });
+  const dm = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '. ' + iso.slice(11, 16) : 'noch nichts empfangen';
+  return {
+    leitung, beispiel: code + '-101', msg: g.msg || '', msgFarbe: '#B42318',
+    liste: (g.liste || []).map(v => ({ anbieter: v.anbieter === 'github' ? 'GitHub' : 'GitLab', repo: v.repo || '(Repository nach dem ersten Ereignis)', info: v.ereignisse + ' Ereignisse · zuletzt ' + dm(v.zuletzt),
+      weg: () => { if (!window.confirm('Git-Verbindung trennen? Bisherige Einträge an den Aufgaben bleiben.')) return; call('DELETE', '/' + v.id).then(laden); } })),
+    github: () => neu('github'), gitlab: () => neu('gitlab'),
+    hatNeu: !!g.neu, neuName: g.neu && g.neu.anbieter === 'gitlab' ? 'GitLab' : 'GitHub',
+    url: g.neu ? location.origin + g.neu.pfad : '', geheim: g.neu ? g.neu.geheimnis : '',
+    schritt: g.neu && g.neu.anbieter === 'gitlab' ? 'GitLab › Projekt › Settings › Webhooks: URL und Secret token eintragen, „Push events“ und „Merge request events“ anhaken, speichern.'
+      : 'GitHub › Repository › Settings › Webhooks › Add webhook: Payload URL und Secret eintragen, Content type „application/json“, Ereignisse „Pushes“, „Pull requests“ und „Branch or tag creation“, speichern.'
   };
 }
 
