@@ -1,0 +1,152 @@
+
+        <!-- ═════ Papierkorb ═════ -->
+        <sc-if value="{{is.papierkorb}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 16px; max-width: 1000px">
+            <div><h1 style="margin: 0; font-size: 28px; font-weight: 700">Papierkorb</h1><div style="color: {{t.muted}}; margin-top: 4px">Gelöschte Projekte, Aufgaben, Phasen, Meilensteine und Gates. 30 Tage wiederherstellbar, danach endgültig weg.</div></div>
+            <section style="max-width: 1000px; padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Papierkorb</h2><span style="font-size: 12px; color: {{t.muted}}">30 Tage wiederherstellbar · endgültig löschen dürfen Owner und Admins</span></div>
+                <sc-if value="{{trs.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 6px 10px; border-radius: 8px; background: {{t.soft}}; font-size: 13px; font-weight: 600">{{trs.msg}}</div></sc-if>
+                <sc-for list="{{trs.items}}" as="tri" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid {{t.border}}; font-size: 13px"><span style="font-family: Consolas, monospace; color: {{t.muted}}">{{tri.kid}}</span><span style="flex: 1 1 200px"><b>{{tri.title}}</b><br><span style="font-size: 12px; color: {{t.muted}}">{{tri.sub}}</span></span><button onClick="{{tri.restore}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Wiederherstellen</button><button data-confirm="Endgültig löschen? Das lässt sich nicht rückgängig machen." onClick="{{tri.purge}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer; color: #C50F1F">Endgültig löschen</button></div></sc-for>
+                <sc-if value="{{trs.empty}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Leer.</div></sc-if>
+              </section>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{is.wissen}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+              <div style="flex: 1 1 320px">
+                <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{tr.wissen}}</h1>
+                <div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Lessons Learned, Technik-Gedächtnis und Vorlagen aus allen Projekten und Aufträgen</div>
+              </div>
+              <button onClick="{{wNew}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">+ Neuer Eintrag</button>
+            </div>
+            <sc-if value="{{wF.open}}" hint-placeholder-val="{{false}}">
+              <section aria-label="Neuer Wissenseintrag" style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 2px solid {{accent}}; display: flex; flex-direction: column; gap: 10px">
+                <h2 style="margin: 0; font-size: 16px">Neuer Eintrag</h2>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; min-width: 90px">Art</span><sc-for list="{{wF.cats}}" as="wfc" hint-placeholder-count="3"><button onClick="{{wfc.go}}" aria-pressed="{{wfc.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{wfc.ring}}; background: {{wfc.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{wfc.label}}</button></sc-for>
+                  <sc-if value="{{wF.isLL}}" hint-placeholder-val="{{true}}"><span style="width: 12px"></span><sc-for list="{{wF.kinds}}" as="wfk" hint-placeholder-count="2"><button onClick="{{wfk.go}}" aria-pressed="{{wfk.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{wfk.ring}}; background: {{wfk.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{wfk.label}}</button></sc-for></sc-if></div>
+                <label style="font-size: 12px; font-weight: 600">Titel<input type="text" value="{{wF.title}}" onInput="{{wF.setTitle}}" placeholder="z. B. Langläufer-Teile früher bestellen" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%"></label>
+                <label style="font-size: 12px; font-weight: 600">{{wF.la}}<textarea rows="2" value="{{wF.a}}" onInput="{{wF.setA}}" style="padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; resize: vertical"></textarea></label>
+                <label style="font-size: 12px; font-weight: 600">{{wF.lb}}<textarea rows="2" value="{{wF.b}}" onInput="{{wF.setB}}" style="padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; resize: vertical"></textarea></label>
+                <label style="font-size: 12px; font-weight: 600">{{wF.lc}}<textarea rows="2" value="{{wF.c}}" onInput="{{wF.setC}}" style="padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; resize: vertical"></textarea></label>
+                <label style="font-size: 12px; font-weight: 600">Themen (mit Komma trennen)<input type="text" value="{{wF.tags}}" onInput="{{wF.setTags}}" placeholder="z. B. Einkauf, Termin, Antriebe" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%"></label>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; min-width: 90px">Projekt</span><sc-for list="{{wF.projs}}" as="wfp" hint-placeholder-count="3"><button onClick="{{wfp.go}}" aria-pressed="{{wfp.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{wfp.ring}}; background: {{wfp.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{wfp.label}}</button></sc-for></div>
+                <div style="display: flex; gap: 8px"><button onClick="{{wF.save}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Speichern</button><button onClick="{{wF.cancel}}" style="height: 38px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Abbrechen</button></div>
+              </section>
+            </sc-if>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{wKiToggle}}" aria-expanded="{{wKiOpenA}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{wKiBtn}}</button><button onClick="{{wSideToggle}}" aria-expanded="{{wSideOpenA}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{wSideBtn}}</button></div>
+            <sc-if value="{{wKiOpen}}" hint-placeholder-val="{{false}}">
+            <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; border-left: 6px solid #5B2D90; display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">🧠 KI pflegt mit</h2><sc-if value="{{km.multi}}" hint-placeholder-val="{{true}}"><button onClick="{{km.prev}}" aria-label="Vorheriger Vorschlag" style="height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; cursor: pointer">‹</button><b style="font-size: 13px">{{km.pos}}</b><button onClick="{{km.next}}" aria-label="Nächster Vorschlag" style="height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; cursor: pointer">›</button></sc-if></div>
+              <div style="font-size: 12px; color: {{t.muted}}">{{km.note}}</div>
+              <sc-if value="{{km.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{km.msg}}</div></sc-if>
+              <sc-for list="{{km.cur}}" as="kmc" hint-placeholder-count="1">
+                <div style="max-width: 760px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                  <div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 18px" aria-hidden="true">{{kmc.icon}}</span><span style="padding: 1px 8px; border-radius: 999px; background: #5B2D90; color: #FFFFFF; font-size: 11px; font-weight: 700">{{kmc.kind}}</span><b style="flex: 1; font-size: 13px">{{kmc.title}}</b></div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Warum: {{kmc.why}}</div>
+<sc-if value="{{kmc.cmp.open}}" hint-placeholder-val="{{false}}">
+<div style="flex-basis: 100%; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.surface}}">
+  <div style="font-size: 12px; font-weight: 700; color: {{accentText}}">{{kmc.cmp.title}}</div>
+  <sc-if value="{{kmc.cmp.hasChips}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{kmc.cmp.chips}}" as="kmq" hint-placeholder-count="3"><button onClick="{{kmq.go}}" style="padding: 4px 10px; border-radius: 999px; border: 1px solid {{t.strong}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">+ {{kmq.label}}</button></sc-for></div></sc-if>
+  <textarea rows="3" value="{{kmc.cmp.value}}" onInput="{{kmc.cmp.input}}" placeholder="{{kmc.cmp.ph}}" aria-label="{{kmc.cmp.title}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid {{kmc.cmp.bd}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; resize: vertical"></textarea>
+  <sc-if value="{{kmc.cmp.hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 12px; font-weight: 600; color: #C50F1F">{{kmc.cmp.err}}</div></sc-if>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px"><button onClick="{{kmc.cmp.send}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{kmc.cmp.sendLabel}}</button><sc-if value="{{kmc.cmp.canCancel}}" hint-placeholder-val="{{true}}"><button onClick="{{kmc.cmp.cancel}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Abbrechen</button></sc-if></div>
+</div>
+</sc-if>
+
+                  <div style="display: flex; gap: 6px"><button onClick="{{kmc.later}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: transparent; color: {{t.text}}; font-size: 12px; cursor: pointer">Später</button><button onClick="{{kmc.discard}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: transparent; color: {{t.text}}; font-size: 12px; cursor: pointer; color: #C50F1F">Verwerfen</button></div>
+                </div>
+              </sc-for>
+              <sc-if value="{{km.none}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Gerade nichts zu pflegen.</div></sc-if>
+            </section>
+            </sc-if>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <sc-for list="{{wCats}}" as="c" hint-placeholder-count="4">
+                <button onClick="{{c.go}}" aria-pressed="{{c.pressed}}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid {{c.ring}}; background: {{c.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer">
+                  <span style="width: 12px; height: 12px; border-radius: 4px; background: {{c.color}}"></span>{{c.label}}<span style="color: {{t.muted}}">{{c.count}}</span>
+                </button>
+              </sc-for>
+              <sc-if value="{{wTagOn}}" hint-placeholder-val="{{false}}">
+                <button onClick="{{wClearTag}}" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Thema: {{wTag}} ×</button>
+              </sc-if>
+            </div>
+            <sc-if value="{{wHasMsg}}" hint-placeholder-val="{{false}}">
+              <div role="status" style="padding: 10px 14px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{wMsg}}</div>
+            </sc-if>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+              <div style="flex: 2 1 560px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+                <section style="padding: 16px 18px; border-radius: 12px; background: {{t.soft}}; border: 1px solid {{accent}}">
+                  <h2 style="margin: 0 0 2px; font-size: 16px">Für dich vorgeschlagen</h2>
+                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px">Passend zu deinen nächsten Schritten in SM42 (Gate G2, dann Aufbau) und Retrofit Linie 2</div>
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px">
+                    <sc-for list="{{wSuggest}}" as="w" hint-placeholder-count="3">
+                      <button onClick="{{w.open}}" style="padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left">
+                        <span style="display: block; font-size: 11px; font-weight: 700; color: {{w.color}}">{{w.cat}}</span>
+                        <span style="display: block; margin: 2px 0 4px; font-weight: 700">{{w.title}}</span>
+                        <span style="display: block; font-size: 12px; color: {{t.muted}}">{{w.reason}}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </section>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px">
+                  <sc-for list="{{wList}}" as="w" hint-placeholder-count="6">
+                    <button onClick="{{w.open}}" style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 12px; border: 2px solid {{w.ring}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left">
+                      <span style="display: flex; align-items: center; gap: 8px; width: 100%">
+                        <span style="padding: 2px 8px; border-radius: 6px; background: {{w.color}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{w.cat}}</span>
+                        <sc-if value="{{w.hasKind}}" hint-placeholder-val="{{false}}"><span style="padding: 2px 8px; border-radius: 6px; background: {{w.kindBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{w.kindLabel}}</span></sc-if>
+                        <span style="flex: 1"></span>
+                        <span style="font-size: 11px; color: {{t.muted}}">{{w.date}}</span>
+                      </span>
+                      <span style="font-weight: 700; font-size: 15px">{{w.title}}</span>
+                      <span style="font-size: 13px; color: {{t.muted}}">{{w.teaser}}</span>
+                      <span style="display: flex; flex-wrap: wrap; gap: 4px">
+                        <sc-for list="{{w.tags}}" as="tg" hint-placeholder-count="2"><span style="padding: 1px 8px; border-radius: 999px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font-size: 11px">{{tg}}</span></sc-for>
+                      </span>
+                      <span style="display: flex; align-items: center; gap: 8px; width: 100%; font-size: 12px; color: {{t.muted}}">
+                        <span style="flex: 1">{{w.origin}}</span>
+                        <span>Hilfreich {{w.help}}</span>
+                      </span>
+                    </button>
+                  </sc-for>
+                </div>
+                <sc-if value="{{wEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 24px; border-radius: 12px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Einträge zu diesem Filter.</div></sc-if>
+              </div>
+
+              <sc-if value="{{wSideOpen}}" hint-placeholder-val="{{false}}">
+              <aside style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+                <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                  <h2 style="margin: 0 0 2px; font-size: 16px">Häufige Themen</h2>
+                  <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 10px">Klick filtert die Einträge</div>
+                  <sc-for list="{{wTopics}}" as="tp" hint-placeholder-count="6">
+                    <button onClick="{{tp.go}}" aria-pressed="{{tp.pressed}}" style="display: grid; grid-template-columns: 110px 1fr 24px; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 2px 4px; border: 0; border-radius: 6px; background: {{tp.bg}}; color: {{t.text}}; cursor: pointer; text-align: left; font-size: 13px">
+                      <span style="font-weight: 600">{{tp.label}}</span>
+                      <span style="height: 10px; border-radius: 5px; background: {{t.surface2}}; overflow: hidden"><span style="display: block; height: 100%; width: {{tp.w}}; background: {{accent}}"></span></span>
+                      <span style="text-align: right; font-weight: 700">{{tp.count}}</span>
+                    </button>
+                  </sc-for>
+                </section>
+                <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                  <h2 style="margin: 0 0 2px; font-size: 16px">Lessons Learned je Projekt</h2>
+                  <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 10px">Was lief gut, was verbessern wir</div>
+                  <sc-for list="{{wProj}}" as="wp" hint-placeholder-count="3">
+                    <div style="margin-bottom: 12px; font-size: 13px">
+                      <div style="display: flex; gap: 8px; margin-bottom: 4px"><span style="flex: 1; font-weight: 600">{{wp.name}}</span><span style="color: {{t.muted}}">{{wp.count}}</span></div>
+                      <div style="display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: {{t.surface2}}">
+                        <span title="Lief gut" style="width: {{wp.gw}}; background: #107C10"></span>
+                        <span title="Verbessern" style="width: {{wp.vw}}; background: #A33F06"></span>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <div style="display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: {{t.muted}}">
+                    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #107C10"></span>lief gut</span>
+                    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #A33F06"></span>verbessern</span>
+                  </div>
+                </section>
+              </aside>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>

@@ -1,0 +1,121 @@
+
+        <!-- ═════ Projekt einreichen ═════ -->
+        <sc-if value="{{is.antrag}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 16px; max-width: 980px">
+            <button onClick="{{goProjekte}}" style="align-self: flex-start; border: 0; background: transparent; padding: 4px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Projekte</button>
+            <div>
+              <h1 style="margin: 0; font-size: 28px; font-weight: 700">Projekt einreichen</h1>
+              <div style="color: {{t.muted}}; margin-top: 4px">Geht an deinen Chef H. Lorenz. Du kannst jederzeit als Entwurf speichern und siehst danach unter „Meine Anträge“ den Stand.</div>
+            </div>
+            <ol aria-label="Schritte" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none">
+              <sc-for list="{{aSteps}}" as="st" hint-placeholder-count="4">
+                <li style="flex: 1 1 180px">
+                  <button onClick="{{st.go}}" aria-current="{{st.current}}" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left">
+                    <span style="width: 28px; height: 28px; border-radius: 50%; background: {{st.bg}}; color: {{st.fg}}; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{st.num}}</span>
+                    <span style="font-weight: {{st.fw}}; font-size: 14px">{{st.label}}</span>
+                  </button>
+                </li>
+              </sc-for>
+            </ol>
+
+            <section style="padding: 20px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 16px">
+              <sc-if value="{{aIs.s1}}" hint-placeholder-val="{{true}}">
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="a-titel" style="font-size: 13px; font-weight: 600">Titel</label>
+                  <input id="a-titel" type="text" value="{{aF.titel}}" onInput="{{aF.set_titel}}" placeholder="z. B. Schnellwechsel-Greifer Roboterzelle L3" style="height: 42px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit">
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px">
+                  <label for="a-anlass" style="font-size: 13px; font-weight: 600">Anlass oder Problem</label>
+                  <textarea id="a-anlass" rows="3" value="{{aF.anlass}}" onInput="{{aF.set_anlass}}" placeholder="z. B. Jeder Typwechsel an L3 dauert 25 Minuten, weil der Greifer verschraubt ist." style="padding: 10px 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; resize: vertical"></textarea>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 16px">
+                  <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+                    <label for="a-ziel" style="font-size: 13px; font-weight: 600">Ziel</label>
+                    <input id="a-ziel" type="text" value="{{aF.ziel}}" onInput="{{aF.set_ziel}}" placeholder="z. B. Typwechsel in unter 5 Minuten" style="height: 42px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit">
+                  </div>
+                  <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
+                    <label for="a-nutzen" style="font-size: 13px; font-weight: 600">Erwarteter Nutzen</label>
+                    <input id="a-nutzen" type="text" value="{{aF.nutzen}}" onInput="{{aF.set_nutzen}}" placeholder="z. B. 120 Stunden Stillstand weniger pro Jahr" style="height: 42px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit">
+                  </div>
+                </div>
+                <div style="padding: 12px; border-radius: 10px; border: 1px dashed {{t.strong}}; color: {{t.muted}}; font-size: 13px; text-align: center">Anhänge hierher ziehen: Fotos, Skizzen, Angebote</div>
+              </sc-if>
+
+              <sc-if value="{{aIs.s2}}" hint-placeholder-val="{{false}}">
+                <div>
+                  <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px">Wie klar ist, was am Ende herauskommen soll?</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <sc-for list="{{aClar}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px">Wie bekannt ist die Technik für euch?</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <sc-for list="{{aTech}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div style="padding: 14px 16px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}">
+                  <div style="font-size: 12px; font-weight: 600; color: {{t.muted}}">Einordnung nach Stacey</div>
+                  <div style="font-size: 18px; font-weight: 700; margin: 2px 0">{{aZone.name}} → {{aZone.model}}</div>
+                  <div style="font-size: 13px">{{aZone.text}} Der Vorschlag hilft deinem Chef, entscheiden kann er anders.</div>
+                </div>
+                <div>
+                  <div style="font-size: 14px; font-weight: 700; margin-bottom: 2px">Zu welchen Themen zahlt das Projekt ein?</div>
+                  <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 8px">Das erste gewählte Thema ist das Hauptthema. Aktueller Fokus der Bereichsleitung: {{aFocusHint}}</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <sc-for list="{{aThemes}}" as="o" hint-placeholder-count="8"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="height: 38px; padding: 0 12px; border-radius: 999px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{o.mark}}{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px">Welche Bereiche braucht das Projekt?</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <sc-for list="{{aTeams}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{o.mark}}{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{aIs.s3}}" hint-placeholder-val="{{false}}">
+                <div>
+                  <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px">Grober Aufwand</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <sc-for list="{{aEff}}" as="o" hint-placeholder-count="4"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size: 14px; font-weight: 700; margin-bottom: 8px">Gewünschter Start</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                    <sc-for list="{{aStart}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{o.label}}</button></sc-for>
+                  </div>
+                </div>
+                <div style="padding: 14px 16px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                  <div style="font-size: 14px; font-weight: 700">Freie Kapazität der gewählten Bereiche heute</div>
+                  <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 8px">Nach den aktuellen Prioritäten im Portfolio, planbare Zeit 80 %</div>
+                  <sc-for list="{{aCap}}" as="c" hint-placeholder-count="2">
+                    <div style="display: grid; grid-template-columns: 160px 1fr 190px; align-items: center; gap: 10px; min-height: 32px; font-size: 13px">
+                      <span style="font-weight: 600">{{c.name}}</span>
+                      <span style="height: 10px; border-radius: 5px; background: {{t.track}}; overflow: hidden"><span style="display: block; height: 100%; width: {{c.w}}; background: #107C10"></span></span>
+                      <span style="text-align: right; font-weight: 700; color: {{c.color}}">{{c.text}}</span>
+                    </div>
+                  </sc-for>
+                  <sc-if value="{{aNoCap}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Wähle im Schritt Einordnung die Bereiche.</div></sc-if>
+                  <div style="font-size: 12px; color: {{t.muted}}; margin-top: 6px">Keine freie Kapazität heißt nicht Nein: Über Priorität und Start entscheidet die Bereichsleitung.</div>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{aIs.s4}}" hint-placeholder-val="{{false}}">
+                <div style="display: grid; grid-template-columns: 140px 1fr; gap: 8px 14px; font-size: 14px">
+                  <sc-for list="{{aSum}}" as="r" hint-placeholder-count="6"><span style="color: {{t.muted}}">{{r.k}}</span><span style="font-weight: 600">{{r.v}}</span></sc-for>
+                </div>
+                <div style="padding: 12px 14px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px">Nach dem Einreichen bekommt H. Lorenz den Antrag in den Posteingang. Rückfragen kommen als Kommentar zu dir zurück.</div>
+              </sc-if>
+
+              <sc-if value="{{aHasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 14px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font-size: 13px; font-weight: 600">{{aMsg}}</div></sc-if>
+              <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; border-top: 1px solid {{t.border}}">
+                <button onClick="{{aBack.go}}" style="height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer; opacity: {{aBack.op}}">Zurück</button>
+                <span style="flex: 1"></span>
+                <button onClick="{{aDraft}}" style="height: 42px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Entwurf speichern</button>
+                <button onClick="{{aNext.go}}" style="height: 42px; padding: 0 20px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{aNext.label}}</button>
+              </div>
+            </section>
+          </div>
+        </sc-if>

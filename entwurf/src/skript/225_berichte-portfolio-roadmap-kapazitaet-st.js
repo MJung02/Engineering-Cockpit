@@ -1,0 +1,11 @@
+
+    // Berichte: Portfolio, Roadmap, Kapazität, Statusbericht
+    const RV = [['portfolio', 'Portfolio'], ['themen', 'Themen & Fokus'], ['roadmap', 'Roadmap'], ['kapazitaet', 'Kapazität & Priorität'], ['konflikte', 'Ressourcenkonflikte'], ['bericht', 'Statusbericht']];
+    const rOrd = this.layOf('rep', RV.map(x => x[0])), rCfgOpen = !!s.rCfg;
+    const rCfg = { open: rCfgOpen, toggle: () => this.setState({ rCfg: !rCfgOpen }), items: rOrd.order.map(k => { const on = !rOrd.hide[k], l = (RV.find(x => x[0] === k) || ['', k])[1]; return { label: (on ? '✓ ' : '+ ') + l, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => this.setState({ lay: Object.assign({}, s.lay, { rep: { order: rOrd.order, hide: Object.assign({}, rOrd.hide, { [k]: on }) } }) }) }; }) };
+    const rViews = rOrd.order.filter(k => !rOrd.hide[k]).map(k => RV.find(x => x[0] === k)).map(([k, label]) => ({ drag: this.dragStart('rv:' + k), dragEnd: this.dragEnd(), over: this.dragOver('rv|' + k),
+      drop: this.dropOn('rv|' + k, id => { if (typeof id !== 'string' || id.indexOf('rv:') !== 0) return; const from = id.slice(3); if (from === k) return; const o = rOrd.order.filter(x => x !== from); o.splice(o.indexOf(k), 0, from); this.setState({ lay: Object.assign({}, this.state.lay, { rep: { order: o, hide: rOrd.hide } }) }); }), label, sel: s.rview === k ? 'true' : 'false', bg: s.rview === k ? t.surface : 'transparent', fg: s.rview === k ? t.text : t.muted, sh: s.rview === k ? '0 1px 3px rgba(0,0,0,0.15)' : 'none', go: () => this.setState({ rview: k, rMsg: '' }) }));
+    const rv1 = {}; RV.forEach(([k]) => { rv1[k] = s.rview === k; });
+    const rConf = s.rview === 'konflikte' ? this.resConf(Array.from(new Set([].concat(...Object.keys(PNAME_OF).map(k => (PMEMBERS[k] || []).map(m => m[0]))))), null, t, accent) : { rows: [], empty: true };
+    const progOf = { sm42: projects[0].progress, rl2: projects[1].progress, pd: projects[2].progress, ih: projects[3].progress, mes: '0%', ets: '0%', tl3: '0%' };
+    const ordered = s.porder.map(k => PORTK[k]);

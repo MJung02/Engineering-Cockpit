@@ -2,7 +2,9 @@
 
 | Datei | Zweck |
 |---|---|
-| `Main.dc.html` | Quelle des klickbaren Entwurfs (Vorlage + Logik). Läuft auch als claude.ai-Artifact. |
+| `src/` | **Quelle** der Oberfläche in Modulen: `vorlage/` (je Bildschirm), `skript/` (Konstanten, Methoden, je Thema ein Teil der Darstellung), `REIHENFOLGE.txt` |
+| `zusammenbauen.py` | setzt `Main.dc.html` aus `src/` zusammen (`--pruefen` für CI) |
+| `Main.dc.html` | **Ergebnis** aus `src/` (Vorlage + Logik). Nicht direkt bearbeiten. Läuft auch als claude.ai-Artifact. |
 | `dc-runtime.js` | eigene, schlanke Laufzeit, damit der Entwurf ohne claude.ai im Browser läuft |
 | `build_pages.py` | baut aus `Main.dc.html` die Seite: `index.html`, `app.js`, `dc-runtime.js` |
 | `pack.py` | baut den Ordner `github_upload/` (Seite + Quelle + Doku + v2.0-App, ohne Geheimnisse) |

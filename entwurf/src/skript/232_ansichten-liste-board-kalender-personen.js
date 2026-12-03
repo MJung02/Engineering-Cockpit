@@ -1,0 +1,51 @@
+
+    // Ansichten (Liste, Board, Kalender, Personen, PSP, Meilensteine, Gantt, Verfolgbarkeit) für Meine Arbeit und alle Projekte
+    const PKS = ['sm42', 'rl2', 'pd', 'ih'];
+    const mvPk = PKS.includes(s.proj) ? s.proj : 'sm42';
+    const mvProj = s.screen === 'projekt';
+    const mvPlan = mvProj && s.ptab === 'planung';
+    const mvCtx = mvProj ? mvPk + (mvPlan ? 'p' : '') : 'arbeit';
+    const mvFrom = mvPlan ? 'planung' : (mvProj ? 'aufgaben' : 'arbeit');
+    const PINFO = { sm42: [TREE, 'SM42 Schraubstation', '#0F6CBD', START, END], pd: [PD_TREE, 'Prüfstand Drehmoment', '#5B2D90', D('2026-06-01'), D('2027-04-01')],
+      rl2: [RL_TREE, 'Retrofit Linie 2', '#0E7A6E', D('2026-09-14'), D('2027-01-18')], ih: [IH_TREE, 'Instandhaltung Halle 2', '#A33F06', D('2026-11-02'), D('2027-02-01')] };
+    const [PTREE, PNAME, PCOLOR, PR0, PR1] = PINFO[mvPk];
+    const PRS = dd(PR0, PR1);
+    const treeIds = []; PTREE.forEach(ph => { treeIds.push(ph.id); (ph.children || []).forEach(c => treeIds.push(c.id)); });
+    const MV_ALL = { vmodel: ['V-Modell', '◇'], scrum: ['Scrum-Zyklus', '↻'], kanban: ['Kanban', '▥'], liste: ['Liste', '☰'], board: ['Board', '▦'], kalender: ['Kalender', '▤'], personen: ['Personen', '◉'],
+      gantt: ['Gantt', '▬'], psp: ['PSP', '⌗'], ms: ['Meilensteine', '◆'], trace: ['Verfolgbarkeit', '⇄'] };
+    const MV_BY = { arbeit: ['liste', 'board', 'kalender', 'gantt', 'ms'],
+      sm42: ['liste', 'board', 'kalender', 'personen'], sm42p: ['gantt', 'psp', 'ms', 'trace'],
+      pd: ['liste', 'board', 'kalender', 'personen'], pdp: ['vmodel', 'gantt', 'psp', 'ms', 'trace'],
+      rl2: ['board', 'liste', 'kalender', 'personen'], rl2p: ['scrum', 'gantt', 'ms', 'trace'],
+      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] };
+    const mvTabsK = MV_BY[mvCtx];
+    const mvView = mvTabsK.includes(s.mview[mvCtx]) ? s.mview[mvCtx] : mvTabsK[0];
+    const mvSet = v => () => { const o = Object.assign({}, s.mview); o[mvCtx] = v; this.setState({ mview: o }); };
+    const stc = st => st === 'erledigt' ? GREEN : (st === 'ueberfaellig' ? RED : t.strong);
+    const stBg = st => st === 'erledigt' ? GREEN : (st === 'ueberfaellig' ? RED : t.surface);
+    const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const ownerOf = x => this.ownerOf(x);
+    const ctxAll = (mvProj ? TASKS.filter(x => x.proj === PNAME) : TASKS.filter(x => x.mine)).filter(x => !x.kb || s.kb[x.kb] !== 'neu').filter(x => !this.isDone(x) || String(x.doneAt || x.due || '') >= this.isoAdd(TODAY_ISO_EC(), -61));
+    const mvf_MF0 = { who: null, prio: null, due: null, lbl: null, q: '' }, mvf_mf = Object.assign({}, mvf_MF0, (s.mvf || {})[mvCtx] || {}), mvf_setMf = patch => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_mf, patch) }) });
+    const mvf_DUEF = { ueber: ['Überfällig', x => this.taskStatus(x) === 'ueberfaellig'], heute: ['Heute', x => x.due === '2026-11-13'], woche: ['Diese Woche', x => x.due >= '2026-11-09' && x.due <= '2026-11-15'], naechste: ['Nächste Woche', x => x.due >= '2026-11-16' && x.due <= '2026-11-22'], spaeter: ['Später', x => x.due > '2026-11-22'] };
+    const mvf_lblsOf = x => (s.lbl || {})[x.id] || LBL_SEED[x.id] || [];
+    const mvf_fPass = x => (!mvf_mf.who || this.ownerOf(x) === mvf_mf.who || this.coOf(x).includes(mvf_mf.who)) && (!mvf_mf.prio || x.prio === mvf_mf.prio) && (!mvf_mf.due || mvf_DUEF[mvf_mf.due][1](x)) && (!mvf_mf.lbl || mvf_lblsOf(x).includes(mvf_mf.lbl)) && (!mvf_mf.q || x.title.toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0 || (x.kid || '').toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0);
+    const ctxTasks = ctxAll.filter(mvf_fPass);
+    const msNodes = Object.values(NODE).filter(n => n.type !== 'phase');
+    const ctxMs = mvProj ? msNodes.filter(n => treeIds.includes(n.id)) : msNodes.filter(n => ctxTasks.some(x => x.ms === n.id));
+    const phaseOf = n => (PARENT[n.id] ? NODE[PARENT[n.id]].name : 'Projekt');
+    const PLAN_DAY = PLAN_H / 5;
+    const estOf = x => EST[x.id] || x.est || 1;
+    const noMs = mvPk === 'rl2' ? 'Product Backlog' : 'ohne Meilenstein';
+    const nm = n => (n === 'Du' ? 'Du' : n);
+    const mvRow = x => {
+      const ts = this.taskStatus(x), dn = ts === 'erledigt', b = this.bucketOf(x), inF = b === 'Fokus', o = ownerOf(x);
+      const c2 = mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj, xc = this.codeOf('t:' + x.id);
+      return { title: x.title, code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
+        owner: nm(o), ini: ini(o), av: AV[o] || accent,
+        open: () => this.openTask(x.id, mvFrom), toggle: () => this.toggleDone(x.id), checkLabel: (dn ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title,
+        checkColor: dn ? GREEN : t.strong, checkFill: dn ? GREEN : 'none', checkMark: dn ? '#FFFFFF' : 'none', strike: dn ? 'line-through' : 'none',
+        bucket: x.story ? (s.sst[x.story] || 'Backlog') : (x.kb ? (this.kbColsOf().find(c => c[0] === s.kb[x.kb]) || ['', b])[1] : this.bucketName(x, b)), bucketBg: this.bucketColor(x, b), prio: x.prio, prioBg: PRIO[x.prio], chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
+        inFocus: inF ? 'true' : 'false', star: inF ? '★' : '☆', starColor: inF ? accent : t.muted, focusLabel: (inF ? 'Aus dem Fokus nehmen: ' : 'In den Fokus legen: ') + x.title, focus: () => this.toggleFocus(x.id) };
+    };
+    const byDue = (a, b) => D(a.due) - D(b.due);

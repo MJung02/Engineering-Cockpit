@@ -1,0 +1,105 @@
+
+        <!-- ═════ Mobile Ansicht Instandhaltung ═════ -->
+        <sc-if value="{{is.mobil}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+            <div style="flex: 1 1 280px; max-width: 420px; display: flex; flex-direction: column; gap: 14px">
+              <button onClick="{{mo.back2}}" style="align-self: flex-start; border: 0; background: transparent; padding: 4px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Instandhaltung Halle 2</button>
+              <h1 style="margin: 0; font-size: 28px; font-weight: 700">Mobile Ansicht</h1>
+              <div style="color: {{t.muted}}">So arbeitet K. Weber (Elektriker) in der Halle am Handy: Aufträge des Tages, Checkliste, Zeit buchen, Foto, abschließen. Störungen meldet jeder per QR-Code an der Anlage, auch ohne das Projekt zu kennen.</div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <sc-for list="{{mo.jumps}}" as="j" hint-placeholder-count="4">
+                  <button onClick="{{j.go}}" aria-pressed="{{j.pressed}}" style="display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 2px solid {{j.ring}}; background: {{j.bg}}; color: {{t.text}}; font-weight: 600; cursor: pointer; text-align: left"><span style="width: 24px; height: 24px; border-radius: 50%; background: {{accent}}; color: #FFFFFF; font-size: 12px; display: flex; align-items: center; justify-content: center">{{j.num}}</span>{{j.label}}</button>
+                </sc-for>
+              </div>
+              <div style="padding: 12px 14px; border-radius: 10px; background: {{t.surface}}; border: 1px solid {{t.border}}; font-size: 13px; color: {{t.muted}}">Offline-fähig als App (PWA): Buchungen und Fotos werden gespeichert und übertragen, sobald wieder Netz da ist.</div>
+            </div>
+
+            <div aria-label="Handy-Vorschau" style="width: 390px; max-width: 100%; height: 780px; box-sizing: border-box; border-radius: 46px; border: 10px solid #1B1B1B; background: {{t.bg}}; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,0.25)">
+              <div style="display: flex; justify-content: space-between; padding: 10px 22px 4px; font-size: 12px; font-weight: 700; color: {{t.text}}"><span>9:41</span><span>●●● 5G ▮</span></div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px 10px; background: {{t.surface}}; border-bottom: 1px solid {{t.border}}">
+                <sc-if value="{{mo.canBack}}" hint-placeholder-val="{{false}}"><button onClick="{{mo.back}}" aria-label="Zurück" style="width: 36px; height: 36px; border: 0; border-radius: 10px; background: {{t.surface2}}; color: {{t.text}}; font-size: 18px; cursor: pointer">‹</button></sc-if>
+                <span style="flex: 1; font-size: 18px; font-weight: 700">{{mo.title}}</span>
+                <span style="width: 32px; height: 32px; border-radius: 50%; background: #0E6E7A; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">KW</span>
+              </div>
+              <div style="flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+                <sc-if value="{{mo.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 12px; border-radius: 12px; background: {{mo.msgBg}}; color: {{mo.msgFg}}; font-size: 13px; font-weight: 600">{{mo.msg}}</div></sc-if>
+
+                <!-- Liste -->
+                <sc-if value="{{mo.is.list}}" hint-placeholder-val="{{true}}">
+                  <div style="font-size: 13px; color: {{t.muted}}">Freitag, 13. November · Halle 2</div>
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+                    <sc-for list="{{mo.kpis}}" as="k" hint-placeholder-count="3"><div style="padding: 10px; border-radius: 14px; background: {{t.surface}}; border: 1px solid {{t.border}}; text-align: center"><div style="font-size: 22px; font-weight: 800; color: {{k.color}}">{{k.value}}</div><div style="font-size: 11px; color: {{t.muted}}">{{k.label}}</div></div></sc-for>
+                  </div>
+                  <div style="font-size: 15px; font-weight: 700">Meine Aufträge</div>
+                  <sc-for list="{{mo.orders}}" as="o" hint-placeholder-count="3">
+                    <button onClick="{{o.open}}" style="display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; border: 1px solid {{t.border}}; border-left: 6px solid {{o.color}}; background: {{t.surface}}; color: {{t.text}}; text-align: left; cursor: pointer">
+                      <span style="display: flex; align-items: center; gap: 6px; width: 100%"><span style="padding: 2px 8px; border-radius: 6px; background: {{o.color}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{o.type}}</span><span style="font-size: 12px; color: {{t.muted}}">{{o.anlage}}</span><span style="flex: 1"></span><span style="font-size: 12px; font-weight: 700; color: {{o.stateColor}}">{{o.state}}</span></span>
+                      <span style="font-size: 16px; font-weight: 700">{{o.title}}</span>
+                      <span style="font-size: 12px; color: {{o.ageColor}}">{{o.age}}</span>
+                    </button>
+                  </sc-for>
+                  <sc-if value="{{mo.noOrders}}" hint-placeholder-val="{{false}}"><div style="padding: 16px; border-radius: 14px; background: {{t.surface}}; text-align: center; color: {{t.muted}}">Alles erledigt für heute.</div></sc-if>
+                  <button onClick="{{mo.goScan}}" style="height: 56px; border: 0; border-radius: 16px; background: #C50F1F; color: #FFFFFF; font-size: 16px; font-weight: 800; cursor: pointer">⚠ Störung melden (QR-Code)</button>
+                </sc-if>
+
+                <!-- Auftrag -->
+                <sc-if value="{{mo.is.detail}}" hint-placeholder-val="{{false}}">
+                  <div style="padding: 14px; border-radius: 16px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                    <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px"><span style="padding: 2px 8px; border-radius: 6px; background: {{mo.o.color}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{mo.o.type}}</span><span style="font-size: 12px; color: {{t.muted}}">{{mo.o.anlage}}</span></div>
+                    <div style="font-size: 18px; font-weight: 800">{{mo.o.title}}</div>
+                    <div style="font-size: 13px; color: {{t.muted}}; margin-top: 4px">{{mo.o.desc}}</div>
+                    <div style="font-size: 12px; margin-top: 8px; padding: 8px; border-radius: 10px; background: {{t.surface2}}">Aus dem Technik-Gedächtnis: {{mo.o.hint}}</div>
+                  </div>
+                  <div style="font-size: 15px; font-weight: 700">Checkliste</div>
+                  <sc-for list="{{mo.checks}}" as="c" hint-placeholder-count="4">
+                    <button onClick="{{c.toggle}}" aria-pressed="{{c.pressed}}" style="display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; border-radius: 14px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; text-align: left; font-size: 14px; cursor: pointer"><span style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; border: 2px solid {{c.bd}}; background: {{c.bg}}; color: #FFFFFF; font-weight: 800; display: flex; align-items: center; justify-content: center">{{c.mark}}</span>{{c.text}}</button>
+                  </sc-for>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+                    <button onClick="{{mo.timer}}" style="height: 56px; border: 0; border-radius: 14px; background: {{mo.timerBtn.bg}}; color: #FFFFFF; font-weight: 800; cursor: pointer">{{mo.timerBtn.label}}</button>
+                    <button onClick="{{mo.photo}}" style="height: 56px; border-radius: 14px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; cursor: pointer">{{mo.photoLabel}}</button>
+                  </div>
+                  <div style="font-size: 13px; color: {{t.muted}}; text-align: center">{{mo.booked}}</div>
+                  <button onClick="{{mo.finish}}" style="height: 56px; border: 0; border-radius: 16px; background: {{mo.finishBg}}; color: #FFFFFF; font-size: 16px; font-weight: 800; cursor: pointer">Auftrag abschließen</button>
+                </sc-if>
+
+                <!-- QR-Scan -->
+                <sc-if value="{{mo.is.scan}}" hint-placeholder-val="{{false}}">
+                  <div style="position: relative; height: 380px; border-radius: 20px; background: #111111; display: flex; align-items: center; justify-content: center; overflow: hidden">
+                    <div style="width: 200px; height: 200px; border: 4px solid #FFFFFF; border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center">
+                      <svg width="120" height="120" viewBox="0 0 29 29" aria-hidden="true"><rect width="29" height="29" fill="#FFFFFF"></rect><path d="M1 1h7v7H1zM21 1h7v7h-7zM1 21h7v7H1z" fill="none" stroke="#111" stroke-width="2"></path><path d="M3 3h3v3H3zM23 3h3v3h-3zM3 23h3v3H3zM11 2h2v2h-2zM14 5h3v2h-3zM11 9h4v2h-4zM17 11h2v4h-2zM10 14h3v3h-3zM21 12h3v2h-3zM14 19h4v2h-4zM20 17h2v3h-2zM23 22h3v4h-3zM11 23h3v3h-3zM17 24h2v3h-2z" fill="#111"></path></svg>
+                    </div>
+                    <span style="position: absolute; bottom: 16px; left: 0; right: 0; text-align: center; color: #FFFFFF; font-size: 13px">QR-Code am Typenschild der Anlage anvisieren</span>
+                  </div>
+                  <button onClick="{{mo.scanned}}" style="height: 56px; border: 0; border-radius: 16px; background: {{accent}}; color: #FFFFFF; font-size: 16px; font-weight: 800; cursor: pointer">Erkannt: PR-02 Presse 2 ›</button>
+                </sc-if>
+
+                <!-- Störung melden -->
+                <sc-if value="{{mo.is.report}}" hint-placeholder-val="{{false}}">
+                  <div style="padding: 12px 14px; border-radius: 14px; background: {{t.surface}}; border: 1px solid {{t.border}}"><div style="font-size: 12px; color: {{t.muted}}">Anlage (aus QR-Code)</div><div style="font-size: 17px; font-weight: 800">PR-02 · Presse 2 · Halle 2</div><div style="font-size: 12px; color: {{t.muted}}">Letzte Störung vor 12 Tagen · Servomotor wird ersetzt</div></div>
+                  <div style="font-size: 14px; font-weight: 700">Was ist los?</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{mo.arts}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-weight: 700; cursor: pointer">{{o.label}}</button></sc-for></div>
+                  <div style="font-size: 14px; font-weight: 700">Wie dringend?</div>
+                  <div style="display: flex; flex-direction: column; gap: 6px"><sc-for list="{{mo.drings}}" as="o" hint-placeholder-count="3"><button onClick="{{o.go}}" aria-pressed="{{o.pressed}}" style="min-height: 48px; padding: 0 14px; border-radius: 14px; border: 2px solid {{o.ring}}; background: {{o.bg}}; color: {{t.text}}; font-weight: 700; text-align: left; cursor: pointer">{{o.label}}</button></sc-for></div>
+                  <label for="mo-text" style="font-size: 14px; font-weight: 700">Beschreibung</label>
+                  <textarea id="mo-text" rows="3" placeholder="z. B. Hydraulikdruck schwankt beim Rückhub" style="padding: 10px 12px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; resize: none"></textarea>
+                  <button onClick="{{mo.photo}}" style="height: 48px; border-radius: 14px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; cursor: pointer">{{mo.photoLabel}}</button>
+                  <button onClick="{{mo.send}}" style="height: 56px; border: 0; border-radius: 16px; background: #C50F1F; color: #FFFFFF; font-size: 16px; font-weight: 800; cursor: pointer">Störung senden</button>
+                </sc-if>
+
+                <!-- Gesendet -->
+                <sc-if value="{{mo.is.sent}}" hint-placeholder-val="{{false}}">
+                  <div style="padding: 24px 16px; border-radius: 20px; background: {{t.surface}}; border: 1px solid {{t.border}}; text-align: center">
+                    <div style="width: 64px; height: 64px; margin: 0 auto 12px; border-radius: 50%; background: #107C10; color: #FFFFFF; font-size: 32px; display: flex; align-items: center; justify-content: center">✓</div>
+                    <div style="font-size: 18px; font-weight: 800">Störung gemeldet</div>
+                    <div style="font-size: 13px; color: {{t.muted}}; margin-top: 6px">Liegt im Kanban der Instandhaltung unter „Eingang“. R. Fischer ist benachrichtigt. Du bekommst eine Nachricht, sobald jemand übernimmt.</div>
+                  </div>
+                  <button onClick="{{mo.toKanban}}" style="height: 52px; border-radius: 16px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 700; cursor: pointer">Im Kanban ansehen ›</button>
+                  <button onClick="{{mo.home}}" style="height: 52px; border: 0; border-radius: 16px; background: {{t.surface2}}; color: {{t.text}}; font-weight: 700; cursor: pointer">Zu meinen Aufträgen</button>
+                </sc-if>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); padding: 8px 8px 18px; background: {{t.surface}}; border-top: 1px solid {{t.border}}">
+                <sc-for list="{{mo.tabs}}" as="tb" hint-placeholder-count="3"><button onClick="{{tb.go}}" style="display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; color: {{tb.fg}}; font-size: 11px; font-weight: 700; cursor: pointer"><span style="font-size: 20px">{{tb.icon}}</span>{{tb.label}}</button></sc-for>
+              </div>
+            </div>
+          </div>
+        </sc-if>

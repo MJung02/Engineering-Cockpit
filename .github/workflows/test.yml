@@ -39,7 +39,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      # Oberfläche aus der Quelle bauen und Syntax prüfen (alle Ersetzungen müssen greifen)
+      # Main.dc.html muss zu den Modulen in entwurf/src/ passen; Oberfläche bauen und Syntax prüfen (alle Ersetzungen müssen greifen)
+      - run: python entwurf/zusammenbauen.py --pruefen
       - run: python entwurf/build_real.py
       - run: node --check web/app.js && node --check web/sync.js && node --check web/boot.js
       - run: node --check desktop/main.js && node --check desktop/outlook.js && node --check desktop/preload.js

@@ -1,0 +1,658 @@
+
+            <!-- ═════ KANBAN (Instandhaltung Halle 2) ═════ -->
+            <sc-if value="{{pt.kanban}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-direction: column; gap: 12px">
+                <button onClick="{{openMobil}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 600; cursor: pointer">📱 So sieht es am Handy in der Halle aus</button>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px">
+                  <sc-for list="{{kbKpis}}" as="kk" hint-placeholder-count="4">
+                    <div style="padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                      <div style="font-size: 12px; font-weight: 600; color: {{t.muted}}">{{kk.label}}</div>
+                      <div style="font-size: 24px; font-weight: 700; color: {{kk.color}}">{{kk.value}}</div>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <span style="font-size: 13px; font-weight: 600">Swimlanes:</span>
+                  <div role="group" aria-label="Swimlanes" style="display: flex; padding: 3px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
+                    <sc-for list="{{laneBtns}}" as="lb" hint-placeholder-count="3">
+                      <button onClick="{{lb.go}}" aria-pressed="{{lb.sel}}" style="height: 32px; padding: 0 14px; border: 0; border-radius: 6px; background: {{lb.bg}}; color: {{lb.fg}}; font-weight: 600; cursor: pointer">{{lb.label}}</button>
+                    </sc-for>
+                  </div>
+                  <span style="flex: 1"></span>
+                  <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{t.muted}}"><span style="width: 12px; height: 12px; border-radius: 3px; background: #FFF4CE; border: 1px solid #C19C00"></span>ab 5 Tagen in der Spalte</span>
+                  <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{t.muted}}"><span style="width: 12px; height: 12px; border-radius: 3px; background: #FDE7E9; border: 1px solid #C50F1F"></span>ab 8 Tagen</span>
+                  <button onClick="{{kbAddCol}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">+ Spalte</button>
+                  <button onClick="{{kbReport}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: #C50F1F; color: #FFFFFF; font-weight: 600; cursor: pointer">Störung melden</button>
+                </div>
+                <sc-if value="{{kbMsg.show}}" hint-placeholder-val="{{false}}">
+                  <div role="status" style="padding: 10px 14px; border-radius: 10px; background: {{kbMsg.bg}}; color: {{kbMsg.fg}}; border: 1px solid {{kbMsg.bd}}; font-weight: 600">{{kbMsg.text}}</div>
+                </sc-if>
+                <div style="overflow-x: auto">
+                  <div style="min-width: {{kbMinW}}; display: flex; flex-direction: column; gap: 8px">
+                    <div style="display: grid; grid-template-columns: {{kbGrid}}; gap: 8px">
+                      <sc-for list="{{kbHead}}" as="kh" hint-placeholder-count="5">
+                        <div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 10px; background: {{kh.bg}}; border: 1px solid {{kh.bd}}; border-top: 4px solid {{kh.color}}"><div style="display: flex; align-items: center; gap: 4px"><input type="text" aria-label="Name der Spalte" value="{{kh.name}}" onInput="{{kh.rename}}" title="Umbenennen: einfach tippen" style="flex: 1; min-width: 0; height: 28px; padding: 0 4px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: {{t.text}}; font: inherit; font-weight: 700"><button onClick="{{kh.cycleLim}}" title="{{kh.limTitle}}" style="padding: 1px 8px; border: 0; border-radius: 999px; background: {{kh.limBg}}; color: {{kh.limFg}}; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap">{{kh.lim}}</button></div><div style="display: flex; justify-content: flex-end; gap: 3px"><button onClick="{{kh.left}}" aria-label="{{kh.leftLabel}}" title="Spalte nach links" style="width: 24px; height: 24px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 10px; cursor: pointer; flex-shrink: 0">◀</button>
+                          <button onClick="{{kh.right}}" aria-label="{{kh.rightLabel}}" title="Spalte nach rechts" style="width: 24px; height: 24px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 10px; cursor: pointer; flex-shrink: 0">▶</button>
+                          <button data-confirm="Wirklich löschen?" onClick="{{kh.del}}" aria-label="{{kh.delLabel}}" title="Spalte löschen" style="width: 24px; height: 24px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 11px; cursor: pointer; flex-shrink: 0">🗑</button></div></div>
+                      </sc-for>
+                    </div>
+                    <sc-for list="{{kbLanes}}" as="ln" hint-placeholder-count="1">
+                      <div style="display: flex; flex-direction: column; gap: 6px">
+                        <sc-if value="{{ln.showTitle}}" hint-placeholder-val="{{false}}">
+                          <div style="display: flex; align-items: center; gap: 8px; padding: 4px 4px 0; font-weight: 700; color: {{ln.color}}"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{ln.color}}"></span>{{ln.title}} <span style="color: {{t.muted}}; font-weight: 600">{{ln.count}}</span></div>
+                        </sc-if>
+                        <div style="display: grid; grid-template-columns: {{kbGrid}}; gap: 8px">
+                          <sc-for list="{{ln.cells}}" as="cl" hint-placeholder-count="5">
+                            <div onDragOver="{{cl.over}}" onDrop="{{cl.drop}}" style="display: flex; flex-direction: column; gap: 8px; min-height: 80px; padding: 8px; border-radius: 10px; background: {{cl.bg}}; border: 2px {{cl.bdStyle}} {{cl.bd}}">
+                              <sc-for list="{{cl.cards}}" as="kc" hint-placeholder-count="1">
+                                <div draggable="true" onDragStart="{{kc.drag}}" onDragEnd="{{kc.dragEnd}}" style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 10px; border: 1px solid {{kc.bd}}; background: {{kc.bg}}; color: {{t.text}}; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,0.06)">
+                                  <span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+                                    <span style="padding: 1px 7px; border-radius: 5px; background: {{kc.typeBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{kc.type}}</span>
+                                    <sc-if value="{{kc.hasClass}}" hint-placeholder-val="{{false}}"><span style="padding: 1px 7px; border-radius: 5px; background: {{kc.classBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{kc.cls}}</span></sc-if>
+                                    <span style="flex: 1"></span>
+                                    <span style="font-size: 11px; color: {{t.muted}}">{{kc.anlage}}</span>
+                                  </span>
+                                  <button onClick="{{kc.open}}" title="Details öffnen und bearbeiten" style="border: 0; background: transparent; padding: 0; color: {{t.text}}; font: inherit; font-weight: 600; font-size: 13px; text-align: left; cursor: pointer">{{kc.title}}</button>
+                                  <span style="display: flex; align-items: center; gap: 6px">
+                                    <span style="width: 24px; height: 24px; border-radius: 50%; background: {{kc.avColor}}; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{kc.ini}}</span>
+                                    <span style="flex: 1; font-size: 11px; font-weight: 600; color: {{kc.ageColor}}">{{kc.age}}</span>
+                                    <sc-if value="{{kc.canLeft}}" hint-placeholder-val="{{false}}"><button onClick="{{kc.left}}" aria-label="{{kc.leftLabel}}" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">‹</button></sc-if>
+                                    <sc-if value="{{kc.canRight}}" hint-placeholder-val="{{true}}"><button onClick="{{kc.right}}" aria-label="{{kc.rightLabel}}" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">›</button></sc-if>
+                                  </span>
+                                </div>
+                              </sc-for>
+                              <sc-if value="{{cl.adding}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.surface}}">
+                                <input type="text" aria-label="Titel des Auftrags" value="{{kbAdd.title}}" onInput="{{kbAdd.setTitle}}" onKeyDown="{{kbAdd.key}}" placeholder="Was ist zu tun? z. B. Presse 2: Leckage" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%">
+                                <input type="text" aria-label="Anlage" value="{{kbAdd.anlage}}" onInput="{{kbAdd.setAnlage}}" onKeyDown="{{kbAdd.key}}" placeholder="Anlage, z. B. PR-02 (optional)" style="height: 30px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 12px; box-sizing: border-box; width: 100%">
+                                <div style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{kbAdd.types}}" as="kat" hint-placeholder-count="3"><button onClick="{{kat.go}}" aria-pressed="{{kat.pressed}}" style="padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid {{t.border}}; background: {{kat.bg}}; color: {{kat.fg}}">{{kat.label}}</button></sc-for><button onClick="{{kbAdd.exp}}" style="padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; border: 2px solid {{kbAdd.expRing}}; background: {{t.surface}}; color: {{t.text}}">{{kbAdd.expLabel}}</button></div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{kbAdd.owners}}" as="kao" hint-placeholder-count="4"><button onClick="{{kao.go}}" aria-pressed="{{kao.pressed}}" style="padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; border: 2px solid {{kao.ring}}; background: {{kao.bg}}; color: {{t.text}}">{{kao.label}}</button></sc-for></div>
+                                <div style="display: flex; gap: 6px"><button onClick="{{kbAdd.save}}" style="height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Anlegen</button><button onClick="{{kbAdd.cancel}}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Abbrechen</button></div>
+                              </div></sc-if>
+                              <sc-if value="{{cl.notAdding}}" hint-placeholder-val="{{true}}"><button onClick="{{cl.add}}" style="height: 32px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.muted}}; font-weight: 600; cursor: pointer">+ Auftrag</button></sc-if>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <section style="padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; gap: 20px; align-items: center">
+                  <div style="flex: 2 1 420px">
+                    <h2 style="margin: 0 0 4px; font-size: 15px">Cumulative Flow, letzte 5 Wochen</h2>
+                    <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 8px">Wächst das mittlere Band, staut sich Arbeit in Bearbeitung.</div>
+                    <svg viewBox="0 0 300 160" role="img" aria-label="Cumulative Flow: Erledigt wächst stetig, In Bearbeitung bleibt bei 6 bis 8 Aufträgen" style="width: 100%; max-width: 520px; height: auto; display: block">
+                      <polygon points="{{cfd.done}}" fill="#107C10" opacity="0.85"></polygon>
+                      <polygon points="{{cfd.wip}}" fill="#0F6CBD" opacity="0.85"></polygon>
+                      <polygon points="{{cfd.queue}}" fill="#8A8886" opacity="0.7"></polygon>
+                      <line x1="30" y1="140" x2="270" y2="140" stroke="{{t.border}}"></line>
+                      <text x="22" y="155" font-size="10" fill="{{t.muted}}">KW 42</text>
+                      <text x="250" y="155" font-size="10" fill="{{t.muted}}">KW 46</text>
+                    </svg>
+                  </div>
+                  <div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+                    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #8A8886"></span>Eingang und Geplant</span>
+                    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #0F6CBD"></span>In Arbeit und Warten auf Teile</span>
+                    <span style="display: flex; align-items: center; gap: 8px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #107C10"></span>Erledigt (kumuliert)</span>
+                  </div>
+                </section>
+              </div>
+            </sc-if>
+
+            <!-- Planung Instandhaltung: Wartungsplan, Einsatzplanung -->
+            <sc-if value="{{pt.ihPlan}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; flex-direction: column; gap: 14px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                    <div role="tablist" aria-label="Ansicht" style="display: flex; flex-wrap: wrap; padding: 3px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
+                      <sc-for list="{{mv.tabs}}" as="vt" hint-placeholder-count="7">
+                        <button role="tab" aria-selected="{{vt.sel}}" onClick="{{vt.go}}" style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 6px; background: {{vt.bg}}; color: {{vt.fg}}; font-weight: 600; box-shadow: {{vt.sh}}; cursor: pointer"><span aria-hidden="true" style="font-size: 13px">{{vt.icon}}</span>{{vt.label}}</button>
+                      </sc-for>
+                    </div>
+                    <span style="font-size: 13px; color: {{t.muted}}">{{mv.hint}}</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 6px">
+                    <div role="group" aria-label="Gespeicherte Ansichten" class="ec-hide-m" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="font-size: 12px; color: {{t.muted}}; margin-right: 2px">Ansichten</span><sc-for list="{{mv.saved}}" as="svv" hint-placeholder-count="3"><span style="display: inline-flex; align-items: center; border-radius: 999px; border: 2px solid {{svv.ring}}; background: {{svv.bg}}"><button onClick="{{svv.go}}" aria-pressed="{{svv.pressed}}" title="{{svv.title}}" style="padding: 3px 4px 3px 10px; border: 0; background: transparent; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{svv.label}}</button><button data-confirm="Diese gespeicherte Ansicht löschen?" onClick="{{svv.del}}" aria-label="Ansicht {{svv.label}} löschen" style="padding: 3px 8px 3px 4px; border: 0; background: transparent; color: {{t.muted}}; font-size: 11px; cursor: pointer">✕</button></span></sc-for><sc-if value="{{mv.canSave}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.saveView}}" style="padding: 3px 10px; border-radius: 999px; border: 1.5px dashed {{accent}}; background: transparent; color: {{accentText}}; font-size: 12px; font-weight: 600; cursor: pointer">+ Als Ansicht speichern</button></sc-if></div>
+                    <div role="search" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+                      <input type="search" aria-label="Aufgaben filtern" value="{{mv.fq}}" onInput="{{mv.setFq}}" placeholder="🔍 Filtern nach Stichwort" autocomplete="off" style="flex: 0 1 220px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0">
+                      <sc-for list="{{mv.fgroups}}" as="fgr" hint-placeholder-count="4"><button onClick="{{fgr.toggle}}" aria-expanded="{{fgr.openA}}" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{fgr.bd}}; background: {{fgr.bg}}; color: {{t.text}}; font-size: 13px; font-weight: {{fgr.fw}}; cursor: pointer">{{fgr.label}}<span aria-hidden="true" style="color: {{t.muted}}">▾</span></button></sc-for>
+                      <sc-if value="{{mv.fHas}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.fClear}}" style="height: 32px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; color: {{accentText}}; font-size: 13px; font-weight: 600; cursor: pointer">Filter löschen</button><span style="font-size: 12px; color: {{t.muted}}">{{mv.fCount}}</span></sc-if>
+                    </div>
+                    <sc-for list="{{mv.fgroups}}" as="fgo" hint-placeholder-count="4"><sc-if value="{{fgo.open}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}"><sc-for list="{{fgo.opts}}" as="fgx" hint-placeholder-count="4"><button onClick="{{fgx.go}}" aria-pressed="{{fgx.pressed}}" style="display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 2px solid {{fgx.ring}}; background: {{fgx.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer"><span style="width: 9px; height: 9px; border-radius: 3px; background: {{fgx.dot}}; display: {{fgx.dotDisp}}"></span>{{fgx.label}}</button></sc-for></div></sc-if></sc-for>
+                  </div>
+                  <sc-if value="{{mv.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 14px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mv.msg}}</div></sc-if>
+
+                  <!-- Liste -->
+                  <sc-if value="{{mv.is.liste}}" hint-placeholder-val="{{true}}">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}"><span aria-hidden="true" style="font-size: 18px; color: {{accent}}">+</span><input type="text" aria-label="Neue Aufgabe" value="{{mv.qaText}}" onInput="{{mv.setQa}}" placeholder="Aufgabe hinzufügen" style="flex: 1 1 220px; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0; border-color: transparent"><input type="date" aria-label="Fällig am" value="{{mv.qaDue}}" onInput="{{mv.setQaDue}}" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0"><div role="group" aria-label="Wer" style="display: flex; flex-wrap: wrap; gap: 3px"><sc-for list="{{mv.qaWho}}" as="qaw" hint-placeholder-count="3"><button onClick="{{qaw.go}}" aria-pressed="{{qaw.pressed}}" title="{{qaw.name}}" style="width: 28px; height: 28px; border-radius: 50%; border: 2px solid {{qaw.ring}}; background: {{qaw.av}}; color: #FFFFFF; font-size: 9px; font-weight: 700; cursor: pointer">{{qaw.ini}}</button></sc-for></div><button onClick="{{mv.listAdd}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer">Hinzufügen</button></div>
+                    <div role="group" aria-label="Gruppieren nach" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="font-size: 12px; color: {{t.muted}}; margin-right: 2px">Gruppieren nach</span><sc-for list="{{mv.groupBy}}" as="mgb" hint-placeholder-count="5"><button onClick="{{mgb.go}}" aria-pressed="{{mgb.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{mgb.ring}}; background: {{mgb.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{mgb.label}}</button></sc-for></div>
+                    <sc-for list="{{mv.groups}}" as="g" hint-placeholder-count="3">
+                      <section style="display: flex; flex-direction: column; gap: 8px">
+                        <h2 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: {{g.color}}"><span style="width: 10px; height: 10px; border-radius: 3px; background: {{g.color}}"></span>{{g.title}}<span style="font-weight: 600; font-size: 13px; color: {{t.muted}}">{{g.count}}</span></h2>
+                        <div style="overflow-x: auto; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+                          <div class="ec-tlist" style="min-width: 1050px">
+                            <div class="ec-thead" style="display: grid; grid-template-columns: 48px 44px minmax(220px, 1fr) 150px 190px 120px 100px 130px; align-items: center; padding: 0 8px; height: 36px; font-size: 12px; font-weight: 600; color: {{t.muted}}; background: {{t.surface2}}">
+                              <span></span><span style="text-align: center">Fokus</span><span>Aufgabe</span><span>Bearbeiter</span><span>{{mv.col2}}</span><span style="text-align: center">Bucket</span><span style="text-align: center">Priorität</span><span style="text-align: center">Fällig</span>
+                            </div>
+                            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="2">
+                              <div class="ec-trow" style="display: grid; grid-template-columns: 48px 44px minmax(220px, 1fr) 150px 190px 120px 100px 130px; align-items: center; padding: 0 8px; min-height: {{rowH}}; border-top: 1px solid {{t.border}}">
+                                <button onClick="{{r.toggle}}" aria-label="{{r.checkLabel}}" style="width: 44px; height: 44px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; color: {{r.checkColor}}">
+                                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="{{r.checkFill}}" stroke="currentColor" stroke-width="1.8"></circle><path d="M8 12.5l2.7 2.7L16 10" fill="none" stroke="{{r.checkMark}}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+                                </button>
+                                <button onClick="{{r.focus}}" aria-pressed="{{r.inFocus}}" aria-label="{{r.focusLabel}}" title="{{r.focusLabel}}" style="width: 40px; height: 40px; border: 0; border-radius: 8px; background: transparent; color: {{r.starColor}}; font-size: 20px; cursor: pointer">{{r.star}}</button>
+                                <button onClick="{{r.open}}" style="border: 0; background: transparent; color: {{t.text}}; text-align: left; padding: 8px 8px 8px 0; cursor: pointer; font-weight: 600; text-decoration: {{r.strike}}"><sc-if value="{{r.hasCode}}" hint-placeholder-val="{{false}}"><span title="Gliederungsnummer im Projektplan" style="display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font: 600 11px ui-monospace, Menlo, monospace; color: {{t.muted}}; vertical-align: 1px; white-space: nowrap; text-decoration: none">{{r.code}}</span></sc-if>{{r.title}}</button>
+                                <span style="display: flex; align-items: center; gap: 6px; font-size: 13px"><span style="width: 24px; height: 24px; border-radius: 50%; background: {{r.av}}; color: #FFFFFF; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{r.ini}}</span>{{r.owner}}</span>
+                                <span style="display: flex; align-items: center; gap: 8px; color: {{t.muted}}; font-size: 13px; padding-right: 8px"><span style="width: 8px; height: 8px; border-radius: 2px; background: {{r.col2Color}}; flex-shrink: 0"></span>{{r.col2}}</span>
+                                <span style="margin: 4px; padding: 7px 4px; border-radius: 6px; background: {{r.bucketBg}}; color: #FFFFFF; font-size: 13px; font-weight: 600; text-align: center">{{r.bucket}}</span>
+                                <span style="margin: 4px; padding: 7px 4px; border-radius: 6px; background: {{r.prioBg}}; color: #FFFFFF; font-size: 13px; font-weight: 600; text-align: center">{{r.prio}}</span>
+                                <span style="margin: 4px; padding: 6px 4px; border-radius: 6px; background: {{r.chip.bg}}; color: {{r.chip.fg}}; border: 1px solid {{r.chip.bd}}; font-size: 13px; font-weight: 600; text-align: center">{{r.dueLabel}}</span>
+                              </div>
+                            </sc-for>
+                          </div>
+                        </div>
+                      </section>
+                    </sc-for>
+                    <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                  </sc-if>
+
+                  <!-- Board -->
+                  <sc-if value="{{mv.is.board}}" hint-placeholder-val="{{false}}">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                      <span style="font-size: 13px; color: {{t.muted}}">Zeilen:</span>
+                      <div role="group" aria-label="Zeilen" style="display: flex; padding: 3px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
+                        <sc-for list="{{mv.laneBtns}}" as="lb" hint-placeholder-count="2"><button onClick="{{lb.go}}" aria-pressed="{{lb.sel}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: {{lb.bg}}; color: {{lb.fg}}; font-weight: 600; cursor: pointer">{{lb.label}}</button></sc-for>
+                      </div>
+                      <span style="font-size: 12px; color: {{t.muted}}; flex: 1">Karten mit der Maus ziehen oder mit ← → verschieben. {{mv.laneHint}}</span><sc-if value="{{mv.canAddCol}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.addCol}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer; border-style: dashed">+ Spalte (Bucket)</button></sc-if>
+                    </div>
+                    <div style="overflow-x: auto">
+                      <div style="min-width: {{mv.boardMinW}}; display: flex; flex-direction: column; gap: 10px">
+                        <div style="display: grid; grid-template-columns: {{mv.boardGrid}}; gap: 10px">
+                          <sc-for list="{{mv.cols}}" as="col" hint-placeholder-count="4">
+                            <div style="padding: 8px 10px; border-radius: 10px; background: {{t.surface}}; border: 1px solid {{t.border}}; border-top: 4px solid {{col.color}}">
+                              <sc-if value="{{col.editable}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 3px"><input type="text" aria-label="Name der Spalte" value="{{col.name}}" onInput="{{col.rename}}" title="Umbenennen: einfach tippen" style="flex: 1; min-width: 0; height: 28px; padding: 0 4px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: {{t.text}}; font: inherit; font-weight: 700; font-size: 14px"><span style="color: {{t.muted}}; font-weight: 600; font-size: 13px">{{col.count}}</span><button onClick="{{col.left}}" aria-label="Spalte nach links" style="width: 26px; height: 26px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 11px; cursor: pointer; flex-shrink: 0">◀</button><button onClick="{{col.right}}" aria-label="Spalte nach rechts" style="width: 26px; height: 26px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 11px; cursor: pointer; flex-shrink: 0">▶</button><button data-confirm="Diese Spalte (Bucket) löschen? Ihre Aufgaben wandern in die erste Spalte." onClick="{{col.del}}" aria-label="Spalte löschen" style="width: 26px; height: 26px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 11px; cursor: pointer; flex-shrink: 0">🗑</button></div></sc-if><sc-if value="{{col.fixed}}" hint-placeholder-val="{{true}}"><div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px">{{col.name}}<span style="color: {{t.muted}}; font-weight: 600">{{col.count}}</span></div></sc-if>
+                              <div style="font-size: 12px; color: {{col.hintColor}}; font-weight: 600; min-height: 16px">{{col.hint}}</div>
+                            </div>
+                          </sc-for>
+                        </div>
+                        <sc-for list="{{mv.lanes}}" as="ln" hint-placeholder-count="1">
+                          <div style="display: flex; flex-direction: column; gap: 6px">
+                            <sc-if value="{{ln.showTitle}}" hint-placeholder-val="{{false}}">
+                              <div style="display: flex; align-items: center; gap: 8px; padding: 4px 2px; font-weight: 700; font-size: 14px"><span style="width: 26px; height: 26px; border-radius: 50%; background: {{ln.av}}; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ln.ini}}</span>{{ln.title}}<span style="color: {{t.muted}}; font-weight: 600; font-size: 12px">{{ln.sub}}</span></div>
+                            </sc-if>
+                            <div style="display: grid; grid-template-columns: {{mv.boardGrid}}; gap: 10px; align-items: stretch">
+                              <sc-for list="{{ln.cells}}" as="cl" hint-placeholder-count="4">
+                                <div onDragOver="{{cl.over}}" onDrop="{{cl.drop}}" style="display: flex; flex-direction: column; gap: 8px; min-height: 90px; padding: 8px; border-radius: 10px; background: {{cl.bg}}; border: 2px {{cl.bdStyle}} {{cl.bd}}">
+                                  <sc-for list="{{cl.cards}}" as="k" hint-placeholder-count="1">
+                                    <div draggable="true" onDragStart="{{k.drag}}" onDragEnd="{{k.dragEnd}}" style="padding: 10px 12px; border-radius: 10px; border: 1px solid {{t.border}}; border-left: 4px solid {{k.edge}}; background: {{t.surface}}; cursor: grab; box-shadow: 0 1px 2px rgba(0,0,0,0.06)">
+                                      <button onClick="{{k.open}}" style="display: block; width: 100%; border: 0; background: transparent; padding: 0; color: {{t.text}}; font: inherit; font-weight: 600; text-align: left; cursor: pointer; text-decoration: {{k.strike}}">{{k.title}}</button>
+                                      <div style="font-size: 12px; color: {{t.muted}}; margin: 4px 0 8px">{{k.sub}}</div><sc-if value="{{k.hasMeta}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; font-weight: 600; color: #A33F06; margin: -4px 0 8px">{{k.meta}}</div></sc-if>
+                                      <div style="display: flex; align-items: center; gap: 6px">
+                                        <span title="{{k.owner}}" style="width: 26px; height: 26px; border-radius: 50%; background: {{k.av}}; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{k.ini}}</span>
+                                        <span style="padding: 2px 8px; border-radius: 999px; background: {{k.chip.bg}}; color: {{k.chip.fg}}; border: 1px solid {{k.chip.bd}}; font-size: 11px; font-weight: 600">{{k.dueLabel}}</span>
+                                        <span style="flex: 1"></span>
+                                        <button onClick="{{k.left}}" aria-label="{{k.leftLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{k.leftOp}}">←</button>
+                                        <button onClick="{{k.right}}" aria-label="{{k.rightLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{k.rightOp}}">→</button>
+                                      </div>
+                                    </div>
+                                  </sc-for>
+                                  <sc-if value="{{cl.adding}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 4px"><input type="text" aria-label="Titel der neuen Aufgabe" value="{{mv.qaText}}" onInput="{{mv.setQa}}" placeholder="Titel der Aufgabe" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0"><div style="display: flex; gap: 4px"><button onClick="{{cl.save}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer">Hinzufügen</button><button onClick="{{mv.qaCancel}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Abbrechen</button></div></div></sc-if><sc-if value="{{cl.notAdding}}" hint-placeholder-val="{{true}}"><button onClick="{{cl.add}}" style="height: 30px; border: 0; border-radius: 6px; background: transparent; color: {{t.muted}}; text-align: left; padding: 0 6px; font-size: 13px; font-weight: 600; cursor: pointer">+ Aufgabe</button></sc-if>
+                                </div>
+                              </sc-for>
+                            </div>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-if>
+
+                  <!-- Kalender -->
+                  <sc-if value="{{mv.is.kalender}}" hint-placeholder-val="{{false}}">
+                    <section style="padding: 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; overflow-x: auto">
+                      <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 10px"><h2 style="margin: 0; font-size: 18px">26. Oktober bis 6. Dezember 2026</h2><span style="font-size: 12px; color: {{t.muted}}">Aufgaben nach Fälligkeit mit Bearbeiter, ◆ Meilensteine und Gates. Klick öffnet die Details.</span></div>
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px">
+                        <span style="font-size: 12px; color: {{t.muted}}">Beteiligte:</span>
+                        <sc-for list="{{mv.calPeople}}" as="cp" hint-placeholder-count="4"><button onClick="{{cp.go}}" aria-pressed="{{cp.pressed}}" title="{{cp.title}}" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px 0 4px; border-radius: 999px; border: 2px solid {{cp.ring}}; background: {{cp.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer"><span style="width: 22px; height: 22px; border-radius: 50%; background: {{cp.av}}; color: #FFFFFF; font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{cp.ini}}</span>{{cp.label}}</button></sc-for>
+                      </div>
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px"><span style="flex: 1 1 260px; font-size: 12px; color: {{t.muted}}">{{mv.calHint}}</span><button onClick="{{mv.calMoveToggle}}" aria-pressed="{{mv.calMoveOn}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{mv.calMoveLabel}}</button><sc-if value="{{mv.calIsArb}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.calBalance}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">⚖ Überlastete Tage ausgleichen</button></sc-if></div>
+                      <sc-if value="{{mv.calCanTol}}" hint-placeholder-val="{{false}}"><div role="group" aria-label="Verschieben ohne Freigabe" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 8px"><span style="font-size: 12px; color: {{t.muted}}; font-weight: 600">Team darf ohne Freigabe verschieben bis:</span><sc-for list="{{mv.calTols}}" as="ctl" hint-placeholder-count="4"><button onClick="{{ctl.go}}" aria-pressed="{{ctl.pressed}}" style="padding: 3px 10px; border-radius: 999px; border: 2px solid {{ctl.ring}}; background: {{ctl.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{ctl.label}}</button></sc-for></div></sc-if>
+                      <sc-if value="{{mv.calHasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="margin-bottom: 8px; padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mv.calMsg}}</div></sc-if>
+                      <div style="min-width: 840px">
+                        <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">
+                          <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px">
+                          <sc-for list="{{mv.cal}}" as="d" hint-placeholder-count="42">
+                            <div onDragOver="{{d.over}}" onDrop="{{d.drop}}" style="min-height: 96px; padding: 6px; border-radius: 8px; border: {{d.bd}}; outline: {{d.ol}}; background: {{d.bg}}; display: flex; flex-direction: column; gap: 3px; min-width: 0">
+                              <span style="display: flex; align-items: center"><span style="flex: 1; font-size: 12px; font-weight: {{d.fw}}; color: {{d.numColor}}">{{d.num}}</span><span title="{{d.loadTitle}}" style="font-size: 11px; font-weight: 700; color: {{d.loadC}}; margin-right: 4px">{{d.load}}</span><button onClick="{{d.add}}" aria-label="Aufgabe am {{d.label}} anlegen" title="Aufgabe an diesem Tag" style="width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: {{t.muted}}; font-size: 15px; line-height: 1; cursor: pointer">+</button></span>
+                              <sc-if value="{{d.adding}}" hint-placeholder-val="{{false}}"><input type="text" aria-label="Neue Aufgabe" value="{{mv.qaText}}" onInput="{{mv.setQa}}" placeholder="Titel" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0; height: 26px; font-size: 12px"><span style="display: flex; gap: 3px"><button onClick="{{d.save}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer; height: 24px; padding: 0 8px">OK</button><button onClick="{{mv.qaCancel}}" aria-label="Abbrechen" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer; height: 24px; padding: 0 8px">✕</button></span></sc-if>
+                              <sc-if value="{{d.canPick}}" hint-placeholder-val="{{false}}"><button onClick="{{d.pick}}" style="height: 26px; padding: 0 6px; border-radius: 5px; border: 1px dashed {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-size: 11px; font-weight: 700; cursor: pointer">⇣ hierher</button></sc-if>
+                              <sc-for list="{{d.items}}" as="it" hint-placeholder-count="1">
+                                <button onClick="{{it.open}}" draggable="true" onDragStart="{{it.drag}}" onDragEnd="{{it.dragEnd}}" title="{{it.title}}" style="display: block; width: 100%; padding: 2px 6px; border-radius: 5px; border: 1px solid {{it.bd}}; background: {{it.bg}}; color: {{it.fg}}; font-size: 11px; font-weight: 600; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer"><span style="display: inline-flex; width: 16px; height: 16px; margin-right: 4px; border-radius: 50%; background: {{it.av}}; color: #FFFFFF; font-size: 8px; font-weight: 700; align-items: center; justify-content: center; vertical-align: -3px">{{it.ini}}</span>{{it.label}}</button>
+                              </sc-for>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </section>
+                  </sc-if>
+
+                  <!-- PSP -->
+                  <sc-if value="{{mv.is.psp}}" hint-placeholder-val="{{false}}">
+                    <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; overflow-x: auto">
+                      <div style="min-width: {{mv.psp.minW}}; display: flex; flex-direction: column; align-items: center">
+                        <div style="padding: 10px 18px; border-radius: 12px; background: {{mv.psp.rootColor}}; color: #FFFFFF; text-align: center"><span style="display: block; font-size: 11px; opacity: 0.85">{{mv.psp.rootCode}}</span><span style="font-weight: 700">{{mv.psp.root}}</span></div>
+                        <span aria-hidden="true" style="width: 2px; height: 18px; background: {{t.strong}}"></span>
+                        <div style="position: relative; width: 100%; display: grid; grid-template-columns: repeat({{mv.psp.n}}, minmax(190px, 1fr)); gap: 10px; padding-top: 18px; align-items: start">
+                          <span aria-hidden="true" style="position: absolute; top: 0; left: {{mv.psp.lineInset}}; right: {{mv.psp.lineInset}}; height: 2px; background: {{t.strong}}"></span>
+                          <sc-for list="{{mv.psp.cols}}" as="c" hint-placeholder-count="5">
+                            <div style="position: relative; display: flex; flex-direction: column; gap: 6px">
+                              <span aria-hidden="true" style="position: absolute; top: -18px; left: 50%; width: 2px; height: 18px; background: {{t.strong}}"></span>
+                              <button onClick="{{c.open}}" style="padding: 8px 10px; border-radius: 10px; border: 2px solid {{c.color}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left">
+                                <span style="display: block; font-size: 11px; color: {{t.muted}}">{{c.code}}</span>
+                                <span style="display: block; font-weight: 700">{{c.name}}</span>
+                                <span style="display: block; font-size: 11px; color: {{c.color}}; font-weight: 700">{{c.state}}</span>
+                              </button>
+                              <sc-for list="{{c.items}}" as="it" hint-placeholder-count="2">
+                                <button onClick="{{it.open}}" style="margin-left: 12px; padding: 6px 8px; border-radius: 8px; border: 1px solid {{t.border}}; border-left: 4px solid {{it.color}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; text-align: left; font-size: 12px">
+                                  <span style="display: block; color: {{t.muted}}; font-size: 10px">{{it.code}}</span>
+                                  <span style="display: block; font-weight: 600">{{it.name}}</span>
+                                  <span style="display: block; color: {{t.muted}}; font-size: 11px">{{it.sub}}</span>
+                                  <sc-for list="{{it.leaves}}" as="lf" hint-placeholder-count="1"><span style="display: block; margin-top: 2px; font-size: 11px; color: {{lf.color}}">{{lf.label}}</span></sc-for>
+                                </button>
+                              </sc-for>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </section>
+                  </sc-if>
+
+                  <!-- Meilensteine -->
+                  <sc-if value="{{mv.is.ms}}" hint-placeholder-val="{{false}}">
+                    <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; overflow-x: auto">
+                      <div style="min-width: 860px">
+                        <div style="position: relative; height: 74px; margin: 0 10px 10px">
+                          <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 40px; height: 2px; background: {{t.strong}}"></span>
+                          <sc-for list="{{mv.msMonths}}" as="mo" hint-placeholder-count="5"><span style="position: absolute; left: {{mo.left}}; top: 52px; font-size: 11px; color: {{t.muted}}">{{mo.label}}</span></sc-for>
+                          <span aria-hidden="true" style="position: absolute; left: {{mv.msToday}}; top: 18px; height: 34px; width: 2px; background: #C50F1F"></span>
+                          <sc-for list="{{mv.msLine}}" as="m" hint-placeholder-count="6">
+                            <button onClick="{{m.open}}" title="{{m.title}}" aria-label="{{m.title}}" style="position: absolute; left: {{m.left}}; top: {{m.top}}; width: 18px; height: 18px; margin-left: -9px; padding: 0; transform: {{m.rot}}; border-radius: 3px; border: 2px solid {{m.bd}}; background: {{m.bg}}; cursor: pointer"></button>
+                          </sc-for>
+                        </div>
+                        <div style="display: grid; grid-template-columns: minmax(220px, 1.4fr) 180px 90px 130px 150px 110px; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid {{t.strong}}; font-size: 12px; font-weight: 600; color: {{t.muted}}">
+                          <span>Meilenstein</span><span>{{mv.msCol2}}</span><span>Termin</span><span>Status</span><span>Fortschritt</span><span>Offene Aufgaben</span>
+                        </div>
+                        <sc-for list="{{mv.msRows}}" as="m" hint-placeholder-count="6">
+                          <div style="display: grid; grid-template-columns: minmax(220px, 1.4fr) 180px 90px 130px 150px 110px; gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid {{t.border}}; font-size: 13px">
+                            <button onClick="{{m.open}}" style="display: flex; align-items: center; gap: 8px; border: 0; background: transparent; padding: 0; color: {{t.text}}; font: inherit; font-weight: 600; text-align: left; cursor: pointer"><span style="width: 10px; height: 10px; transform: rotate(45deg); background: {{m.bg}}; border: 1.5px solid {{m.bd}}; flex-shrink: 0"></span>{{m.name}}</button>
+                            <span style="color: {{t.muted}}">{{m.col2}}</span>
+                            <span>{{m.date}}</span>
+                            <span><span style="padding: 2px 10px; border-radius: 999px; background: {{m.chip.bg}}; color: {{m.chip.fg}}; border: 1px solid {{m.chip.bd}}; font-size: 12px; font-weight: 600">{{m.chip.label}}</span></span>
+                            <span style="display: flex; align-items: center; gap: 6px"><span style="flex: 1; height: 8px; border-radius: 4px; background: {{t.track}}; overflow: hidden"><span style="display: block; height: 100%; width: {{m.prog}}; background: {{m.progColor}}"></span></span><span style="width: 36px; font-size: 12px">{{m.prog}}</span></span>
+                            <span style="font-weight: 600; color: {{m.openColor}}">{{m.openTasks}}</span>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </section>
+                  </sc-if>
+
+                  <!-- Personen -->
+                  <sc-if value="{{mv.is.personen}}" hint-placeholder-val="{{false}}">
+                    <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                      <h2 style="margin: 0 0 2px; font-size: 16px">{{mv.pe.title}}</h2>
+                      <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 12px">{{mv.pe.sub}}</div>
+                      <div style="overflow-x: auto">
+                        <div style="min-width: 900px">
+                          <div style="display: grid; grid-template-columns: 240px repeat(6, minmax(70px, 1fr)) 90px; gap: 4px; font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">
+                            <span>Person</span><sc-for list="{{mv.pe.weeks}}" as="wk" hint-placeholder-count="6"><span style="text-align: center">{{wk}}</span></sc-for><span style="text-align: right">Offen</span>
+                          </div>
+                          <sc-for list="{{mv.pe.rows}}" as="pr" hint-placeholder-count="4">
+                            <div onDragOver="{{pr.over}}" onDrop="{{pr.drop}}" style="padding: 8px 6px; margin-bottom: 4px; border-radius: 10px; border: 2px {{pr.bdStyle}} {{pr.bd}}; background: {{pr.bg}}">
+                              <div style="display: grid; grid-template-columns: 240px repeat(6, minmax(70px, 1fr)) 90px; gap: 4px; align-items: center">
+                                <span style="display: flex; align-items: center; gap: 8px"><span style="width: 32px; height: 32px; border-radius: 50%; background: {{pr.av}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{pr.ini}}</span><span style="min-width: 0"><span style="display: block; font-weight: 700; font-size: 14px">{{pr.name}}</span><span style="display: block; font-size: 11px; color: {{t.muted}}">{{pr.sub}}</span></span></span>
+                                <sc-for list="{{pr.cells}}" as="pc" hint-placeholder-count="6"><span title="{{pc.title}}" style="display: flex; align-items: center; justify-content: center; height: 36px; border-radius: 8px; background: {{pc.bg}}; color: {{pc.fg}}; font-size: 12px; font-weight: 700">{{pc.label}}</span></sc-for>
+                                <span style="text-align: right; font-weight: 700">{{pr.total}}</span>
+                              </div>
+                              <div style="display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0 40px">
+                                <sc-for list="{{pr.tasks}}" as="tk" hint-placeholder-count="2"><button draggable="true" onDragStart="{{tk.drag}}" onDragEnd="{{tk.dragEnd}}" onClick="{{tk.open}}" title="{{tk.title}}" style="padding: 3px 10px; border-radius: 999px; border: 1.5px solid {{tk.bd}}; background: {{tk.bg}}; color: {{tk.fg}}; font-size: 12px; font-weight: 600; cursor: grab">{{tk.label}}</button></sc-for>
+                                <sc-if value="{{pr.notAdding}}" hint-placeholder-val="{{true}}"><button onClick="{{pr.add}}" style="padding: 3px 10px; border-radius: 999px; border: 1.5px dashed {{t.strong}}; background: transparent; color: {{t.muted}}; font-size: 12px; font-weight: 600; cursor: pointer">+ Aufgabe für {{pr.name}}</button></sc-if>
+                                <sc-if value="{{pr.adding}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center"><input type="text" aria-label="Neue Aufgabe für {{pr.name}}" value="{{mv.qaText}}" onInput="{{mv.setQa}}" placeholder="Titel" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0; height: 28px; width: 220px"><input type="date" aria-label="Fällig" value="{{mv.qaDue}}" onInput="{{mv.setQaDue}}" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0; height: 28px"><button onClick="{{pr.save}}" style="height: 30px; padding: 0 12px; border: 0; border-radius: 6px; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer; height: 28px">Hinzufügen</button><button onClick="{{mv.qaCancel}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer; height: 28px">Abbrechen</button></span></sc-if>
+                              </div>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: 12px; color: {{t.muted}}">
+                        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: {{accent}}"></span>im Anteil</span>
+                        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #A33F06"></span>über 80 % des Anteils</span>
+                        <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; background: #C50F1F"></span>über dem Anteil</span>
+                        <span>{{mv.pe.dragHint}}</span>
+                      </div>
+                    </section>
+                  </sc-if>
+
+                  <!-- Gantt -->
+                  <sc-if value="{{mv.is.gantt}}" hint-placeholder-val="{{false}}">
+                    <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px">
+                        <span style="flex: 1 1 260px; font-size: 13px; color: {{t.muted}}">{{mv.gantt.hint}}</span>
+                        <sc-if value="{{mv.gantt.hasFull}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.gantt.full}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Gantt mit Abhängigkeiten bearbeiten ›</button></sc-if>
+                      </div>
+                      <div style="overflow-x: auto">
+                        <div style="min-width: 940px">
+                          <div style="display: grid; grid-template-columns: 280px 1fr; margin-bottom: 4px">
+                            <span></span>
+                            <div style="position: relative; height: 20px; font-size: 11px; font-weight: 600; color: {{t.muted}}"><sc-for list="{{mv.gantt.ticks}}" as="tk" hint-placeholder-count="6"><span style="position: absolute; left: {{tk.left}}; padding-left: 3px">{{tk.label}}</span></sc-for></div>
+                          </div>
+                          <sc-for list="{{mv.gantt.rows}}" as="gr" hint-placeholder-count="8">
+                            <div style="display: grid; grid-template-columns: 280px 1fr; align-items: center; min-height: 36px; border-top: 1px solid {{t.border}}; background: {{gr.rowBg}}">
+                              <button onClick="{{gr.open}}" style="border: 0; background: transparent; padding: 6px 8px 6px {{gr.indent}}; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: {{gr.fw}}; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{gr.label}}</button>
+                              <div onDragOver="{{gr.over}}" onDrop="{{gr.drop}}" style="position: relative; height: 36px">
+                                <sc-for list="{{mv.gantt.ticks}}" as="tk" hint-placeholder-count="6"><span style="position: absolute; left: {{tk.left}}; top: 0; bottom: 0; width: 1px; background: {{t.border}}"></span></sc-for>
+                                <span style="position: absolute; left: {{mv.gantt.today}}; top: 0; bottom: 0; width: 2px; background: #C50F1F"></span>
+                                <sc-if value="{{gr.isBar}}" hint-placeholder-val="{{true}}"><button draggable="{{gr.draggable}}" onDragStart="{{gr.drag}}" onClick="{{gr.open}}" title="{{gr.title}}" aria-label="{{gr.title}}" style="position: absolute; left: {{gr.left}}; width: {{gr.width}}; top: {{gr.top}}; height: {{gr.h}}; padding: 0; border-radius: 5px; border: 1.5px solid {{gr.bd}}; background: {{gr.bg}}; cursor: pointer"></button></sc-if><sc-if value="{{gr.canResize}}" hint-placeholder-val="{{false}}"><span draggable="true" onDragStart="{{gr.dragS}}" title="Start ändern" style="position: absolute; left: {{gr.left}}; top: 9px; width: 8px; height: 18px; margin-left: -4px; border-radius: 3px; background: {{t.text}}; opacity: 0.55; cursor: ew-resize"></span><span draggable="true" onDragStart="{{gr.dragE}}" title="Ende ändern: nach links kürzer, nach rechts länger" style="position: absolute; left: calc({{gr.left}} + {{gr.width}}); top: 9px; width: 8px; height: 18px; margin-left: -4px; border-radius: 3px; background: {{t.text}}; opacity: 0.55; cursor: ew-resize"></span></sc-if>
+                                <sc-if value="{{gr.isMs}}" hint-placeholder-val="{{false}}"><button onClick="{{gr.open}}" title="{{gr.title}}" aria-label="{{gr.title}}" style="position: absolute; left: {{gr.left}}; top: 10px; width: 16px; height: 16px; margin-left: -8px; padding: 0; transform: {{gr.rot}}; border-radius: {{gr.rad}}; border: 2px solid {{gr.bd}}; background: {{gr.bg}}; cursor: pointer"></button></sc-if>
+                              </div>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </section>
+                  </sc-if>
+
+                  <!-- Verfolgbarkeit -->
+                  <sc-if value="{{mv.is.trace}}" hint-placeholder-val="{{false}}">
+                    <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                      <h2 style="margin: 0 0 2px; font-size: 16px">{{mv.tr.title}}</h2>
+                      <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px">{{mv.tr.sub}}</div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px">
+                        <sc-for list="{{mv.tr.kpis}}" as="k" hint-placeholder-count="3"><span style="padding: 8px 12px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font-size: 12px"><span style="display: block; color: {{t.muted}}; font-weight: 600">{{k.label}}</span><span style="font-size: 20px; font-weight: 700; color: {{k.color}}">{{k.value}}</span></span></sc-for>
+                      </div>
+                      <div style="overflow-x: auto">
+                        <div style="min-width: 960px">
+                          <div style="display: grid; grid-template-columns: minmax(220px, 1.4fr) minmax(170px, 1fr) minmax(220px, 1.4fr) minmax(170px, 1fr) 150px; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid {{t.strong}}; font-size: 12px; font-weight: 600; color: {{t.muted}}">
+                            <sc-for list="{{mv.tr.head}}" as="h" hint-placeholder-count="5"><span>{{h}}</span></sc-for>
+                          </div>
+                          <sc-for list="{{mv.tr.rows}}" as="tr1" hint-placeholder-count="6">
+                            <div style="display: grid; grid-template-columns: minmax(220px, 1.4fr) minmax(170px, 1fr) minmax(220px, 1.4fr) minmax(170px, 1fr) 150px; gap: 8px; align-items: center; min-height: 52px; border-bottom: 1px solid {{t.border}}; font-size: 13px">
+                              <button onClick="{{tr1.a.open}}" style="border: 0; background: transparent; padding: 4px 0; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer"><span style="display: block; font-size: 11px; color: {{t.muted}}">{{tr1.a.code}}</span><span style="font-weight: 600">{{tr1.a.label}}</span></button>
+                              <button onClick="{{tr1.b.open}}" style="display: flex; align-items: center; gap: 6px; border: 0; background: transparent; padding: 0; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer"><span style="width: 9px; height: 9px; transform: rotate(45deg); background: {{tr1.b.bg}}; border: 1.5px solid {{tr1.b.bd}}; flex-shrink: 0"></span>{{tr1.b.label}}</button>
+                              <span style="display: flex; flex-wrap: wrap; gap: 4px">
+                                <sc-for list="{{tr1.c}}" as="cc" hint-placeholder-count="2"><button onClick="{{cc.open}}" style="padding: 2px 8px; border-radius: 999px; border: 1px solid {{cc.bd}}; background: {{cc.bg}}; color: {{cc.fg}}; font-size: 11px; font-weight: 600; cursor: pointer">{{cc.label}}</button></sc-for>
+                              </span>
+                              <span style="color: {{tr1.dColor}}">{{tr1.d}}</span>
+                              <span><span style="padding: 3px 10px; border-radius: 999px; background: {{tr1.st.bg}}; color: {{tr1.st.fg}}; border: 1px solid {{tr1.st.bd}}; font-size: 12px; font-weight: 600; white-space: nowrap">{{tr1.st.label}}</span></span>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                      <sc-if value="{{mv.tr.hasOrphans}}" hint-placeholder-val="{{false}}">
+                        <div style="margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: {{t.surface2}}; border: 1px dashed {{t.strong}}">
+                          <div style="font-weight: 700; font-size: 13px; margin-bottom: 6px">{{mv.tr.orphanTitle}}</div>
+                          <div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{mv.tr.orphans}}" as="o" hint-placeholder-count="2"><button onClick="{{o.open}}" style="padding: 3px 10px; border-radius: 999px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">{{o.label}}</button></sc-for></div>
+                        </div>
+                      </sc-if>
+                    </section>
+                  </sc-if>
+                </div>
+            </sc-if>
+            <sc-if value="{{pt.uPlan}}" hint-placeholder-val="{{false}}">
+              <sc-if value="{{upv.show}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px"><div role="tablist" aria-label="Ansicht der Planung" style="display: flex; flex-wrap: wrap; padding: 3px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}"><sc-for list="{{upv.tabs}}" as="uvt" hint-placeholder-count="2"><button role="tab" aria-selected="{{uvt.sel}}" onClick="{{uvt.go}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 6px; background: {{uvt.bg}}; color: {{uvt.fg}}; font-weight: {{uvt.fw}}; font-size: 14px; cursor: pointer; box-shadow: {{uvt.sh}}">{{uvt.label}}</button></sc-for></div><span style="font-size: 13px; color: {{t.muted}}">{{upv.desc}}</span></div></sc-if>
+              <sc-if value="{{upv.isV}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <span style="flex: 1"></span>
+                  <span style="font-size: 13px; color: {{t.muted}}">Ebenen = Phasen des Projekts.</span><button onClick="{{upv.addLevel}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">+ Ebene</button>
+                </div>
+                <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+                  <div style="position: relative; min-width: 940px; height: 520px">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
+                      <polyline points="{{vpoly}}" fill="none" stroke="{{t.strong}}" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+                    </svg>
+                    <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
+                      <span aria-hidden="true" style="position: absolute; left: {{vl.left}}; width: {{vl.width}}; top: {{vl.top}}; border-top: 2px dashed {{accent}}"></span>
+                    </sc-for>
+                    <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
+                      <span style="position: absolute; left: 50%; top: {{vl.top}}; transform: translate(-50%, -50%); padding: 2px 10px; border-radius: 999px; background: {{t.surface}}; border: 1px solid {{accent}}; color: {{accentText}}; font-size: 11px; font-weight: 600; white-space: nowrap">verifiziert · {{vl.cov}}</span>
+                    </sc-for>
+                    <div style="position: absolute; left: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">Spezifikation ↓</div>
+                    <div style="position: absolute; right: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">↑ Integration und Test</div>
+                    <sc-for list="{{vnodes}}" as="vn" hint-placeholder-count="9">
+                      <button onClick="{{vn.open}}" aria-label="{{vn.aria}}" style="position: absolute; left: {{vn.left}}; top: {{vn.top}}; width: 20%; height: 13%; box-sizing: border-box; transform: translate(-50%, -50%); padding: 6px 10px; border-radius: 10px; border: 2px solid {{vn.bd}}; background: {{vn.bg}}; color: {{vn.fg}}; cursor: pointer; text-align: left; box-shadow: {{vn.shadow}}; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+                        <span style="font-weight: 700; font-size: 13px; line-height: 1.2">{{vn.name}}</span>
+                        <span style="font-size: 11px; opacity: 0.92">{{vn.sub}}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                </div>
+                <div style="font-size: 13px; color: {{t.muted}}">Klick auf eine Ebene öffnet ihre Untermeilensteine, Aufgaben und die Gegenebene. Gestrichelte Linien zeigen, welche Testebene welche Spezifikationsebene verifiziert, mit Testabdeckung.</div>
+              </div>
+            </sc-if>
+              <sc-if value="{{upv.isScrum}}" hint-placeholder-val="{{false}}">
+                <div style="display: flex; flex-direction: column; gap: 14px">
+                  <sc-if value="{{scr.none}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; color: {{t.muted}}; font-size: 13px">Noch keine Sprints. In der Ansicht „Gantt“ für jeden Sprint eine Phase anlegen (z. B. „Sprint 1“, 2 Wochen).</div></sc-if>
+                  <sc-if value="{{scr.hasCur}}" hint-placeholder-val="{{false}}">
+                  <div style="display: flex; flex-direction: column; gap: 14px">
+                    <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+                      <div style="position: relative; width: 1000px; height: 420px; margin: 0 auto">
+                        <svg width="1000" height="420" viewBox="0 0 1000 420" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+                          <line x1="172" y1="145" x2="198" y2="145" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="205,145 196,140 196,150" fill="{{t.strong}}"></polygon>
+                          <line x1="329" y1="145" x2="353" y2="145" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="360,145 351,140 351,150" fill="{{t.strong}}"></polygon>
+                          <line x1="504" y1="150" x2="547" y2="150" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="554,150 545,145 545,155" fill="{{t.strong}}"></polygon>
+                          <line x1="747" y1="160" x2="782" y2="160" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="789,160 780,155 780,165" fill="{{t.strong}}"></polygon>
+                          <line x1="880" y1="214" x2="880" y2="282" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="880,289 875,280 885,280" fill="{{t.strong}}"></polygon>
+                          <line x1="788" y1="333" x2="754" y2="333" stroke="{{t.strong}}" stroke-width="2"></line><polygon points="747,333 756,328 756,338" fill="{{t.strong}}"></polygon>
+                          <polyline points="553,350 95,350 95,240" fill="none" stroke="{{accent}}" stroke-width="2" stroke-dasharray="7 5"></polyline><polygon points="95,232 90,242 100,242" fill="{{accent}}"></polygon>
+                          <polyline points="600,298 600,282 265,282 265,199" fill="none" stroke="{{accent}}" stroke-width="2" stroke-dasharray="7 5"></polyline><polygon points="265,191 260,201 270,201" fill="{{accent}}"></polygon>
+                          <circle cx="650" cy="160" r="95" fill="{{t.surface2}}" stroke="{{t.track}}" stroke-width="12"></circle>
+                          <circle cx="650" cy="160" r="95" fill="none" stroke="{{accent}}" stroke-width="12" stroke-linecap="round" stroke-dasharray="{{scr.ring.time}}" transform="rotate(-90 650 160)"></circle>
+                          <circle cx="650" cy="160" r="78" fill="none" stroke="{{t.track}}" stroke-width="9"></circle>
+                          <circle cx="650" cy="160" r="78" fill="none" stroke="#107C10" stroke-width="9" stroke-linecap="round" stroke-dasharray="{{scr.ring.sp}}" transform="rotate(-90 650 160)"></circle>
+                          <circle cx="738" cy="72" r="27" fill="{{t.surface}}" stroke="{{accent}}" stroke-width="2" stroke-dasharray="5 4"></circle>
+                          <polygon points="711,70 706,79 716,79" fill="{{accent}}"></polygon>
+                        </svg>
+
+                        <span aria-hidden="true" style="position: absolute; left: 28px; top: 52px; width: 150px; height: 170px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface2}}"></span>
+                        <span aria-hidden="true" style="position: absolute; left: 24px; top: 56px; width: 150px; height: 170px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface2}}"></span>
+                        <button onClick="{{scr.zy.backlog.go}}" style="position: absolute; left: 20px; top: 60px; width: 150px; height: 170px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.backlog.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">ARTEFAKT</span>
+                          <span style="font-weight: 700">Product Backlog</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.backlog.sub}}</span>
+                          <span style="flex: 1"></span>
+                          <span style="display: flex; flex-direction: column; gap: 3px"><span style="height: 6px; border-radius: 3px; background: #5B2D90; width: 90%"></span><span style="height: 6px; border-radius: 3px; background: #0E6E7A; width: 70%"></span><span style="height: 6px; border-radius: 3px; background: #5C5C5C; width: 50%"></span></span>
+                        </button>
+
+                        <button onClick="{{scr.zy.planning.go}}" style="position: absolute; left: 205px; top: 100px; width: 124px; height: 90px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.planning.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 10px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">EREIGNIS</span>
+                          <span style="font-weight: 700">Sprint-Planung</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.planning.sub}}</span>
+                        </button>
+
+                        <span aria-hidden="true" style="position: absolute; left: 368px; top: 52px; width: 142px; height: 170px; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface2}}"></span>
+                        <button onClick="{{scr.zy.sprintBacklog.go}}" style="position: absolute; left: 360px; top: 60px; width: 142px; height: 170px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.sprintBacklog.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">ARTEFAKT</span>
+                          <span style="font-weight: 700">Sprint Backlog</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.sprintBacklog.sub}}</span>
+                          <span style="flex: 1"></span>
+                          <span style="font-size: 12px; font-weight: 600; color: {{accentText}}">{{scr.zy.ziel}}</span>
+                        </button>
+
+                        <button onClick="{{scr.zy.sprint.go}}" aria-label="{{scr.zy.sprint.aria}}" style="position: absolute; left: 571px; top: 81px; width: 158px; height: 158px; border-radius: 50%; border: 0; background: transparent; color: {{t.text}}; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">{{scr.zy.label}}</span>
+                          <span style="font-size: 20px; font-weight: 700">{{scr.zy.sprint.day}}</span>
+                          <span style="font-size: 12px; color: #107C10; font-weight: 700">{{scr.zy.sprint.sp}}</span>
+                          <span style="font-size: 11px; color: {{t.muted}}">{{scr.zy.range}}</span>
+                        </button>
+                        <span style="position: absolute; left: 711px; top: 62px; width: 54px; text-align: center; font-size: 11px; font-weight: 700; color: {{accentText}}">Daily<br>24 h</span>
+
+                        <button onClick="{{scr.zy.increment.go}}" style="position: absolute; left: 790px; top: 110px; width: 180px; height: 104px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.increment.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">ARTEFAKT</span>
+                          <span style="font-weight: 700">Inkrement</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.increment.sub}}</span>
+                        </button>
+
+                        <button onClick="{{scr.zy.review.go}}" style="position: absolute; left: 790px; top: 290px; width: 180px; height: 86px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.review.bd}}; background: {{scr.zy.review.bg}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="display: flex; align-items: center; gap: 6px"><span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">EREIGNIS</span><span style="padding: 1px 8px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{scr.zy.reviewTag}}</span></span>
+                          <span style="font-weight: 700">Sprint Review</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.review.sub}}</span>
+                        </button>
+
+                        <button onClick="{{scr.zy.retro.go}}" style="position: absolute; left: 555px; top: 300px; width: 190px; height: 72px; box-sizing: border-box; border-radius: 12px; border: 2px solid {{scr.zy.retro.bd}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 6px rgba(0,0,0,0.08)">
+                          <span style="font-size: 11px; font-weight: 700; color: {{t.muted}}">EREIGNIS</span>
+                          <span style="font-weight: 700">Retrospektive</span>
+                          <span style="font-size: 12px; color: {{t.muted}}">{{scr.zy.retro.sub}}</span>
+                        </button>
+
+                        <span style="position: absolute; left: 150px; top: 356px; font-size: 12px; font-weight: 600; color: {{accentText}}">Feedback aus Review und Retro fließt ins Product Backlog</span>
+                        <span style="position: absolute; left: 290px; top: 262px; font-size: 12px; font-weight: 600; color: {{accentText}}">Verbesserungen in die nächste Planung</span>
+                        <span style="position: absolute; left: 790px; top: 30px; width: 190px; font-size: 12px; color: {{t.muted}}">Äußerer Ring: Sprintzeit · innerer Ring: erledigte Aufgaben</span>
+                      </div>
+                    </div>
+
+                    <section style="padding: 14px 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 10px"><h2 style="margin: 0; font-size: 15px; flex: 1">Sprints bis Projektende</h2><span style="font-size: 12px; color: {{t.muted}}">Klick öffnet den Sprint</span></div>
+                      <div style="overflow-x: auto">
+                        <div style="display: flex; align-items: stretch; gap: 6px; min-width: 860px">
+                          <sc-for list="{{scr.strip}}" as="sp" hint-placeholder-count="8">
+                            <button onClick="{{sp.go}}" style="flex: 1; min-height: 64px; padding: 8px 10px; border-radius: 10px; border: 2px solid {{sp.bd}}; background: {{sp.bg}}; color: {{sp.fg}}; cursor: pointer; text-align: left">
+                              <span style="display: block; font-weight: 700; font-size: 13px">{{sp.label}}</span>
+                              <span style="display: block; font-size: 12px; opacity: 0.92">{{sp.sub}}</span>
+                            </button>
+                          </sc-for>
+                          <span style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 8px; color: {{accentText}}; font-weight: 700; font-size: 13px"><span style="width: 14px; height: 14px; transform: rotate(45deg); background: {{accent}}; margin-bottom: 6px"></span>{{scr.zy.end}}</span>
+                        </div>
+                      </div>
+                    </section>
+                  </div>
+                </sc-if>
+                  <sc-if value="{{scr.hasCur}}" hint-placeholder-val="{{false}}"><div style="font-weight: 700">Sprint-Board: {{scr.curName}}</div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px"><sc-for list="{{scr.cols}}" as="sc" hint-placeholder-count="4">
+                      <div style="padding: 10px; border-radius: 10px; background: {{t.surface2}}; display: flex; flex-direction: column; gap: 6px; min-height: 80px">
+                        <div style="font-size: 12px; font-weight: 700; color: {{t.muted}}">{{sc.name}} · {{sc.n}}</div>
+                        <sc-for list="{{sc.items}}" as="si" hint-placeholder-count="2"><button onClick="{{si.open}}" style="text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer"><span style="display: block; font-size: 13px; font-weight: 600">{{si.title}}</span><span style="font-size: 11px; color: {{t.muted}}">{{si.who}} · {{si.due}}</span></button></sc-for>
+                        <sc-if value="{{sc.empty}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">–</span></sc-if>
+                      </div></sc-for></div></sc-if>
+                  <sc-if value="{{scr.backlog}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">{{scr.backlog}}. Eine Aufgabe kommt in einen Sprint, wenn sie mit dessen Phase verknüpft ist oder in den Sprint fällig ist.</div></sc-if>
+                </div></sc-if>
+              <sc-if value="{{upv.isGantt}}" hint-placeholder-val="{{true}}">
+              <div style="display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: {{t.surface2}}">
+                  <button onClick="{{pn.gbl.toggle}}" aria-pressed="{{pn.gbl.onA}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; border-color: {{pn.gbl.ring}}">{{pn.gbl.btn}}</button>
+                  <span style="font-size: 13px; flex: 1 1 260px">{{pn.gbl.text}}</span>
+                  <button onClick="{{pn.gbl.save}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{pn.gbl.saveLabel}}</button>
+                  <button onClick="{{crx.open}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; border-color: #8A3707">📝 Change Requests {{crx.count}}</button>
+                  <button onClick="{{pn.mta.toggle}}" aria-pressed="{{pn.mta.openA}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer; border-color: {{pn.mta.ring}}">📈 Meilenstein-Trend</button>
+                </div>
+                <sc-if value="{{pn.mta.open}}" hint-placeholder-val="{{false}}">
+                <section aria-label="Meilenstein-Trendanalyse" style="padding: 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
+                  <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px">
+                    <h2 style="margin: 0; font-size: 16px; flex: 1 1 auto">Meilenstein-Trendanalyse</h2>
+                    <span style="font-size: 12px; color: {{t.muted}}">Berichte: {{pn.mta.reports}}</span>
+                    <button onClick="{{pn.mta.toggle}}" aria-label="Trendanalyse schließen" style="width: 32px; height: 32px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">✕</button>
+                  </div>
+                  <sc-if value="{{pn.mta.noData}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 12px; border-radius: 10px; border: 1px dashed {{t.strong}}; font-size: 13px">{{pn.mta.noDataText}}</div></sc-if>
+                  <sc-if value="{{pn.mta.hasData}}" hint-placeholder-val="{{true}}"><div role="status" style="padding: 10px 12px; border-radius: 10px; background: {{pn.mta.sumBg}}; border-left: 4px solid {{pn.mta.sumColor}}; font-size: 13px"><b>{{pn.mta.sumHead}}</b> {{pn.mta.sumText}}</div>
+                  <div style="font-size: 12px; color: {{t.muted}}">Jede Linie ist ein Meilenstein. Waagerecht: Termin hält. Steigt: Termin rutscht nach hinten. Fällt: früher fertig. Trifft die Linie die gestrichelte Diagonale, ist der Meilenstein erreicht.</div>
+                  <div style="overflow-x: auto">
+                    <div style="min-width: 520px; padding: 0 12px 30px 64px">
+                      <div style="position: relative; height: 320px; border-left: 1px solid {{t.strong}}; border-bottom: 1px solid {{t.strong}}">
+                        <sc-for list="{{pn.mta.gridY}}" as="pgy" hint-placeholder-count="5"><div style="position: absolute; left: 0; right: 0; top: {{pgy.top}}; border-top: 1px dashed {{t.border}}"><span style="position: absolute; right: calc(100% + 8px); top: -8px; font-size: 11px; color: {{t.muted}}; white-space: nowrap">{{pgy.label}}</span></div></sc-for>
+                        <sc-for list="{{pn.mta.gridX}}" as="pgx2" hint-placeholder-count="4"><div style="position: absolute; top: 0; bottom: 0; left: {{pgx2.left}}; border-left: 1px dashed {{t.border}}"><span style="position: absolute; top: calc(100% + 6px); left: -20px; width: 40px; text-align: center; font-size: 11px; color: {{pgx2.color}}; font-weight: {{pgx2.fw}}">{{pgx2.label}}</span></div></sc-for>
+                        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible"><polyline points="{{pn.mta.diag}}" fill="none" stroke="{{t.muted}}" stroke-width="1.5" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"></polyline></svg>
+                        <sc-for list="{{pn.mta.series}}" as="pms" hint-placeholder-count="3"><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none"><polyline points="{{pms.pts}}" fill="none" stroke="{{pms.color}}" stroke-width="{{pms.sw}}" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline></svg></sc-for>
+                        <sc-for list="{{pn.mta.dots}}" as="pmd2" hint-placeholder-count="6"><button onClick="{{pmd2.open}}" title="{{pmd2.tip}}" aria-label="{{pmd2.tip}}" style="position: absolute; left: {{pmd2.left}}; top: {{pmd2.top}}; width: {{pmd2.size}}; height: {{pmd2.size}}; transform: translate(-50%, -50%); border-radius: {{pmd2.radius}}; border: 2px solid {{t.surface}}; background: {{pmd2.color}}; padding: 0; cursor: pointer"></button></sc-for>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 6px" aria-label="Meilensteine ein- und ausblenden">
+                    <sc-for list="{{pn.mta.chips}}" as="pmc" hint-placeholder-count="5"><button onClick="{{pmc.go}}" aria-pressed="{{pmc.pressed}}" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid {{pmc.ring}}; background: {{t.surface}}; color: {{pmc.fg}}; font-size: 12px; cursor: pointer"><span style="width: 14px; height: 4px; border-radius: 2px; background: {{pmc.color}}"></span>{{pmc.label}}</button></sc-for>
+                    <button onClick="{{pn.mta.allGo}}" style="height: 30px; padding: 0 10px; border-radius: 999px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 12px; cursor: pointer">{{pn.mta.allLabel}}</button>
+                  </div>
+                  <div style="border: 1px solid {{t.border}}; border-radius: 10px; overflow: hidden">
+                    <div style="display: grid; grid-template-columns: minmax(180px, 2fr) 90px 90px 110px minmax(140px, 1.4fr); gap: 8px; padding: 8px 12px; background: {{t.surface2}}; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: {{t.muted}}"><span>Meilenstein</span><span>Baseline</span><span>Jetzt</span><span>Abweichung</span><span>Trend</span></div>
+                    <sc-for list="{{pn.mta.rows}}" as="pmr2" hint-placeholder-count="5"><div style="display: grid; grid-template-columns: minmax(180px, 2fr) 90px 90px 110px minmax(140px, 1.4fr); gap: 8px; align-items: center; padding: 8px 12px; border-top: 1px solid {{t.border}}; font-size: 13px">
+                      <button onClick="{{pmr2.open}}" style="display: flex; align-items: center; gap: 8px; min-width: 0; border: 0; background: transparent; color: {{t.text}}; padding: 0; font-size: 13px; text-align: left; cursor: pointer"><span style="width: 10px; height: 10px; flex-shrink: 0; border-radius: {{pmr2.radius}}; background: {{pmr2.color}}"></span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{pmr2.name}}</span></button>
+                      <span>{{pmr2.base}}</span><span style="font-weight: 600">{{pmr2.now}}</span><span style="color: {{pmr2.devColor}}; font-weight: 600">{{pmr2.dev}}</span><span style="color: {{pmr2.trendColor}}">{{pmr2.trend}}</span>
+                    </div></sc-for>
+                  </div>
+                  </sc-if>
+                </section>
+              </sc-if>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                  <div role="group" aria-label="Zeitraum" style="display: flex; align-items: center; gap: 4px"><button onClick="{{pn.gEarlier}}" title="Zeitstrahl einen Monat früher beginnen" style="height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; cursor: pointer">‹ früher</button><button onClick="{{pn.gLater}}" title="Zeitstrahl einen Monat länger" style="height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; cursor: pointer">später ›</button><sc-if value="{{pn.gShifted}}" hint-placeholder-val="{{false}}"><button onClick="{{pn.gReset}}" style="height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 13px; cursor: pointer">Zeitraum zurücksetzen</button></sc-if></div>
+                  <span style="flex: 1"></span>
+                  <span style="font-size: 13px; color: {{t.muted}}">Legende filtert:</span>
+                  <sc-for list="{{pn.gLegend}}" as="pgl" hint-placeholder-count="4">
+                    <button onClick="{{pgl.pick}}" aria-pressed="{{pgl.pressed}}" style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; border: 2px solid {{pgl.ring}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">
+                      <span style="width: 12px; height: 12px; border-radius: 3px; background: {{pgl.bg}}; border: 1px solid {{pgl.bd}}"></span>{{pgl.label}}
+                    </button>
+                  </sc-for>
+                  <button onClick="{{pn.gToggleAll}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; cursor: pointer">{{pn.gToggleLabel}}</button>
+                </div>
+                <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+                  <div data-gantt="1" style="min-width: 1100px; position: relative">
+                    <div style="display: grid; grid-template-columns: 290px 236px minmax(0, 1fr); align-items: stretch; height: 40px; background: {{t.surface2}}; border-bottom: 1px solid {{t.border}}; font-size: 12px; font-weight: 600; color: {{t.muted}}">
+                      <span style="display: flex; align-items: center; padding: 0 12px">Phase / Meilenstein</span>
+                      <span style="display: flex; align-items: center">Termin</span>
+                      <span style="position: relative; display: flex">
+                        <sc-for list="{{pn.gMonths}}" as="pgm" hint-placeholder-count="4">
+                          <span style="flex: {{pgm.flex}}; display: flex; align-items: center; padding-left: 8px; border-left: 1px solid {{t.border}}">{{pgm.label}}</span>
+                        </sc-for>
+                        <sc-if value="{{pn.gTodayOn}}" hint-placeholder-val="{{true}}"><span style="position: absolute; top: 2px; left: {{pn.gToday}}; transform: translateX(-50%); padding: 1px 6px; border-radius: 4px; background: {{accent}}; color: #FFFFFF; font-size: 11px">Heute</span></sc-if>
+                      </span>
+                    </div>
+                    <sc-for list="{{pn.gRows}}" as="pgr" hint-placeholder-count="5">
+                      <div style="display: grid; grid-template-columns: 290px 236px minmax(0, 1fr); align-items: stretch; min-height: 44px; border-bottom: 1px solid {{t.border}}; background: {{pgr.rowBg}}">
+                        <span onDragOver="{{pgr.rowOver}}" onDrop="{{pgr.rowDrop}}" style="display: flex; align-items: center; gap: 4px; padding-left: {{pgr.indent}}; background: {{pgr.rowHot}}"><span draggable="true" onDragStart="{{pgr.rowDrag}}" onDragEnd="{{pgr.rowEnd}}" title="Ziehen: Reihenfolge ändern oder in eine andere Phase legen" style="cursor: grab; color: {{t.muted}}; padding: 0 2px">⠿</span>
+                          <sc-if value="{{pgr.hasKids}}" hint-placeholder-val="{{true}}">
+                            <button onClick="{{pgr.toggle}}" aria-label="{{pgr.toggleLabel}}" aria-expanded="{{pgr.expanded}}" style="width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: {{t.muted}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="transform: {{pgr.chev}}"><path d="M9 6l6 6-6 6"></path></svg>
+                            </button>
+                          </sc-if>
+                          <sc-if value="{{pgr.noKids}}" hint-placeholder-val="{{false}}"><span style="width: 32px"></span></sc-if>
+                          <button onClick="{{pgr.open}}" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.text}}; text-align: left; padding: 8px 4px; cursor: pointer; font-weight: {{pgr.fw}}"><span style="display: inline-block; margin-right: 6px; padding: 0 5px; border-radius: 4px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font: 600 11px ui-monospace, Menlo, monospace; color: {{t.muted}}; vertical-align: 1px; white-space: nowrap">{{pgr.code}}</span>{{pgr.name}}<sc-if value="{{pgr.hasDep}}" hint-placeholder-val="{{false}}"><span style="display: block; font-size: 11px; font-weight: 500; color: {{t.muted}}">↳ {{pgr.depTxt}}</span></sc-if></button><sc-if value="{{pgr.isPhase}}" hint-placeholder-val="{{false}}"><button onClick="{{pgr.addIn}}" aria-label="{{pgr.addInLabel}}" title="{{pgr.addInLabel}}" style="width: 26px; height: 26px; margin-right: 4px; padding: 0; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{accentText}}; font-weight: 700; cursor: pointer">+</button></sc-if>
+                          <sc-if value="{{pgr.hasHint}}" hint-placeholder-val="{{false}}">
+                            <span title="Überfällige Unterelemente" style="margin-right: 8px; padding: 1px 7px; border-radius: 999px; background: #C50F1F; color: #FFFFFF; font-size: 11px; font-weight: 700; white-space: nowrap">! {{pgr.hint}}</span>
+                          </sc-if>
+                        </span>
+                        <span style="display: flex; flex-direction: column; justify-content: center; font-size: 12px; color: {{t.muted}}"><sc-if value="{{pgr.de.ro}}" hint-placeholder-val="{{false}}"><span title="{{pgr.de.roTitle}}">{{pgr.dates}}</span></sc-if><sc-if value="{{pgr.de.edit}}" hint-placeholder-val="{{true}}"><span style="display: flex; align-items: center; gap: 3px"><sc-if value="{{pgr.de.range}}" hint-placeholder-val="{{true}}"><input type="date" aria-label="{{pgr.de.aLabel}}" title="Beginn ändern" value="{{pgr.de.a}}" onChange="{{pgr.de.setA}}" style="width: 108px; height: 28px; padding: 0 3px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 12px; box-sizing: border-box"><span>–</span></sc-if><input type="date" aria-label="{{pgr.de.bLabel}}" title="{{pgr.de.bTitle}}" value="{{pgr.de.b}}" onChange="{{pgr.de.setB}}" style="width: 108px; height: 28px; padding: 0 3px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 12px; box-sizing: border-box"></span></sc-if><sc-if value="{{pgr.hasDev}}" hint-placeholder-val="{{false}}"><span title="{{pgr.devTitle}}" style="font-size: 11px; font-weight: 700; color: {{pgr.devColor}}">{{pgr.dev}}</span></sc-if></span>
+                        <span onDragOver="{{pgr.over}}" onDrop="{{pgr.drop}}" style="position: relative; display: block">
+                          <sc-if value="{{pgr.blShow}}" hint-placeholder-val="{{false}}"><span title="{{pgr.devTitle}}" style="position: absolute; top: calc(50% + 11px); left: {{pgr.blLeft}}; width: {{pgr.blWidth}}; height: 5px; border-radius: 3px; background: {{t.strong}}; opacity: 0.55"></span></sc-if>
+                          <sc-for list="{{pn.gLines}}" as="pgx" hint-placeholder-count="3">
+                            <span style="position: absolute; top: 0; bottom: 0; left: {{pgx.left}}; width: 1px; background: {{t.border}}"></span>
+                          </sc-for>
+                          <sc-if value="{{pn.gTodayOn}}" hint-placeholder-val="{{true}}"><span style="position: absolute; top: 0; bottom: 0; left: {{pn.gToday}}; width: 2px; background: {{accent}}"></span></sc-if>
+                          <button data-nid="{{pgr.nid}}" draggable="true" onDragStart="{{pgr.dragMove}}" onClick="{{pgr.open}}" aria-label="{{pgr.aria}}" style="position: absolute; top: 50%; left: {{pgr.left}}; width: {{pgr.width}}; height: {{pgr.barH}}; margin-top: {{pgr.barMt}}; transform: {{pgr.transform}}; background: {{pgr.chip.bg}}; border: 1.5px solid {{pgr.chip.bd}}; border-radius: {{pgr.radius}}; color: {{pgr.chip.fg}}; font-size: 11px; font-weight: 700; padding: 0; cursor: grab; overflow: hidden; white-space: nowrap; box-shadow: {{pgr.shadow}}">{{pgr.barText}}</button>
+                          <sc-if value="{{pgr.canResize}}" hint-placeholder-val="{{true}}"><span draggable="true" onDragStart="{{pgr.dragStartH}}" title="Start ändern: linkes Ende ziehen" style="position: absolute; top: 50%; left: {{pgr.left}}; width: 8px; height: 22px; margin-top: -11px; margin-left: -4px; border-radius: 3px; background: {{t.text}}; opacity: 0.55; cursor: ew-resize"></span><span draggable="true" onDragStart="{{pgr.dragDur}}" title="Ende ändern: nach links kürzer, nach rechts länger" style="position: absolute; top: 50%; left: {{pgr.endLeft}}; width: 8px; height: 22px; margin-top: -11px; margin-left: -4px; border-radius: 3px; background: {{t.text}}; opacity: 0.55; cursor: ew-resize"></span></sc-if>
+                        </span>
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{pn.noPhases}}" hint-placeholder-val="{{false}}"><div style="padding: 14px 16px; font-size: 13px; color: {{t.muted}}">Noch keine Phasen. Lege unten die erste an.</div></sc-if>
+                    <sc-if value="{{pn.gEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 14px 16px; font-size: 13px; color: {{t.muted}}">Nichts in diesem Filter.</div></sc-if>
+                  </div>
+                </div>
+                <div style="font-size: 13px; color: {{t.muted}}">Rot umrandet = kritischer Pfad; „↳ nach …“ = Abhängigkeit, Nachfolger rücken automatisch mit (im Detail unter „Abhängigkeiten“ festlegen). ⠿ ziehen ändert die Reihenfolge; auf eine Phase gezogen landet ein Meilenstein oder Gate in dieser Phase. „+“ an einer Phase legt darin etwas an. Balken ziehen verschiebt den Termin, die Griffe ändern Start und Dauer.</div>
+                <section aria-label="Neues Element im Zeitplan" style="padding: 12px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; ">
+                  <div role="group" aria-label="Was anlegen" style="display: flex; gap: 3px"><sc-for list="{{pn.addKinds}}" as="pak" hint-placeholder-count="3"><button onClick="{{pak.go}}" aria-pressed="{{pak.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{pak.ring}}; background: {{pak.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{pak.label}}</button></sc-for></div>
+                  <input type="text" aria-label="Name" value="{{pn.msName}}" onInput="{{pn.setMsName}}" onKeyDown="{{pn.msKey}}" placeholder="{{pn.addPh}}" style="flex: 1 1 200px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0">
+                  <label style="display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{t.muted}}">{{pn.addDateLabel}}<input type="date" aria-label="{{pn.addDateLabel}}" value="{{pn.msDate}}" onChange="{{pn.setMsDate}}" style="height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 400; box-sizing: border-box; min-width: 0"></label>
+                  <sc-if value="{{pn.addHasEnd}}" hint-placeholder-val="{{false}}"><label style="display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: {{t.muted}}">Ende<input type="date" aria-label="Ende der Phase" value="{{pn.msEnd}}" onChange="{{pn.setMsEnd}}" style="height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 400; box-sizing: border-box; min-width: 0"></label><div style="display: flex; gap: 3px" title="Ende schnell setzen"><sc-for list="{{pn.durs}}" as="pdu" hint-placeholder-count="3"><button onClick="{{pdu.go}}" aria-pressed="{{pdu.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{pdu.ring}}; background: {{pdu.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{pdu.label}}</button></sc-for></div></sc-if>
+                  <button onClick="{{pn.addNode}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{pn.addBtn}}</button>
+                </div>
+                <sc-if value="{{pn.addNotPhase}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; min-width: 70px">In Phase</span><sc-for list="{{pn.addPars}}" as="ppa" hint-placeholder-count="3"><button onClick="{{ppa.go}}" aria-pressed="{{ppa.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{ppa.ring}}; background: {{ppa.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{ppa.label}}</button></sc-for></div></sc-if>
+                <div style="font-size: 12px; color: {{t.muted}}">{{pn.addNote}}</div>
+                </section>
+              </div>
+            </sc-if></sc-if>
+
+
+            <!-- Bereiche, die in diesem Beispielprojekt nicht ausgearbeitet sind -->
+            <sc-if value="{{pt.placeholder}}" hint-placeholder-val="{{false}}">
+              <section style="padding: 32px; border-radius: 12px; background: {{t.surface}}; border: 1px dashed {{t.strong}}; text-align: center">
+                <h2 style="margin: 0 0 6px; font-size: 18px">{{pjPlaceholder.title}}</h2>
+                <div style="color: {{t.muted}}">Dieser Bereich sieht aus wie bei „SM42 Schraubstation“. In diesem Beispielprojekt ist nur der Bereich <b>{{pjPlaceholder.main}}</b> ausgearbeitet.</div>
+                <button onClick="{{goPlanung}}" style="margin-top: 14px; height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">Zu {{pjPlaceholder.main}}</button>
+              </section>
+            </sc-if>
+          </div>
+        </sc-if>

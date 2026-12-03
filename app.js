@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Entwurf, Stand 02.12.2026 14:58 */
+/* Engineering Cockpit – Entwurf, Stand 03.12.2026 08:11 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;

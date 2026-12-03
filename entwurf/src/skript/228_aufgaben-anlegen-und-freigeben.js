@@ -1,0 +1,131 @@
+
+    // Aufgaben anlegen und freigeben
+    const nts = s.nt, forOther = nts.who === 'andere', toTeam = nts.who === 'team', ntTk = TEAMS[nts.teamK] ? nts.teamK : 'instandhaltung', ntT = TEAMS[ntTk], target = forOther ? nts.person : (toTeam ? 'Team ' + ntT.name : 'Du');
+    const tLoad = k => { const ms = TEAMS[k].members.filter(m => m[2][1] > 0); return Math.round(ms.reduce((acc, m) => acc + m[2][1], 0) / Math.max(1, ms.length)); };
+    const tOpen = k => TEAMS[k].inbox.concat((s.teamAdd || {})[k] || []).filter(it => !s.claimed[it.id]).length;
+    const bossOf = BOSS[target], inProj = nts.proj !== 'Ohne Projekt';
+    const mode = toTeam ? 'teamq' : !forOther ? 'ich' : (inProj ? 'projekt' : (bossOf === 'Du' ? 'chef' : (TEAM_OF[target] === TEAM_OF['Du'] ? 'team' : 'extern')));
+    const selfApproved = mode !== 'extern' && mode !== 'team' && mode !== 'teamq';
+    const ldBefore = toTeam ? tLoad(ntTk) : LOAD47[target], ldAfter = Math.round(ldBefore + nts.h / PLAN_H * 100 / (toTeam ? ntT.members.length : 1));
+    const setNt = patch => () => this.setState({ nt: Object.assign({}, nts, patch) });
+    const pick = (on, label, patch) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: setNt(patch) });
+    const stepOf = (label, i, n) => ({ label, bg: i === n - 1 ? GREEN : accent, fg: '#FFFFFF', arrow: i === n - 1 ? 'none' : 'inline' });
+    const FLOW = {
+      ich: [['Du legst an', 'Sofort in Meine Arbeit'], 'Keine Freigabe nötig', 'Eigene Aufgaben stehen sofort in Meine Arbeit und zählen in deine planbare Zeit.', 'Aufgabe anlegen'],
+      projekt: [['Du weist zu', target + ' arbeitet'], 'Im Projekt: direkt zugewiesen', 'Im Projekt gelten die Projektrollen. Keine Freigabe und keine Annahme nötig, die Aufgabe zählt in den freigegebenen Projektanteil von ' + target + '.', 'Aufgabe zuweisen'],
+      chef: [['Du legst an', target + ' arbeitet'], 'Du bist Chef von ' + target, 'Die Aufgabe ist sofort freigegeben. ' + target + ' wird benachrichtigt.', 'Aufgabe anlegen'],
+      team: [['Du gibst ab', target + ' nimmt an', target + ' arbeitet'], target + ' ist in deinem Team', 'Unter Teamkollegen braucht es keine Freigabe durch den Chef. ' + target + ' muss die Aufgabe annehmen und kann sie ablehnen oder einen anderen Termin vorschlagen.', 'An ' + target + ' senden'],
+      teamq: [['Du gibst ans Team', ntT.lead + ' verteilt', 'Person arbeitet'], 'An Team ' + ntT.name + ' · Teamleitung ' + ntT.lead, 'Die Aufgabe landet im Team-Eingang. ' + ntT.lead + ' verteilt sie in der Tagesplanung auf Person und Tag, oder jemand aus dem Team übernimmt sie selbst. Bis dahin zählt sie in die Team-Kapazität, nicht bei einer Person. Du siehst unter „Von mir vergeben“, wer sie bekommen hat.', 'An Team ' + ntT.name + ' geben'],
+      extern: [['Du fragst an', bossOf + ' gibt frei', target + ' arbeitet'], 'Freigabe durch ' + bossOf + ', Chef von ' + target, target + ' ist nicht in deinem Team. ' + target + ' sieht die Aufgabe sofort als „angefragt“ und kann einen Einwand schreiben; in die Kapazität zählt sie erst nach der Freigabe. Ohne Entscheidung erinnert das Cockpit ' + bossOf + ' nach 2 Arbeitstagen.', 'Zur Freigabe senden']
+    }[mode];
+    const stepL = FLOW[0];
+    const NKIND = [['aufgabe', '☐', 'Aufgabe'], ['ms', '◆', 'Meilenstein'], ['gate', '◈', 'Quality Gate'], ['phase', '▭', 'Phase / Arbeitspaket'], ['projekt', '▣', 'Projekt'], ['antrag', '✚', 'Projektantrag']], NSHORT = { aufgabe: 'Aufgabe', ms: 'Meilenstein', gate: 'Gate', phase: 'Phase', projekt: 'Projekt', antrag: 'Antrag' };
+    const ctxPk = nts.ctx && PNAME_OF[nts.ctx] ? nts.ctx : null, nPk = PK_OF[nts.proj] || ctxPk || 'sm42';
+    const nKind = !ctxPk && ['ms', 'gate', 'phase'].includes(nts.kind) ? 'aufgabe' : (nts.kind || 'aufgabe'), isNodeK = ['ms', 'gate', 'phase'].includes(nKind);
+    const isoN = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+    const addDays = (iso, d) => { const x = D(iso); x.setDate(x.getDate() + d); return isoN(x); };
+    const NDATES = [['2026-11-20', '20.11.'], ['2026-11-27', '27.11.'], ['2026-12-04', '04.12.'], ['2026-12-18', '18.12.'], ['2027-01-15', '15.01.'], ['2027-02-26', '26.02.']];
+    const CHECKS = { 'Konstruktionsfreigabe': ['Zeichnungen freigegeben', 'Stückliste vollständig', 'Risikobeurteilung aktualisiert'], 'FAT': ['Prüfprotokoll vollständig', 'Mängelliste abgearbeitet', 'Dokumentation übergeben'], 'SAT / Abnahme': ['Abnahmeprotokoll unterschrieben', 'Einweisung der Bediener erfolgt', 'Restpunkte vereinbart'], 'Ohne Checkliste': [] };
+    const phasesN = PTREE_OF[nPk].filter(n => n.type === 'phase' && !n.pd);
+    const ownersN = (PMEMBERS[nPk] || []).map(m => m[0]).filter(n => n !== 'Kunde').concat(nKind === 'gate' ? ['Geschäftsführung', 'Kunde', 'Qualität'] : []);
+    const nodeTitle = (nts.title || '').trim() || ({ ms: 'Neuer Meilenstein', gate: 'Neues Quality Gate', phase: 'Neue Phase' })[nKind] || '';
+    const nt = {
+      nodeHint: !ctxPk, kinds: NKIND.filter(k => (ctxPk ? !(k[0] === 'antrag' || k[0] === 'projekt') : !['ms', 'gate', 'phase'].includes(k[0]))).map(([k, icon, label]) => ({ icon, label, short: NSHORT[k], pressed: nKind === k ? 'true' : 'false', ring: nKind === k ? accent : t.border, bg: nKind === k ? t.soft : t.surface,
+        go: setNt(Object.assign({ kind: k, parent: null, owner: 'Du' }, ['ms', 'gate', 'phase'].includes(k) && nts.proj === 'Ohne Projekt' ? { proj: 'SM42 Schraubstation' } : {})) })),
+      inProjHint: !!ctxPk, ctxText: ctxPk ? 'Du bist im Projekt ' + PNAME_OF[ctxPk] + '. Was du hier anlegst, gehört zu diesem Projekt.' : '',
+      leaveProj: setNt({ ctx: null, proj: 'Ohne Projekt', kind: 'aufgabe' }),
+      hasTitle: nKind !== 'antrag', title: nts.title || '', setTitle: e => { const v = e && e.target ? e.target.value : ''; this.setState({ nt: Object.assign({}, this.state.nt, { title: v }) }); },
+      titlePh: ({ projekt: 'Name des Projekts', aufgabe: 'Was ist zu tun?', ms: 'z. B. Schaltschrank geliefert', gate: 'z. B. Gate G4: Abnahme beim Kunden', phase: 'z. B. Inbetriebnahme vor Ort' })[nKind] || '',
+      isProjKind: nKind === 'projekt', isTaskKind: nKind === 'aufgabe', isNodeKind: isNodeK, isGateKind: nKind === 'gate', isPhaseKind: nKind === 'phase', isAntragKind: nKind === 'antrag',
+      other: forOther, toTeam,
+      teams: Object.keys(TEAMS).map(k => { const on = ntTk === k, ld = tLoad(k); return { name: TEAMS[k].name, color: TEAMS[k].color, sub: 'Leitung ' + TEAMS[k].lead + ' · ' + TEAMS[k].members.length + ' Personen', load: 'Ø ' + ld + ' % · ' + tOpen(k) + ' im Team-Eingang', loadColor: ld > 95 ? RED : (ld >= 85 ? '#A33F06' : GREEN),
+        pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: setNt({ teamK: k, need: null }) }; }),
+      needChips: ['egal'].concat(ntT.skills).map(sk => { const on = (nts.need || 'egal') === sk; return { label: sk === 'egal' ? 'keine Vorgabe' : sk + ' ≥ 3', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: setNt({ need: sk }) }; }),
+      more: !!nts.more, moreOpen: nts.more ? 'true' : 'false', moreIcon: nts.more ? '▾' : '▸', moreToggle: setNt({ more: !nts.more }),
+      moreSum: [(nts.rep || 'nie') !== 'nie' ? '🔁 ' + nts.rep : 'einmalig', (nts.co || []).length ? '👥 ' + nts.co.join(', ') : ''].filter(Boolean).join(' · '),
+      forBtns: [['ich', 'Ich'], ['andere', 'Eine Person'], ['team', 'Ein Team']].map(([k, label]) => ({ label, pressed: nts.who === k ? 'true' : 'false', bg: nts.who === k ? t.surface : 'transparent', fg: nts.who === k ? t.text : t.muted, go: setNt({ who: k }) })),
+      pq: nts.pq || '', setPq: e => this.setState({ nt: Object.assign({}, this.state.nt, { pq: e && e.target ? e.target.value : '' }) }),
+      pqInfo: (q0 => q0 ? (h0 => h0 + ' Treffer' + (h0 > 8 ? ', die ersten 8. Genauer suchen, z. B. mit Abteilung.' : ''))(NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).length) : 'Vorschläge: dein Umfeld. Die Suche findet alle 500 Kollegen nach Name oder Abteilung.')((nts.pq || '').trim().toLowerCase()),
+      people: ((q0 => q0 ? NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).slice(0, 8) : NT_PEOPLE.concat(nts.person && !NT_PEOPLE.includes(nts.person) ? [nts.person] : []))((nts.pq || '').trim().toLowerCase())).map(n => Object.assign(pick(nts.person === n, n, { person: n }), { name: n, ini: ini(n), av: AV[n] || accent, boss: (TEAM_OF[n] === TEAM_OF['Du'] ? 'Dein Team' : 'Team ' + TEAM_OF[n]) + ' · Chef: ' + (BOSS[n] === 'Du' ? 'du' : BOSS[n]), load: (LOAD47[n] || 50) + ' %', loadColor: (LOAD47[n] || 50) >= 90 ? '#A33F06' : t.text })),
+      projs: (ctxPk ? [PNAME_OF[ctxPk]] : NT_PROJ).map(n => pick(nts.proj === n, n, { proj: n })),
+      hours: NT_H.map(h => pick(nts.h === h, h + ' h', { h })),
+      steps: stepL.map((l, i) => stepOf(l, i, stepL.length)),
+      flowTitle: FLOW[1], flowText: FLOW[2],
+      loadText: toTeam ? 'Team ' + ntT.name + ' in KW 47: Ø ' + ldBefore + ' % → ' + ldAfter + ' % · ' + tOpen(ntTk) + ' Aufgaben warten schon im Team-Eingang' : 'Auslastung ' + (forOther ? target : 'du') + ' in KW 47: ' + ldBefore + ' % → ' + ldAfter + ' %' + (ldAfter > 100 ? ' · über der planbaren Zeit' : ''),
+      loadColor: ldAfter > 100 ? RED : GREEN, boxBd: ldAfter > 100 ? RED : accent,
+      nodeProjs: (ctxPk ? [PNAME_OF[ctxPk]] : Object.values(PNAME_OF)).map(n => pick(nts.proj === n, n, { proj: n, parent: null, owner: 'Du' })),
+      parentLabel: nKind === 'phase' ? 'Wo einordnen?' : 'Gehört zu Phase',
+      phases: [{ id: null, name: nKind === 'phase' ? 'Oberste Ebene (neue Phase)' : 'Ohne Phase' }].concat(phasesN).map(ph => pick((nts.parent || null) === ph.id, ph.id ? (nKind === 'phase' ? 'Arbeitspaket in „' + ph.name + '“' : ph.name) : ph.name, { parent: ph.id })),
+      dateLabel: nKind === 'phase' ? 'Beginnt am' : 'Termin', dates: NDATES.map(([iso, l]) => pick(nts.date === iso, l, { date: iso })), dateIso: nts.date, setDate: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ nt: Object.assign({}, this.state.nt, { date: v }) }); },
+      dueIso: nts.due || '2026-11-20', setDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ nt: Object.assign({}, this.state.nt, { due: v }) }); },
+      coChips: (inProj && PK_OF[nts.proj] ? (PMEMBERS[PK_OF[nts.proj]] || []).map(m => m[0]).filter(n => n !== 'Kunde' && n !== target) : []).map(n => { const on = (nts.co || []).includes(n); return { label: (on ? '✓ ' : '+ ') + n, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: setNt({ co: on ? (nts.co || []).filter(c => c !== n) : (nts.co || []).concat([n]) }) }; }),
+      hasCo: !!(inProj && PK_OF[nts.proj]),
+      reps: ['nie', 'täglich', 'wöchentlich', 'monatlich', 'quartalsweise', 'jährlich', 'nach Betriebsstunden'].map(r => pick((nts.rep || 'nie') === r, r === 'nie' ? 'einmalig' : r, { rep: r })), repNote: (nts.rep || 'nie') === 'nie' ? '' : 'Das Cockpit legt die nächste Aufgabe automatisch an, sobald diese erledigt ist, und plant sie in Teamplanung und Kapazität ein.', hasRep: (nts.rep || 'nie') !== 'nie',
+      durs: [[7, '1 Woche'], [14, '2 Wochen'], [28, '4 Wochen'], [56, '8 Wochen']].map(([d, l]) => pick(nts.dur === d, l, { dur: d })),
+      ownerLabel: nKind === 'gate' ? 'Entscheidet' : 'Verantwortlich', owners: ownersN.map(n => pick(nts.owner === n, n, { owner: n })),
+      checks: Object.keys(CHECKS).map(c => pick(nts.check === c, c, { check: c })), checkItems: (CHECKS[nts.check] || []).map(x => ({ text: x })), hasCheckItems: (CHECKS[nts.check] || []).length > 0,
+      nodeInfo: nKind === 'ms' ? 'Ein Meilenstein ist ein Termin ohne Dauer (◆). Er steht danach im Gantt, in den Meilensteinen und im Kalender aller Beteiligten. Aufgaben ordnest du ihm in der Aufgabe zu.'
+        : (nKind === 'gate' ? 'Ein Quality Gate ist ein Meilenstein mit Prüfung: Checkliste, Entscheider und Ergebnis „Bestanden“, „Mit Auflage bestanden“ oder „Nicht bestanden“.'
+        : 'Auf oberster Ebene entsteht eine neue Phase, unter einer Phase ein Arbeitspaket mit Dauer. Beides lässt sich danach im Gantt ziehen.'),
+      submitLabel: isNodeK ? NKIND.find(k => k[0] === nKind)[2] + ' anlegen' : (nKind === 'antrag' ? 'Zum Projektantrag' : (nKind === 'projekt' ? 'Weiter: Vorlage und Stufe wählen' : FLOW[3])),
+      submit: () => {
+        if (nKind === 'antrag') return this.setState({ screen: 'antrag', aStep: 1, panel: null, aMsg: '' });
+        if (nKind === 'projekt') return this.setState({ screen: 'pnew', panel: null, newP: { tpl: 'leer', name: (nts.title || '').trim(), start: '2026-11-23', color: '#0F6CBD', members: ['Du'], stufe: null, mods: {}, err: '' }, nt: Object.assign({}, nts, { title: '', kind: 'aufgabe' }) });
+        if (isNodeK) {
+          const pk = nPk, par = nts.parent ? NODE[nts.parent] : null, id = 'nn' + (s.rev || 0) + '_' + Object.keys(NODE).length;
+          const end = nKind === 'phase' ? addDays(nts.date, nts.dur) : nts.date;
+          const n = { id, name: nodeTitle, type: nKind === 'phase' ? (par ? 'ms' : 'phase') : 'gate', start: nts.date, end, owner: nts.owner || 'Du', tasks: [], done: false,
+            kindLabel: nKind === 'ms' ? 'Meilenstein' : (nKind === 'gate' ? 'Quality Gate' : (par ? 'Arbeitspaket' : 'Phase')), msPoint: nKind === 'ms', checks: nKind === 'gate' ? (CHECKS[nts.check] || []) : [] };
+          if (n.type === 'phase') n.children = [];
+          if (par) par.children = (par.children || []).concat([n]); else PTREE_OF[pk].push(n);
+          NODE[id] = n; PARENT[id] = par ? par.id : null;
+          const fitMsg = (par ? this.fitInto(n, par) : '') + this.autoDep(id);
+          const pv = { sm42: 'sm42p', rl2: 'rl2p', pd: 'pdp', ih: 'ihp' }[pk];
+          return this.setState({ rev: (s.rev || 0) + 1, screen: 'projekt', proj: pk, ptab: 'planung', mview: Object.assign({}, s.mview, { [pv]: nKind === 'phase' ? 'gantt' : 'ms' }),
+            panel: { kind: 'node', id, from: 'planung' }, nt: Object.assign({}, nts, { title: '' }),
+            mvMsg: n.kindLabel + ' „' + nodeTitle + '“ angelegt' + (par ? ' in „' + par.name + '“' : '') + ', ' + (nKind === 'phase' ? fmt(D(n.start)) + ' bis ' + fmt(D(n.end)) : 'Termin ' + fmt(D(n.end))) + ' · alle Projektmitglieder sehen es sofort.' + fitMsg });
+        }
+        const title = (nts.title || '').trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
+        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am 13.11.', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
+        if (toTeam) { const due = nts.due || '2026-11-20', id = 'tq' + (s.rev || 0) + '_' + s.sent.length, need = nts.need && nts.need !== 'egal' ? nts.need + ' ≥ 3' : 'keine Vorgabe';
+          const it = { id, type: 'Von dir', typeBg: '#5B2D90', title, needs: need, due: due.slice(8, 10) + '.' + due.slice(5, 7) + '.', dueIso: due, h: +nts.h || 4, suggest: 'Teamleitung ' + ntT.lead + ' verteilt', sug: ntT.lead, proj: nts.proj, from: 'Du', repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null };
+          return this.setState({ rev: (s.rev || 0) + 1, teamAdd: Object.assign({}, s.teamAdd, { [ntTk]: ((s.teamAdd || {})[ntTk] || []).concat([it]) }),
+            sent: s.sent.concat([{ title, who: 'Team ' + ntT.name, proj: nts.proj, h: nts.h, status: 'team', boss: ntT.lead, tq: id }]), panel: null, nt: Object.assign({}, nts, { title: '' }),
+            screen: 'teams', team: ntTk, tpH: 'woche', tpSel: id, tpMsg: '„' + title + '“ liegt im Team-Eingang von ' + ntT.name + '. ' + ntT.lead + ' wurde benachrichtigt und verteilt sie auf Person und Tag.' }); }
+        const recNew = (nts.rep || 'nie') !== 'nie' && s.panel && s.panel.from === 'teams' ? { recurAdd: Object.assign({}, s.recurAdd, { [s.team]: ((s.recurAdd || {})[s.team] || []).concat([[title, nts.rep, target, +nts.h || 1, nts.rep]]) }) } : {};
+        this.setState(Object.assign(recNew, { rev: (s.rev || 0) + 1, sent: s.sent.concat([{ title, who: target, proj: nts.proj, h: nts.h, status: selfApproved ? 'aktiv' : (mode === 'team' ? 'annahme' : 'wartet'), boss: bossOf }]), panel: null, nt: Object.assign({}, nts, { title: '' }) },
+          ctxPk ? { screen: 'projekt', proj: ctxPk, ptab: 'aufgaben' } : { screen: 'arbeit' }));
+      }
+    };
+    const waitChip = { label: 'Wartet auf Freigabe', bg: t.surface2, fg: t.text, bd: '#8764B8' };
+    const okChip = { label: '✓ Freigegeben', bg: GREEN, fg: '#FFFFFF', bd: GREEN };
+    const setAns = (id, v) => () => { const o = Object.assign({}, s.reqAns); o[id] = v; this.setState({ reqAns: o }); };
+    const btnP = { bg: accent, fg: '#FFFFFF', bd: accent }, btnS = { bg: t.surface, fg: t.text, bd: t.strong };
+    const reqMe = REQ_ME.map(q => {
+      const a = s.reqAns[q.id];
+      let chip, acts = [], note = '';
+      if (q.kind === 'team') {
+        chip = a === 'an' ? Object.assign({}, okChip, { label: '✓ Angenommen' }) : (a === 'ab' ? { label: 'Abgelehnt', bg: t.surface2, fg: t.muted, bd: t.strong } : (a === 'termin' ? Object.assign({}, waitChip, { label: 'Anderer Termin vorgeschlagen' }) : Object.assign({}, waitChip, { label: 'Bitte annehmen · Teamkollege' })));
+        if (!a) acts = [Object.assign({ label: 'Annehmen', go: setAns(q.id, 'an') }, btnP), Object.assign({ label: 'Anderer Termin …', go: openCmp('rq:' + q.id + ':termin') }, btnS), Object.assign({ label: 'Ablehnen …', go: openCmp('rq:' + q.id + ':ab') }, btnS)];
+        const rt = s.reqTxt[q.id] ? ': „' + s.reqTxt[q.id] + '“' : '';
+        note = a === 'an' ? 'Steht jetzt in deiner Liste und zählt in deine Kapazität: KW 47 86 % → 100 %.' : (a === 'ab' ? q.from + ' wurde informiert' + rt + ' und kann die Aufgabe jemand anderem geben.' : (a === 'termin' ? q.from + ' bekommt deinen Vorschlag zur Bestätigung' + rt + '.' : ''));
+      } else if (q.kind === 'extern') {
+        chip = Object.assign({}, waitChip, { label: 'Wartet auf Freigabe H. Lorenz' });
+        if (!s.reqObj[q.id]) acts = [Object.assign({ label: 'Einwand schreiben …', go: openCmp('rq:' + q.id + ':einwand') }, btnS)];
+        else note = 'Einwand an H. Lorenz und ' + q.from + ' gesendet: „' + s.reqObj[q.id] + '“';
+      } else {
+        chip = Object.assign({}, okChip, { label: '✓ Im Projekt zugewiesen' });
+        note = 'Projektaufgabe nach Projektrolle, keine Freigabe nötig. Zählt in deinen Projektanteil Retrofit Linie 2.';
+      }
+      const RQC = {
+        termin: { title: 'Welcher Termin passt dir, und warum?', chips: ['26.11. passt mir', '04.12. passt mir', 'Erst nach der FAT', 'Nur mit 2 h statt ' + q.h + ' h'], send: 'Vorschlag senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'termin' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
+        ab: { title: 'Warum lehnst du ab? ' + q.from + ' sieht deine Begründung.', chips: ['Kapazität in KW 47 voll', 'Fehlende Qualifikation', 'Gehört zu einem anderen Team', 'Bitte erst mit H. Lorenz abstimmen'], send: 'Ablehnen und senden', onSend: v => this.setState({ reqAns: Object.assign({}, this.state.reqAns, { [q.id]: 'ab' }), reqTxt: Object.assign({}, this.state.reqTxt, { [q.id]: v }) }) },
+        einwand: { title: 'Dein Einwand an H. Lorenz und ' + q.from, chips: ['Termin zu knapp', 'Kapazität in KW 47 voll', 'Andere Person besser geeignet', 'Inhalt unklar, bitte Rücksprache'], send: 'Einwand senden', onSend: v => this.setState({ reqObj: Object.assign({}, this.state.reqObj, { [q.id]: v }) }) } };
+      const ck = Object.keys(RQC).find(k => s.cmpOpen === 'rq:' + q.id + ':' + k);
+      if (ck) acts = [];
+      return { title: q.title, from: q.from, ini: ini(q.from), av: AV[q.from] || accent, proj: q.proj, h: q.h + ' h', due: q.due, chip, acts, note, hasNote: !!note, cmp: ck ? cmp('rq:' + q.id + ':' + ck, RQC[ck]) : noCmp };
+    });
+    const sent = s.sent.map(x => ({ title: x.title, sub: (x.who === 'Du' ? 'für dich' : 'für ' + x.who) + ' · ' + x.proj + ' · ' + x.h + ' h · fällig 20.11.',
+      chip: x.status === 'aktiv' ? Object.assign({}, okChip, { label: x.who === 'Du' ? '✓ In Meine Arbeit' : (x.proj === 'Ohne Projekt' ? '✓ Freigegeben' : '✓ Zugewiesen') }) : Object.assign({}, waitChip, { label: x.status === 'annahme' ? 'Wartet auf Annahme durch ' + x.who : (x.status === 'team' ? (s.tplan[x.tq] ? '→ ' + s.tplan[x.tq].who + ', ' + s.tplan[x.tq].iso.slice(8, 10) + '.' + s.tplan[x.tq].iso.slice(5, 7) + '.' : 'Im Team-Eingang, ' + x.boss + ' verteilt') : 'Wartet auf Freigabe ' + x.boss) }) }));
+    const reqLoad = [['KW 47', 92, 21], ['KW 48', 80, 0]].map(([kw, b, a]) => ({ kw, before: pct(b / 1.2), add: pct(a / 1.2), line: pct(100 / 1.2),
+      label: a ? b + ' % → ' + (b + a) + ' %' : b + ' % (gleich)', color: b + a > 100 ? RED : t.text }));

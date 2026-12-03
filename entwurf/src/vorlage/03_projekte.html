@@ -1,0 +1,75 @@
+
+        <!-- ═════ PROJEKTE ═════ -->
+        <sc-if value="{{is.projekte}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 20px">
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+              <div style="flex: 1">
+                <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{tr.projekte}}</h1>
+                <div style="color: {{t.muted}}; margin-top: 4px">Termin-Ampel: grün erledigt, weiß im Plan, rot überfällig</div>
+                <sc-if value="{{projArch.has}}" hint-placeholder-val="{{false}}"><div role="group" aria-label="Projekte nach Status filtern" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px"><sc-for list="{{projArch.chips}}" as="pfc" hint-placeholder-count="4"><button onClick="{{pfc.go}}" aria-pressed="{{pfc.pressed}}" style="height: 30px; padding: 0 12px; border-radius: 999px; border: 2px solid {{pfc.ring}}; background: {{pfc.bg}}; color: {{t.text}}; font-size: 13px; font-weight: {{pfc.fw}}; opacity: {{pfc.op}}; cursor: pointer">{{pfc.label}}</button></sc-for></div></sc-if>
+                <sc-if value="{{projArch.empty}}" hint-placeholder-val="{{false}}"><div style="margin-top: 10px; font-size: 13px; color: {{t.muted}}">{{projArch.emptyText}}</div></sc-if>
+              </div>
+              <button onClick="{{openAntrag}}" title="Mit Freigabe durch das Portfolio-Board, für Vorhaben mit Budget" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Projekt einreichen</button>
+              <button onClick="{{imp.open}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">⇪ Import aus Excel</button>
+              <button onClick="{{pnw.open}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">+ Neues Projekt</button>
+            </div>
+            <div style="overflow-x: auto; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}">
+              <div style="min-width: 860px">
+                <div style="display: grid; grid-template-columns: minmax(240px, 1fr) 120px 90px 150px 200px 220px; align-items: center; padding: 0 16px; height: 40px; font-size: 12px; font-weight: 600; color: {{t.muted}}; background: {{t.surface2}}">
+                  <span>Projekt</span><span>Modell</span><span>Stufe</span><span>Termin</span><span>Fortschritt</span><span>Nächster Meilenstein</span>
+                </div>
+                <sc-for list="{{projects}}" as="p" hint-placeholder-count="4">
+                  <div style="display: grid; grid-template-columns: minmax(240px, 1fr) 120px 90px 150px 200px 220px; align-items: center; padding: 0 16px; min-height: 56px; border-top: 1px solid {{t.border}}">
+                    <span style="display: flex; align-items: center; gap: 10px">
+                      <span style="flex: none; width: 28px; height: 28px; border-radius: 8px; background: {{p.color}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{p.code}}</span>
+                      <sc-if value="{{p.clickable}}" hint-placeholder-val="{{true}}">
+                        <button onClick="{{p.open}}" style="border: 0; background: transparent; padding: 8px 0; color: {{accentText}}; font-weight: 600; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px">{{p.name}}</button>
+                      </sc-if>
+                      <sc-if value="{{p.static}}" hint-placeholder-val="{{false}}"><span style="font-weight: 600">{{p.name}}</span></sc-if>
+                    </span>
+                    <span style="color: {{t.muted}}">{{p.model}}</span>
+                    <span style="color: {{t.muted}}">{{p.stufe}}</span>
+                    <span><span style="display: inline-block; padding: 3px 10px; border-radius: 999px; background: {{p.chip.bg}}; color: {{p.chip.fg}}; border: 1px solid {{p.chip.bd}}; font-size: 12px; font-weight: 600">{{p.chip.label}}</span></span>
+                    <span style="display: flex; align-items: center; gap: 8px; padding-right: 16px">
+                      <span style="flex: 1; height: 8px; border-radius: 4px; background: {{t.track}}"><span style="display: block; height: 8px; width: {{p.progress}}; border-radius: 4px; background: {{accent}}"></span></span>
+                      <span style="font-size: 12px; color: {{t.muted}}; width: 36px">{{p.progress}}</span>
+                    </span>
+                    <span style="color: {{t.muted}}; font-size: 13px">{{p.next}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px">
+                <h2 style="margin: 0; font-size: 16px; flex: 1">Meine Anträge</h2>
+                <button onClick="{{openAntrag}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 600; cursor: pointer">+ Neuer Antrag</button>
+              </div>
+              <sc-for list="{{myAntraege}}" as="ma" hint-placeholder-count="2">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 0; border-top: 1px solid {{t.border}}">
+                  <span style="flex: 1 1 240px"><span style="display: block; font-weight: 700">{{ma.name}}</span><span style="display: block; font-size: 12px; color: {{t.muted}}">{{ma.sub}}</span></span>
+                  <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px">
+                    <sc-for list="{{ma.steps}}" as="sp" hint-placeholder-count="4">
+                      <span style="padding: 3px 10px; border-radius: 999px; background: {{sp.bg}}; color: {{sp.fg}}; font-size: 12px; font-weight: 600">{{sp.label}}</span><span aria-hidden="true" style="display: {{sp.arrow}}; color: {{t.muted}}">→</span>
+                    </sc-for>
+                  </span>
+                  <sc-if value="{{ma.hasNote}}" hint-placeholder-val="{{false}}">
+                    <span style="flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px">
+                      <span style="flex: 1 1 300px; color: {{ma.noteColor}}">{{ma.note}}</span>
+                      <sc-if value="{{ma.canAnswer}}" hint-placeholder-val="{{false}}"><button onClick="{{ma.answer}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">Antworten</button></sc-if>
+<sc-if value="{{ma.cmp.open}}" hint-placeholder-val="{{false}}">
+<div style="flex-basis: 100%; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.surface}}">
+  <div style="font-size: 12px; font-weight: 700; color: {{accentText}}">{{ma.cmp.title}}</div>
+  <sc-if value="{{ma.cmp.hasChips}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ma.cmp.chips}}" as="mcq" hint-placeholder-count="3"><button onClick="{{mcq.go}}" style="padding: 4px 10px; border-radius: 999px; border: 1px solid {{t.strong}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">+ {{mcq.label}}</button></sc-for></div></sc-if>
+  <textarea rows="3" value="{{ma.cmp.value}}" onInput="{{ma.cmp.input}}" placeholder="{{ma.cmp.ph}}" aria-label="{{ma.cmp.title}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid {{ma.cmp.bd}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; resize: vertical"></textarea>
+  <sc-if value="{{ma.cmp.hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 12px; font-weight: 600; color: #C50F1F">{{ma.cmp.err}}</div></sc-if>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px"><button onClick="{{ma.cmp.send}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{ma.cmp.sendLabel}}</button><sc-if value="{{ma.cmp.canCancel}}" hint-placeholder-val="{{true}}"><button onClick="{{ma.cmp.cancel}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Abbrechen</button></sc-if></div>
+</div>
+</sc-if>
+
+                    </span>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </section>
+          </div>
+        </sc-if>

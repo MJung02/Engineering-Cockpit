@@ -1,0 +1,290 @@
+
+        <!-- ═════ Berichte / Portfolio ═════ -->
+        <sc-if value="{{is.berichte}}" hint-placeholder-val="{{false}}">
+          <div style="display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
+              <div style="flex: 1 1 320px">
+                <h1 style="margin: 0; font-size: 28px; font-weight: 700">{{tr.berichte}}</h1>
+                <div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Portfolio Bereich Technik · Sicht Bereichsleitung · Stand 13.11.2026</div>
+              </div>
+              <button onClick="{{rBoard}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 700; cursor: pointer">📽 Lenkungskreis-Deck (.pptx)</button>
+              <div role="tablist" aria-label="Berichtsansicht" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
+                <sc-for list="{{rViews}}" as="rv" hint-placeholder-count="4">
+                  <button draggable="true" onDragStart="{{rv.drag}}" onDragEnd="{{rv.dragEnd}}" onDragOver="{{rv.over}}" onDrop="{{rv.drop}}" title="Ziehen zum Umordnen" role="tab" aria-selected="{{rv.sel}}" onClick="{{rv.go}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{rv.bg}}; color: {{rv.fg}}; font-weight: 600; cursor: pointer; box-shadow: {{rv.sh}}">{{rv.label}}</button>
+                </sc-for><button onClick="{{rCfg.toggle}}" title="Berichte ein- und ausblenden" style="height: 34px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: {{t.muted}}; cursor: pointer">⚙</button>
+              </div>
+            <sc-if value="{{rCfg.open}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 10px; border: 1px dashed {{accent}}; background: {{t.soft}}"><span style="font-size: 12px; font-weight: 600; margin-right: 4px">Berichte anzeigen:</span><sc-for list="{{rCfg.items}}" as="rci" hint-placeholder-count="5"><button onClick="{{rci.go}}" aria-pressed="{{rci.pressed}}" style="padding: 4px 10px; border-radius: 999px; border: 2px solid {{rci.ring}}; background: {{rci.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{rci.label}}</button></sc-for><span style="font-size: 12px; color: {{t.muted}}">Reihenfolge: Reiter ziehen.</span></div></sc-if>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+              <sc-for list="{{rKpis}}" as="k" hint-placeholder-count="5">
+                <button onClick="{{k.go}}" aria-pressed="{{k.pressed}}" style="padding: 14px 16px; border-radius: 12px; border: 2px solid {{k.ring}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; text-align: left">
+                  <span style="display: block; font-size: 12px; font-weight: 600; color: {{t.muted}}">{{k.label}}</span>
+                  <span style="display: block; font-size: 28px; font-weight: 700; color: {{k.color}}">{{k.value}}</span>
+                  <span style="display: block; font-size: 12px; color: {{t.muted}}">{{k.sub}}</span>
+                </button>
+              </sc-for>
+            </div>
+
+            <sc-if value="{{rHasMsg}}" hint-placeholder-val="{{false}}">
+              <div role="status" style="padding: 10px 14px; border-radius: 10px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{rMsg}}</div>
+            </sc-if>
+
+            <!-- Portfolio -->
+            <sc-if value="{{rv1.portfolio}}" hint-placeholder-val="{{true}}">
+              <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px">
+                  <h2 style="margin: 0; font-size: 16px; flex: 1">Projekte nach Priorität</h2>
+                  <sc-if value="{{rFilterOn}}" hint-placeholder-val="{{false}}">
+                    <button onClick="{{rClearFilter}}" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Filter: {{rFilterLabel}} ×</button>
+                  </sc-if>
+                </div>
+                <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 12px">Die Reihenfolge legt die Bereichsleitung mit ↑ ↓ fest. Bei Engpässen bekommt das höher priorisierte Projekt die Kapazität zuerst.</div>
+                <div style="overflow-x: auto">
+                  <div style="min-width: 1080px">
+                    <div style="display: grid; grid-template-columns: 96px minmax(230px, 2fr) 104px 64px 64px 64px 140px 120px minmax(170px, 1.2fr) 150px; gap: 8px; padding: 0 0 8px; border-bottom: 1px solid {{t.strong}}; font-size: 12px; font-weight: 600; color: {{t.muted}}">
+                      <span>Priorität</span><span>Projekt</span><span>Modell</span><span style="text-align: center">Termin</span><span style="text-align: center">Kosten</span><span style="text-align: center">Qualität</span><span>Fortschritt</span><span>Budget</span><span>Nächster Meilenstein</span><span>Ressourcen</span>
+                    </div>
+                    <sc-for list="{{portRows}}" as="r" hint-placeholder-count="6">
+                      <div style="display: grid; grid-template-columns: 96px minmax(230px, 2fr) 104px 64px 64px 64px 140px 120px minmax(170px, 1.2fr) 150px; gap: 8px; align-items: center; min-height: 60px; border-bottom: 1px solid {{t.border}}; font-size: 13px">
+                        <span style="display: flex; align-items: center; gap: 4px">
+                          <span style="width: 24px; font-size: 18px; font-weight: 700">{{r.rank}}</span>
+                          <button onClick="{{r.up}}" aria-label="{{r.upLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.upOp}}">↑</button>
+                          <button onClick="{{r.down}}" aria-label="{{r.downLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.downOp}}">↓</button>
+                        </span>
+                        <span style="display: flex; align-items: center; gap: 10px; min-width: 0">
+                          <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: {{r.color}}; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{r.code}}</span>
+                          <span style="min-width: 0">
+                            <sc-if value="{{r.clickable}}" hint-placeholder-val="{{true}}"><button onClick="{{r.open}}" style="border: 0; background: transparent; padding: 0; color: {{accentText}}; font: inherit; font-weight: 700; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px">{{r.name}}</button></sc-if>
+                            <sc-if value="{{r.static}}" hint-placeholder-val="{{false}}"><span style="font-weight: 700">{{r.name}}</span></sc-if>
+                            <span style="display: block; font-size: 12px; color: {{t.muted}}">{{r.sub}}</span><sc-if value="{{r.hasZiel}}" hint-placeholder-val="{{false}}"><span title="Ziel aus dem Projektsteckbrief" style="display: block; font-size: 12px; color: {{t.text}}; margin-top: 2px">🎯 {{r.ziel}}</span></sc-if>
+                            <span style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px"><sc-for list="{{r.themes}}" as="th" hint-placeholder-count="2"><span style="padding: 1px 7px; border-radius: 999px; border: 1.5px solid {{th.color}}; color: {{t.text}}; font-size: 10px; font-weight: {{th.fw}}">{{th.label}}</span></sc-for></span>
+                          </span>
+                        </span>
+                        <span><span style="padding: 3px 10px; border-radius: 6px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font-size: 12px; font-weight: 600">{{r.model}}</span></span>
+                        <sc-for list="{{r.amps}}" as="a" hint-placeholder-count="3">
+                          <span style="display: flex; justify-content: center"><span title="{{a.title}}" style="width: 26px; height: 26px; border-radius: 50%; background: {{a.bg}}; border: 1.5px solid {{a.bd}}; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{a.mark}}</span></span>
+                        </sc-for>
+                        <span style="display: flex; align-items: center; gap: 8px">
+                          <span style="flex: 1; height: 8px; border-radius: 4px; background: {{t.surface2}}; border: 1px solid {{t.border}}; overflow: hidden"><span style="display: block; height: 100%; width: {{r.progress}}; background: {{r.color}}"></span></span>
+                          <span style="width: 38px; text-align: right; font-weight: 600">{{r.progress}}</span>
+                        </span>
+                        <span><span style="display: block; font-weight: 600; color: {{r.budgetColor}}">{{r.budget}}</span><span style="font-size: 11px; color: {{t.muted}}">{{r.budgetSub}}</span></span>
+                        <span>{{r.next}}</span>
+                        <span><span title="{{r.res.title}}" style="padding: 3px 10px; border-radius: 999px; background: {{r.res.bg}}; color: {{r.res.fg}}; border: 1px solid {{r.res.bd}}; font-size: 12px; font-weight: 600; white-space: nowrap">{{r.res.label}}</span></span>
+                      </div>
+                    </sc-for>
+                    <sc-if value="{{portEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; text-align: center; color: {{t.muted}}">Kein Projekt passt zum Filter.</div></sc-if>
+                  </div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: {{t.muted}}">
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 50%; background: #107C10"></span>erledigt bzw. besser als Plan</span>
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 50%; background: {{t.surface}}; border: 1.5px solid {{t.strong}}"></span>im Plan</span>
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 50%; background: #C50F1F"></span>überfällig bzw. über Plan</span>
+                </div>
+              </section>
+            </sc-if>
+
+            <!-- Themen und Fokus -->
+            <sc-if value="{{rv1.themen}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+                <section style="flex: 1 1 360px; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                  <h2 style="margin: 0 0 4px; font-size: 16px">Strategischer Fokus</h2>
+                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px">Lege fest, worauf der Bereich setzt. Daraus entstehen der Prioritätsvorschlag und in Anträgen die Bewertung „Strategische Passung“.</div>
+                  <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 6px">Rangfolge per Ziehen am Griff ⠿ ändern: oben steht, was am meisten zählt.</div>
+                  <sc-for list="{{focusRows}}" as="fr" hint-placeholder-count="8">
+                    <div draggable="true" onDragStart="{{fr.drag}}" onDragEnd="{{fr.dragEnd}}" onDragOver="{{fr.over}}" onDrop="{{fr.drop}}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 48px; border-top: 1px solid {{t.border}}; background: {{fr.rowBg}}; outline: 2px dashed {{fr.rowBd}}; border-radius: 6px; cursor: grab">
+                      <span aria-hidden="true" title="Ziehen zum Verschieben" style="color: {{t.muted}}; font-size: 16px; padding: 0 2px">⠿</span><span style="min-width: 18px; font-size: 12px; font-weight: 700; color: {{t.muted}}">{{fr.rank}}.</span>
+                      <span style="width: 12px; height: 12px; border-radius: 4px; background: {{fr.color}}; flex-shrink: 0"></span>
+                      <span style="flex: 1 1 150px; font-size: 13px; font-weight: 600">{{fr.name}}</span>
+                      <span role="group" aria-label="{{fr.aria}}" style="display: flex; padding: 2px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
+                        <sc-for list="{{fr.lv}}" as="lv" hint-placeholder-count="4">
+                          <button onClick="{{lv.go}}" aria-pressed="{{lv.pressed}}" style="height: 30px; padding: 0 9px; border: 0; border-radius: 6px; background: {{lv.bg}}; color: {{lv.fg}}; font-size: 12px; font-weight: 600; cursor: pointer">{{lv.label}}</button>
+                        </sc-for>
+                      </span>
+                    </div>
+                  </sc-for>
+                </section>
+                <div style="flex: 2 1 560px; display: flex; flex-direction: column; gap: 16px; min-width: 0">
+                  <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                    <h2 style="margin: 0 0 4px; font-size: 16px">Wohin die Kapazität heute geht</h2>
+                    <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 12px">Anteil am Wochenbedarf aller Projekte je Thema (Hauptthema zwei Drittel, Nebenthema ein Drittel). Die senkrechte Linie zeigt den Anteil, den dein Fokus vorsieht.</div>
+                    <sc-for list="{{themeBars}}" as="tb" hint-placeholder-count="8">
+                      <div style="display: grid; grid-template-columns: 190px 1fr 150px; align-items: center; gap: 10px; min-height: 34px; font-size: 13px">
+                        <span style="font-weight: 600">{{tb.name}}</span>
+                        <span style="position: relative; height: 14px; border-radius: 7px; background: {{t.track}}">
+                          <span style="position: absolute; left: 0; top: 0; height: 14px; width: {{tb.ist}}; border-radius: 7px; background: {{tb.color}}"></span>
+                          <span title="Soll laut Fokus" style="position: absolute; left: {{tb.soll}}; top: -4px; bottom: -4px; width: 3px; margin-left: -1px; border-radius: 2px; background: {{t.text}}"></span>
+                        </span>
+                        <span style="text-align: right; font-weight: 700; color: {{tb.textColor}}">{{tb.label}}</span>
+                      </div>
+                    </sc-for>
+                  </section>
+                  <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px">
+                      <h2 style="margin: 0; font-size: 16px; flex: 1">Prioritätsvorschlag nach Fokus</h2>
+                      <button onClick="{{applySug}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Vorschlag übernehmen</button>
+                    </div>
+                    <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px">Punkte aus dem Fokus der Themen: Hauptthema voll, Nebenthema halb. Termine und Verträge kann das System nicht kennen, deshalb entscheidest du.</div>
+                    <sc-for list="{{prioSug}}" as="ps" hint-placeholder-count="7">
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid {{t.border}}; font-size: 13px">
+                        <span style="width: 22px; font-size: 16px; font-weight: 700">{{ps.rank}}</span>
+                        <span style="flex: none; width: 28px; height: 28px; border-radius: 7px; background: {{ps.color}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{ps.code}}</span>
+                        <span style="flex: 1 1 200px"><span style="display: block; font-weight: 600">{{ps.name}}</span><span style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px"><sc-for list="{{ps.themes}}" as="th" hint-placeholder-count="2"><span style="padding: 1px 7px; border-radius: 999px; border: 1.5px solid {{th.color}}; font-size: 10px; font-weight: {{th.fw}}">{{th.label}}</span></sc-for></span></span>
+                        <span style="width: 70px; text-align: right; font-weight: 700">{{ps.score}}</span>
+                        <span style="width: 90px; text-align: right; font-weight: 700; color: {{ps.moveColor}}">{{ps.move}}</span>
+                      </div>
+                    </sc-for>
+                  </section>
+                </div>
+              </div>
+            </sc-if>
+
+            <!-- Roadmap -->
+            <sc-if value="{{rv1.roadmap}}" hint-placeholder-val="{{false}}">
+              <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                <h2 style="margin: 0 0 4px; font-size: 16px">Roadmap aller Projekte</h2>
+                <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 12px">Balken zeigen Laufzeit und Fortschritt, Rauten die Meilensteine und Gates. Klick auf einen Balken öffnet das Projekt.</div>
+                <div style="overflow-x: auto">
+                  <div style="min-width: 940px">
+                    <div style="display: grid; grid-template-columns: 220px 1fr; margin-bottom: 4px">
+                      <span></span>
+                      <div style="position: relative; height: 22px; font-size: 12px; font-weight: 600; color: {{t.muted}}">
+                        <sc-for list="{{rMonths}}" as="mo" hint-placeholder-count="13"><span style="position: absolute; left: {{mo.left}}; padding-left: 4px">{{mo.label}}</span></sc-for>
+                      </div>
+                    </div>
+                    <sc-for list="{{roadRows}}" as="r" hint-placeholder-count="6">
+                      <div style="display: grid; grid-template-columns: 220px 1fr; align-items: center; min-height: 54px; border-top: 1px solid {{t.border}}">
+                        <span style="display: flex; align-items: center; gap: 8px; padding-right: 8px; font-size: 13px">
+                          <span style="width: 12px; height: 12px; border-radius: 4px; background: {{r.color}}; flex-shrink: 0"></span>
+                          <span style="font-weight: 600">{{r.name}}</span>
+                        </span>
+                        <div style="position: relative; height: 44px">
+                          <sc-for list="{{rMonths}}" as="ml" hint-placeholder-count="13"><span style="position: absolute; left: {{ml.left}}; top: 0; bottom: 0; width: 1px; background: {{t.border}}"></span></sc-for>
+                          <span style="position: absolute; left: {{rToday}}; top: 0; bottom: 0; width: 2px; background: #C50F1F"></span>
+                          <button onClick="{{r.open}}" title="{{r.title}}" aria-label="{{r.title}}" style="position: absolute; left: {{r.left}}; width: {{r.width}}; top: 13px; height: 18px; padding: 0; border-radius: 9px; border: 1.5px {{r.bdStyle}} {{r.color}}; background: {{r.light}}; cursor: pointer; overflow: hidden">
+                            <span style="display: block; height: 100%; width: {{r.done}}; background: {{r.color}}"></span>
+                          </button>
+                          <sc-for list="{{r.ms}}" as="m" hint-placeholder-count="3">
+                            <span title="{{m.title}}" style="position: absolute; left: {{m.left}}; top: 15px; width: 14px; height: 14px; margin-left: -7px; transform: rotate(45deg); background: {{m.bg}}; border: 1.5px solid {{m.bd}}; pointer-events: none"></span>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: {{t.muted}}">
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; transform: rotate(45deg); background: #107C10"></span>erledigt</span>
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; transform: rotate(45deg); background: {{t.surface}}; border: 1.5px solid {{t.strong}}"></span>im Plan</span>
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 10px; height: 10px; transform: rotate(45deg); background: #C50F1F"></span>überfällig</span>
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 2px; height: 14px; background: #C50F1F"></span>heute</span>
+                  <span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 10px; border-radius: 5px; border: 1.5px dashed {{t.strong}}"></span>laufend ohne Enddatum (Kanban)</span>
+                </div>
+              </section>
+            </sc-if>
+
+            <sc-if value="{{rv1.konflikte}}" hint-placeholder-val="{{false}}">
+              <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Ressourcenkonflikte im Bereich</h2><span style="font-size: 12px; color: {{t.muted}}">{{rConf.count}} · KW 47–52</span></div>
+                <div style="font-size: 12px; color: {{t.muted}}">{{rConf.hint}}</div>
+                <sc-if value="{{rConf.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{rConf.msg}}</div></sc-if>
+                <sc-for list="{{rConf.rows}}" as="rcr" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid {{t.border}}">
+                  <span style="flex: 0 1 190px; min-width: 140px"><b>{{rcr.name}}</b><span style="display: block; font-size: 12px; color: {{t.muted}}">{{rcr.kw}}{{rcr.why}}</span></span>
+                  <b style="min-width: 70px; color: {{rcr.col}}">{{rcr.load}}</b>
+                  <div style="flex: 1 1 280px; min-width: 0"><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{rcr.parts}}" as="rcp" hint-placeholder-count="2"><span style="padding: 2px 8px; border-radius: 999px; background: {{rcp.bg}}; color: #FFFFFF; font-size: 12px; font-weight: 600">{{rcp.label}}</span></sc-for></div>
+                    <div style="font-size: 12px; color: {{t.muted}}; margin-top: 4px">{{rcr.tip}}</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px"><sc-if value="{{rcr.canMv}}" hint-placeholder-val="{{true}}"><button onClick="{{rcr.mv}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{rcr.mvLabel}}</button></sc-if><sc-if value="{{rcr.canGive}}" hint-placeholder-val="{{false}}"><button onClick="{{rcr.give}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{rcr.giveLabel}}</button></sc-if></div></div>
+                </div></sc-for>
+                <sc-if value="{{rConf.empty}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 12px; border-radius: 10px; border-left: 4px solid #107C10; background: {{t.surface2}}; font-size: 13px; font-weight: 600">✓ Keine Konflikte: niemand ist in den nächsten 6 Wochen über seine planbare Zeit verplant.</div></sc-if>
+              </section>
+            </sc-if>
+
+            <!-- Kapazität und Priorität -->
+            <sc-if value="{{rv1.kapazitaet}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+                <section style="flex: 1 1 300px; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                  <h2 style="margin: 0 0 4px; font-size: 16px">Priorität</h2>
+                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 10px">Verschieben, die Balken rechts rechnen sofort neu.</div>
+                  <sc-for list="{{portAll}}" as="r" hint-placeholder-count="6">
+                    <div style="display: flex; align-items: center; gap: 8px; min-height: 52px; border-bottom: 1px solid {{t.border}}">
+                      <span style="width: 22px; font-size: 16px; font-weight: 700">{{r.rank}}</span>
+                      <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; background: {{r.color}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{r.code}}</span>
+                      <span style="flex: 1; min-width: 0; font-size: 13px"><span style="display: block; font-weight: 600">{{r.name}}</span><span style="display: block; font-size: 11px; color: {{r.res.text}}; font-weight: 600">{{r.res.label}}</span></span>
+                      <button onClick="{{r.up}}" aria-label="{{r.upLabel}}" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.upOp}}">↑</button>
+                      <button onClick="{{r.down}}" aria-label="{{r.downLabel}}" style="width: 32px; height: 32px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.downOp}}">↓</button>
+                    </div>
+                  </sc-for>
+                </section>
+                <section style="flex: 2 1 560px; min-width: 0; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                  <h2 style="margin: 0 0 4px; font-size: 16px">Bedarf gegen planbare Kapazität je Team</h2>
+                  <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 14px">Stunden pro Woche. Planbar sind 80 % der Sollzeit (35 h → 28 h je Person). Projekte werden in Prioritätsreihenfolge eingeplant, was nicht mehr passt, ist rot schraffiert.</div>
+                  <sc-for list="{{capRows}}" as="c" hint-placeholder-count="4">
+                    <div style="margin-bottom: 20px">
+                      <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 6px; font-size: 13px">
+                        <span style="font-weight: 700">{{c.name}}</span>
+                        <span style="color: {{t.muted}}">{{c.sub}}</span>
+                        <span style="flex: 1"></span>
+                        <span style="font-weight: 700; color: {{c.gapColor}}">{{c.gapLabel}}</span>
+                      </div>
+                      <div style="position: relative; height: 36px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
+                        <div style="display: flex; height: 100%; border-radius: 8px; overflow: hidden">
+                          <sc-for list="{{c.segs}}" as="g" hint-placeholder-count="3">
+                            <button onClick="{{g.open}}" title="{{g.title}}" aria-label="{{g.title}}" style="flex: none; width: {{g.w}}; height: 100%; padding: 0 4px; border: 0; border-right: 2px solid {{t.surface}}; background: {{g.bg}}; color: #FFFFFF; font-size: 11px; font-weight: 700; overflow: hidden; white-space: nowrap; cursor: pointer">{{g.label}}</button>
+                          </sc-for>
+                        </div>
+                        <span title="Planbare Kapazität" style="position: absolute; left: {{c.capLeft}}; top: -6px; bottom: -6px; width: 3px; margin-left: -1px; border-radius: 2px; background: {{t.text}}"></span>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: {{t.muted}}">
+                    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 3px; height: 16px; background: {{t.text}}"></span>planbare Kapazität</span>
+                    <span style="display: flex; align-items: center; gap: 6px"><span style="width: 22px; height: 12px; border-radius: 3px; background: repeating-linear-gradient(45deg, #C50F1F 0 5px, #E8A0A6 5px 10px)"></span>nicht gedeckt</span>
+                  </div>
+                </section>
+              </div>
+            </sc-if>
+
+            <!-- Statusbericht -->
+            <sc-if value="{{rv1.bericht}}" hint-placeholder-val="{{false}}">
+              <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px">
+                  <div style="flex: 1 1 260px">
+                    <h2 style="margin: 0; font-size: 18px">Statusbericht KW 46</h2>
+                    <div style="font-size: 13px; color: {{t.muted}}">Automatisch aus Plänen, Ampeln und Kapazität erzeugt. Text pro Projekt kann die Projektleitung ergänzen.</div>
+                  </div>
+                  <button onClick="{{rExport}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Als PDF</button>
+                  <button onClick="{{rMail}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">An Geschäftsführung senden</button>
+                  <button onClick="{{rToggleAuto}}" aria-pressed="{{rAutoPressed}}" style="height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid {{rAutoBtn.bd}}; background: {{rAutoBtn.bg}}; color: {{rAutoBtn.fg}}; font-weight: 600; cursor: pointer">{{rAutoBtn.label}}</button>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 12px">
+                  <sc-for list="{{reportRows}}" as="r" hint-placeholder-count="6">
+                    <article style="padding: 14px 16px; border-radius: 10px; border: 1px solid {{t.border}}; border-left: 6px solid {{r.color}}; background: {{t.surface2}}">
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px">
+                        <span style="font-weight: 700; font-size: 15px; flex: 1 1 200px">{{r.rank}}. {{r.name}} <span style="font-weight: 500; font-size: 12px; color: {{t.muted}}">· {{r.model}} · PL {{r.pl}}</span></span>
+                        <sc-for list="{{r.amps}}" as="a" hint-placeholder-count="3">
+                          <span style="padding: 3px 10px; border-radius: 999px; background: {{a.bg}}; color: {{a.fg}}; border: 1px solid {{a.bd}}; font-size: 12px; font-weight: 600">{{a.long}}</span>
+                        </sc-for>
+                      </div>
+                      <div style="display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; font-size: 13px">
+                        <span style="color: {{t.muted}}">Stand</span><span>{{r.stand}}</span>
+                        <span style="color: {{t.muted}}">Nächste Schritte</span><span>{{r.schritte}}</span>
+                        <span style="color: {{t.muted}}">Ressourcen</span><span>{{r.resText}}</span>
+                      </div>
+                      <sc-if value="{{r.hasNeed}}" hint-placeholder-val="{{false}}">
+                        <div style="margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: #FDE7E9; color: #A4262C; font-size: 13px; font-weight: 600">Entscheidung nötig: {{r.bedarf}}</div>
+                      </sc-if>
+                      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 11px; color: {{t.muted}}"><span style="flex: 1">Text: {{r.stOwn}}</span><sc-if value="{{r.stCan}}" hint-placeholder-val="{{true}}"><button onClick="{{r.stEdit}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✎ Text bearbeiten</button></sc-if></div>
+                      <sc-if value="{{r.stEd}}" hint-placeholder-val="{{false}}">
+                        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 10px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.surface}}">
+                          <label style="font-size: 12px; font-weight: 600">Stand<textarea rows="2" value="{{r.stand}}" onInput="{{r.stSetStand}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; resize: vertical"></textarea></label>
+                          <label style="font-size: 12px; font-weight: 600">Nächste Schritte<textarea rows="2" value="{{r.schritte}}" onInput="{{r.stSetSchritte}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; resize: vertical"></textarea></label>
+                          <label style="font-size: 12px; font-weight: 600">Entscheidung nötig (leer = keine)<textarea rows="2" value="{{r.bedarf}}" onInput="{{r.stSetBedarf}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; resize: vertical"></textarea></label>
+                          <div style="display: flex; gap: 6px"><button onClick="{{r.stEdit}}" style="height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Fertig</button><button onClick="{{r.stReset}}" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Automatischen Text verwenden</button></div>
+                        </div>
+                      </sc-if>
+                    </article>
+                  </sc-for>
+                </div>
+              </section>
+            </sc-if>
+          </div>
+        </sc-if>

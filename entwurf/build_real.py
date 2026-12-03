@@ -19,6 +19,12 @@ ROOT = os.path.dirname(E)
 OUT = os.path.join(ROOT, 'web')
 SRC = os.path.join(E, 'Main.dc.html')
 
+import sys  # noqa: E402
+# Quelle sind die Module unter entwurf/src/ – Main.dc.html muss dazu passen (sonst wurde die Ergebnisdatei direkt bearbeitet)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zusammenbauen  # noqa: E402
+if zusammenbauen.zusammensetzen()[0] != io.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Main.dc.html'), encoding='utf-8', newline='').read():
+    sys.exit('Main.dc.html passt nicht zu entwurf/src/. Änderungen in entwurf/src/ machen und „python entwurf/zusammenbauen.py“ ausführen.')
 s = io.open(SRC, encoding='utf-8').read()
 a = s.index('<x-dc>') + len('<x-dc>')
 b = s.index('</x-dc>')

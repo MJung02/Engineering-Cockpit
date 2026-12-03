@@ -1,0 +1,155 @@
+
+<helmet>
+<style>
+body{margin:0}
+a{color:#0F6CBD}a:hover{color:#0C3B5E}
+button{font:inherit}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #0F6CBD;outline-offset:2px}
+.ec-aside>*{flex-shrink:0!important}
+@media (min-width: 1000px){.ec-shell{height:100vh!important;min-height:0!important;overflow:hidden;flex-wrap:nowrap!important}.ec-nav{height:100vh;overflow-y:auto;flex:0 0 232px!important}.ec-main{height:100vh;overflow:hidden}.ec-body{flex-wrap:nowrap!important;overflow:hidden}.ec-scroll{height:100%;overflow-y:auto}.ec-aside{height:100%;overflow-y:auto}}
+.ec-burger{display:none!important}.ec-navbg{display:none}
+section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[draggable="true"] input,section[draggable="true"] textarea{cursor:pointer}
+@media (max-width: 999px){.ec-burger{display:flex!important}.ec-nav{display:none!important}.ec-nav.open{display:flex!important;position:fixed;top:0;left:0;bottom:0;width:270px;max-width:85vw;z-index:200;overflow-y:auto;box-shadow:0 0 40px rgba(0,0,0,.35)}.ec-navbg{display:block;position:fixed;inset:0;z-index:199;background:rgba(0,0,0,.35)}.ec-scroll{padding:12px!important}.ec-head{padding:8px 12px!important;gap:8px!important}.ec-kbd{display:none!important}.ec-scroll h1{font-size:22px!important}.ec-neu-t{display:none}}
+@media print{nav,.ec-head,.ec-fab,.ec-burger,.ec-aside,[role=menu],[aria-label="Hinweise aus früheren Projekten"]{display:none!important}.ec-scroll{overflow:visible!important;height:auto!important;padding:0!important}body{background:#FFFFFF!important}}
+[aria-label="Projektbereiche"]{overflow:visible}
+.ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}.ec-scroll{padding-bottom:84px}.ec-tgrid>*{grid-column:1/-1}
+@media (max-width: 999px){
+.ec-tgrid{grid-template-columns:minmax(0,1fr)!important}
+.ec-more>button{display:none!important}.ec-more,.ec-more>span{display:contents!important}.ec-more>span>button{height:44px!important}
+.ec-scroll{padding-bottom:96px!important}
+.ec-phead{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto;gap:8px 12px!important;align-items:start!important}
+.ec-phead>:nth-child(1){width:40px!important;height:40px!important;font-size:13px;border-radius:10px!important}
+.ec-phead>:nth-child(2){min-width:0}.ec-phead h1{font-size:20px!important;line-height:1.2}
+.ec-phead>:nth-child(3){grid-column:1/-1;order:5;gap:6px!important}.ec-phead>:nth-child(3)>span{padding:3px 10px!important}
+.ec-phead>:nth-child(4){order:3}
+.ec-tlist{min-width:0!important}.ec-thead{display:none!important}
+.ec-trow{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:6px 8px 10px!important}
+.ec-trow>:nth-child(1){order:1;width:36px!important;height:36px!important}
+.ec-trow>:nth-child(3){order:2;flex:1 1 calc(100% - 96px);min-width:0;padding:6px 0!important}
+.ec-trow>:nth-child(2){order:3;width:36px!important;height:36px!important}
+.ec-trow>:nth-child(n+4){order:4;margin:0!important;font-size:12px!important}
+.ec-trow>:nth-child(4){margin-left:42px!important}
+.ec-trow>:nth-child(5){padding-right:0!important}
+.ec-trow>:nth-child(n+6){padding:3px 8px!important;border-radius:999px!important}.ec-tgrid>*{grid-column:1/-1!important}
+.ec-resrow{grid-template-columns:minmax(0,1fr) auto!important}.ec-resrow>:nth-child(2){grid-column:1/-1;grid-row:2}
+.ec-search{flex:1 1 100px!important;max-width:none!important;min-width:0!important}.ec-search input{min-width:0;width:100%}.ec-head>button{flex-shrink:0}.ec-head .ec-neu-t+*{display:none}.ec-hspacer{display:none!important}
+.ec-fab{bottom:12px!important}
+[role=tablist]{flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}[role=tablist]>*{flex-shrink:0;white-space:nowrap}
+.ec-scroll [style*="font-size: 11px"]{font-size:12px!important}.ec-scroll [style*="font-size: 12px"]{font-size:13px!important}
+input,textarea,select{font-size:16px!important}
+.ec-week{grid-template-columns:1fr!important;min-width:0!important}.ec-week>div{min-height:0!important}
+.ec-monly{display:inline-flex!important}.ec-hide-m{display:none!important}
+.ec-scroll section{padding-left:12px!important;padding-right:12px!important}
+.ec-ntf{position:fixed!important;top:64px!important;left:8px!important;right:8px!important;width:auto!important;max-height:calc(100vh - 150px)!important;box-sizing:border-box}
+}
+@media (max-width: 999px){.ec-inbody{display:none!important}.ec-inbody.open{display:flex!important;position:fixed;inset:0;z-index:150;overflow-y:auto;border-radius:0!important;margin:0!important}.ec-inbody.open .ec-mclose{display:flex!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</helmet>
+<div class="ec-shell" style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, 'SF Pro Text', system-ui, sans-serif; font-size: 14px; line-height: 1.4">
+
+  <!-- ───────── Seitenleiste ───────── -->
+  <sc-if value="{{navOpen}}" hint-placeholder-val="{{false}}"><div class="ec-navbg" onClick="{{navClose}}" aria-hidden="true"></div></sc-if>
+  <nav class="ec-nav {{navCls}}" aria-label="Hauptnavigation" style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 16px 12px; background: {{t.surface}}; border-right: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px">
+      <img src="data:image/jpeg;base64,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" alt="" width="40" height="40" style="width: 40px; height: 40px; border-radius: 10px; background: #FFFFFF; flex-shrink: 0; object-fit: cover">
+      <div>
+        <div style="font-weight: 700; font-size: 15px">Engineering Cockpit</div>
+        <div style="font-size: 12px; color: {{t.muted}}">Entwurf 3.0 <br>created by Manuel Jung</div>
+      </div>
+    </div>
+
+    <button onClick="{{nav.start.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.start.bg}}; color: {{t.text}}; font-weight: {{nav.start.fw}}; cursor: pointer; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.start.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg>
+      <span style="flex: 1">{{tr.start}}</span>
+    </button>
+    <button onClick="{{nav.arbeit.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.arbeit.bg}}; color: {{t.text}}; font-weight: {{nav.arbeit.fw}}; cursor: pointer; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.arbeit.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>
+      <span style="flex: 1">{{tr.arbeit}}</span>
+      <sc-if value="{{hasOverdue}}" hint-placeholder-val="{{true}}">
+        <span style="min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #C50F1F; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">{{overdueCount}}</span>
+      </sc-if>
+    </button>
+    <sc-if value="{{navShow.projekte}}" hint-placeholder-val="{{true}}"><button onClick="{{nav.projekte.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.projekte.bg}}; color: {{t.text}}; font-weight: {{nav.projekte.fw}}; cursor: pointer; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.projekte.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+      <span style="flex: 1">{{tr.projekte}}</span>
+    </button></sc-if>
+    <sc-if value="{{navShow.teams}}" hint-placeholder-val="{{true}}"><button onClick="{{nav.teams.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.teams.bg}}; color: {{t.text}}; font-weight: {{nav.teams.fw}}; cursor: pointer; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.teams.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2.5"></circle><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 15.5c3 0 6 1.8 6 4.5"></path></svg>
+      <span style="flex: 1">{{tr.teams}}</span>
+    </button></sc-if>
+    <sc-if value="{{navShow.wissen}}" hint-placeholder-val="{{true}}"><button onClick="{{nav.wissen.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.wissen.bg}}; color: {{t.text}}; font-weight: {{nav.wissen.fw}}; cursor: pointer; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.wissen.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"></path><path d="M4 21V5M8 7h6"></path></svg>
+      <span style="flex: 1">{{tr.wissen}}</span>
+    </button></sc-if>
+    <sc-if value="{{navShow.berichte}}" hint-placeholder-val="{{true}}"><button onClick="{{nav.berichte.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.berichte.bg}}; color: {{t.text}}; font-weight: {{nav.berichte.fw}}; cursor: pointer; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.berichte.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"></path></svg>
+      <span style="flex: 1">{{tr.berichte}}</span>
+    </button></sc-if>
+    <sc-if value="{{navShow.eingang}}" hint-placeholder-val="{{true}}"><button onClick="{{nav.eingang.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.eingang.bg}}; color: {{t.text}}; font-weight: {{nav.eingang.fw}}; cursor: pointer; text-align: left">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.eingang.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path><path d="M3 13h5l1 2h6l1-2h5"></path></svg>
+      <span style="flex: 1">{{tr.eingang}}</span>
+      <sc-if value="{{hasUnread}}" hint-placeholder-val="{{true}}">
+        <span style="min-width: 22px; padding: 1px 7px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">{{unreadCount}}</span>
+      </sc-if>
+    </button></sc-if>
+    <button onClick="{{navCfg}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; margin-top: 6px; padding: 6px 12px; border: 1px dashed {{t.border}}; border-radius: 8px; background: transparent; color: {{t.muted}}; font-size: 12px; cursor: pointer; text-align: left">⚙ Menü anpassen</button>
+
+    <div style="flex: 1"></div>
+    <div style="padding: 12px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font-size: 12px; color: {{t.muted}}">
+      Klickbarer Entwurf mit Beispieldaten. Farben, Dunkelmodus und Dichte über „Tweaks“. Sprache, Hell/Dunkel und Profil: oben rechts auf dein Profilbild klicken.
+      <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><button onClick="{{fb.open}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; cursor: pointer">💬 Feedback geben</button><button onClick="{{wn.open}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✨ Was ist neu?</button><sc-if value="{{er.app}}" hint-placeholder-val="{{false}}"><button onClick="{{er.exit}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">↩ Zurück zu den Beispieldaten</button></sc-if><sc-if value="{{er.notApp}}" hint-placeholder-val="{{true}}"><button onClick="{{er.startDemo}}" style="height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">🚀 Als neuer Nutzer starten</button></sc-if></div>
+    </div>
+  </nav>
+
+  <!-- ───────── Hauptbereich ───────── -->
+  <main class="ec-main" style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+    <header class="ec-head" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 24px; background: {{t.surface}}; border-bottom: 1px solid {{t.border}}">
+      <button class="ec-burger" onClick="{{burger}}" aria-label="Menü öffnen" aria-expanded="{{navOpenA}}" title="Menü" style="width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+      <label for="suche" class="sr">Suchen</label>
+      <div class="ec-search" style="position: relative; flex: 1 1 260px; max-width: 520px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+        <input id="suche" type="search" value="{{sr.q}}" onInput="{{sr.set}}" autocomplete="off" placeholder="{{tr.search}}" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.text}}; font: inherit; outline: none">
+        <span class="ec-kbd" title="Strg+M setzt den Cursor in die Suche, Strg+Shift+M öffnet den Assistenten" style="font-size: 12px; color: {{t.muted}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 0 6px">Strg M</span>
+        <sc-if value="{{sr.open}}" hint-placeholder-val="{{false}}">
+          <div role="listbox" aria-label="Suchergebnisse" style="position: absolute; top: 46px; left: 0; width: min(560px, 92vw); max-height: 70vh; overflow-y: auto; z-index: 50; padding: 8px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; box-shadow: 0 8px 24px rgba(0,0,0,0.18); box-sizing: border-box">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px"><span style="flex: 1; font-size: 12px; color: {{t.muted}}">{{sr.count}} Treffer für „{{sr.q}}“</span><button onClick="{{sr.clear}}" aria-label="Suche schließen" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">✕</button></div>
+            <sc-for list="{{sr.groups}}" as="srg" hint-placeholder-count="3">
+              <div style="padding: 6px 6px 2px; font-size: 11px; font-weight: 700; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.04em">{{srg.label}}</div>
+              <sc-for list="{{srg.items}}" as="sri" hint-placeholder-count="2"><button role="option" onClick="{{sri.go}}" style="display: block; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: {{t.text}}; text-align: left; cursor: pointer"><span style="display: block; font-weight: 600; font-size: 13px">{{sri.title}}</span><span style="display: block; font-size: 11px; color: {{t.muted}}">{{sri.sub}}</span></button></sc-for>
+            </sc-for>
+            <sc-if value="{{sr.none}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 6px; font-size: 13px; color: {{t.muted}}">Nichts gefunden. Ein Teil eines Worts reicht, z. B. „servo“ oder „presse“.</div></sc-if>
+            <div style="padding: 8px 6px 2px; border-top: 1px solid {{t.border}}; margin-top: 6px; font-size: 11px; color: {{t.muted}}">Sucht in Aufgaben, Meilensteinen, Projekten, Wissen, Dateien, Doku, Kommentaren und Personen. In der echten App auch in Dateiinhalten (PDF, Word, Excel).</div>
+          </div>
+        </sc-if>
+      </div>
+      <div class="ec-hspacer" style="flex: 1"></div>
+      
+      <div style="position: relative">
+        <button onClick="{{ntf.toggle}}" aria-label="Benachrichtigungen, {{ntf.count}} ungelesen" aria-expanded="{{ntf.openA}}" title="Benachrichtigungen" style="position: relative; width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid {{t.border}}; background: {{ntf.btnBg}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+          <sc-if value="{{ntf.has}}" hint-placeholder-val="{{true}}"><span style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #C50F1F; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ntf.count}}</span></sc-if>
+        </button>
+        <sc-if value="{{ntf.open}}" hint-placeholder-val="{{false}}">
+          <div role="dialog" aria-label="Benachrichtigungen" class="ec-ntf" style="position: absolute; top: 46px; right: 0; width: min(400px, 92vw); max-height: 72vh; overflow-y: auto; z-index: 60; padding: 10px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; box-shadow: 0 8px 24px rgba(0,0,0,.18)">
+            <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 8px"><b style="flex: 1">Benachrichtigungen</b><button onClick="{{ntf.allRead}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Alle gelesen</button><button onClick="{{ntf.settings}}" aria-label="Einstellungen für Benachrichtigungen" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">⚙</button></div>
+            <div style="display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px"><sc-for list="{{ntf.filters}}" as="nfi" hint-placeholder-count="4"><button onClick="{{nfi.go}}" aria-pressed="{{nfi.pressed}}" style="padding: 4px 9px; border-radius: 999px; border: 2px solid {{nfi.ring}}; background: {{nfi.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{nfi.label}}</button></sc-for></div>
+            <sc-for list="{{ntf.items}}" as="nti" hint-placeholder-count="4"><button onClick="{{nti.go}}" style="display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 8px; border: 0; border-radius: 8px; background: {{nti.bg}}; color: {{t.text}}; text-align: left; cursor: pointer; margin-bottom: 2px"><span aria-hidden="true" style="font-size: 16px; width: 22px; text-align: center">{{nti.icon}}</span><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 13px; font-weight: {{nti.fw}}">{{nti.text}}</span><span style="display: block; font-size: 11px; color: {{t.muted}}">{{nti.sub}} · {{nti.time}}</span></span><sc-if value="{{nti.unread}}" hint-placeholder-val="{{true}}"><span aria-label="ungelesen" style="width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: {{accent}}; flex-shrink: 0"></span></sc-if></button></sc-for>
+            <sc-if value="{{ntf.none}}" hint-placeholder-val="{{false}}"><div style="padding: 10px; font-size: 13px; color: {{t.muted}}">Nichts in dieser Auswahl.</div></sc-if>
+            <div style="padding-top: 6px; border-top: 1px solid {{t.border}}; font-size: 11px; color: {{t.muted}}">@Erwähnungen und Freigaben kommen sofort, der Rest gesammelt. Wie, stellst du im Profil ein.</div>
+          </div>
+        </sc-if>
+      </div>
+      <button onClick="{{trs.go}}" aria-label="Papierkorb, {{trs.n}} Einträge" title="Papierkorb" style="position: relative; width: 40px; height: 40px; padding: 0; border-radius: 8px; border: 1px solid {{t.border}}; background: {{trs.hdBg}}; color: {{t.text}}; display: flex; align-items: center; justify-content: center; cursor: pointer">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path></svg>
+        <sc-if value="{{trs.has}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: {{t.strong}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{trs.n}}</span></sc-if>
+      </button>
+      <button onClick="{{openNew}}" style="display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        <span class="ec-neu-t">{{tr.neu}}</span>
+      </button>
+      <button onClick="{{openProfil}}" aria-label="Profil und Einstellungen" title="Profil und Einstellungen" style="width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 2px solid {{adRing}}; background: {{prf.avBg}}; color: {{prf.avFg}}; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; cursor: pointer">DU</button>
+    </header>
+
+    <div class="ec-body" style="display: flex; flex-wrap: wrap; flex: 1; min-height: 0">
+      <div class="ec-scroll" style="display: {{pw.mainDisp}}; flex: 999 1 520px; min-width: 0; padding: 24px; box-sizing: border-box">
