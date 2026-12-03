@@ -28,8 +28,8 @@ def _code(name):
     return ((w[0][0] + (w[1][0] if len(w) > 1 else w[0][1:2])) if w else 'PR').upper()
 
 
-def _projekt(name, model, tree, start, end, desc, tpl):
-    return {'key': _id('imp'), 'name': name[:120], 'code': _code(name), 'color': FARBEN[len(name) % len(FARBEN)], 'tpl': tpl, 'model': model,
+def _projekt(name, model, tree, start, end, desc, tpl, code=None):
+    return {'key': _id('imp'), 'name': name[:120], 'code': code or _code(name), 'color': FARBEN[len(name) % len(FARBEN)], 'tpl': tpl, 'model': model,
             'stufe': 2 if tree else 1, 'mods': {}, 'start': start, 'end': end, 'members': ['Du'], 'tree': tree, 'risks': [], 'costs': [], 'budget': 0,
             'reqs': [], 'archived': False, 'desc': desc}
 
@@ -241,8 +241,11 @@ def jira(text, bekannte=()):
     if ohne:
         hinweise.append('%d Vorgänge haben in Jira kein Fälligkeitsdatum; sie stehen ohne Termin im Backlog.' % len(ohne))
     daten = [d for d in [t['due'] for t in tasks] + [n['start'] for n in tree] + [n['end'] for n in tree] if d]
+    # Kürzel = Jira-Projektschlüssel (SM-12 → SM): Kennungen bleiben gleich, Commits mit „SM-12“ passen weiter
+    praefixe = [k.split('-')[0].upper() for k in (t.get('kid') or '' for t in tasks) if re.match(r'^[A-Za-z][A-Za-z0-9]{1,9}-\d+$', k)]
+    code = max(set(praefixe), key=praefixe.count) if praefixe else None
     p = _projekt(pname, 'Scrum' if mit_sprint else 'Kanban', tree, min(daten) if daten else heute, max(daten) if daten else heute,
-                 'Übernommen aus Jira (' + str(len(tasks)) + ' Vorgänge, ' + str(len(tree)) + ' Epics).', 'jira')
+                 'Übernommen aus Jira (' + str(len(tasks)) + ' Vorgänge, ' + str(len(tree)) + ' Epics).', 'jira', code)
     for x in tasks:
         x['proj'] = p['name']
     return {'projects': [p], 'tasks': tasks, 'deps': {}, 'hinweise': hinweise,

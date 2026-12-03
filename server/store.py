@@ -214,6 +214,11 @@ def push(user, changes):
                     ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
                     continue
                 zusammen += z
+                # Aufgaben-Kennung („RP-101“) vergibt der Server: eindeutig je Projekt, danach unveränderlich (Grundlage für Git)
+                pk_eff = projekt or (row[4] if row else None)
+                if typ == 'task' and pk_eff and not gel:
+                    import git
+                    daten = git.kennung_vergeben(cur, pk_eff, oid, daten, alt)
                 ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
                 txt = None if gel else json.dumps(daten, ensure_ascii=False, separators=(',', ':'))
                 if row:

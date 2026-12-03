@@ -710,6 +710,42 @@ def ki_text(body: dict = Body(...), u=Depends(ki_nutzer)):
         return JSONResponse({'fehler': str(e)}, status_code=503)
 
 
+def _git(fn, *a):
+    import git
+    try:
+        return fn(*a)
+    except git.GitFehler as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.get('/api/v1/projekte/{pk}/git')
+def git_liste(pk: str, u=Depends(current_user)):
+    import git
+    return _git(git.liste, u, pk)
+
+
+@app.post('/api/v1/projekte/{pk}/git')
+def git_anlegen(pk: str, body: dict = Body(...), u=Depends(current_user)):
+    import git
+    return _git(git.anlegen, u, pk, str(body.get('anbieter') or ''))
+
+
+@app.delete('/api/v1/projekte/{pk}/git/{vid}')
+def git_entfernen(pk: str, vid: str, u=Depends(current_user)):
+    import git
+    return _git(git.entfernen, u, pk, vid)
+
+
+@app.post('/api/v1/git/{vid}')
+async def git_webhook(vid: str, request: Request):
+    """Webhook von GitHub/GitLab (ohne Anmeldung; geprüft per Signatur bzw. Token)."""
+    import git
+    roh = await request.body()
+    if len(roh) > 5 * 1024 * 1024:
+        raise HTTPException(413, 'Zu groß.')
+    return _git(git.webhook, vid, dict(request.headers), roh)
+
+
 @app.post('/api/v1/import/projekt')
 async def import_projekt(datei: UploadFile = File(...), u=Depends(current_user)):
     """Projekt aus MS Project (XML) oder Jira (CSV-Export) übernehmen; die Person wird Owner."""

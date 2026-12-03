@@ -106,7 +106,8 @@ def test_gleichzeitig_bearbeiten_fuehrt_zusammen():
     r = b.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TKON', 'projekt': 'PKON', 'daten': dict(basis, due='2026-12-12'), 'vorher': basis}]}).json()
     assert r['zusammengefuehrt'] == 1  # 2 Tage später: innerhalb der Toleranz
     t = objekte(a)[0][('task', 'TKON')]['daten']
-    assert t == {'title': 'Pumpe auslegen (Rev. B)', 'due': '2026-12-12', 'prio': 'Mittel'}
+    assert {k: v for k, v in t.items() if k != 'kid'} == {'title': 'Pumpe auslegen (Rev. B)', 'due': '2026-12-12', 'prio': 'Mittel'}
+    assert t['kid'] == 'PR-101'  # Kennung vom Server (Projekt ohne Kürzel → Standard „PR“)
 
 
 def test_zusammenfuehren_regeln():
