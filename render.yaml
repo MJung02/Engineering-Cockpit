@@ -11,7 +11,7 @@ services:
     region: frankfurt
     dockerfilePath: ./Dockerfile
     healthCheckPath: /api/v1/gesund
-    autoDeploy: true
+    autoDeploy: false          # Deploy stößt GitHub nach grünen Tests an (Deploy-Hook, siehe test.yml)
     envVars:
       - key: DATABASE_URL
         sync: false            # beim Anlegen eintragen: Neon › Connection string (mit ?sslmode=require)

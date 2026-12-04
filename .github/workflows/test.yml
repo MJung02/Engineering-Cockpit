@@ -46,3 +46,15 @@ jobs:
       # Vorschau (Beispieldaten + App mit Demo-Server) aus derselben Quelle bauen
       - run: python entwurf/build_pages.py _vorschau && node --check _vorschau/app.js && node --check _vorschau/app/app.js
       - run: node --check desktop/main.js && node --check desktop/outlook.js && node --check desktop/preload.js
+  # Nach grünen Tests auf main: Render neu bauen lassen (Deploy-Hook aus Render › Settings › Deploy Hook als Secret RENDER_DEPLOY_HOOK)
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [server, web]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Render-Deploy anstoßen
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "Kein Secret RENDER_DEPLOY_HOOK hinterlegt – Deploy übersprungen."; exit 0; fi
+          curl -fsS -X POST "$HOOK" > /dev/null && echo "Render baut den neuen Stand."
