@@ -61,9 +61,10 @@ Zusammenfassungen, Protokolle und Antwortentwürfe erstellt ein Sprachmodell auf
 Die Desktop-App liest Termine und – nur wenn du „KI-Hilfe mit Outlook“ einschaltest – ungelesene Mails aus deinem Outlook. Für einen Antwortentwurf geht der Mailtext an unseren Server; gesendet wird nur, was du selbst in Outlook abschickst.
 
 ## 6. Empfänger
-- Hosting: [Name des Hosters, Standort des Rechenzentrums, z. B. Deutschland].
-- E-Mail-Versand: [Name des Mail-Dienstes] (Einladungen, Passwort-Links, Benachrichtigungen).
-Mit beiden bestehen Verträge zur Auftragsverarbeitung. Eine Übermittlung in Drittländer findet [nicht] statt.
+- Hosting der Anwendung: Render Services, Inc. (USA), Rechenzentrum in Frankfurt am Main.
+- Datenbank: Neon Inc. (USA), Rechenzentrum in der EU.
+- E-Mail-Versand: [Name des Mail-Dienstes, sobald eingerichtet] (Einladungen, Passwort-Links, Benachrichtigungen).
+Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung (Art. 28 DSGVO). Da die Anbieter ihren Sitz in den USA haben, ist ein Zugriff aus den USA nicht ausgeschlossen; die Übermittlung stützt sich auf das EU-US Data Privacy Framework bzw. die EU-Standardvertragsklauseln (Art. 45, 46 DSGVO).
 
 ## 7. Speicherdauer
 Daten bleiben gespeichert, solange dein Konto besteht. Nach dem Löschen deines Kontos entfernen wir deine privaten Daten sofort; Datensicherungen werden nach [14] Tagen überschrieben. Gemeinsame Projektarbeit bleibt dem Projektteam erhalten, dein Name wird dort durch „Gelöschte Person“ ersetzt.
@@ -159,9 +160,18 @@ def _absaetze(text):
     return '\n'.join(out)
 
 
+ENTWURF = ('<p style="padding:10px 14px;border-radius:8px;background:#FFF4CE;color:#5C4400;border:1px solid #E5C54C">'
+           '<b>Entwurf:</b> Der Betreiber hat diesen Text noch nicht abschließend geprüft und freigegeben. Angaben in [eckigen Klammern] werden noch ergänzt.</p>')
+
+
 def seite(art):
     text = lesen(art)
-    inhalt = _absaetze(text) if text else ('<h1>' + TITEL[art] + '</h1><p>Der Betreiber hat diese Seite noch nicht ausgefüllt.</p>')
+    if text:
+        inhalt = _absaetze(text)
+    elif art == 'impressum':
+        inhalt = '<h1>' + TITEL[art] + '</h1><p>Der Betreiber hat diese Seite noch nicht ausgefüllt.</p>'
+    else:  # bis zur Freigabe gilt die Vorlage, deutlich als Entwurf gekennzeichnet
+        inhalt = ENTWURF + _absaetze(VORLAGEN[art])
     return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             '<title>' + TITEL[art] + ' – Engineering Cockpit</title><link rel="icon" type="image/png" href="/favicon.png">'
             '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.55;color:#1b1b1b}'

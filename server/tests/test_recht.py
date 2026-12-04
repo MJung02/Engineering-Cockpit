@@ -42,3 +42,11 @@ def test_registrierung_braucht_zustimmung():
     r = c.post('/api/v1/auth/registrieren', json=dict(body, zustimmung=True))
     assert r.status_code == 200
     assert c.get('/api/v1/ich/export').json()['konto']['zustimmung_am']
+
+
+def test_ohne_freigabe_gilt_vorlage_als_entwurf():
+    import recht
+    if recht.lesen('nutzungsbedingungen'):
+        return
+    t = TestClient(main.app).get('/nutzungsbedingungen').text
+    assert 'Entwurf' in t and 'Widerrufsrecht' in t
