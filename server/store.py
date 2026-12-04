@@ -122,6 +122,82 @@ def _pmem_abgleichen(cur, projekt, daten, user):
 
 # ---------- Schreiben ----------
 
+# ---------- Zuweisung und @-Erwähnung: der Server benachrichtigt (nicht mehr der Browser) ----------
+
+def _person(cur, uid_writer, name):
+    """Kürzel, Name oder „Nachname, Vorname“ → Benutzer im Kreis der schreibenden Person (Firma, gemeinsame Projekte)."""
+    n = (name or '').strip().lower()
+    if not n or n == 'du':
+        return None
+    kr = kreis(cur, uid_writer)
+    for u in db.rows(cur.execute('SELECT id, kuerzel, name, email FROM benutzer WHERE id = ANY(?) AND aktiv = 1', list(kr))):
+        teile = (u['name'] or '').split()
+        varianten = {u['kuerzel'].lower(), (u['name'] or '').lower(), (u['email'] or '').lower()}
+        if len(teile) > 1:
+            varianten.add((teile[-1] + ', ' + ' '.join(teile[:-1])).lower())
+        if n in varianten:
+            return u
+    return None
+
+
+def _nachricht(cur, von, an, typ, titel, text, ctx, ref, neu_msg):
+    import uuid as _u
+    mid = 'm' + _u.uuid4().hex[:14]
+    d = {'id': mid, 'an': an['kuerzel'], 'von': von['kuerzel'], 'typ': typ, 'titel': titel[:300], 'text': (text or '')[:2000], 'ctx': ctx or '', 'ref': ref or {},
+         'at': cur.execute('SELECT jetzt_utc()').fetchone()[0].isoformat(timespec='seconds') + 'Z'}
+    ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
+    txt = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
+    cur.execute("INSERT INTO objekte (typ, id, besitzer, privat, daten, geloescht, version, geaendert_von, empfaenger, ersteller, bereich) VALUES ('msg', ?, ?, 0, ?, 0, ?, ?, ?, ?, '')",
+                mid, von['id'], txt, ver, von['id'], an['id'], von['id'])
+    neu_msg.append((an['id'], d, von['id']))
+
+
+ERWAEHNUNG = __import__('re').compile(r'@([^\s@,;:!?()]+(?:,\s*[^\s@,;:!?()]+)?(?:\s+[A-ZÄÖÜ][^\s@,;:!?()]*)?)')
+
+
+def _zuweisung_und_erwaehnung(cur, user, typ, oid, pk, daten, alt, neu_msg):
+    if typ == 'task' and isinstance(daten, dict):
+        ow = daten.get('owner')
+        alt_ow = alt.get('owner') if isinstance(alt, dict) else None
+        if ow and ow != user.get('kuerzel') and ow != alt_ow:
+            p = _person(cur, user['id'], ow)
+            if p and p['id'] != user['id']:
+                pname = ''
+                if pk:
+                    if p['id'] not in mitglieder(cur, pk):
+                        r = cur.execute('SELECT rolle FROM projekt_mitglied WHERE projekt = ? AND benutzer_id = ?', pk, user['id']).fetchone()
+                        if r and r[0] in ('Owner', 'Bearbeiter'):
+                            mitglied_dazu(cur, pk, p['id'], 'Bearbeiter')
+                            _pmem_ergaenzen(cur, pk, p['id'], 'Bearbeiter')
+                    pr = cur.execute("SELECT daten FROM objekte WHERE typ = 'proj' AND id = ? AND bereich = ''", pk).fetchone()
+                    try:
+                        pname = (json.loads(pr[0]) or {}).get('name', '') if pr and pr[0] else ''
+                    except ValueError:
+                        pname = ''
+                t = daten.get('title') or 'Aufgabe'
+                due = daten.get('due') or ''
+                _nachricht(cur, user, p, 'zuweisung', user['kuerzel'] + ' hat dir eine Aufgabe gegeben: ' + t,
+                           'Aufgabe „' + t + '“' + (' im Projekt „' + pname + '“' if pname else '') + (', fällig ' + due[8:10] + '.' + due[5:7] + '.' if len(due) >= 10 else '') + '.',
+                           pname, {'task': oid}, neu_msg)
+    elif typ == 'st_comments' and isinstance(daten, list):
+        alt_s = {json.dumps(z, sort_keys=True) for z in (alt or [])} if isinstance(alt, list) else set()
+        for cm in daten:
+            if json.dumps(cm, sort_keys=True) in alt_s:
+                continue
+            text = cm[2] if isinstance(cm, list) and len(cm) > 2 else (cm.get('text') or cm.get('t') or '') if isinstance(cm, dict) else ''
+            gesehen = set()
+            for treffer in ERWAEHNUNG.findall(str(text)):
+                p = _person(cur, user['id'], treffer) or _person(cur, user['id'], treffer.split()[0] if treffer.split() else '')
+                if p and p['id'] != user['id'] and p['id'] not in gesehen:
+                    gesehen.add(p['id'])
+                    tr = cur.execute("SELECT daten FROM objekte WHERE typ = 'task' AND id = ? AND bereich = ''", oid).fetchone()
+                    try:
+                        tt = (json.loads(tr[0]) or {}).get('title', '') if tr and tr[0] else ''
+                    except ValueError:
+                        tt = ''
+                    _nachricht(cur, user, p, 'erwaehnung', user['kuerzel'] + ' hat dich erwähnt' + (': ' + tt if tt else ''), str(text), '', {'task': oid} if tt else {}, neu_msg)
+
+
 def zusammenfuehren(basis, theirs, mine):
     """Drei-Wege-Abgleich für Objekte (dict): Felder, die ich gegenüber meinem Ausgangsstand geändert habe,
     kommen von mir, alle anderen vom neueren Stand auf dem Server. Sonst (keine dicts) gewinnt mein Stand."""
@@ -238,6 +314,8 @@ def push(user, changes):
                             typ, oid, ver, 'loeschen' if gel else ('neu' if not row else 'aendern'), user['id'], txt)
                 if typ == 'msg' and not row and not gel and an:
                     neu_msg.append((an, daten, user['id']))
+                if not gel and typ in ('task', 'st_comments'):
+                    _zuweisung_und_erwaehnung(cur, user, typ, oid, pk_eff, daten, alt, neu_msg)
                 if neues_projekt:
                     mitglied_dazu(cur, oid, user['id'], 'Owner'); meine.add(oid)
                 if typ == 'pmem' and not gel:

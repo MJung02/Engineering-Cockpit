@@ -94,7 +94,8 @@
       var e = c.e, k = key(e), old = null;
       try { old = sent[k] ? JSON.parse(sent[k])[0] : null; } catch (er) { old = null; }
       if (!e.daten) return;
-      if (e.typ === 'task') {
+      // Zuweisungen und @-Erwähnungen benachrichtigt der Server selbst (zuverlässig, auch per Mail)
+      if (e.typ === 'task' && false) {
         var x = e.daten;
         if (x.owner && x.owner !== me.kuerzel && uid(x.owner) && (!old || old.owner !== x.owner))
           mk(x.owner, 'zuweisung', me.kuerzel + ' hat dir eine Aufgabe gegeben: ' + x.title, 'Aufgabe „' + x.title + '“' + (x.proj && x.proj !== 'Ohne Projekt' ? ' im Projekt „' + x.proj + '“' : '') + (x.due ? ', fällig ' + x.due.slice(8, 10) + '.' + x.due.slice(5, 7) + '.' : '') + '.', x.proj, { task: x.id });
@@ -117,7 +118,7 @@
         var mt = e.daten, wasW = (old && old.who) || [];
         (mt.who || []).forEach(function (w) { if (w !== me.kuerzel && uid(w) && wasW.indexOf(w) < 0)
           mk(w, 'besprechung', me.kuerzel + ' lädt dich ein: ' + mt.title, 'Am ' + mt.day.slice(8, 10) + '.' + mt.day.slice(5, 7) + '.' + mt.day.slice(0, 4) + ' um ' + mt.time + (mt.proj && mt.proj !== 'Ohne Projekt' ? ' · Projekt „' + mt.proj + '“' : '') + ((mt.agenda || []).length ? ' · Tagesordnung: ' + mt.agenda.join(', ') : '') + '. Steht unter Meine Arbeit › Besprechungen.', mt.proj, { mtg: mt.id }); });
-      } else if (e.typ === 'st_comments') {
+      } else if (e.typ === 'st_comments' && false) {
         var oldS = (old || []).map(function (z) { return JSON.stringify(z); });
         (e.daten || []).forEach(function (cm) {
           if (oldS.indexOf(JSON.stringify(cm)) >= 0) return;
