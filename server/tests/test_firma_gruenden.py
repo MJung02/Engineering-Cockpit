@@ -5,6 +5,7 @@ from conftest import neuer_nutzer
 
 def test_gruenden_und_admin_werden(admin):
     a, ua = admin
+    db.set_setting('firmen_selbst', '1')   # Standard: nur der Haupt-Admin legt Firmen an
     c, u = neuer_nutzer('Gina Gründer')
     r = c.post('/api/v1/firma/gruenden', json={'name': 'Gründer Anlagenbau GmbH'})
     assert r.status_code == 200, r.text
@@ -23,4 +24,10 @@ def test_name_pflicht_und_abschaltbar():
     try:
         assert c.post('/api/v1/firma/gruenden', json={'name': 'Gesperrt GmbH'}).status_code == 403
     finally:
-        db.set_setting('firmen_selbst', '1')
+        db.set_setting('firmen_selbst', '0')
+
+
+def test_standard_nur_hauptadmin():
+    c, u = neuer_nutzer('Paula Privat')
+    assert c.get('/api/v1/auth/ich').json()['firma_gruenden'] is False
+    assert c.post('/api/v1/firma/gruenden', json={'name': 'Privat GmbH'}).status_code == 403

@@ -126,8 +126,10 @@ def registrieren(resp: Response, request: Request, body: dict = Body(...)):
             prob = auth.invite_problem(inv, email)
             if prob:
                 raise HTTPException(403, prob)
+    if body.get('zustimmung') is not True:
+        raise HTTPException(400, 'Bitte bestätige, dass du die Datenschutzerklärung und die Nutzungsbedingungen gelesen hast.')
     ohne_haupt = not (db.get_setting('hauptadmin', '') or '').strip()
-    u = auth.create_user(email, name, pw, 'admin' if first and ohne_haupt else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer'))
+    u = auth.create_user(email, name, pw, 'admin' if first and ohne_haupt else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer'), zustimmung=True)
     if inv:
         auth.use_invite(inv['code'])
         if inv.get('firma_id'):
@@ -167,7 +169,8 @@ def abmelden(request: Request, resp: Response):
 
 @app.get('/api/v1/auth/ich')
 def ich(u=Depends(current_user)):
-    return {'benutzer': auth.user_public(u), 'freigeber': freigeber(u)}
+    return {'benutzer': auth.user_public(u), 'freigeber': freigeber(u),
+            'firma_gruenden': db.get_setting('firmen_selbst', '0') == '1' or auth.ist_hauptadmin(u)}
 
 
 @app.post('/api/v1/auth/passwort')
@@ -277,7 +280,7 @@ async def sso_rueckruf(k: str, request: Request):
                     raise sso.SsoFehler('Mit dieser Adresse ist hier keine Registrierung möglich (nur ' + sso.einstellungen().get('domains') + ').')
                 name = (info.get('name') or '').strip() or email.split('@')[0].replace('.', ' ').title()
                 rolle = 'admin' if first and not (db.get_setting('hauptadmin', '') or '').strip() else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer')
-                u = auth.create_user(email, name, secrets.token_urlsafe(24) + 'a1', rolle)
+                u = auth.create_user(email, name, secrets.token_urlsafe(24) + 'a1', rolle, zustimmung=True)  # Hinweis steht an den Anmelde-Knöpfen
                 auth.sso_link(k, info['sub'], u['id'], email)
                 if inv:
                     auth.use_invite(inv['code'])
@@ -902,7 +905,7 @@ def admin_firmen(u=Depends(admin_user)):
 def firma_gruenden(body: dict = Body(...), u=Depends(current_user)):
     """Selbstbedienung: Eine Privatperson legt einen Firmenbereich an und wird dessen Admin.
     Domains (für Microsoft-SSO) bestätigt danach der Haupt-Admin der Plattform."""
-    if db.get_setting('firmen_selbst', '1') != '1':
+    if db.get_setting('firmen_selbst', '0') != '1' and not auth.ist_hauptadmin(u):
         raise HTTPException(403, 'Firmenbereiche legt auf dieser Plattform der Betreiber an. Bitte dort anfragen.')
     if u.get('firma_id'):
         raise HTTPException(400, 'Du gehörst schon zu einer Firma.')
@@ -1139,6 +1142,11 @@ def impressum_seite():
 @app.get('/datenschutz', response_class=HTMLResponse)
 def datenschutz_seite():
     return HTMLResponse(recht.seite('datenschutz'), headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/nutzungsbedingungen', response_class=HTMLResponse)
+def nutzungsbedingungen_seite():
+    return HTMLResponse(recht.seite('nutzungsbedingungen'), headers={'Cache-Control': 'no-cache'})
 
 
 @app.get('/api/v1/admin/recht')

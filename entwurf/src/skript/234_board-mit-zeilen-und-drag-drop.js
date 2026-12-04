@@ -39,7 +39,7 @@
             drop: this.dropOn(key, id => { const x = TASK[id]; if (laneMode === 'person' && ownerOf(x) !== ln.key) this.reassign(id, ln.key); if (BOARD.colOf(x) !== cn) BOARD.to(id, cn); }),
             cards: items.filter(x => BOARD.colOf(x) === cn).sort(byDue).map(cardOf),
             ...(() => { const qk = 'mv|' + mvCtx + '|' + ln.key + '|' + cn, ad = s.qa === qk; return { adding: ad, notAdding: !ad, add: () => this.setState({ qa: qk, qaText: '' }),
-              save: qaSave(qk, { proj: qaProj(ln.key), bucket: mvPk === 'rl2' && mvProj ? RLB[cn] : cn, owner: laneMode === 'person' ? ln.key : 'Du', due: '2026-11-20' }) }; })() }; }) };
+              save: qaSave(qk, { proj: qaProj(ln.key), bucket: mvPk === 'rl2' && mvProj ? RLB[cn] : cn, owner: laneMode === 'person' ? ln.key : 'Du', due: TODAY_ISO }) }; })() }; }) };
     });
     const mvCols = BOARD.cols.map(([cn, color, label]) => {
       const items = ctxWeek.filter(x => BOARD.colOf(x) === cn), h = items.reduce((a, x) => a + estOf(x), 0);

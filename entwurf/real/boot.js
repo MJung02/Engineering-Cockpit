@@ -35,7 +35,7 @@
       : st.ersterStart ? 'Du bist die erste Person hier und wirst Admin. Lege dein Konto an.'
       : reg ? (invTxt || 'Kostenlos und sofort nutzbar. Projekte teilst du per Einladungslink.') + (reg ? ' Passwort: mindestens 10 Zeichen, Buchstaben und eine Ziffer.' : '')
       : invTxt;
-    $('lg-name-row').hidden = !reg;
+    $('lg-name-row').hidden = !reg; $('lg-ok-row').hidden = !reg;
     $('lg-email-row').hidden = reset || (login && pwStep);
     $('lg-who').hidden = !(login && pwStep); $('lg-who-mail').textContent = $('lg-email').value;
     var fs = window.__ecFirmSso; $('lg-firmsso').hidden = !(login && pwStep && fs);
@@ -67,6 +67,7 @@
       if (login && !pwStep && !pw) { pwStep = true; window.__ecFirmSso = null; ecSync.req('GET', 'auth/anmeldewege?email=' + encodeURIComponent(email)).then(function (r) { window.__ecFirmSso = r && r.firma ? r : null; }, function () { }).then(function () { show('login', st); setTimeout(function () { $('lg-pw').focus(); }, 20); }); return; }
       if (reg && $('lg-name').value.trim().length < 3) { msg.textContent = 'Bitte Vor- und Nachnamen eingeben.'; $('lg-name').focus(); return; }
       if ((reg || reset) && pw !== $('lg-pw2').value) { msg.textContent = 'Die Passwörter stimmen nicht überein.'; return; }
+      if (reg && !$('lg-ok').checked) { msg.textContent = 'Bitte bestätige Datenschutzerklärung und Nutzungsbedingungen.'; $('lg-ok').focus(); return; }
       $('lg-go').disabled = true;
       if (forgot) {
         ecSync.req('POST', 'auth/passwort-vergessen', { email: email }).then(function (r) { msg.className = 'ok'; msg.textContent = r.hinweis; })
@@ -80,7 +81,7 @@
         }).catch(function (er) { msg.textContent = er.message; $('lg-go').disabled = false; });
         return;
       }
-      var body = reg ? { email: email, name: $('lg-name').value.trim(), passwort: pw, einladung: inv ? inv.code : null } : { email: email, passwort: pw };
+      var body = reg ? { email: email, name: $('lg-name').value.trim(), passwort: pw, einladung: inv ? inv.code : null, zustimmung: true } : { email: email, passwort: pw };
       ecSync.req('POST', reg ? 'auth/registrieren' : 'auth/anmelden', body).then(function (r) { if (reg) start(r.benutzer, inv, r); else startWithInvite(r.benutzer, inv); })
         .catch(function (er) { msg.textContent = er.message + (login && er.status === 401 ? ' Noch kein Konto? Unten auf „Registrieren“.' : ''); $('lg-go').disabled = false; if (login) $('lg-pw').select(); });
     };
@@ -106,7 +107,7 @@
     document.body.classList.toggle('ec-is-admin', !!(me && (me.hauptadmin || (f && f.rolle === 'admin'))));
   }
   function start(me, inv, regResult) {
-    ecSync.req('GET', 'auth/ich').then(function (r) { applyAccount(r.benutzer, r.freigeber); start2(r.benutzer, inv, regResult); }, function () { applyAccount(me, ''); start2(me, inv, regResult); });
+    ecSync.req('GET', 'auth/ich').then(function (r) { window.ecDarfGruenden = !!r.firma_gruenden; applyAccount(r.benutzer, r.freigeber); start2(r.benutzer, inv, regResult); }, function () { applyAccount(me, ''); start2(me, inv, regResult); });
   }
   function start2(me, inv, regResult) {
     $('login').hidden = true; $('app').hidden = false; $('app').innerHTML = '<div id="dc-loading">Daten werden geladen …</div>';

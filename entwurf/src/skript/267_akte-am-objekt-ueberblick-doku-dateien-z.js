@@ -31,6 +31,7 @@
     const invAll = akAll('inv'), invSum = invAll.reduce((a, x) => a + x[1], 0);
     const amtNum = parseFloat(String(s.akAmt || '').replace(/\./g, '').replace(',', '.')) || 0;
     const fmtE = v => v.toLocaleString('de-DE', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
+    const akEstSet = v => { if (akKind !== 'task') return; v = Math.max(0.5, Math.min(999, Math.round((+v || 0) * 2) / 2)); delete EST[akObj.id]; akObj.est = v; this.setState({ rev: (s.rev || 0) + 1, akMsg: 'Schätzung jetzt ' + v.toLocaleString('de-DE') + ' h. Kapazität und Mein Tag rechnen neu.' }); };
     const ak = {
       descShown: akObj && akObj.desc ? akObj.desc : 'Noch keine Beschreibung. Mit ✎ schreiben.', descText: akObj ? (akObj.desc || '') : '', descEditing: !!akObj && s.descEdit === akKey, descView: !(akObj && s.descEdit === akKey),
       descStart: () => this.setState({ descEdit: akKey }), descDone: () => this.setState({ descEdit: null, akMsg: 'Beschreibung gespeichert.' }),
@@ -58,8 +59,9 @@
       bookedW: pct(Math.min(100, akEst ? tSum / akEst * 100 : 0)), bookedBg: tSum > akEst ? RED : accent,
       estNote: tSum > akEst ? 'Mehr gebucht als geschätzt. Schätzung anpassen oder Grund dokumentieren.' : 'Noch ' + (Math.round((akEst - tSum) * 10) / 10).toLocaleString('de-DE') + ' h bis zur Schätzung.',
       estEditable: akKind === 'task', estFixed: akKind === 'node', estFixedNote: 'Summe der Aufgaben dieses Meilensteins. Schätzung an den Aufgaben ändern.',
-      estMinus: () => { if (akKind !== 'task') return; EST[akObj.id] = Math.max(0.5, akEst - 0.5); this.setState({ rev: (s.rev || 0) + 1, akMsg: 'Schätzung jetzt ' + EST[akObj.id].toLocaleString('de-DE') + ' h. Kapazität und Mein Tag rechnen neu.' }); },
-      estPlus: () => { if (akKind !== 'task') return; EST[akObj.id] = akEst + 0.5; this.setState({ rev: (s.rev || 0) + 1, akMsg: 'Schätzung jetzt ' + EST[akObj.id].toLocaleString('de-DE') + ' h. Kapazität und Mein Tag rechnen neu.' }); },
+      estVal: akEst, estInput: e => { const v = parseFloat(String(e && e.target ? e.target.value : '').replace(',', '.')); if (v > 0) akEstSet(v); },
+      estMinus: () => akEstSet(akEst - 0.5),
+      estPlus: () => akEstSet(akEst + 0.5),
       times: tList.slice().reverse().map(([day, who, h, note]) => ({ day, who, h: h.toLocaleString('de-DE') + ' h', note: note || '–', ini: ini(who), av: AV[who] || '#5C5C5C' })), noTimes: tList.length === 0,
       tHours: [0.5, 1, 1.5, 2, 3, 4].map(h => pk3(s.akH === h, h.toLocaleString('de-DE') + ' h', () => this.setState({ akH: h }))),
       tDays: [['heute', 'heute ' + TODAY_DM + ''], ['gestern', 'Do 12.11.'], ['mi', 'Mi 11.11.']].map(([k, l]) => pk3(s.akD === k, l, () => this.setState({ akD: k }))),
@@ -163,6 +165,7 @@
       const shareH = estOf0(x) / (1 + co.length);
       p = Object.assign(p, {
         dueIso: x.due, setDue: e => this.setDue(x.id, e && e.target ? e.target.value : ''),
+        dueTime: x.dueTime || '', setDueTime: e => { const v = e && e.target ? e.target.value : ''; if (/^\d\d:\d\d$/.test(v)) x.dueTime = v; else delete x.dueTime; this.setState({ rev: (this.state.rev || 0) + 1, pMsg: '„' + x.title + '“ fällig ' + fmt(D(x.due)) + (x.dueTime ? ' um ' + x.dueTime + ' Uhr' : ' (ganztägig)') + '.' }); },
         ...(() => { const dr = (s.dueReq || {})[x.id], rl = this.dueRule(x, null), F2 = d0 => fmt(D(d0));
           return { dueHint: rl.hint, showPlan: rl.proj, planIso: this.planOf(x), setPlan: e => this.setPlan(x.id, e && e.target ? e.target.value : ''),
             planNote: this.planOf(x) !== x.due ? 'Dein Arbeitstag. Die Fälligkeit bleibt die Zusage im Projekt.' : 'Wann du daran arbeitest: nur dein Plan, ohne Freigabe.',
@@ -184,7 +187,7 @@
           onSend: v => this.setState({ wait: Object.assign({}, this.state.wait, { [x.id]: { who: wd.who, why: v || (w ? w.why : ''), until: wd.until, since: w ? w.since : TODAY_DM } }), waitAsk: null, waitEdit: null, pMsg: wd.who + ' sieht in der Aufgabe, dass du wartest.' }) }) : noCmp,
         waitChange: () => this.setState({ waitEdit: x.id }), waitNudge: () => this.setState({ pMsg: 'Nachricht an ' + (w ? w.who : '') + ' gesendet: „Kurze Erinnerung: ' + x.title + '. Wie ist der Stand?“ Steht auch unten im Verlauf.', comments: Object.assign({}, s.comments, { [x.id]: (s.comments[x.id] || []).concat([['Du', 'gerade eben', 'Erinnerung an ' + (w ? w.who : '') + ': Wie ist der Stand?']]) }) }),
         comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ini(who), av: AV[who] || '#5C5C5C' })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
-        cmCmp: cmp('cm:' + x.id, { always: true, title: 'Kommentar oder Nachricht', ph: 'Schreiben … @ benachrichtigt Personen und Teams', chips: mentionable.map(n2 => '@' + n2), send: 'Senden', err: 'Bitte etwas schreiben.',
+        cmCmp: cmp('cm:' + x.id, { always: true, title: 'Kommentar oder Nachricht', ph: 'Schreiben … mit @Name erwähnen (Vorschläge erscheinen beim Tippen)', chips: mentionable.map(n2 => '@' + (typeof ecMentionName === 'function' ? ecMentionName(n2) : n2)), send: 'Senden', err: 'Bitte etwas schreiben.',
           onSend: v => this.setState({ comments: Object.assign({}, this.state.comments, { [x.id]: (this.state.comments[x.id] || []).concat([['Du', 'gerade eben', v]]) }), pMsg: /@/.test(v) ? 'Gesendet. Erwähnte Personen bekommen eine Nachricht im Posteingang.' : 'Kommentar gespeichert. Alle Beteiligten sehen ihn an der Aufgabe.' }) }),
         hasPMsg: !!s.pMsg, pMsgText: s.pMsg || ''
       });

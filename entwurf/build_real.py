@@ -68,11 +68,12 @@ LOGIN = '''<div id="login" hidden>
     <div id="lg-email-row" class="lg-field"><input id="lg-email" type="email" autocomplete="username" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse"></div>
     <div id="lg-pw-row" class="lg-field"><input id="lg-pw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"></div>
     <div id="lg-pw2-row" class="lg-field"><input id="lg-pw2" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen"></div>
+    <label id="lg-ok-row" class="lg-ok"><input id="lg-ok" type="checkbox"> <span>Ich habe die <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und die <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a> gelesen und bin einverstanden.</span></label>
     <button id="lg-forgot" type="button" class="lg-link lg-left">Passwort vergessen?</button>
     <div id="lg-msg" role="alert"></div>
     <button id="lg-go" type="submit">Weiter</button>
     <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
-    <p class="lg-alt" style="font-size:12px">Mit der Registrierung gilt die <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a class="ec-dl" href="https://github.com/MJung02/Engineering-Cockpit/releases/latest" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
+    <p class="lg-alt" style="font-size:12px">Mit der Anmeldung über Google, Apple, Facebook oder Microsoft gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a class="ec-dl" href="https://github.com/MJung02/Engineering-Cockpit/releases/latest" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
     <div id="lg-sso" hidden></div>
     <p class="lg-foot">Engineering Cockpit · Version 1.0</p>
   </form>
@@ -95,6 +96,7 @@ body{background:#FFFFFF}
 .lg-link{border:0;background:none;color:#0F6CBD;font:inherit;cursor:pointer;padding:0}.lg-link:hover{text-decoration:underline}
 .lg-left{align-self:flex-start;font-size:14px}
 .lg-alt{margin:2px 0 0;text-align:center;font-size:14px;color:#424242}
+.lg-ok{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;text-align:left;cursor:pointer}.lg-ok input{margin-top:2px;width:16px;height:16px;flex-shrink:0}.lg-ok[hidden]{display:none}
 #lg-msg{color:#C50F1F;font-size:14px;font-weight:600}#lg-msg:empty{display:none}#lg-msg.ok{color:#0E700E}
 #lg-sso{display:flex;flex-direction:column;gap:10px}
 .lg-or{display:flex;align-items:center;gap:12px;color:#616161;font-size:12px;margin:10px 0 4px;text-transform:uppercase}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#D1D1D1}

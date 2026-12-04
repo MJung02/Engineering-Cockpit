@@ -50,7 +50,7 @@ def test_einladung_und_fremdes_privates():
     assert ('task', 'TE1') in ids and ('task', 'TE2') not in ids
     r = b.post('/api/v1/sync', json={'aenderungen': [{'typ': 'task', 'id': 'TE2', 'privat': True, 'daten': {'title': 'gekapert'}}]}).json()
     assert r['abgelehnt'] == 1 or objekte(a)[0][('task', 'TE2')]['daten']['title'] == 'geheim'
-    r = TestClient(main.app).post('/api/v1/auth/registrieren', json={'email': 'zweimal@test.de', 'name': 'Zwei Mal', 'passwort': 'Geheim123!x', 'einladung': code})
+    r = TestClient(main.app).post('/api/v1/auth/registrieren', json={'email': 'zweimal@test.de', 'name': 'Zwei Mal', 'passwort': 'Geheim123!x', 'einladung': code, 'zustimmung': True})
     assert r.status_code == 403
 
 

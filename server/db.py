@@ -151,6 +151,8 @@ SCHEMA = [
         zuletzt TIMESTAMP NULL,
         widerrufen SMALLINT NOT NULL DEFAULT 0)""",
     """CREATE UNIQUE INDEX IF NOT EXISTS ix_api_schluessel_hash ON api_schluessel(hash)""",
+    # Einwilligung in Datenschutzerklärung und Nutzungsbedingungen (Zeitpunkt, Nachweis nach Art. 7 Abs. 1 DSGVO)
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS zustimmung_am TIMESTAMP NULL""",
 ]
 
 

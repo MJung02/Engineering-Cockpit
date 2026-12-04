@@ -24,7 +24,7 @@ def _iso(v):
 
 def export(uid):
     with db.tx() as cur:
-        u = db.rows(cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login, firma_id, firma_rolle FROM benutzer WHERE id = ?', uid))[0]
+        u = db.rows(cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login, firma_id, firma_rolle, zustimmung_am FROM benutzer WHERE id = ?', uid))[0]
         mitglied = db.rows(cur.execute('SELECT projekt, rolle FROM projekt_mitglied WHERE benutzer_id = ? ORDER BY projekt', uid))
         obj = db.rows(cur.execute(
             "SELECT typ, id, projekt, privat, daten, geaendert FROM objekte WHERE geloescht = 0 AND "

@@ -449,7 +449,7 @@ const PCOLORS = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#C50F1F', '#107C10
 const KO0 = { status: 'offen', pl: 'M. Yilmaz', due: '2027-01-15', date: '2027-01-12', time: '10:00', dur: 2, place: 'Besprechungsraum 2', ppl: ['M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller', 'E. Lang'], agenda: {},
   goal: 'Roboterzelle Linie 3 erkennt Teile per Kamera und wechselt den Greifer ohne Werkzeug, damit die Umrüstzeit sinkt.', ef: [], us: [], out: [], risks: [], model: null, vorlage: null, invited: false };
 const NT_PROJ = ['Ohne Projekt', 'SM42 Schraubstation', 'Retrofit Linie 2', 'Prüfstand Drehmoment', 'Instandhaltung Halle 2'];
-const NT_H = [2, 4, 8, 16];
+const NT_H = [0.5, 1, 2, 4, 8];
 const REQ_ME = [
   { id: 'q1', from: 'M. Yilmaz', title: 'IBN-Checkliste Roboterzelle L3 übernehmen', proj: 'ohne Projekt', h: 4, due: '19.11.', kind: 'team' },
   { id: 'q2', from: 'R. Fischer', title: 'Greifer-Parameter Roboterzelle L3 prüfen', proj: 'ohne Projekt', h: 3, due: '18.11.', kind: 'extern' },

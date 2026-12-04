@@ -93,7 +93,7 @@ def all_users():
         return db.rows(cur)
 
 
-def create_user(email, name, pw, rolle='nutzer'):
+def create_user(email, name, pw, rolle='nutzer', zustimmung=False):
     uid = uuid.uuid4().hex[:16]
     k = kuerzel_of(name)
     with db.tx() as cur:
@@ -102,7 +102,8 @@ def create_user(email, name, pw, rolle='nutzer'):
         while k in taken or k == 'Du':
             k = base + ' (' + str(i) + ')'
             i += 1
-        cur.execute('INSERT INTO benutzer (id, email, name, kuerzel, pw_hash, rolle) VALUES (?, ?, ?, ?, ?, ?)', uid, email.strip(), name.strip(), k, hash_pw(pw), rolle)
+        cur.execute('INSERT INTO benutzer (id, email, name, kuerzel, pw_hash, rolle, zustimmung_am) VALUES (?, ?, ?, ?, ?, ?, ' + ('jetzt_utc()' if zustimmung else 'NULL') + ')',
+                    uid, email.strip(), name.strip(), k, hash_pw(pw), rolle)
     return find_user(uid=uid)
 
 

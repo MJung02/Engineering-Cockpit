@@ -79,7 +79,7 @@ def neuer_nutzer(name=None, einladung=None):
     """Registriert eine neue Person und gibt (Client, Benutzer) zurück."""
     c = TestClient(main.app)
     nm = name or 'Test ' + uuid.uuid4().hex[:6]
-    body = {'email': uuid.uuid4().hex[:10] + '@test.de', 'name': nm, 'passwort': 'Geheim123!x'}
+    body = {'email': uuid.uuid4().hex[:10] + '@test.de', 'name': nm, 'passwort': 'Geheim123!x', 'zustimmung': True}
     if einladung:
         body['einladung'] = einladung
     r = c.post('/api/v1/auth/registrieren', json=body)

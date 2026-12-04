@@ -995,7 +995,7 @@ function ecDsgVals(app) {
 function ecFirmaVals(app) {
   const s = app.state, f = (window.ecMe && window.ecMe.firma) || null;
   return {
-    drin: !!f, frei: !f, name: f ? f.name : '', rolle: f ? (f.rolle === 'admin' ? 'Admin' : 'Mitglied') : '',
+    drin: !!f, frei: !f && !!window.ecDarfGruenden, gesperrt: !f && !window.ecDarfGruenden, name: f ? f.name : '', rolle: f ? (f.rolle === 'admin' ? 'Admin' : 'Mitglied') : '',
     wert: s.fgrName || '', msg: s.fgrMsg || '',
     setWert: e => app.setState({ fgrName: e && e.target ? e.target.value : '', fgrMsg: '' }),
     go: () => {
@@ -1054,3 +1054,53 @@ function ecGitVals(app, pk) {
       : 'GitHub › Repository › Settings › Webhooks › Add webhook: Payload URL und Secret eintragen, Content type „application/json“, Ereignisse „Pushes“, „Pull requests“ und „Branch or tag creation“, speichern.'
   };
 }
+
+// ---------- @-Erwähnung: Vorschlagsliste wie in Teams/Outlook („Nachname, Vorname“, filtert beim Tippen) ----------
+function ecNV(name) { var t = String(name || '').trim().split(/\s+/); return t.length > 1 ? t[t.length - 1] + ', ' + t.slice(0, -1).join(' ') : (t[0] || ''); }
+function ecMentionName(k) { var u = (window.EC_USERS || []).filter(function (x) { return x.kuerzel === k || x.name === k; })[0]; return u && u.name ? ecNV(u.name) : k; }
+(function () {
+  if (typeof document === 'undefined') return;
+  var box = null, list = [], idx = 0, feld = null, start = -1;
+  function leute() { return (window.EC_USERS || []).filter(function (u) { return !u.ich && u.name; }); }
+  function zu() { if (box) box.style.display = 'none'; list = []; feld = null; }
+  function treffer(q) {
+    var w = q.toLowerCase().replace(',', ' ').split(/\s+/).filter(Boolean);
+    return leute().filter(function (u) { var hay = (u.name + ' ' + (u.kuerzel || '') + ' ' + (u.email || '')).toLowerCase().split(/[\s.@]+/);
+      return w.every(function (x) { return hay.some(function (h) { return h.indexOf(x) === 0; }); }); })
+      .sort(function (a, b) { return ecNV(a.name).localeCompare(ecNV(b.name), 'de'); }).slice(0, 8);
+  }
+  function zeigen(el) {
+    if (!box) { box = document.createElement('div'); box.setAttribute('role', 'listbox'); box.className = 'ec-at';
+      box.style.cssText = 'position:fixed;z-index:99999;min-width:240px;max-width:340px;background:var(--ec-surface,#fff);color:inherit;border:1px solid #8a8886;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;font-size:13px';
+      box.addEventListener('mousedown', function (e) { var it = e.target.closest('[data-i]'); if (it) { e.preventDefault(); waehlen(+it.getAttribute('data-i')); } });
+      document.body.appendChild(box); }
+    var bg = getComputedStyle(document.body).backgroundColor; box.style.background = bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#fff';
+    box.innerHTML = list.map(function (u, i) { return '<div data-i="' + i + '" role="option" aria-selected="' + (i === idx) + '" style="padding:6px 8px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;' + (i === idx ? 'background:rgba(15,108,189,.14)' : '') + '"><b>' + ecNV(u.name).replace(/</g, '&lt;') + '</b><span style="opacity:.65">' + String(u.kuerzel || '').replace(/</g, '&lt;') + '</span></div>'; }).join('');
+    var r = el.getBoundingClientRect(); box.style.left = Math.max(4, r.left) + 'px';
+    var unten = r.bottom + 4, hoch = list.length * 32 + 10; box.style.top = (unten + hoch > innerHeight ? Math.max(4, r.top - hoch - 4) : unten) + 'px'; box.style.display = 'block';
+  }
+  function waehlen(i) {
+    var u = list[i]; if (!u || !feld) return zu(); var el = feld, v = el.value, pos = el.selectionStart, ins = '@' + ecNV(u.name) + ' ';
+    var neu = v.slice(0, start) + ins + v.slice(pos);
+    var set = Object.getOwnPropertyDescriptor(el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, 'value').set; set.call(el, neu);
+    el.dispatchEvent(new Event('input', { bubbles: true })); var p = start + ins.length; zu();
+    setTimeout(function () { try { el.focus(); el.setSelectionRange(p, p); } catch (e) {} }, 0);
+  }
+  document.addEventListener('input', function (e) {
+    var el = e.target; if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && (el.type === 'text' || el.type === 'search')))) return;
+    var vor = el.value.slice(0, el.selectionStart || 0), m = /(^|[\s(])@([^@\n]{0,40})$/.exec(vor);
+    if (!m || !leute().length) return zu();
+    var q = m[2]; if (/\s\s|[.!?;:]$/.test(q) || q.split(/\s+/).length > 3) return zu();
+    list = treffer(q); if (!list.length) return zu();
+    feld = el; start = vor.length - q.length - 1; if (idx >= list.length) idx = 0; zeigen(el);
+  }, true);
+  window.addEventListener('keydown', function (e) {
+    if (!feld || !list.length || !box || box.style.display === 'none') return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { idx = (idx + (e.key === 'ArrowDown' ? 1 : list.length - 1)) % list.length; zeigen(feld); }
+    else if (e.key === 'Enter' || e.key === 'Tab') waehlen(idx);
+    else if (e.key === 'Escape') zu();
+    else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  document.addEventListener('focusout', function () { setTimeout(function () { if (feld && document.activeElement !== feld) zu(); }, 150); }, true);
+})();

@@ -24,7 +24,7 @@
     const nKind = !ctxPk && ['ms', 'gate', 'phase'].includes(nts.kind) ? 'aufgabe' : (nts.kind || 'aufgabe'), isNodeK = ['ms', 'gate', 'phase'].includes(nKind);
     const isoN = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
     const addDays = (iso, d) => { const x = D(iso); x.setDate(x.getDate() + d); return isoN(x); };
-    const NDATES = [['2026-11-20', '20.11.'], ['2026-11-27', '27.11.'], ['2026-12-04', '04.12.'], ['2026-12-18', '18.12.'], ['2027-01-15', '15.01.'], ['2027-02-26', '26.02.']];
+    const NDATES = [0, 7, 14, 28, 56, 98].map(n => { const d = new Date(TODAY.getTime() + n * DAY); const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); return [iso, n ? fmt(d) : 'Heute']; });
     const CHECKS = { 'Konstruktionsfreigabe': ['Zeichnungen freigegeben', 'Stückliste vollständig', 'Risikobeurteilung aktualisiert'], 'FAT': ['Prüfprotokoll vollständig', 'Mängelliste abgearbeitet', 'Dokumentation übergeben'], 'SAT / Abnahme': ['Abnahmeprotokoll unterschrieben', 'Einweisung der Bediener erfolgt', 'Restpunkte vereinbart'], 'Ohne Checkliste': [] };
     const phasesN = PTREE_OF[nPk].filter(n => n.type === 'phase' && !n.pd);
     const ownersN = (PMEMBERS[nPk] || []).map(m => m[0]).filter(n => n !== 'Kunde').concat(nKind === 'gate' ? ['Geschäftsführung', 'Kunde', 'Qualität'] : []);
@@ -48,7 +48,9 @@
       pqInfo: (q0 => q0 ? (h0 => h0 + ' Treffer' + (h0 > 8 ? ', die ersten 8. Genauer suchen, z. B. mit Abteilung.' : ''))(NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).length) : 'Vorschläge: dein Umfeld. Die Suche findet alle 500 Kollegen nach Name oder Abteilung.')((nts.pq || '').trim().toLowerCase()),
       people: ((q0 => q0 ? NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).slice(0, 8) : NT_PEOPLE.concat(nts.person && !NT_PEOPLE.includes(nts.person) ? [nts.person] : []))((nts.pq || '').trim().toLowerCase())).map(n => Object.assign(pick(nts.person === n, n, { person: n }), { name: n, ini: ini(n), av: AV[n] || accent, boss: (TEAM_OF[n] === TEAM_OF['Du'] ? 'Dein Team' : 'Team ' + TEAM_OF[n]) + ' · Chef: ' + (BOSS[n] === 'Du' ? 'du' : BOSS[n]), load: (LOAD47[n] || 50) + ' %', loadColor: (LOAD47[n] || 50) >= 90 ? '#A33F06' : t.text })),
       projs: (ctxPk ? [PNAME_OF[ctxPk]] : NT_PROJ).map(n => pick(nts.proj === n, n, { proj: n })),
-      hours: NT_H.map(h => pick(nts.h === h, h + ' h', { h })),
+      hVal: nts.h, setH: e => { const v = parseFloat(String(e && e.target ? e.target.value : '').replace(',', '.')); if (v > 0) this.setState({ nt: Object.assign({}, this.state.nt, { h: Math.max(0.5, Math.round(v * 2) / 2) }) }); },
+      dueTime: nts.dueTime || '', setDueTime: e => { const v = e && e.target ? e.target.value : ''; this.setState({ nt: Object.assign({}, this.state.nt, { dueTime: /^\d\d:\d\d$/.test(v) ? v : '' }) }); },
+      hours: NT_H.map(h => pick(nts.h === h, h.toLocaleString('de-DE') + ' h', { h })),
       steps: stepL.map((l, i) => stepOf(l, i, stepL.length)),
       flowTitle: FLOW[1], flowText: FLOW[2],
       loadText: toTeam ? 'Team ' + ntT.name + ' in KW 47: Ø ' + ldBefore + ' % → ' + ldAfter + ' % · ' + tOpen(ntTk) + ' Aufgaben warten schon im Team-Eingang' : 'Auslastung ' + (forOther ? target : 'du') + ' in KW 47: ' + ldBefore + ' % → ' + ldAfter + ' %' + (ldAfter > 100 ? ' · über der planbaren Zeit' : ''),
@@ -57,7 +59,7 @@
       parentLabel: nKind === 'phase' ? 'Wo einordnen?' : 'Gehört zu Phase',
       phases: [{ id: null, name: nKind === 'phase' ? 'Oberste Ebene (neue Phase)' : 'Ohne Phase' }].concat(phasesN).map(ph => pick((nts.parent || null) === ph.id, ph.id ? (nKind === 'phase' ? 'Arbeitspaket in „' + ph.name + '“' : ph.name) : ph.name, { parent: ph.id })),
       dateLabel: nKind === 'phase' ? 'Beginnt am' : 'Termin', dates: NDATES.map(([iso, l]) => pick(nts.date === iso, l, { date: iso })), dateIso: nts.date, setDate: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ nt: Object.assign({}, this.state.nt, { date: v }) }); },
-      dueIso: nts.due || '2026-11-20', setDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ nt: Object.assign({}, this.state.nt, { due: v }) }); },
+      dueIso: nts.due || TODAY_ISO, setDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ nt: Object.assign({}, this.state.nt, { due: v }) }); },
       coChips: (inProj && PK_OF[nts.proj] ? (PMEMBERS[PK_OF[nts.proj]] || []).map(m => m[0]).filter(n => n !== 'Kunde' && n !== target) : []).map(n => { const on = (nts.co || []).includes(n); return { label: (on ? '✓ ' : '+ ') + n, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: setNt({ co: on ? (nts.co || []).filter(c => c !== n) : (nts.co || []).concat([n]) }) }; }),
       hasCo: !!(inProj && PK_OF[nts.proj]),
       reps: ['nie', 'täglich', 'wöchentlich', 'monatlich', 'quartalsweise', 'jährlich', 'nach Betriebsstunden'].map(r => pick((nts.rep || 'nie') === r, r === 'nie' ? 'einmalig' : r, { rep: r })), repNote: (nts.rep || 'nie') === 'nie' ? '' : 'Das Cockpit legt die nächste Aufgabe automatisch an, sobald diese erledigt ist, und plant sie in Teamplanung und Kapazität ein.', hasRep: (nts.rep || 'nie') !== 'nie',
@@ -86,14 +88,14 @@
             mvMsg: n.kindLabel + ' „' + nodeTitle + '“ angelegt' + (par ? ' in „' + par.name + '“' : '') + ', ' + (nKind === 'phase' ? fmt(D(n.start)) + ' bis ' + fmt(D(n.end)) : 'Termin ' + fmt(D(n.end))) + ' · alle Projektmitglieder sehen es sofort.' + fitMsg });
         }
         const title = (nts.title || '').trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
-        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || '2026-11-20', bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
-        if (toTeam) { const due = nts.due || '2026-11-20', id = 'tq' + (s.rev || 0) + '_' + s.sent.length, need = nts.need && nts.need !== 'egal' ? nts.need + ' ≥ 3' : 'keine Vorgabe';
+        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || TODAY_ISO, dueTime: nts.dueTime || undefined, bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
+        if (toTeam) { const due = nts.due || TODAY_ISO, id = 'tq' + (s.rev || 0) + '_' + s.sent.length, need = nts.need && nts.need !== 'egal' ? nts.need + ' ≥ 3' : 'keine Vorgabe';
           const it = { id, type: 'Von dir', typeBg: '#5B2D90', title, needs: need, due: due.slice(8, 10) + '.' + due.slice(5, 7) + '.', dueIso: due, h: +nts.h || 4, suggest: 'Teamleitung ' + ntT.lead + ' verteilt', sug: ntT.lead, proj: nts.proj, from: 'Du', repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null };
           return this.setState({ rev: (s.rev || 0) + 1, teamAdd: Object.assign({}, s.teamAdd, { [ntTk]: ((s.teamAdd || {})[ntTk] || []).concat([it]) }),
-            sent: s.sent.concat([{ title, who: 'Team ' + ntT.name, proj: nts.proj, h: nts.h, status: 'team', boss: ntT.lead, tq: id }]), panel: null, nt: Object.assign({}, nts, { title: '' }),
+            sent: s.sent.concat([{ title, who: 'Team ' + ntT.name, proj: nts.proj, h: nts.h, due: nts.due || TODAY_ISO, status: 'team', boss: ntT.lead, tq: id }]), panel: null, nt: Object.assign({}, nts, { title: '' }),
             screen: 'teams', team: ntTk, tpH: 'woche', tpSel: id, tpMsg: '„' + title + '“ liegt im Team-Eingang von ' + ntT.name + '. ' + ntT.lead + ' wurde benachrichtigt und verteilt sie auf Person und Tag.' }); }
         const recNew = (nts.rep || 'nie') !== 'nie' && s.panel && s.panel.from === 'teams' ? { recurAdd: Object.assign({}, s.recurAdd, { [s.team]: ((s.recurAdd || {})[s.team] || []).concat([[title, nts.rep, target, +nts.h || 1, nts.rep]]) }) } : {};
-        this.setState(Object.assign(recNew, { rev: (s.rev || 0) + 1, sent: s.sent.concat([{ title, who: target, proj: nts.proj, h: nts.h, status: selfApproved ? 'aktiv' : (mode === 'team' ? 'annahme' : 'wartet'), boss: bossOf }]), panel: null, nt: Object.assign({}, nts, { title: '' }) },
+        this.setState(Object.assign(recNew, { rev: (s.rev || 0) + 1, sent: s.sent.concat([{ title, who: target, proj: nts.proj, h: nts.h, due: nts.due || TODAY_ISO, status: selfApproved ? 'aktiv' : (mode === 'team' ? 'annahme' : 'wartet'), boss: bossOf }]), panel: null, nt: Object.assign({}, nts, { title: '' }) },
           ctxPk ? { screen: 'projekt', proj: ctxPk, ptab: 'aufgaben' } : { screen: 'arbeit' }));
       }
     };
@@ -125,7 +127,7 @@
       if (ck) acts = [];
       return { title: q.title, from: q.from, ini: ini(q.from), av: AV[q.from] || accent, proj: q.proj, h: q.h + ' h', due: q.due, chip, acts, note, hasNote: !!note, cmp: ck ? cmp('rq:' + q.id + ':' + ck, RQC[ck]) : noCmp };
     });
-    const sent = s.sent.map(x => ({ title: x.title, sub: (x.who === 'Du' ? 'für dich' : 'für ' + x.who) + ' · ' + x.proj + ' · ' + x.h + ' h · fällig 20.11.',
+    const sent = s.sent.map(x => ({ title: x.title, sub: (x.who === 'Du' ? 'für dich' : 'für ' + x.who) + ' · ' + x.proj + ' · ' + String(x.h).replace('.', ',') + ' h · fällig ' + fmt(D(x.due || TODAY_ISO)),
       chip: x.status === 'aktiv' ? Object.assign({}, okChip, { label: x.who === 'Du' ? '✓ In Meine Arbeit' : (x.proj === 'Ohne Projekt' ? '✓ Freigegeben' : '✓ Zugewiesen') }) : Object.assign({}, waitChip, { label: x.status === 'annahme' ? 'Wartet auf Annahme durch ' + x.who : (x.status === 'team' ? (s.tplan[x.tq] ? '→ ' + s.tplan[x.tq].who + ', ' + s.tplan[x.tq].iso.slice(8, 10) + '.' + s.tplan[x.tq].iso.slice(5, 7) + '.' : 'Im Team-Eingang, ' + x.boss + ' verteilt') : 'Wartet auf Freigabe ' + x.boss) }) }));
     const reqLoad = [['KW 47', 92, 21], ['KW 48', 80, 0]].map(([kw, b, a]) => ({ kw, before: pct(b / 1.2), add: pct(a / 1.2), line: pct(100 / 1.2),
       label: a ? b + ' % → ' + (b + a) + ' %' : b + ' % (gleich)', color: b + a > 100 ? RED : t.text }));

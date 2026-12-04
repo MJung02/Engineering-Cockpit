@@ -26,3 +26,19 @@ def test_nur_hauptadmin(admin):
     c, _ = neuer_nutzer()
     assert c.get('/api/v1/admin/recht').status_code == 403
     assert c.post('/api/v1/admin/recht', json={'impressum': 'x'}).status_code == 403
+
+
+def test_nutzungsbedingungen_seite():
+    r = TestClient(main.app).get('/nutzungsbedingungen')
+    assert r.status_code == 200 and 'Nutzungsbedingungen' in r.text
+
+
+def test_registrierung_braucht_zustimmung():
+    import uuid
+    c = TestClient(main.app)
+    body = {'email': uuid.uuid4().hex[:10] + '@test.de', 'name': 'Ohne Zustimmung', 'passwort': 'Geheim123!x'}
+    r = c.post('/api/v1/auth/registrieren', json=body)
+    assert r.status_code == 400 and 'Datenschutz' in r.json().get('detail', r.text)
+    r = c.post('/api/v1/auth/registrieren', json=dict(body, zustimmung=True))
+    assert r.status_code == 200
+    assert c.get('/api/v1/ich/export').json()['konto']['zustimmung_am']
