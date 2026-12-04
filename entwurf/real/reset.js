@@ -871,7 +871,7 @@ function ecTodoChat(app, tx, parseTodo, makeTodo) {
 }
 
 // ================= Desktop-App: Outlook auf diesem PC (nur wenn window.ecDesktop da ist) =================
-const EC_DL = 'https://github.com/MJung02/Engineering-Cockpit/releases';
+const EC_DL = 'https://github.com/MJung02/Engineering-Cockpit/releases/latest';
 let ecOL = {}, ecOLs = { started: false, ok: false, version: '', err: '', at: 0 };
 function ecOlLoad(app) {
   const D0 = window.ecDesktop; if (!D0) return;

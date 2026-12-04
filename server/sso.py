@@ -75,7 +75,7 @@ def fertig(k, e=None):
     """Anbieter eingeschaltet und vollständig eingerichtet?"""
     e = e or einstellungen()
     c = e.get(k) or {}
-    if not c.get('aktiv') or not e.get('basis_url'):
+    if not c.get('aktiv') or not (e.get('basis_url') or CFG.get('basis_url')):
         return False
     if k == 'apple' and not apple_moeglich():
         return False
@@ -176,7 +176,7 @@ def fuer_email(email):
 
 def rueckruf_url(k, e=None):
     e = e or einstellungen()
-    return (e.get('basis_url') or 'https://<öffentliche-adresse>') + '/api/v1/auth/sso/' + k + '/rueckruf'
+    return ((e.get('basis_url') or CFG.get('basis_url')) or 'https://<öffentliche-adresse>') + '/api/v1/auth/sso/' + k + '/rueckruf'
 
 
 # ---------- signierter Zustand (Cookie) ----------

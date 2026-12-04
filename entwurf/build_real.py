@@ -72,7 +72,7 @@ LOGIN = '''<div id="login" hidden>
     <div id="lg-msg" role="alert"></div>
     <button id="lg-go" type="submit">Weiter</button>
     <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
-    <p class="lg-alt" style="font-size:12px">Mit der Registrierung gilt die <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a></p>
+    <p class="lg-alt" style="font-size:12px">Mit der Registrierung gilt die <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a class="ec-dl" href="https://github.com/MJung02/Engineering-Cockpit/releases/latest" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
     <div id="lg-sso" hidden></div>
     <p class="lg-foot">Engineering Cockpit · Version 1.0</p>
   </form>
@@ -107,6 +107,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 @media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>'''
 CSS = CSS.replace('</style>', '.ec-l1 .ec-thead,.ec-l1 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr)!important}.ec-l1 .ec-thead>:nth-child(n+4),.ec-l1 .ec-trow>:nth-child(n+4){display:none!important}.ec-l1 .ec-tlist,.ec-l2 .ec-tlist{min-width:0!important}.ec-l2 .ec-thead,.ec-l2 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr) 150px 130px!important}.ec-l2 .ec-thead>:nth-child(5),.ec-l2 .ec-thead>:nth-child(6),.ec-l2 .ec-thead>:nth-child(7),.ec-l2 .ec-trow>:nth-child(5),.ec-l2 .ec-trow>:nth-child(6),.ec-l2 .ec-trow>:nth-child(7){display:none!important}</style>', 1)
+CSS = CSS.replace('</style>', '.ec-desktop .ec-dl{display:none!important}</style>')
 CSS = CSS.replace('</style>', '.lg-firm-hint{padding:10px 12px;border-radius:10px;border:1px solid #C19C00;background:rgba(193,156,0,.08);font-size:13px;line-height:1.45;margin-bottom:10px}</style>', 1)
 CSS = CSS.replace('</style>', '''/* Touch-Geräte: Tippflächen mindestens 44 px (Handschuhe, Werkhalle); Desktop bleibt kompakt */
 @media (pointer: coarse) {
