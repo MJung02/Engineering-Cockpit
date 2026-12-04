@@ -181,21 +181,41 @@ def _zuweisung_und_erwaehnung(cur, user, typ, oid, pk, daten, alt, neu_msg):
                            pname, {'task': oid}, neu_msg)
     elif typ == 'st_comments' and isinstance(daten, list):
         alt_s = {json.dumps(z, sort_keys=True) for z in (alt or [])} if isinstance(alt, list) else set()
+        task, _ = _aufgabe(cur, oid, user['id'])
+        tt = (task or {}).get('title', '')
         for cm in daten:
             if json.dumps(cm, sort_keys=True) in alt_s:
                 continue
             text = cm[2] if isinstance(cm, list) and len(cm) > 2 else (cm.get('text') or cm.get('t') or '') if isinstance(cm, dict) else ''
-            gesehen = set()
+            gesehen = {user['id']}
             for treffer in ERWAEHNUNG.findall(str(text)):
                 p = _person(cur, user['id'], treffer) or _person(cur, user['id'], treffer.split()[0] if treffer.split() else '')
-                if p and p['id'] != user['id'] and p['id'] not in gesehen:
+                if p and p['id'] not in gesehen:
                     gesehen.add(p['id'])
-                    tr = cur.execute("SELECT daten FROM objekte WHERE typ = 'task' AND id = ? AND bereich = ''", oid).fetchone()
-                    try:
-                        tt = (json.loads(tr[0]) or {}).get('title', '') if tr and tr[0] else ''
-                    except ValueError:
-                        tt = ''
                     _nachricht(cur, user, p, 'erwaehnung', user['kuerzel'] + ' hat dich erwähnt' + (': ' + tt if tt else ''), str(text), '', {'task': oid} if tt else {}, neu_msg)
+            # Zuständige und Mitwirkende der Aufgabe erfahren von neuen Kommentaren (ohne Doppelte)
+            if task:
+                for k in [task.get('owner')] + list(task.get('co') or []):
+                    p = _person(cur, user['id'], k) if isinstance(k, str) else None
+                    if p and p['id'] not in gesehen:
+                        gesehen.add(p['id'])
+                        _nachricht(cur, user, p, 'kommentar', user['kuerzel'] + ' hat kommentiert: ' + tt, str(text), '', {'task': oid}, neu_msg)
+    elif typ == 'st_done' and daten is True and alt is not True:
+        task, ersteller = _aufgabe(cur, oid, user['id'])
+        if task and ersteller and ersteller != user['id']:
+            r = db.rows(cur.execute('SELECT id, kuerzel, name, email FROM benutzer WHERE id = ? AND aktiv = 1', ersteller))
+            if r:
+                _nachricht(cur, user, r[0], 'erledigt', user['kuerzel'] + ' hat erledigt: ' + (task.get('title') or 'Aufgabe'),
+                           'Die Aufgabe „' + (task.get('title') or '') + '“, die du angelegt hast, ist erledigt.', '', {'task': oid}, neu_msg)
+
+
+def _aufgabe(cur, oid, uid):
+    tr = cur.execute("SELECT daten, ersteller FROM objekte WHERE typ = 'task' AND id = ? AND bereich IN (?, '') ORDER BY bereich DESC LIMIT 1", oid, bereich_von(cur, uid)).fetchone()
+    try:
+        d = json.loads(tr[0]) if tr and tr[0] else None
+    except ValueError:
+        d = None
+    return (d if isinstance(d, dict) else None), (tr[1] if tr else None)
 
 
 def zusammenfuehren(basis, theirs, mine):
@@ -314,7 +334,7 @@ def push(user, changes):
                             typ, oid, ver, 'loeschen' if gel else ('neu' if not row else 'aendern'), user['id'], txt)
                 if typ == 'msg' and not row and not gel and an:
                     neu_msg.append((an, daten, user['id']))
-                if not gel and typ in ('task', 'st_comments'):
+                if not gel and typ in ('task', 'st_comments', 'st_done'):
                     _zuweisung_und_erwaehnung(cur, user, typ, oid, pk_eff, daten, alt, neu_msg)
                 if neues_projekt:
                     mitglied_dazu(cur, oid, user['id'], 'Owner'); meine.add(oid)

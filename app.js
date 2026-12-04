@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 04.12.2026 12:44 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 04.12.2026 12:53 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -5205,7 +5205,7 @@ function ecRegProject(u) {
 let EC_UKEYS = new Set();
 function ecIsProj(k) { return ['sm42', 'rl2', 'pd', 'ih'].includes(k) || EC_UKEYS.has(k); }
 // Posteingang aus echten Nachrichten füllen (state.ecMsgs, vom Abgleich geliefert)
-const EC_MSG_TYP = { zuweisung: ['freigabe', 'Aufgabe'], projekt: ['system', 'Projekt'], erwaehnung: ['erwaehnung', 'Erwähnung'], antrag: ['antrag', 'Antrag'], system: ['system', 'Hinweis'] };
+const EC_MSG_TYP = { zuweisung: ['freigabe', 'Aufgabe'], kommentar: ['erwaehnung', 'Kommentar'], erledigt: ['system', 'Erledigt'], projekt: ['system', 'Projekt'], erwaehnung: ['erwaehnung', 'Erwähnung'], antrag: ['antrag', 'Antrag'], system: ['system', 'Hinweis'] };
 function ecRel(iso) { if (!iso) return ''; const d = new Date(iso), m = Math.round((Date.now() - d) / 60000); if (m < 1) return 'gerade eben'; if (m < 60) return 'vor ' + m + ' Min.'; if (m < 60 * 24) return 'vor ' + Math.round(m / 60) + ' Std.'; return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.'; }
 function ecFillInbox(s) {
   const L = Object.values(s.ecMsgs || {}).filter(m => m && m.toMe).sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')));

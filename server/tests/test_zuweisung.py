@@ -63,3 +63,23 @@ def test_fremde_person_bekommt_nichts(team):
     m, x, ux = team['m'], team['x'], team['ux']
     senden(m, {'typ': 'task', 'id': 'TZW3', 'projekt': 'PZW', 'daten': {'title': 'geheim', 'owner': ux['kuerzel']}})
     assert ('task', 'TZW3') not in sicht(x) and not nachrichten(x, 'zuweisung')
+
+
+def test_kommentar_benachrichtigt_zustaendige(team):
+    m, h, um = team['m'], team['h'], team['um']
+    vorher = len(nachrichten(h, 'kommentar'))
+    senden(m, {'typ': 'st_comments', 'id': 'TZW2', 'projekt': 'PZW', 'daten': [[um['kuerzel'], '04.12. 11:00', 'Angebot liegt im Ordner']]})
+    k = nachrichten(h, 'kommentar')
+    assert len(k) == vorher + 1 and any('Angebot prüfen' in x['titel'] for x in k)
+    # wer erwähnt wird, bekommt nur die Erwähnung, nicht zusätzlich „kommentiert“
+    senden(m, {'typ': 'st_comments', 'id': 'TZW2', 'projekt': 'PZW', 'daten': [[um['kuerzel'], '04.12. 11:00', 'Angebot liegt im Ordner'], [um['kuerzel'], '04.12. 11:05', '@Hansen, Hendrik bitte bis Freitag']]})
+    assert len(nachrichten(h, 'kommentar')) == vorher + 1
+
+
+def test_erledigt_meldet_an_ersteller(team):
+    m, h = team['m'], team['h']
+    senden(h, {'typ': 'st_done', 'id': 'TZW2', 'projekt': 'PZW', 'daten': True})
+    e = nachrichten(m, 'erledigt')
+    assert len(e) == 1 and 'Angebot prüfen' in e[0]['titel']
+    senden(h, {'typ': 'st_done', 'id': 'TZW2', 'projekt': 'PZW', 'daten': True})   # nochmal: keine zweite Meldung
+    assert len(nachrichten(m, 'erledigt')) == 1
