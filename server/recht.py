@@ -38,50 +38,109 @@ Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor e
 
 VORLAGE_DATENSCHUTZ = """# Datenschutzerklärung
 
-## 1. Verantwortlicher
-[Name bzw. Firma, Anschrift, E-Mail] – siehe Impressum.
+## Auf einen Blick
+- Wir speichern, was du für deine Arbeit im Cockpit brauchst: dein Konto und die Inhalte, die du anlegst. Mehr nicht.
+- Keine Werbung, kein Tracking, keine Analyse-Cookies, kein Verkauf von Daten.
+- Server und Datenbank stehen in der EU (Frankfurt am Main bzw. EU-Rechenzentrum).
+- Die KI-Funktionen laufen auf unserem eigenen Server. Deine Inhalte trainieren kein KI-Modell.
+- Privatkonto: Wir sind für deine Daten verantwortlich. Firmenkonto: Deine Firma ist für die Arbeitsinhalte verantwortlich, wir verarbeiten sie in ihrem Auftrag (Auftragsverarbeitungsvertrag unter /avv).
+- Deine Daten lädst du jederzeit unter Profil › Meine Daten herunter; dort löschst du auch dein Konto.
+
+## 1. Wer verantwortlich ist
+Anbieter des Engineering Cockpit ist [Name bzw. Firma, Anschrift, E-Mail] (siehe Impressum).
 [Datenschutzbeauftragter, falls benannt: Name, Kontakt]
 
-## 2. Was das Engineering Cockpit verarbeitet
-- Konto: Name, E-Mail-Adresse, Passwort (nur als sicherer Hash), Kürzel, Firmenzugehörigkeit, Zeitpunkt der letzten Anmeldung.
-- Inhalte, die du anlegst: Projekte, Aufgaben, Termine, Kommentare, Dateien, Nachrichten.
-- Technisch notwendige Daten: IP-Adresse (kurzzeitig zum Schutz vor Missbrauch), Protokolle zu Fehlern.
-- Anmeldung über Google, Apple, Facebook oder Microsoft (nur wenn du das wählst): Kennung und E-Mail-Adresse beim jeweiligen Anbieter.
-- Abwesenheiten aus deinem Kalender (nur wenn du das wählst): Bei Google verbindest du deinen Kalender mit Lesezugriff; wir speichern einen verschlüsselten Zugangsschlüssel und lesen nur Termine, die nach Abwesenheit aussehen (Urlaub, krank, Dienstreise …), und übernehmen davon Zeitraum und Art. Bei Outlook und Apple Kalender liest die Desktop-App auf deinem Rechner. Mails werden dafür nicht gelesen. Die Verbindung kannst du jederzeit trennen.
+Wer für welche Daten verantwortlich ist, hängt davon ab, wie du das Cockpit nutzt:
+- Privatkonto (kostenloser Tarif ohne Firma): Wir sind Verantwortlicher im Sinne der DSGVO für alle Daten deines Kontos und deiner Projekte.
+- Firmenkonto (Tarife Team und Business sowie jede Firma im Cockpit): Für die Arbeitsinhalte – Projekte, Aufgaben, Kommentare, Dateien, Abwesenheiten, Zeiten – ist deine Firma verantwortlich. Wir verarbeiten sie nur nach ihren Weisungen als Auftragsverarbeiter (Art. 28 DSGVO). Fragen zu diesen Daten richtest du am besten an deine Firma; erreichen sie uns, leiten wir sie weiter.
+- Unabhängig vom Tarif sind wir selbst verantwortlich für die Daten, die wir für Betrieb und Vertrag brauchen: Anmeldedaten, Abrechnung, Support-Anfragen, Sicherheitsprotokolle und diese Website.
 
-## 3. Zwecke und Rechtsgrundlagen
-- Bereitstellung des Dienstes und deines Kontos: Art. 6 Abs. 1 lit. b DSGVO (Vertrag).
-- Sicherheit, Schutz vor Missbrauch, Fehlerbehebung: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse).
-- Für Firmenkonten verarbeiten wir Daten im Auftrag deines Arbeitgebers (Art. 28 DSGVO, Auftragsverarbeitungsvertrag).
+## 2. Welche Daten wir verarbeiten
+### Was du uns gibst
+- Konto und Profil: Name, E-Mail-Adresse, Passwort (nur als sicherer Hash, nie im Klartext), Kürzel, Profilangaben wie Rolle, Standort, Wochenarbeitszeit, Fähigkeiten und Einstellungen.
+- Inhalte: Projekte, Aufgaben, Termine, Kommentare, Dateien, Nachrichten, Abwesenheiten und alles, was du sonst im Cockpit anlegst.
+- Zustimmung: Zeitpunkt, zu dem du dieser Erklärung und den Nutzungsbedingungen zugestimmt hast.
+- Support und Feedback: was du uns schreibst, und deine Kontaktdaten für die Antwort.
+- Abrechnung (nur bei bezahlten Tarifen): Rechnungsempfänger, Rechnungsadresse, ggf. USt-IdNr., Tarif, Zahlungsstatus. Kartendaten und Kontodaten erfasst ausschließlich unser Zahlungsdienstleister [Name]; wir sehen sie nicht.
 
-## 4. Cookies
-Wir setzen nur ein technisch notwendiges Cookie für die Anmeldung (Sitzung). Es gibt keine Werbe- oder Analyse-Cookies und kein Tracking.
+### Was automatisch anfällt
+- Anmeldung: ein Sitzungs-Cookie. Ohne „Angemeldet bleiben“ endet die Sitzung mit dem Browser, spätestens nach 12 Stunden; mit Häkchen nach 14 Tagen. Beim Abmelden wird sie sofort ungültig.
+- Schutz vor Missbrauch: die IP-Adresse bei Anmelde-, Registrier- und Passwortanfragen, nur im Arbeitsspeicher des Servers und höchstens eine Stunde lang.
+- Technische Protokolle: Zeitpunkt, aufgerufene Schnittstelle und Fehlermeldungen, um Störungen zu beheben ([14] Tage).
+- Verlauf: Änderungen an Aufgaben und Projekten mit Zeitpunkt und Person, damit dein Team nachvollziehen kann, wer was geändert hat.
+
+### Was wir von anderen erhalten
+- Andere Nutzer: Wer dich einlädt oder dir eine Aufgabe zuweist, gibt uns deinen Namen und deine E-Mail-Adresse bzw. dein Kürzel.
+- Anmeldung mit Google, Apple, Facebook oder Microsoft (nur wenn du das wählst): Kennung, Name und E-Mail-Adresse beim jeweiligen Anbieter.
+- Verknüpfte Dienste (nur wenn du oder dein Admin sie einrichtet):
+- Git-Dienste (GitHub, GitLab): Commits, Branches und Pull Requests, die eine Aufgaben-Kennung enthalten.
+- Google Kalender: Lesezugriff, um Abwesenheiten zu übernehmen. Wir speichern einen verschlüsselten Zugangsschlüssel und übernehmen nur Zeitraum und Art von Terminen, die nach Abwesenheit aussehen. Die Verbindung trennst du jederzeit.
+- Desktop-App: liest Termine und – nur wenn du „KI-Hilfe mit Outlook“ einschaltest – ungelesene Mails aus Outlook sowie Abwesenheiten aus Outlook oder dem Apple Kalender auf deinem Rechner. An uns geht nur, was du übernimmst oder wofür du einen Entwurf anforderst.
+
+## 3. Wofür und auf welcher Rechtsgrundlage
+- Dienst bereitstellen, Konto führen, Inhalte speichern und mit deinem Team abgleichen, Benachrichtigungen schicken, Support leisten, Tarif abrechnen: Vertrag (Art. 6 Abs. 1 lit. b DSGVO).
+- Sicherheit, Schutz vor Missbrauch, Fehlerbehebung, Nachweis von Zustimmungen, Verbesserung des Dienstes anhand von Fehlerprotokollen: berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO).
+- Verknüpfte Dienste (Kalender, Outlook-Mails, Anmeldung über Drittanbieter): deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), widerrufbar durch Trennen der Verbindung.
+- Rechnungen aufbewahren, Anfragen von Behörden beantworten: rechtliche Pflicht (Art. 6 Abs. 1 lit. c DSGVO).
+- Für Firmenkonten verarbeiten wir die Arbeitsinhalte auf Weisung deiner Firma (Art. 28 DSGVO); deren Rechtsgrundlage legt deine Firma fest.
+Werbung per E-Mail schicken wir nur mit deiner ausdrücklichen Einwilligung.
+
+## 4. Firmenkonten: was deine Firma sieht und steuert
+- Du wirst Mitglied einer Firma, wenn dich ihr Admin einlädt oder du dich über die Firmenanmeldung (z. B. Microsoft mit Firmen-Domain) anmeldest.
+- Firmen-Admins sehen Mitgliederliste, Rollen, Teams, Abwesenheiten und die Projekte der Firma. Sie legen u. a. fest, wer Freigaben erteilt, ob Abwesenheiten eingetragen werden und ob die KI genutzt wird, und sie können Mitglieder aus der Firma entfernen.
+- Deine als privat markierten Aufgaben sieht niemand außer dir – auch kein Admin. Kollegen und Vorgesetzte sehen dort nur „privat“ und die Dauer.
+- Verlässt du die Firma, bleiben deine Beiträge in den Firmenprojekten erhalten; dein privates Konto bleibt bestehen.
 
 ## 5. KI-Funktionen
-Zusammenfassungen, Protokolle und Antwortentwürfe erstellt ein Sprachmodell auf unserem eigenen Server. Texte werden dafür nicht an fremde KI-Anbieter übermittelt und nicht zum Training verwendet. Firmen können die KI für ihre Mitarbeiter abschalten.
-Die Desktop-App liest Termine und – nur wenn du „KI-Hilfe mit Outlook“ einschaltest – ungelesene Mails aus deinem Outlook. Für einen Antwortentwurf geht der Mailtext an unseren Server; gesendet wird nur, was du selbst in Outlook abschickst.
+Zusammenfassungen, Protokolle, Vorschläge und Antwortentwürfe erstellt ein Sprachmodell auf unserem eigenen Server. Inhalte gehen dafür nicht an fremde KI-Anbieter und werden nicht zum Training eines Modells verwendet. Firmen können die KI für ihre Mitarbeitenden abschalten. KI-Ergebnisse sind Vorschläge: Du entscheidest, was übernommen oder versendet wird.
 
-## 6. Empfänger
-- Hosting der Anwendung: Render Services, Inc. (USA), Rechenzentrum in Frankfurt am Main.
-- Datenbank: Neon Inc. (USA), Rechenzentrum in der EU.
-- E-Mail-Versand: [Name des Mail-Dienstes, sobald eingerichtet] (Einladungen, Passwort-Links, Benachrichtigungen).
-Mit den Dienstleistern bestehen Verträge zur Auftragsverarbeitung (Art. 28 DSGVO). Da die Anbieter ihren Sitz in den USA haben, ist ein Zugriff aus den USA nicht ausgeschlossen; die Übermittlung stützt sich auf das EU-US Data Privacy Framework bzw. die EU-Standardvertragsklauseln (Art. 45, 46 DSGVO).
+## 6. An wen Daten gehen
+- Andere Nutzer: Mitglieder deiner Projekte und deiner Firma sehen deinen Namen, dein Kürzel und deine Beiträge dort. Wen du einlädst, entscheidest du.
+- Dienstleister (Auftragsverarbeiter nach Art. 28 DSGVO):
+- Render Services, Inc. – Betrieb der Anwendung, Rechenzentrum Frankfurt am Main.
+- Neon Inc. – Datenbank, Rechenzentrum in der EU.
+- [E-Mail-Dienst] – Versand von Einladungen, Passwort-Links und Benachrichtigungen.
+- [Zahlungsdienstleister] – Zahlungsabwicklung bei bezahlten Tarifen.
+- GitHub, Inc. – Bereitstellung der Installationsdateien der Desktop-App (ohne Kontodaten).
+Neue Dienstleister kündigen wir Firmenkunden mindestens 30 Tage vorher an (siehe AVV).
+- Behörden: nur, wenn ein Gesetz uns dazu verpflichtet. Firmenkunden informieren wir darüber, soweit das erlaubt ist.
+- Unternehmensübergang: Bei Verkauf oder Fusion gehen Daten nur unter Wahrung dieser Erklärung über; wir informieren dich vorher.
+Wir verkaufen keine Daten und geben sie nicht für Werbung weiter.
 
-## 7. Speicherdauer
-Daten bleiben gespeichert, solange dein Konto besteht. Nach dem Löschen deines Kontos entfernen wir deine privaten Daten sofort; Datensicherungen werden nach [14] Tagen überschrieben. Gemeinsame Projektarbeit bleibt dem Projektteam erhalten, dein Name wird dort durch „Gelöschte Person“ ersetzt.
+## 7. Übermittlung außerhalb der EU
+Unsere Dienstleister Render, Neon und GitHub haben ihren Sitz in den USA. Die Daten liegen in der EU, ein Zugriff aus den USA ist aber nicht ausgeschlossen. Wir stützen uns auf das EU-US Data Privacy Framework (Art. 45 DSGVO) und ergänzend auf die EU-Standardvertragsklauseln (Art. 46 DSGVO).
 
-## 8. Privatkunden und Firmenkonten
-- Nutzt du das Cockpit privat (ohne Firma), sind wir für deine Daten verantwortlich. Projekte, die du mit anderen teilst, sehen nur die Personen, die du einlädst.
-- Gehörst du zu einer Firma, ist deine Firma verantwortlich und wir verarbeiten in ihrem Auftrag. Der Firmen-Admin sieht Mitgliederliste, Rollen und Abwesenheiten, nicht aber deine privaten Aufgaben.
-- Bei Registrierung speichern wir den Zeitpunkt, zu dem du dieser Erklärung und den Nutzungsbedingungen zugestimmt hast.
-- Zahlungsdaten (bei kostenpflichtigen Tarifen) verarbeitet ausschließlich [Zahlungsdienstleister]; wir sehen nur Tarif, Rechnungsadresse und Zahlungsstatus.
-- Das Cockpit richtet sich an Personen ab 16 Jahren.
+## 8. Sicherheit
+Verbindungen sind verschlüsselt (HTTPS). Passwörter speichern wir nur als Hash, Zugangsschlüssel zu verknüpften Diensten verschlüsselt. Welche Daten jemand sehen und ändern darf, prüft der Server bei jeder Anfrage anhand von Projektrolle und Firma. Anmeldungen sind gegen Durchprobieren geschützt. Einzelheiten stehen in den technischen und organisatorischen Maßnahmen (Anlage 2 des AVV). Absolute Sicherheit kann im Internet niemand garantieren; Sicherheitsvorfälle melden wir nach den gesetzlichen Fristen.
 
-## 9. Deine Rechte
+## 9. Wie lange wir Daten speichern
+- Konto und Inhalte (Privatkonto, kostenloser Tarif): solange dein Konto besteht. Löschst du es, entfernen wir deine privaten Daten sofort. Was du mit anderen geteilt hast, bleibt deren Projekt erhalten; dein Name wird dort durch „Gelöschte Person“ ersetzt.
+- Bezahlte Tarife (Team, Business): Nach Vertragsende hat die Firma 30 Tage Zeit, ihre Daten zu exportieren. Danach löschen wir die Inhalte der Firma.
+- Datensicherungen: werden nach [7] Tagen überschrieben; bis dahin sind gelöschte Daten dort noch enthalten, aber nicht mehr in Benutzung.
+- Gelöschte Aufgaben und Projekte: liegen [30] Tage im Papierkorb und lassen sich wiederherstellen, danach werden sie endgültig gelöscht.
+- Rechnungen und Buchungsbelege: 10 Jahre (§ 147 AO, § 257 HGB).
+- IP-Adressen zum Missbrauchsschutz: höchstens 1 Stunde; technische Protokolle: [14] Tage.
+
+## 10. Deine Rechte und Wahlmöglichkeiten
 Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO).
-Unter Profil › Meine Daten lädst du deine Daten selbst herunter und löschst dein Konto.
-Eine Einwilligung kannst du jederzeit mit Wirkung für die Zukunft widerrufen, z. B. indem du dein Konto löschst.
-Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. [zuständige Landesbehörde].
+- Selbst erledigen: Unter Profil › Meine Daten lädst du alle deine Daten als Datei herunter und löschst dein Konto. Verknüpfte Dienste trennst du dort, wo du sie verbunden hast.
+- Einwilligungen widerrufst du jederzeit mit Wirkung für die Zukunft.
+- Gegen Verarbeitungen aus berechtigtem Interesse kannst du aus Gründen deiner besonderen Situation widersprechen.
+- Bei Firmenkonten entscheidet deine Firma über die Arbeitsinhalte; wende dich zuerst an sie. Wir unterstützen sie dabei.
+- Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. [zuständige Landesbehörde].
+Wir antworten innerhalb eines Monats. Rechte anderer Personen können eine Auskunft im Einzelfall einschränken.
+
+## 11. Cookies
+Wir setzen nur technisch notwendige Cookies: die Anmeldung (Sitzung) und während einer Anmeldung über Drittanbieter oder der Kalender-Verbindung einen kurzlebigen Prüfwert. Es gibt keine Werbe-, Analyse- oder Tracking-Cookies, deshalb fragen wir dich auch nicht nach einer Cookie-Einwilligung.
+
+## 12. Kinder
+Das Cockpit richtet sich an Personen ab 16 Jahren. Erfahren wir, dass ein jüngeres Kind ein Konto angelegt hat, löschen wir es.
+
+## 13. Änderungen dieser Erklärung
+Wesentliche Änderungen teilen wir dir vorher per E-Mail oder in der App mit. Die jeweils gültige Fassung steht unter /datenschutz.
+
+## 14. Kontakt
+Fragen zum Datenschutz und zur Ausübung deiner Rechte: [datenschutz@beispiel.de]
 
 Stand: [Datum]
 """
@@ -89,43 +148,118 @@ Stand: [Datum]
 VORLAGE_NUTZUNG = """# Nutzungsbedingungen
 
 ## 1. Anbieter und Geltung
-Anbieter des Engineering Cockpit ist [Name bzw. Firma] (siehe Impressum). Diese Bedingungen gelten für Privatpersonen und Firmen, die das Cockpit im Browser oder als Desktop-App nutzen.
+Anbieter des Engineering Cockpit ist [Name bzw. Firma] (siehe Impressum). Diese Bedingungen gelten für Privatpersonen (Verbraucher) und Firmen (Unternehmer), die das Cockpit im Browser oder als Desktop-App nutzen. Für Firmen gilt zusätzlich der Auftragsverarbeitungsvertrag (/avv).
 
 ## 2. Leistung
-- Das Cockpit ist ein Werkzeug für Projekte, Aufgaben, Termine und Zusammenarbeit. Der kostenlose Tarif ist ohne Gewähr einer bestimmten Verfügbarkeit.
-- Kostenpflichtige Tarife, Preise und Laufzeiten stehen auf der Preisseite; sie gelten erst nach ausdrücklicher Bestellung.
-- Wir entwickeln das Cockpit weiter. Funktionen können sich ändern; wesentliche Einschränkungen kündigen wir vorher an.
+- Das Cockpit ist ein Werkzeug für Projekte, Aufgaben, Termine und Zusammenarbeit, auch über Firmengrenzen hinweg.
+- Wir entwickeln das Cockpit weiter. Funktionen können sich ändern; wesentliche Einschränkungen bezahlter Funktionen kündigen wir mindestens 4 Wochen vorher an.
 
-## 3. Konto
-- Du brauchst ein Konto mit echter E-Mail-Adresse. Halte dein Passwort geheim; für Handlungen über dein Konto bist du verantwortlich.
+## 3. Tarife
+- Kostenlos: für Privatpersonen und kleine Teams, Umfang laut Preisseite. Ohne Gewähr einer bestimmten Verfügbarkeit.
+- Team und Business: für Firmen, Preis pro Nutzer und Monat bzw. Jahr und Leistungsumfang laut Preisseite [z. B. Business mit Firmenanmeldung (SSO), erweiterten Admin-Rechten und Verfügbarkeitszusage].
+- Testphase: Bezahlte Tarife kannst du [30] Tage kostenlos testen. Die Testphase endet automatisch und wird nur zu einem bezahlten Tarif, wenn du ausdrücklich bestellst.
+- Preise verstehen sich für Verbraucher einschließlich, für Unternehmer zuzüglich gesetzlicher Umsatzsteuer.
+- Abrechnung im Voraus für den gewählten Zeitraum über [Zahlungsdienstleister]. Ändert sich die Zahl der Nutzer, rechnen wir anteilig ab.
+
+## 4. Konto
+- Du brauchst ein Konto mit echter E-Mail-Adresse. Halte dein Passwort geheim und nutze „Angemeldet bleiben“ nicht an fremden oder geteilten Rechnern. Für Handlungen über dein Konto bist du verantwortlich.
 - Firmen-Admins verwalten die Konten ihrer Firma und sind für Einladungen und Rechte in ihrer Firma verantwortlich.
 
-## 4. Deine Inhalte
-- Was du anlegst, bleibt deins. Du räumst uns nur die Rechte ein, die wir brauchen, um es zu speichern, zu synchronisieren und den Personen zu zeigen, mit denen du es teilst.
+## 5. Deine Inhalte
+- Was du anlegst, bleibt deins bzw. das deiner Firma. Du räumst uns nur die Rechte ein, die wir brauchen, um es zu speichern, abzugleichen und den Personen zu zeigen, mit denen du es teilst.
+- Wir nutzen deine Inhalte nicht zum Training von KI-Modellen und nicht für Werbung.
 - Keine rechtswidrigen Inhalte, keine Schadsoftware, kein Ausspähen fremder Konten, kein automatisiertes Überlasten des Dienstes.
-- Du kannst deine Daten jederzeit unter Profil › Meine Daten herunterladen und dein Konto löschen.
+- Du kannst deine Daten jederzeit unter Profil › Meine Daten herunterladen.
 
-## 5. Verbraucher: Widerrufsrecht
-Schließt du als Verbraucher einen kostenpflichtigen Tarif ab, kannst du ihn innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. [Widerrufsbelehrung und Muster-Widerrufsformular einfügen.]
+## 6. Verbraucher: Widerrufsrecht
+Schließt du als Verbraucher einen bezahlten Tarif ab, kannst du ihn innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. [Widerrufsbelehrung und Muster-Widerrufsformular einfügen.]
 
-## 6. Kündigung
-Den kostenlosen Tarif beendest du jederzeit, indem du dein Konto löschst. Kostenpflichtige Tarife sind [monatlich] kündbar. Wir können Konten bei schwerem Verstoß gegen diese Bedingungen sperren.
+## 7. Laufzeit, Kündigung und Daten nach Vertragsende
+- Kostenlos: Du beendest die Nutzung jederzeit, indem du dein Konto löschst.
+- Team und Business: Monatstarife sind zum Ende des Monats, Jahrestarife zum Ende des Vertragsjahres kündbar; ohne Kündigung verlängern sie sich um denselben Zeitraum. Verbraucher können nach Ablauf der ersten Laufzeit jederzeit mit einer Frist von einem Monat kündigen.
+- Nach Vertragsende fällt die Firma in den kostenlosen Tarif zurück. Was über dessen Umfang hinausgeht, bleibt 30 Tage lesbar und exportierbar und wird danach gelöscht.
+- Wir können Konten bei schwerem Verstoß gegen diese Bedingungen sperren oder kündigen; im Regelfall nach vorheriger Warnung.
 
-## 7. Haftung
-Wir haften unbeschränkt bei Vorsatz, grober Fahrlässigkeit und Verletzung von Leben, Körper oder Gesundheit. Bei leichter Fahrlässigkeit nur für die Verletzung wesentlicher Pflichten, begrenzt auf den vorhersehbaren, typischen Schaden. Sichere wichtige Daten zusätzlich über den Export.
+## 8. Haftung
+Wir haften unbeschränkt bei Vorsatz, grober Fahrlässigkeit und Verletzung von Leben, Körper oder Gesundheit sowie nach dem Produkthaftungsgesetz. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung wesentlicher Vertragspflichten, begrenzt auf den vorhersehbaren, vertragstypischen Schaden; gegenüber Unternehmern zusätzlich begrenzt auf die Entgelte der letzten 12 Monate. Sichere wichtige Daten zusätzlich über den Export.
 
-## 8. Datenschutz
-Wie wir mit deinen Daten umgehen, steht in der Datenschutzerklärung.
+## 9. Datenschutz
+Wie wir mit Daten umgehen, steht in der Datenschutzerklärung (/datenschutz), für Firmen zusätzlich im Auftragsverarbeitungsvertrag (/avv).
 
-## 9. Schluss
-Es gilt deutsches Recht; zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt. Änderungen dieser Bedingungen teilen wir mindestens 4 Wochen vorher per E-Mail mit.
+## 10. Schluss
+Es gilt deutsches Recht; zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt. Gerichtsstand für Unternehmer ist [Ort]. Änderungen dieser Bedingungen teilen wir mindestens 4 Wochen vorher per E-Mail mit. Wesentliche Änderungen (z. B. an Preis oder Leistungsumfang) gelten nur mit deiner Zustimmung; stimmst du nicht zu, kannst du zum Änderungszeitpunkt kündigen.
 
 Stand: [Datum]
 """
 
-SCHLUESSEL = {'impressum': 'recht_impressum', 'datenschutz': 'recht_datenschutz', 'nutzungsbedingungen': 'recht_nutzung'}
-VORLAGEN = {'impressum': VORLAGE_IMPRESSUM, 'datenschutz': VORLAGE_DATENSCHUTZ, 'nutzungsbedingungen': VORLAGE_NUTZUNG}
-TITEL = {'impressum': 'Impressum', 'datenschutz': 'Datenschutzerklärung', 'nutzungsbedingungen': 'Nutzungsbedingungen'}
+VORLAGE_AVV = """# Auftragsverarbeitungsvertrag (AVV)
+
+nach Art. 28 DSGVO zwischen der Firma, die das Engineering Cockpit nutzt (Verantwortlicher, „Kunde“), und [Name bzw. Firma des Anbieters] (Auftragsverarbeiter, „Anbieter“).
+
+Der Vertrag gilt für jede Firma im Cockpit und ist Teil der Nutzungsbedingungen. Er wird mit dem Anlegen der Firma bzw. der Bestellung eines Tarifs geschlossen. Auf Wunsch stellen wir eine unterschriebene Fassung bereit: [vertrag@beispiel.de].
+
+## 1. Gegenstand und Dauer
+Der Anbieter verarbeitet personenbezogene Daten, die der Kunde und seine Nutzer im Cockpit speichern, ausschließlich zur Bereitstellung des Cockpits. Der Vertrag läuft so lange, wie der Kunde das Cockpit nutzt, einschließlich der Exportfrist nach Vertragsende (Nr. 8).
+
+## 2. Weisungen
+Der Anbieter verarbeitet die Daten nur auf dokumentierte Weisung des Kunden. Weisungen sind dieser Vertrag, die Nutzungsbedingungen und die Einstellungen, die der Kunde im Cockpit vornimmt (z. B. Rechte, KI an oder aus, Löschen). Hält der Anbieter eine Weisung für rechtswidrig, teilt er das unverzüglich mit. Eine Verarbeitung zu eigenen Zwecken – etwa Werbung oder das Training von KI-Modellen – findet nicht statt.
+
+## 3. Vertraulichkeit
+Personen, die beim Anbieter Zugriff auf Kundendaten haben, sind zur Vertraulichkeit verpflichtet. Zugriff erhalten nur Personen, die ihn für Betrieb oder Support brauchen, und nur so weit wie nötig.
+
+## 4. Sicherheit
+Der Anbieter trifft die technischen und organisatorischen Maßnahmen nach Anlage 2 und passt sie dem Stand der Technik an. Änderungen dürfen das Schutzniveau nicht senken.
+
+## 5. Unterauftragsverarbeiter
+Der Kunde stimmt den Unterauftragsverarbeitern in Anlage 3 zu. Neue Unterauftragsverarbeiter kündigt der Anbieter mindestens 30 Tage vorher per E-Mail an die Firmen-Admins an. Der Kunde kann in dieser Frist aus wichtigem datenschutzrechtlichem Grund widersprechen; finden die Parteien keine Lösung, kann der Kunde den betroffenen Tarif zum Wechsel außerordentlich kündigen. Der Anbieter verpflichtet jeden Unterauftragsverarbeiter vertraglich auf dieselben Datenschutzpflichten.
+
+## 6. Unterstützung
+Der Anbieter unterstützt den Kunden bei Anfragen betroffener Personen (Auskunft, Berichtigung, Löschung, Export), bei Datenschutz-Folgenabschätzungen und bei Anfragen der Aufsichtsbehörde. Viele Anfragen erledigt der Kunde selbst über die Admin- und Exportfunktionen. Erreicht eine Anfrage einer betroffenen Person oder Behörde den Anbieter, leitet er sie an den Kunden weiter, soweit gesetzlich erlaubt.
+
+## 7. Datenpannen
+Der Anbieter meldet dem Kunden eine Verletzung des Schutzes personenbezogener Daten unverzüglich, spätestens innerhalb von 48 Stunden, nachdem er sie bemerkt hat, mit den Angaben, die der Kunde für seine eigene Meldung (72 Stunden, Art. 33 DSGVO) braucht. Er ergreift sofort Maßnahmen zur Eindämmung und Aufklärung.
+
+## 8. Löschung und Rückgabe
+Während der Laufzeit kann der Kunde seine Daten jederzeit im Cockpit exportieren und löschen. Nach Vertragsende bleiben die Daten 30 Tage zum Export verfügbar und werden danach gelöscht. Datensicherungen werden innerhalb von [7] Tagen überschrieben. Daten, die der Anbieter gesetzlich aufbewahren muss, sperrt er und verarbeitet sie nicht weiter.
+
+## 9. Nachweise und Kontrollen
+Der Anbieter stellt die zur Prüfung nötigen Informationen bereit (insbesondere Anlage 2 und auf Anfrage weitere Auskünfte). Vor-Ort-Prüfungen sind nach Absprache mit angemessener Vorankündigung (in der Regel 30 Tage) und höchstens einmal im Jahr möglich, außer nach einer Datenpanne oder auf Anordnung einer Behörde. Der Kunde trägt seine eigenen Kosten.
+
+## 10. Ort der Verarbeitung
+Die Daten werden in Rechenzentren in der EU gespeichert. Eine Übermittlung in Drittländer, auch durch Zugriff, erfolgt nur nach Art. 44 ff. DSGVO (Angemessenheitsbeschluss, insbesondere EU-US Data Privacy Framework, oder EU-Standardvertragsklauseln).
+
+## 11. Haftung und Schluss
+Es gilt Art. 82 DSGVO; im Übrigen die Haftungsregeln der Nutzungsbedingungen. Bei Widersprüchen geht dieser Vertrag den Nutzungsbedingungen vor, soweit es um den Schutz personenbezogener Daten geht. Es gilt deutsches Recht.
+
+## Anlage 1: Beschreibung der Verarbeitung
+- Betroffene Personen: Nutzer des Kunden (Mitarbeitende, Externe, Gäste) sowie Personen, deren Daten Nutzer im Cockpit erfassen (z. B. Kunden- und Lieferantenkontakte, Stakeholder).
+- Datenarten: Name, E-Mail-Adresse, Kürzel, Rolle, Team, Profilangaben (z. B. Wochenarbeitszeit, Fähigkeiten), Abwesenheiten, Zeiten, Projekte, Aufgaben, Kommentare, Dateien, Nachrichten, Verlauf von Änderungen, Verknüpfungen zu Git-Diensten.
+- Besondere Kategorien (Art. 9 DSGVO): sind nicht vorgesehen. Abwesenheiten werden nur als Art (z. B. „Krank“) ohne Diagnose erfasst. Der Kunde stellt sicher, dass Nutzer keine Gesundheitsdaten oder andere besondere Kategorien in Freitexte schreiben, soweit das nicht erlaubt ist.
+- Art und Zweck: Speichern, Abgleichen, Anzeigen, Benachrichtigen, Auswerten (z. B. Auslastung), KI-Zusammenfassungen auf dem eigenen Server, Export und Löschen – zur Bereitstellung des Cockpits.
+- Häufigkeit: laufend.
+
+## Anlage 2: Technische und organisatorische Maßnahmen
+- Zutritt und physische Sicherheit: Betrieb in zertifizierten Rechenzentren der Dienstleister (Anlage 3).
+- Zugang: Anmeldung mit Passwort (gespeichert als Hash) oder Firmenanmeldung (SSO); Schutz gegen Durchprobieren; Sitzungen laufen ab und enden beim Abmelden sofort; Admin-Zugang nur für benannte Personen.
+- Zugriff: Rechteprüfung auf dem Server bei jeder Anfrage nach Firma, Projektrolle und Freigaben; private Aufgaben nur für die eigene Person sichtbar; Datentrennung zwischen Firmen.
+- Weitergabe: Transportverschlüsselung (HTTPS/TLS); Zugangsschlüssel zu verknüpften Diensten verschlüsselt gespeichert; keine Weitergabe an fremde KI-Anbieter.
+- Eingabekontrolle: Verlauf aller Änderungen mit Zeitpunkt und Person.
+- Verfügbarkeit: regelmäßige Datensicherungen; Wiederherstellung getestet [Intervall].
+- Trennung: Daten verschiedener Firmen sind logisch getrennt (Mandantenkennung, serverseitig geprüft).
+- Überprüfung: automatische Tests für Rechte, Mandantentrennung und Anmeldung bei jeder Änderung der Software; Überprüfung dieser Maßnahmen mindestens jährlich.
+
+## Anlage 3: Unterauftragsverarbeiter
+- Render Services, Inc., San Francisco (USA) – Betrieb der Anwendung – Rechenzentrum Frankfurt am Main (EU)
+- Neon Inc., San Francisco (USA) – Datenbank (PostgreSQL) – Rechenzentrum in der EU
+- [E-Mail-Dienst] – Versand von Benachrichtigungen – [Ort]
+- [Zahlungsdienstleister] – Zahlungsabwicklung (nur Abrechnungsdaten) – [Ort]
+
+Stand: [Datum]
+"""
+
+SCHLUESSEL = {'impressum': 'recht_impressum', 'datenschutz': 'recht_datenschutz', 'nutzungsbedingungen': 'recht_nutzung', 'avv': 'recht_avv'}
+VORLAGEN = {'impressum': VORLAGE_IMPRESSUM, 'datenschutz': VORLAGE_DATENSCHUTZ, 'nutzungsbedingungen': VORLAGE_NUTZUNG, 'avv': VORLAGE_AVV}
+TITEL = {'impressum': 'Impressum', 'datenschutz': 'Datenschutzerklärung', 'nutzungsbedingungen': 'Nutzungsbedingungen', 'avv': 'Auftragsverarbeitungsvertrag'}
 
 
 def lesen(art):
@@ -147,7 +281,9 @@ def _absaetze(text):
         absatz = []
         for z in [z for z in block.split('\n') if z.strip()]:
             e = html.escape(z.strip())
-            if z.startswith('## '):
+            if z.startswith('### '):
+                liste_zu(); out.append('<h3>' + e[4:] + '</h3>')
+            elif z.startswith('## '):
                 liste_zu(); out.append('<h2>' + e[3:] + '</h2>')
             elif z.startswith('# '):
                 liste_zu(); out.append('<h1>' + e[2:] + '</h1>')
@@ -176,7 +312,7 @@ def seite(art):
     return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             '<title>' + TITEL[art] + ' – Engineering Cockpit</title><link rel="icon" type="image/png" href="/favicon.png">'
             '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.55;color:#1b1b1b}'
-            'h1{font-size:26px}h2{font-size:18px;margin-top:28px}a{color:#0F6CBD}nav{margin-bottom:24px;font-size:14px}'
+            'h1{font-size:26px}h2{font-size:18px;margin-top:28px}h3{font-size:15px;margin:18px 0 4px}a{color:#0F6CBD}nav{margin-bottom:24px;font-size:14px}'
             '@media (prefers-color-scheme: dark){body{background:#1b1b1b;color:#eee}a{color:#6cb8f6}}</style></head><body>'
-            '<nav><a href="/">← Engineering Cockpit</a> · <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a> · <a href="/nutzungsbedingungen">Nutzungsbedingungen</a></nav>'
+            '<nav><a href="/">← Engineering Cockpit</a> · <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a> · <a href="/nutzungsbedingungen">Nutzungsbedingungen</a> · <a href="/avv">AVV für Firmen</a></nav>'
             + inhalt + '</body></html>')

@@ -108,7 +108,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
     <div id="lg-msg" role="alert"></div>
     <button id="lg-go" type="submit">Weiter</button>
     <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
-    <p class="lg-alt" style="font-size:12px">Mit der Anmeldung über Google, Apple, Facebook oder Microsoft gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a class="ec-dl" href="https://engineering-cockpit.onrender.com/download" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
+    <p class="lg-alt" style="font-size:12px">Mit der Anmeldung über Google, Apple, Facebook oder Microsoft gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a href="avv" target="_blank" rel="noopener">AVV für Firmen</a> · <a class="ec-dl" href="https://engineering-cockpit.onrender.com/download" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
     <div id="lg-sso" hidden></div>
     <p class="lg-foot">Engineering Cockpit · Version 1.0</p>
   </form>
@@ -1107,10 +1107,10 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               </section></sc-if>
               <sc-if value="{{pcat.is.firma}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
                 <h2 style="margin: 0; font-size: 16px">Firma</h2>
-                <sc-if value="{{fgr.drin}}" hint-placeholder-val="{{false}}"><div style="font-size: 14px">Du gehörst zur Firma <b>{{fgr.name}}</b> ({{fgr.rolle}}). Mitarbeiter, Einladungen, Microsoft-Anmeldung, Organigramm und Freigaben verwalten Firmen-Admins unter <b>Verwaltung</b> (oben rechts über dein Profilbild).</div></sc-if>
+                <sc-if value="{{fgr.drin}}" hint-placeholder-val="{{false}}"><div style="font-size: 14px">Du gehörst zur Firma <b>{{fgr.name}}</b> ({{fgr.rolle}}). Mitarbeiter, Einladungen, Microsoft-Anmeldung, Organigramm und Freigaben verwalten Firmen-Admins unter <b>Verwaltung</b> (oben rechts über dein Profilbild). Für die Arbeitsinhalte ist deine Firma datenschutzrechtlich verantwortlich; wir verarbeiten sie in ihrem Auftrag (<a href="avv" target="_blank" rel="noopener">Auftragsverarbeitungsvertrag</a>).</div></sc-if>
                 <sc-if value="{{fgr.gesperrt}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Du nutzt das Cockpit als Privatperson. Firmenbereiche (gemeinsame Teams, Freigabewege, Abwesenheiten, Organigramm, Anmeldung mit dem Firmenkonto) richtet der Betreiber für dich ein. Schreib uns dazu über das Impressum; deine bisherigen Projekte bleiben erhalten.</div></sc-if>
                 <sc-if value="{{fgr.frei}}" hint-placeholder-val="{{true}}">
-                  <div style="font-size: 13px; color: {{t.muted}}">Du nutzt das Cockpit als Privatperson. Mit einem Firmenbereich bekommt dein Team gemeinsame Teams, Freigabewege, Abwesenheiten, Organigramm und Anmeldung mit dem Firmenkonto (Microsoft). Du wirst Admin der Firma und lädst Kollegen per Link ein. Deine bisherigen Projekte bleiben erhalten.</div>
+                  <div style="font-size: 13px; color: {{t.muted}}">Du nutzt das Cockpit als Privatperson. Mit einem Firmenbereich bekommt dein Team gemeinsame Teams, Freigabewege, Abwesenheiten, Organigramm und Anmeldung mit dem Firmenkonto (Microsoft). Du wirst Admin der Firma und lädst Kollegen per Link ein. Deine bisherigen Projekte bleiben erhalten. Mit dem Anlegen gilt für deine Firma der <a href="avv" target="_blank" rel="noopener">Auftragsverarbeitungsvertrag</a> (Art. 28 DSGVO).</div>
                   <input type="text" aria-label="Name der Firma" placeholder="Name der Firma, z. B. Muster Anlagenbau GmbH" value="{{fgr.wert}}" onInput="{{fgr.setWert}}" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; max-width: 420px">
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><button onClick="{{fgr.go}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Firmenbereich anlegen</button><span role="status" style="font-size: 13px; color: #B42318">{{fgr.msg}}</span></div>
                 </sc-if>
@@ -7490,9 +7490,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-05_1331"></script>
-<script src="app.js?v=2026-12-05_1331"></script>
-<script src="sync.js?v=2026-12-05_1331"></script>
-<script src="boot.js?v=2026-12-05_1331"></script>
+<script src="dc-runtime.js?v=2026-12-05_1340"></script>
+<script src="app.js?v=2026-12-05_1340"></script>
+<script src="sync.js?v=2026-12-05_1340"></script>
+<script src="boot.js?v=2026-12-05_1340"></script>
 </body>
 </html>

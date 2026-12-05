@@ -1231,6 +1231,11 @@ def nutzungsbedingungen_seite():
     return HTMLResponse(recht.seite('nutzungsbedingungen'), headers={'Cache-Control': 'no-cache'})
 
 
+@app.get('/avv', response_class=HTMLResponse)
+def avv_seite():
+    return HTMLResponse(recht.seite('avv'), headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/api/v1/admin/recht')
 def recht_lesen(u=Depends(admin_user)):
     return {k: {'text': recht.lesen(k), 'vorlage': recht.VORLAGEN[k]} for k in recht.SCHLUESSEL}

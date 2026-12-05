@@ -50,3 +50,21 @@ def test_ohne_freigabe_gilt_vorlage_als_entwurf():
         return
     t = TestClient(main.app).get('/nutzungsbedingungen').text
     assert 'Entwurf' in t and 'Widerrufsrecht' in t
+
+
+def test_avv_fuer_firmen():
+    import recht
+    t = TestClient(main.app).get('/avv').text
+    assert 'Auftragsverarbeitungsvertrag' in t and '48 Stunden' in t and '30 Tage' in t and 'Anlage 3' in t
+    if not recht.lesen('avv'):
+        assert 'Entwurf' in t
+    assert '/avv' in TestClient(main.app).get('/datenschutz').text
+
+
+def test_datenschutz_trennt_privat_und_firma():
+    import recht
+    v = recht.VORLAGE_DATENSCHUTZ
+    for stueck in ('Privatkonto', 'Firmenkonto', 'Auftragsverarbeiter', 'Art. 6 Abs. 1 lit. b', 'nicht zum Training', '30 Tage', '§ 147 AO'):
+        assert stueck in v, stueck
+    html = recht.seite('datenschutz') if not recht.lesen('datenschutz') else recht._absaetze(v)
+    assert '<h3>Was du uns gibst</h3>' in html
