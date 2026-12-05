@@ -7485,6 +7485,29 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               <sc-if value="{{set.git.hatNeu}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.soft}}; font-size: 13px"><b>So trägst du die Verbindung in {{set.git.neuName}} ein</b><span>{{set.git.schritt}}</span><span>Payload URL / URL:</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface}}; word-break: break-all">{{set.git.url}}</code><span>Secret / Secret token (nur jetzt sichtbar):</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface}}; word-break: break-all">{{set.git.geheim}}</code></div></sc-if>
               <div role="status" style="font-size: 13px; color: {{set.git.msgFarbe}}">{{set.git.msg}}</div>
             </sc-if>
+            <sc-if value="{{set.isHooks}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{set.back}}" style="align-self: flex-start; border: 0; background: transparent; padding: 2px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Alle Einstellungen</button>
+              <div style="font-size: 13px">Das Projekt meldet sich in eurem Chat-Kanal: erledigte Aufgaben, neue Kommentare, freigegebene Releases mit Release-Notes. Für eigene Dienste gibt es signiertes JSON.</div>
+              <sc-if value="{{set.hk.leer}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Benachrichtigungen eingerichtet.</div></sc-if>
+              <sc-for list="{{set.hk.liste}}" as="shk" hint-placeholder-count="1"><div style="display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; border: 1px solid {{t.border}}; font-size: 13px">
+                <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px"><b>{{shk.name}}</b><span style="color: {{t.muted}}">{{shk.art}}</span><span style="color: {{t.muted}}; font-size: 12px; word-break: break-all">{{shk.adresse}}</span></div>
+                <div style="font-size: 12px; font-weight: 600; color: {{shk.statusFarbe}}">{{shk.status}}</div>
+                <sc-if value="{{set.hk.leitung}}" hint-placeholder-val="{{true}}"><div role="group" aria-label="Ereignisse für {{shk.name}}" style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{shk.evOpts}}" as="sho" hint-placeholder-count="4"><button onClick="{{sho.go}}" aria-pressed="{{sho.pressed}}" style="outline: 2px solid {{sho.ring}}; outline-offset: -1px; padding: 3px 9px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">{{sho.label}}</button></sc-for></div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px"><button onClick="{{shk.test}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">🔔 Testen</button><button onClick="{{shk.aktiv}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">{{shk.aktivLabel}}</button><button onClick="{{shk.weg}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: transparent; color: #B42318; font-size: 12px; cursor: pointer">Entfernen</button></div></sc-if>
+                <sc-if value="{{set.hk.nichtLeitung}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: {{t.muted}}">{{shk.evs}}</div></sc-if>
+              </div></sc-for>
+              <sc-if value="{{set.hk.leitung}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; background: {{t.surface2}}">
+                <b style="font-size: 13px">+ Neue Benachrichtigung</b>
+                <div role="group" aria-label="Dienst" style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{set.hk.arten}}" as="sha" hint-placeholder-count="5"><button onClick="{{sha.go}}" aria-pressed="{{sha.pressed}}" style="outline: 2px solid {{sha.ring}}; outline-offset: -1px; padding: 4px 10px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{sha.label}}</button></sc-for></div>
+                <div style="font-size: 12px; color: {{t.muted}}">{{set.hk.hilfe}}</div>
+                <input type="url" aria-label="Webhook-Adresse" value="{{set.hk.url}}" onInput="{{set.hk.setUrl}}" placeholder="https://…" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0">
+                <input type="text" aria-label="Name (optional)" value="{{set.hk.name}}" onInput="{{set.hk.setName}}" placeholder="Name, z. B. Teams-Kanal Inbetriebnahme (optional)" style="height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; min-width: 0">
+                <div role="group" aria-label="Ereignisse" style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{set.hk.evs}}" as="she" hint-placeholder-count="4"><button onClick="{{she.go}}" aria-pressed="{{she.pressed}}" style="outline: 2px solid {{she.ring}}; outline-offset: -1px; padding: 3px 9px; border-radius: 999px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">{{she.label}}</button></sc-for></div>
+                <button onClick="{{set.hk.anlegen}}" style="align-self: flex-start; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Anlegen</button>
+              </div></sc-if>
+              <sc-if value="{{set.hk.hatGeheim}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.soft}}; font-size: 13px"><b>Schlüssel für die Signaturprüfung (nur jetzt sichtbar)</b><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface}}; word-break: break-all">{{set.hk.geheim}}</code><span>Prüfen: HMAC-SHA256 über den Rohtext mit diesem Schlüssel = Kopfzeile X-Cockpit-Signatur (ohne „sha256=“).</span></div></sc-if>
+              <div role="status" style="font-size: 13px; font-weight: 600">{{set.hk.msg}}</div>
+            </sc-if>
             <sc-if value="{{set.isArch}}" hint-placeholder-val="{{false}}">
               <button onClick="{{set.back}}" style="align-self: flex-start; border: 0; background: transparent; padding: 2px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Alle Einstellungen</button>
               <div style="font-size: 13px">{{set.archText}}</div>
@@ -7537,9 +7560,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-05_1731"></script>
-<script src="app.js?v=2026-12-05_1731"></script>
-<script src="sync.js?v=2026-12-05_1731"></script>
-<script src="boot.js?v=2026-12-05_1731"></script>
+<script src="dc-runtime.js?v=2026-12-05_1749"></script>
+<script src="app.js?v=2026-12-05_1749"></script>
+<script src="sync.js?v=2026-12-05_1749"></script>
+<script src="boot.js?v=2026-12-05_1749"></script>
 </body>
 </html>

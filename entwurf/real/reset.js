@@ -1100,6 +1100,40 @@ function ecGitVals(app, pk) {
   };
 }
 
+// ---------- Projekteinstellungen › Benachrichtigungen (Teams, Slack, Discord, Google Chat, JSON-Webhook) ----------
+function ecHookVals(app, pk) {
+  const s = app.state, h = (s.hookSt && s.hookSt.pk === pk) ? s.hookSt : { pk }, set = p => app.setState({ hookSt: Object.assign({}, app.state.hookSt, p) });
+  const call = (m, p, b) => fetch('api/v1/projekte/' + encodeURIComponent(pk) + '/webhooks' + (p || ''), { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().catch(() => ({})).then(j => [r.ok, j]));
+  const laden = () => call('GET').then(([ok, j]) => set({ pk, daten: ok ? j : null, msg: ok ? (app.state.hookSt || {}).msg || '' : (j.fehler || j.detail || 'Nicht verfügbar.'), geladen: true }));
+  if (!h.geladen && !h.laedt) { app.state.hookSt = Object.assign({}, h, { laedt: true }); setTimeout(laden, 0); }
+  const D = h.daten || { leitung: false, webhooks: [], arten: {}, ereignisse: {} }, f = h.form || { art: 'teams', url: '', name: '', ev: ['aufgabe.erledigt', 'kommentar.neu', 'release.freigegeben'] };
+  const setF = p => set({ form: Object.assign({}, f, p) });
+  const HILFE = { teams: 'Teams › Kanal › ⋯ › Workflows › „Beim Empfang einer Webhookanforderung in einem Kanal posten“ › Adresse kopieren.', slack: 'Slack › Apps › Incoming Webhooks › Kanal wählen › Webhook-URL kopieren.',
+    discord: 'Discord › Kanal bearbeiten › Integrationen › Webhooks › Neuer Webhook › URL kopieren.', gchat: 'Google Chat › Bereich › Apps und Integrationen › Webhooks › URL kopieren.',
+    json: 'Eigener Dienst bekommt JSON per POST, signiert mit HMAC-SHA256 (Kopfzeile X-Cockpit-Signatur). Den Schlüssel zeigen wir nach dem Anlegen einmal an.' };
+  const fehler = j => j.fehler || j.detail || 'Fehlgeschlagen.';
+  const evKeys = Object.keys(D.ereignisse || {});
+  const dm = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '. ' + iso.slice(11, 16) : '';
+  return {
+    leitung: !!D.leitung, nichtLeitung: !D.leitung && !!h.geladen, msg: h.msg || '', hatGeheim: !!h.geheim, geheim: h.geheim || '',
+    leer: !!h.geladen && !(D.webhooks || []).length,
+    liste: (D.webhooks || []).map(w => ({ name: w.name, art: w.art_name === w.name ? '' : w.art_name, adresse: w.adresse || '', evs: w.ereignisse.map(e => D.ereignisse[e] || e).join(' · ') || 'keine Ereignisse',
+      status: !w.aktiv ? (w.fehler ? '⏸ abgeschaltet nach ' + w.fehler + ' Fehlern' : '⏸ pausiert') : (w.letzter_status ? (w.fehler ? '⚠ ' : '✓ ') + w.letzter_status + (w.zuletzt ? ' · ' + dm(w.zuletzt) : '') + ' · ' + w.gesendet + ' gesendet' : 'noch nichts gesendet'),
+      statusFarbe: !w.aktiv || w.fehler ? '#B42318' : '#107C10', aktivLabel: w.aktiv ? 'Pausieren' : 'Einschalten',
+      evOpts: evKeys.map(e => { const on = w.ereignisse.includes(e); return { label: (on ? '✓ ' : '+ ') + D.ereignisse[e], pressed: on ? 'true' : 'false', ring: on ? '#0F6CBD' : 'transparent', go: () => call('PATCH', '/' + w.id, { ereignisse: on ? w.ereignisse.filter(z => z !== e) : w.ereignisse.concat([e]) }).then(([ok, j]) => { if (!ok) set({ msg: fehler(j) }); laden(); }) }; }),
+      aktiv: () => call('PATCH', '/' + w.id, { aktiv: !w.aktiv }).then(laden),
+      test: () => { set({ msg: 'Sende Testnachricht an „' + w.name + '“ …' }); call('POST', '/' + w.id + '/test').then(([ok, j]) => { set({ msg: ok && j.ok ? '✓ Testnachricht angekommen (' + j.status + '). Schau in den Kanal.' : '⚠ Test fehlgeschlagen: ' + (ok ? j.status : fehler(j)) }); laden(); }); },
+      weg: () => { if (!window.confirm('Webhook „' + w.name + '“ entfernen?')) return; call('DELETE', '/' + w.id).then(laden); } })),
+    arten: Object.keys(D.arten || {}).map(k => ({ label: D.arten[k], pressed: f.art === k ? 'true' : 'false', ring: f.art === k ? '#0F6CBD' : 'transparent', go: () => setF({ art: k }) })),
+    evs: evKeys.map(e => { const on = f.ev.includes(e); return { label: (on ? '✓ ' : '+ ') + D.ereignisse[e], pressed: on ? 'true' : 'false', ring: on ? '#0F6CBD' : 'transparent', go: () => setF({ ev: on ? f.ev.filter(z => z !== e) : f.ev.concat([e]) }) }; }),
+    hilfe: HILFE[f.art] || '', url: f.url, name: f.name,
+    setUrl: e => setF({ url: e && e.target ? e.target.value : '' }), setName: e => setF({ name: e && e.target ? e.target.value : '' }),
+    anlegen: () => { if (!f.url.trim()) return set({ msg: 'Bitte die Webhook-Adresse einfügen.' });
+      call('POST', '', { art: f.art, url: f.url.trim(), name: f.name.trim(), ereignisse: f.ev }).then(([ok, j]) => { if (!ok) return set({ msg: '⚠ ' + fehler(j) });
+        set({ form: null, geheim: j.geheimnis || '', msg: '✓ „' + j.name + '“ angelegt. Tipp: „Testen“ schickt eine Probenachricht.' }); laden(); }); }
+  };
+}
+
 // ---------- @-Erwähnung: Vorschlagsliste wie in Teams/Outlook („Nachname, Vorname“, filtert beim Tippen) ----------
 function ecNV(name) { var t = String(name || '').trim().split(/\s+/); return t.length > 1 ? t[t.length - 1] + ', ' + t.slice(0, -1).join(' ') : (t[0] || ''); }
 function ecMentionName(k) { var u = (window.EC_USERS || []).filter(function (x) { return x.kuerzel === k || x.name === k; })[0]; return u && u.name ? ecNV(u.name) : k; }

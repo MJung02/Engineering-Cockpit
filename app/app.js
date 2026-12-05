@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-05 17:31 */
+/* Engineering Cockpit – App, Stand 2026-12-05 17:49 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4306,6 +4306,7 @@ class Component extends DCLogic {
           this.setState({ uprojs: (this.state.uprojs || []).map(u0 => (u0.key === SK ? Object.assign({}, u0, { model: m }) : u0)), psetBy: Object.assign({}, this.state.psetBy, { [SK]: Object.assign({}, psetOf(SK), { mods: Object.assign({}, psetOf(SK).mods, P.mods) }) }), rev: (this.state.rev || 0) + 1,
             setMsg: 'Vorgehen jetzt: ' + m + '. ' + done.join(', ') + '. Aufgaben, Termine und Dokumente bleiben erhalten.', pnMsg: 'Vorgehen auf ' + m + ' umgestellt: ' + done.join(', ') + '.' }); } })),
       isStamm: s.setSub === 'stamm', isStufe: s.setSub === 'stufe', isModell: s.setSub === 'modell', isArch: s.setSub === 'arch', isGit: s.setSub === 'git', git: (s.setSub === 'git' && typeof ecGitVals === 'function') ? ecGitVals(this, SK) : {},
+      isHooks: s.setSub === 'hooks', hk: (s.setSub === 'hooks' && typeof ecHookVals === 'function') ? ecHookVals(this, SK) : { liste: [], arten: [], evs: [] },
       pname: PJS.name, pcode: PJS.code, kst: this.kstOf(SK), setKst: e => setPs(SK, { kst: e && e.target ? e.target.value : '' }), ia: this.iaOf(SK), setIa: e => setPs(SK, { ia: e && e.target ? e.target.value : '' }),
       colors: PCOLORS.map(c => ({ c, pressed: (PS.color || '') === c ? 'true' : 'false', ring: (PS.color || '') === c ? t.text : 'transparent', go: () => setPs(SK, { color: c }, 'Farbe geändert. Gilt in Projektliste, Kalender und Karten.') })),
       stufen: STUFEN.map(([n, name, desc]) => ({ n: String(n), name, desc, pressed: PS.stufe === n ? 'true' : 'false', ring: PS.stufe === n ? accent : t.border, bg: PS.stufe === n ? t.soft : t.surface,
@@ -4342,7 +4343,7 @@ class Component extends DCLogic {
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
       ['Mitglieder, Rollen und Rechte', PMEMBERS[SK].length + ' Mitglieder · ' + ROLES_P.length + ' Rollen', 'rollen'],
-      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
+      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git'], ['Benachrichtigungen (Teams, Slack …)', 'Meldungen in Chat-Kanäle und eigene Dienste', 'hooks']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
     ]).map(([name, sub, k]) => ({ name, sub, go: k ? setGo(k) : () => this.setState({ setMsg: name + ': im Entwurf nur angedeutet.' }) }));
 
     // Neues Projekt (Assistent) und eigene Projekte
@@ -6493,6 +6494,40 @@ function ecGitVals(app, pk) {
     url: g.neu ? location.origin + g.neu.pfad : '', geheim: g.neu ? g.neu.geheimnis : '',
     schritt: g.neu && g.neu.anbieter === 'gitlab' ? 'GitLab › Projekt › Settings › Webhooks: URL und Secret token eintragen, „Push events“ und „Merge request events“ anhaken, speichern.'
       : 'GitHub › Repository › Settings › Webhooks › Add webhook: Payload URL und Secret eintragen, Content type „application/json“, Ereignisse „Pushes“, „Pull requests“ und „Branch or tag creation“, speichern.'
+  };
+}
+
+// ---------- Projekteinstellungen › Benachrichtigungen (Teams, Slack, Discord, Google Chat, JSON-Webhook) ----------
+function ecHookVals(app, pk) {
+  const s = app.state, h = (s.hookSt && s.hookSt.pk === pk) ? s.hookSt : { pk }, set = p => app.setState({ hookSt: Object.assign({}, app.state.hookSt, p) });
+  const call = (m, p, b) => fetch('api/v1/projekte/' + encodeURIComponent(pk) + '/webhooks' + (p || ''), { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().catch(() => ({})).then(j => [r.ok, j]));
+  const laden = () => call('GET').then(([ok, j]) => set({ pk, daten: ok ? j : null, msg: ok ? (app.state.hookSt || {}).msg || '' : (j.fehler || j.detail || 'Nicht verfügbar.'), geladen: true }));
+  if (!h.geladen && !h.laedt) { app.state.hookSt = Object.assign({}, h, { laedt: true }); setTimeout(laden, 0); }
+  const D = h.daten || { leitung: false, webhooks: [], arten: {}, ereignisse: {} }, f = h.form || { art: 'teams', url: '', name: '', ev: ['aufgabe.erledigt', 'kommentar.neu', 'release.freigegeben'] };
+  const setF = p => set({ form: Object.assign({}, f, p) });
+  const HILFE = { teams: 'Teams › Kanal › ⋯ › Workflows › „Beim Empfang einer Webhookanforderung in einem Kanal posten“ › Adresse kopieren.', slack: 'Slack › Apps › Incoming Webhooks › Kanal wählen › Webhook-URL kopieren.',
+    discord: 'Discord › Kanal bearbeiten › Integrationen › Webhooks › Neuer Webhook › URL kopieren.', gchat: 'Google Chat › Bereich › Apps und Integrationen › Webhooks › URL kopieren.',
+    json: 'Eigener Dienst bekommt JSON per POST, signiert mit HMAC-SHA256 (Kopfzeile X-Cockpit-Signatur). Den Schlüssel zeigen wir nach dem Anlegen einmal an.' };
+  const fehler = j => j.fehler || j.detail || 'Fehlgeschlagen.';
+  const evKeys = Object.keys(D.ereignisse || {});
+  const dm = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '. ' + iso.slice(11, 16) : '';
+  return {
+    leitung: !!D.leitung, nichtLeitung: !D.leitung && !!h.geladen, msg: h.msg || '', hatGeheim: !!h.geheim, geheim: h.geheim || '',
+    leer: !!h.geladen && !(D.webhooks || []).length,
+    liste: (D.webhooks || []).map(w => ({ name: w.name, art: w.art_name === w.name ? '' : w.art_name, adresse: w.adresse || '', evs: w.ereignisse.map(e => D.ereignisse[e] || e).join(' · ') || 'keine Ereignisse',
+      status: !w.aktiv ? (w.fehler ? '⏸ abgeschaltet nach ' + w.fehler + ' Fehlern' : '⏸ pausiert') : (w.letzter_status ? (w.fehler ? '⚠ ' : '✓ ') + w.letzter_status + (w.zuletzt ? ' · ' + dm(w.zuletzt) : '') + ' · ' + w.gesendet + ' gesendet' : 'noch nichts gesendet'),
+      statusFarbe: !w.aktiv || w.fehler ? '#B42318' : '#107C10', aktivLabel: w.aktiv ? 'Pausieren' : 'Einschalten',
+      evOpts: evKeys.map(e => { const on = w.ereignisse.includes(e); return { label: (on ? '✓ ' : '+ ') + D.ereignisse[e], pressed: on ? 'true' : 'false', ring: on ? '#0F6CBD' : 'transparent', go: () => call('PATCH', '/' + w.id, { ereignisse: on ? w.ereignisse.filter(z => z !== e) : w.ereignisse.concat([e]) }).then(([ok, j]) => { if (!ok) set({ msg: fehler(j) }); laden(); }) }; }),
+      aktiv: () => call('PATCH', '/' + w.id, { aktiv: !w.aktiv }).then(laden),
+      test: () => { set({ msg: 'Sende Testnachricht an „' + w.name + '“ …' }); call('POST', '/' + w.id + '/test').then(([ok, j]) => { set({ msg: ok && j.ok ? '✓ Testnachricht angekommen (' + j.status + '). Schau in den Kanal.' : '⚠ Test fehlgeschlagen: ' + (ok ? j.status : fehler(j)) }); laden(); }); },
+      weg: () => { if (!window.confirm('Webhook „' + w.name + '“ entfernen?')) return; call('DELETE', '/' + w.id).then(laden); } })),
+    arten: Object.keys(D.arten || {}).map(k => ({ label: D.arten[k], pressed: f.art === k ? 'true' : 'false', ring: f.art === k ? '#0F6CBD' : 'transparent', go: () => setF({ art: k }) })),
+    evs: evKeys.map(e => { const on = f.ev.includes(e); return { label: (on ? '✓ ' : '+ ') + D.ereignisse[e], pressed: on ? 'true' : 'false', ring: on ? '#0F6CBD' : 'transparent', go: () => setF({ ev: on ? f.ev.filter(z => z !== e) : f.ev.concat([e]) }) }; }),
+    hilfe: HILFE[f.art] || '', url: f.url, name: f.name,
+    setUrl: e => setF({ url: e && e.target ? e.target.value : '' }), setName: e => setF({ name: e && e.target ? e.target.value : '' }),
+    anlegen: () => { if (!f.url.trim()) return set({ msg: 'Bitte die Webhook-Adresse einfügen.' });
+      call('POST', '', { art: f.art, url: f.url.trim(), name: f.name.trim(), ereignisse: f.ev }).then(([ok, j]) => { if (!ok) return set({ msg: '⚠ ' + fehler(j) });
+        set({ form: null, geheim: j.geheimnis || '', msg: '✓ „' + j.name + '“ angelegt. Tipp: „Testen“ schickt eine Probenachricht.' }); laden(); }); }
   };
 }
 

@@ -166,7 +166,7 @@ Embedded-, SPS-, Firmware- und Automatisierungs-Teams (Maschinenbau, Automotive,
 | S2 | ✅ (05.12.2026, REQ-AUFG-026) **Vorgangstypen** Bug / Story / Aufgabe / Epic mit Schweregrad und Epic-Zuordnung; Version kommt mit S4, Komponente über Etiketten | Entwickler denken in Typen |
 | S3 | ✅ (05.12.2026, REQ-NAV-011 Befehlspalette und Kürzel, REQ-AUFG-027 Markdown und Code-Blöcke) **Tastatur zuerst**: Befehlspalette (Strg+K), Kürzel für Status/Person/Termin, Markdown und Code-Blöcke | Tempo ist das Argument gegen Jira (Linear zeigt es) |
 | S4 | ✅ (05.12.2026, REQ-AUFG-028) **Releases/Versionen** mit Release-Notes aus erledigten Vorgängen; Freigabe friert Notes ein, offene Vorgänge wandern ins nächste Release; Jira „Fix Version/s“ wird übernommen | Standard-Ablauf in jedem Software-Team |
-| S5 | **Webhooks + Slack/Teams** | Arbeit passiert im Chat und in der CI |
+| S5 | ✅ (05.12.2026, REQ-INT-034) **Webhooks + Slack/Teams** (dazu Discord, Google Chat, signiertes JSON); Ereignisse je Projekt wählbar | Arbeit passiert im Chat und in der CI |
 | S6 | **Import aus Jira** ✅ (gebaut 03.12.2026) und später **Zwei-Wege-Brücke** | Umstieg ohne Risiko, Parallelbetrieb möglich |
 
 ### 7.3 Was Entwickler sonst überzeugt

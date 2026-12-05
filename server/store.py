@@ -250,6 +250,8 @@ def push(user, changes):
         zurueck.append({'typ': typ, 'id': oid, 'daten': alt_daten, 'version': alt_version} if alt_daten is not None else {'typ': typ, 'id': oid, 'geloescht': True})
 
     neu_msg = []  # neue Nachrichten -> nach dem Speichern auch per Mail
+    import webhooks
+    hk = webhooks.Sammler()  # Ereignisse für Teams/Slack/… -> nach dem Speichern
     with db.tx() as cur:
         meine = projekte_von(cur, user['id'])
         mein_bereich = bereich_von(cur, user['id'])
@@ -336,6 +338,8 @@ def push(user, changes):
                     neu_msg.append((an, daten, user['id']))
                 if not gel and typ in ('task', 'st_comments', 'st_done'):
                     _zuweisung_und_erwaehnung(cur, user, typ, oid, pk_eff, daten, alt, neu_msg)
+                if not gel:
+                    hk.pruefen(cur, user, typ, oid, pk_eff, daten, alt, not hat_alt)
                 if neues_projekt:
                     mitglied_dazu(cur, oid, user['id'], 'Owner'); meine.add(oid)
                 if typ == 'pmem' and not gel:
@@ -345,6 +349,10 @@ def push(user, changes):
     if neu_msg:
         import benachrichtigung
         benachrichtigung.neue_nachrichten(neu_msg)
+    try:
+        webhooks.ausloesen(hk.ev)
+    except Exception as e:  # Webhooks dürfen das Speichern nie stören
+        _warn('Webhooks nicht ausgelöst:', str(e)[:200])
     return {'version': last, 'n': n, 'abgelehnt': abgelehnt, 'zusammengefuehrt': zusammen, 'gruende': gruende[:5], 'zurueck': zurueck[:200]}
 
 

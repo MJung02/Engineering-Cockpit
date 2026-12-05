@@ -97,6 +97,7 @@
           this.setState({ uprojs: (this.state.uprojs || []).map(u0 => (u0.key === SK ? Object.assign({}, u0, { model: m }) : u0)), psetBy: Object.assign({}, this.state.psetBy, { [SK]: Object.assign({}, psetOf(SK), { mods: Object.assign({}, psetOf(SK).mods, P.mods) }) }), rev: (this.state.rev || 0) + 1,
             setMsg: 'Vorgehen jetzt: ' + m + '. ' + done.join(', ') + '. Aufgaben, Termine und Dokumente bleiben erhalten.', pnMsg: 'Vorgehen auf ' + m + ' umgestellt: ' + done.join(', ') + '.' }); } })),
       isStamm: s.setSub === 'stamm', isStufe: s.setSub === 'stufe', isModell: s.setSub === 'modell', isArch: s.setSub === 'arch', isGit: s.setSub === 'git', git: (s.setSub === 'git' && typeof ecGitVals === 'function') ? ecGitVals(this, SK) : {},
+      isHooks: s.setSub === 'hooks', hk: (s.setSub === 'hooks' && typeof ecHookVals === 'function') ? ecHookVals(this, SK) : { liste: [], arten: [], evs: [] },
       pname: PJS.name, pcode: PJS.code, kst: this.kstOf(SK), setKst: e => setPs(SK, { kst: e && e.target ? e.target.value : '' }), ia: this.iaOf(SK), setIa: e => setPs(SK, { ia: e && e.target ? e.target.value : '' }),
       colors: PCOLORS.map(c => ({ c, pressed: (PS.color || '') === c ? 'true' : 'false', ring: (PS.color || '') === c ? t.text : 'transparent', go: () => setPs(SK, { color: c }, 'Farbe geändert. Gilt in Projektliste, Kalender und Karten.') })),
       stufen: STUFEN.map(([n, name, desc]) => ({ n: String(n), name, desc, pressed: PS.stufe === n ? 'true' : 'false', ring: PS.stufe === n ? accent : t.border, bg: PS.stufe === n ? t.soft : t.surface,
@@ -133,5 +134,5 @@
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
       ['Mitglieder, Rollen und Rechte', PMEMBERS[SK].length + ' Mitglieder · ' + ROLES_P.length + ' Rollen', 'rollen'],
-      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
+      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git'], ['Benachrichtigungen (Teams, Slack …)', 'Meldungen in Chat-Kanäle und eigene Dienste', 'hooks']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
     ]).map(([name, sub, k]) => ({ name, sub, go: k ? setGo(k) : () => this.setState({ setMsg: name + ': im Entwurf nur angedeutet.' }) }));

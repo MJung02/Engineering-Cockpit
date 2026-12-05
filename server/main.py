@@ -746,6 +746,46 @@ def git_entfernen(pk: str, vid: str, u=Depends(current_user)):
     return _git(git.entfernen, u, pk, vid)
 
 
+# ---------- Ausgehende Webhooks (Teams, Slack, Discord, Google Chat, JSON) ----------
+
+def _wh(fn, *a):
+    import webhooks
+    try:
+        return fn(*a)
+    except webhooks.WebhookFehler as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.get('/api/v1/projekte/{pk}/webhooks')
+def webhooks_liste(pk: str, u=Depends(current_user)):
+    import webhooks
+    return _wh(webhooks.liste, u, pk)
+
+
+@app.post('/api/v1/projekte/{pk}/webhooks')
+def webhook_anlegen(pk: str, body: dict = Body(...), u=Depends(current_user)):
+    import webhooks
+    return _wh(webhooks.anlegen, u, pk, body or {})
+
+
+@app.patch('/api/v1/projekte/{pk}/webhooks/{hid}')
+def webhook_aendern(pk: str, hid: str, body: dict = Body(...), u=Depends(current_user)):
+    import webhooks
+    return _wh(webhooks.aendern, u, pk, hid, body or {})
+
+
+@app.delete('/api/v1/projekte/{pk}/webhooks/{hid}')
+def webhook_entfernen(pk: str, hid: str, u=Depends(current_user)):
+    import webhooks
+    return _wh(webhooks.entfernen, u, pk, hid)
+
+
+@app.post('/api/v1/projekte/{pk}/webhooks/{hid}/test')
+def webhook_testen(pk: str, hid: str, u=Depends(current_user)):
+    import webhooks
+    return _wh(webhooks.testen, u, pk, hid)
+
+
 @app.post('/api/v1/git/{vid}')
 async def git_webhook(vid: str, request: Request):
     """Webhook von GitHub/GitLab (ohne Anmeldung; geprüft per Signatur bzw. Token)."""

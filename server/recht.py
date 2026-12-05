@@ -103,6 +103,7 @@ Zusammenfassungen, Protokolle, Vorschläge und Antwortentwürfe erstellt ein Spr
 - [Zahlungsdienstleister] – Zahlungsabwicklung bei bezahlten Tarifen.
 - GitHub, Inc. – Bereitstellung der Installationsdateien der Desktop-App (ohne Kontodaten).
 Neue Dienstleister kündigen wir Firmenkunden mindestens 30 Tage vorher an (siehe AVV).
+- Von euch angebundene Dienste: Richtet eine Projektleitung Benachrichtigungen an Microsoft Teams, Slack, Discord, Google Chat oder einen eigenen Webhook ein, schicken wir dorthin die gewählten Ereignisse (z. B. Aufgabentitel, Kennung, Kommentartext, Name der handelnden Person, Release-Notes). Diese Weitergabe veranlasst ihr selbst; für den Zieldienst gelten dessen Bedingungen.
 - Behörden: nur, wenn ein Gesetz uns dazu verpflichtet. Firmenkunden informieren wir darüber, soweit das erlaubt ist.
 - Unternehmensübergang: Bei Verkauf oder Fusion gehen Daten nur unter Wahrung dieser Erklärung über; wir informieren dich vorher.
 Wir verkaufen keine Daten und geben sie nicht für Werbung weiter.

@@ -145,6 +145,8 @@ def webhook(vid, kopf, roh):
     except ValueError:
         raise GitFehler(400, 'Kein gültiges JSON.')
     pk, verknuepft, erledigt = v['projekt'], 0, 0
+    import webhooks
+    hk = webhooks.Sammler()
     with db.tx() as cur:
         ids = {}
         for oid, txt in cur.execute("SELECT id, daten FROM objekte WHERE typ = 'task' AND projekt = ? AND geloescht = 0", pk).fetchall():
@@ -169,11 +171,18 @@ def webhook(vid, kopf, roh):
                 _system_schreiben(cur, 'st_git', tid, pk, ([eintrag] + bisher)[:MAX_EINTRAEGE])
                 verknuepft += 1
                 if e.get('gemergt'):
+                    vorher = cur.execute("SELECT daten FROM objekte WHERE typ = 'st_done' AND id = ? AND bereich = '' AND geloescht = 0", tid).fetchone()
+                    wer = 'Git' + (' (' + str(e.get('autor')) + ')' if e.get('autor') else '')
+                    hk.pruefen(cur, {'id': 'git', 'kuerzel': 'Git', 'name': wer}, 'st_done', tid, pk, True, True if vorher and vorher[0] == 'true' else None, False)
                     _system_schreiben(cur, 'st_done', tid, pk, True)
                     _system_schreiben(cur, 'st_bk', tid, pk, 'Erledigt')
                     erledigt += 1
         cur.execute('UPDATE git_verbindung SET zuletzt = jetzt_utc(), ereignisse = ereignisse + 1, repo = COALESCE(repo, ?) WHERE id = ?',
                     next((e.get('repo') for e in _ereignisse(v['anbieter'], art, d) if e.get('repo')), None), vid)
+    try:
+        webhooks.ausloesen(hk.ev)
+    except Exception:
+        pass
     return {'ok': True, 'verknuepft': verknuepft, 'erledigt': erledigt}
 
 
