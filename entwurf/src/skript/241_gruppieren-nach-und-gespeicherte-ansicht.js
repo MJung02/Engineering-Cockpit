@@ -23,7 +23,7 @@
     const mv = { ...mvQa, ...mvF, ...mvG,
       tabs: mvTabsK.map(k => ({ label: MV_ALL[k][0], icon: MV_ALL[k][1], sel: mvView === k ? 'true' : 'false', bg: mvView === k ? t.surface : 'transparent', fg: mvView === k ? t.text : t.muted, sh: mvView === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: mvSet(k) })),
       is: { eisen: mvView === 'eisen', liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
-        gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace' },
+        gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace', rel: mvView === 'rel' },
       hint: HINT[mvCtx] || '', hasMsg: !!mvMsg, msg: mvMsg || '',
       col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has,
       cols: mvCols, lanes: mvLanes, laneBtns: laneBtnsMv, laneHint: laneMode === 'person' ? 'Auf eine andere Person ziehen weist die Aufgabe neu zu.' : '',
@@ -33,6 +33,6 @@
       calIsArb: calArb, calBalance, calMoveOn: s.calMove ? 'true' : 'false', calMoveLabel: s.calMove ? '✓ Tippen zum Verschieben (an)' : '⇄ Tippen zum Verschieben', calMoveToggle: () => this.setState({ calMove: !s.calMove, calPick: null, calMsg: !s.calMove ? 'Erst eine Aufgabe antippen, dann beim Zieltag „⇣ hierher“. Am PC geht auch Ziehen.' : '' }),
       calHasMsg: !!s.calMsg, calMsg: s.calMsg || '', calCanTol: !calArb && !!mvPk && calPl === 'Du',
       calTols: [0, 3, 5, 10].map(n => ({ label: n ? n + ' Tage' : 'immer Freigabe', pressed: calTol === n ? 'true' : 'false', ring: calTol === n ? accent : t.border, bg: calTol === n ? t.soft : t.surface, go: () => this.setState({ dueTol: Object.assign({}, this.state.dueTol, { [mvPk]: n }), calMsg: n ? 'Teammitglieder dürfen jetzt bis ' + n + ' Tage ohne deine Freigabe verschieben.' : 'Jede spätere Fälligkeit braucht jetzt deine Freigabe.' }) })),
-      msLine, msMonths, msRows, msToday: mp(TODAY), msCol2: mvProj ? 'Phase' : 'Projekt', gantt, tr: trc
+      msLine, msMonths, msRows, msToday: mp(TODAY), msCol2: mvProj ? 'Phase' : 'Projekt', gantt, tr: trc, rel: relV
     };
     pt.kanban = mvProj && mvPk === 'ih' && s.ptab === 'aufgaben' && mvView === 'kanban';

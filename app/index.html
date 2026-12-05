@@ -2071,6 +2071,52 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                     </section>
                   </sc-if>
 
+                  <!-- Releases (S4) -->
+                  <sc-if value="{{mv.is.rel}}" hint-placeholder-val="{{false}}">
+                    <section aria-label="Releases" style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
+                      <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px"><h3 style="margin: 0; font-size: 16px">🏷 Releases</h3><span style="font-size: 12px; color: {{t.muted}}">{{mv.rel.sub}}</span></div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                        <input type="text" aria-label="Name der neuen Version" value="{{mv.rel.neuName}}" onInput="{{mv.rel.setName}}" onKeyDown="{{mv.rel.key}}" placeholder="{{mv.rel.vorschlag}}" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; flex: 1 1 160px; min-width: 0; box-sizing: border-box">
+                        <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: {{t.muted}}">Ziel<input type="date" aria-label="Zieldatum" value="{{mv.rel.neuDatum}}" onInput="{{mv.rel.setDatum}}" style="height: 38px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
+                        <button onClick="{{mv.rel.anlegen}}" style="height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">+ Release anlegen</button>
+                      </div>
+                      <sc-if value="{{mv.rel.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mv.rel.msg}}</div></sc-if>
+                      <sc-if value="{{mv.rel.empty}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; font-size: 13px; color: {{t.muted}}">Noch keine Releases. Leg eine Version an (z. B. „v1.0“), ordne Vorgänge zu und gib sie frei – die Release-Notes entstehen automatisch aus den erledigten Bugs, Stories und Aufgaben.</div></sc-if>
+                      <sc-for list="{{mv.rel.rows}}" as="rl" hint-placeholder-count="2">
+                        <div style="border: 1px solid {{t.border}}; border-radius: 10px; overflow: hidden">
+                          <button onClick="{{rl.toggle}}" aria-expanded="{{rl.openA}}" style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 0; background: transparent; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer">
+                            <b style="font-size: 15px; min-width: 70px">{{rl.name}}</b>
+                            <span style="padding: 2px 10px; border-radius: 999px; background: {{rl.stBg}}; color: {{rl.stFg}}; font-size: 12px; font-weight: 600">{{rl.stLabel}}</span>
+                            <span style="font-size: 12px; color: {{t.muted}}">{{rl.datumTxt}}</span>
+                            <span style="flex: 1 1 140px; display: flex; align-items: center; gap: 6px; min-width: 120px"><span style="flex: 1; height: 8px; border-radius: 4px; background: {{t.track}}; overflow: hidden"><span style="display: block; height: 100%; width: {{rl.prog}}; background: {{rl.progColor}}"></span></span><span style="font-size: 12px; white-space: nowrap">{{rl.zahl}}</span></span>
+                            <sc-if value="{{rl.hasTypen}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; color: {{t.muted}}">{{rl.typen}}</span></sc-if>
+                            <span aria-hidden="true" style="color: {{t.muted}}">{{rl.caret}}</span>
+                          </button>
+                          <sc-if value="{{rl.open}}" hint-placeholder-val="{{false}}">
+                            <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; border-top: 1px solid {{t.border}}">
+                              <sc-if value="{{rl.notFrei}}" hint-placeholder-val="{{true}}">
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px">
+                                  <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: {{t.muted}}">Zieldatum<input type="date" aria-label="Zieldatum {{rl.name}}" value="{{rl.datum}}" onInput="{{rl.setDatum}}" style="height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
+                                  <span style="flex: 1"></span>
+                                  <button data-confirm="{{rl.freiConfirm}}" onClick="{{rl.freigeben}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: #107C10; color: #FFFFFF; font-weight: 700; cursor: pointer">🚀 Freigeben</button>
+                                </div>
+                                <sc-if value="{{rl.hasOffen}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; font-weight: 700; color: {{t.muted}}">{{rl.offenTxt}}</div>
+                                  <sc-for list="{{rl.offen}}" as="ro" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: {{t.muted}}">{{ro.kid}}</span><button onClick="{{ro.go}}" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 2px 0; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ro.label}}</button><button onClick="{{ro.raus}}" title="Aus diesem Release nehmen" aria-label="Aus diesem Release nehmen: {{ro.label}}" style="height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">✕</button></div></sc-for>
+                                </sc-if>
+                                <sc-if value="{{rl.hasOhne}}" hint-placeholder-val="{{false}}"><details><summary style="cursor: pointer; font-size: 13px; font-weight: 600">+ Offene Vorgänge ohne Version zuordnen</summary>
+                                  <sc-for list="{{rl.ohne}}" as="rw" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: {{t.muted}}">{{rw.kid}}</span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{rw.label}}</span><button onClick="{{rw.go}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">+ zuordnen</button></div></sc-for>
+                                </details></sc-if>
+                                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: {{t.muted}}">Einleitung für die Release-Notes (optional, Markdown)<textarea rows="2" aria-label="Einleitung {{rl.name}}" onInput="{{rl.setNotiz}}" placeholder="z. B. Schwerpunkt dieser Version: Sicherheit an Station 3" style="box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 400; font-size: 13px; resize: vertical" value="{{rl.notiz}}"></textarea></label>
+                              </sc-if>
+                              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px"><b style="flex: 1; font-size: 13px">Release-Notes</b><button onClick="{{rl.kopieren}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">📋 Kopieren</button><sc-if value="{{rl.isFrei}}" hint-placeholder-val="{{false}}"><button onClick="{{rl.wieder}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">↺ Wieder öffnen</button></sc-if><button data-confirm="{{rl.delConfirm}}" onClick="{{rl.loeschen}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #C50F1F; background: {{t.surface}}; color: #C50F1F; font-size: 12px; font-weight: 600; cursor: pointer">Löschen</button></div>
+                              <div class="ec-md" data-md="{{rl.notes}}" style="padding: 10px 12px; border-radius: 8px; background: {{t.surface2}}; font-size: 13px"></div>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </sc-for>
+                    </section>
+                  </sc-if>
+
                   <!-- Personen -->
                   <sc-if value="{{mv.is.personen}}" hint-placeholder-val="{{false}}">
                     <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
@@ -7491,9 +7537,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-05_1344"></script>
-<script src="app.js?v=2026-12-05_1344"></script>
-<script src="sync.js?v=2026-12-05_1344"></script>
-<script src="boot.js?v=2026-12-05_1344"></script>
+<script src="dc-runtime.js?v=2026-12-05_1731"></script>
+<script src="app.js?v=2026-12-05_1731"></script>
+<script src="sync.js?v=2026-12-05_1731"></script>
+<script src="boot.js?v=2026-12-05_1731"></script>
 </body>
 </html>

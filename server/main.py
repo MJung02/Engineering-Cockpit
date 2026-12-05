@@ -624,8 +624,13 @@ def ext_projekte(archivierte: bool = False, ur=Depends(ext_user)):
 
 
 @app.get('/api/v1/ext/aufgaben')
-def ext_aufgaben(projekt: str = None, nur_offen: bool = True, nur_meine: bool = False, suche: str = None, limit: int = 200, typ: str = None, ur=Depends(ext_user)):
-    return sst.aufgaben(ur[0], projekt, nur_offen, nur_meine, suche, limit, typ)
+def ext_aufgaben(projekt: str = None, nur_offen: bool = True, nur_meine: bool = False, suche: str = None, limit: int = 200, typ: str = None, version: str = None, ur=Depends(ext_user)):
+    return sst.aufgaben(ur[0], projekt, nur_offen, nur_meine, suche, limit, typ, version)
+
+
+@app.get('/api/v1/ext/releases')
+def ext_releases(projekt: str = None, ur=Depends(ext_user)):
+    return sst.releases(ur[0], projekt)
 
 
 @app.post('/api/v1/ext/aufgaben')
@@ -784,6 +789,8 @@ async def import_projekt(datei: UploadFile = File(...), u=Depends(current_user))
         ch.append({'typ': 'task', 'id': t['id'], 'daten': mine(dict(t, mine=t.get('owner') == 'Du')), 'projekt': p['key']})
         ch.append({'typ': 'st_bk', 'id': t['id'], 'daten': t['bucket'], 'projekt': p['key']})
         ch.append({'typ': 'st_done', 'id': t['id'], 'daten': bool(done), 'projekt': p['key']})
+    for r in erg.get('releases') or []:
+        ch.append({'typ': 'st_rel', 'id': r['id'], 'daten': dict(r, pk=p['key']), 'projekt': p['key']})
     for knoten, vorg in erg['deps'].items():
         ch.append({'typ': 'st_deps', 'id': knoten, 'daten': vorg, 'projekt': p['key']})
     res = store.push(u, ch)

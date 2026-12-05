@@ -72,6 +72,7 @@ skript/237_psp.js
 skript/238_meilensteine.js
 skript/239_gantt.js
 skript/240_verfolgbarkeit.js
+skript/240b_releases.js
 skript/241_gruppieren-nach-und-gespeicherte-ansicht.js
 skript/242_profil-und-einstellungen.js
 skript/243_einstellungen-rubriken-links-eine-rubrik.js

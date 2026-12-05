@@ -186,7 +186,8 @@ def jira(text, bekannte=()):
         'typ': ('Issue Type', 'Vorgangstyp'), 'status': ('Status',), 'kat': ('Status Category', 'Statuskategorie'), 'prio': ('Priority', 'Priorität'),
         'bearb': ('Assignee', 'Bearbeiter', 'Zugewiesene Person'), 'faellig': ('Due date', 'Due Date', 'Fälligkeitsdatum'), 'erstellt': ('Created', 'Erstellt'),
         'beschr': ('Description', 'Beschreibung'), 'parent': ('Parent', 'Parent id', 'Übergeordnet'), 'epic': ('Custom field (Epic Link)', 'Epic Link'),
-        'projekt': ('Project name', 'Projektname'), 'schaetzung': ('Original Estimate', 'Ursprüngliche Schätzung'), 'sprint': ('Sprint',)}.items()}
+        'projekt': ('Project name', 'Projektname'), 'schaetzung': ('Original Estimate', 'Ursprüngliche Schätzung'), 'sprint': ('Sprint',),
+        'version': ('Fix Version/s', 'Fix versions', 'Fix Version', 'Lösungsversion/en', 'Lösungsversion')}.items()}
     if S['titel'] is None:
         raise ImportFehler('Das ist kein Jira-Export: Spalte „Summary“ fehlt (in Jira: Filter › Exportieren › CSV, alle Felder).')
     rows = [z for z in zeilen[1:] if any(c.strip() for c in z)]
@@ -197,7 +198,7 @@ def jira(text, bekannte=()):
         return z[S[k]].strip() if S[k] is not None and S[k] < len(z) else ''
     person = Personen(bekannte)
     pname = next((wert(z, 'projekt') for z in rows if wert(z, 'projekt')), '') or 'Import aus Jira'
-    epics, tasks, hinweise, mit_sprint = {}, [], [], False
+    epics, tasks, hinweise, mit_sprint, versionen = {}, [], [], False, {}
     for z in rows:  # Epics zuerst: werden Phasen
         if wert(z, 'typ').lower() in ('epic', 'epos'):
             n = {'id': _id('n'), 'name': wert(z, 'titel')[:200], 'type': 'phase', 'start': None, 'end': _jira_datum(wert(z, 'faellig')), 'done': False,
@@ -231,6 +232,11 @@ def jira(text, bekannte=()):
             x['art'] = art
         if art == 'bug':
             x['sev'] = JIRA_SCHWERE.get(wert(z, 'prio').lower(), 'Normal')
+        vn = wert(z, 'version')[:80]
+        if vn:  # Fix Version → Release (S4)
+            if vn not in versionen:
+                versionen[vn] = {'id': _id('rel'), 'name': vn, 'datum': '', 'status': 'geplant', 'notiz': ''}
+            x['rel'] = versionen[vn]['id']
         if epic:
             epic['tasks'].append(x['id'])
             d = [v for v in (epic['start'], erstellt, faellig) if v]
@@ -259,7 +265,9 @@ def jira(text, bekannte=()):
                  'Übernommen aus Jira (' + str(len(tasks)) + ' Vorgänge, ' + str(len(tree)) + ' Epics).', 'jira', code)
     for x in tasks:
         x['proj'] = p['name']
-    return {'projects': [p], 'tasks': tasks, 'deps': {}, 'hinweise': hinweise,
+    if versionen:
+        hinweise.append('%d Versionen aus „Fix Version/s“ als Releases übernommen (Planung › Releases).' % len(versionen))
+    return {'projects': [p], 'tasks': tasks, 'deps': {}, 'hinweise': hinweise, 'releases': list(versionen.values()),
             'zahlen': {'phasen': len(tree), 'meilensteine': 0, 'aufgaben': len(tasks), 'abhaengigkeiten': 0}}
 
 

@@ -143,16 +143,18 @@ def _typ(d):
     return d.get('art') if d.get('art') in TYPEN else 'aufgabe'
 
 
-def _aufgabe_out(t, done, pnamen):
+def _aufgabe_out(t, done, pnamen, rnamen=None):
     d = t['d']
-    return {'id': t['id'], 'titel': d.get('title'), 'typ': _typ(d), 'schweregrad': d.get('sev') if _typ(d) == 'bug' else None, 'epic': d.get('epic') or None, 'projekt_id': t['projekt'], 'projekt': pnamen.get(t['projekt']) or d.get('proj') or None,
+    return {'id': t['id'], 'titel': d.get('title'), 'typ': _typ(d), 'schweregrad': d.get('sev') if _typ(d) == 'bug' else None, 'epic': d.get('epic') or None,
+            'version': (rnamen or {}).get(d.get('rel')) if d.get('rel') else None, 'projekt_id': t['projekt'], 'projekt': pnamen.get(t['projekt']) or d.get('proj') or None,
             'kennung': d.get('kid'), 'faellig': d.get('due') or None, 'prioritaet': d.get('prio'), 'verantwortlich': d.get('owner'),
             'spalte': d.get('bucket'), 'beschreibung': d.get('desc') or '', 'erledigt': t['id'] in done, 'erledigt_am': d.get('doneAt') if t['id'] in done else None}
 
 
-def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200, typ=None):
+def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200, typ=None, version=None):
     done = _erledigt_menge(user)
     pnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['proj'])}
+    rnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['st_rel']) if isinstance(r['d'], dict)}
     out = []
     for t in _sichtbare(user, ['task']):
         if projekt and t['projekt'] != projekt and pnamen.get(t['projekt']) != projekt:
@@ -163,11 +165,57 @@ def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, li
             continue
         if typ and _typ(t['d']) != typ:
             continue
+        if version and version not in (t['d'].get('rel'), rnamen.get(t['d'].get('rel'))):
+            continue
         if suche and suche.lower() not in ((t['d'].get('title') or '') + ' ' + (t['d'].get('desc') or '')).lower():
             continue
-        out.append(_aufgabe_out(t, done, pnamen))
+        out.append(_aufgabe_out(t, done, pnamen, rnamen))
     out.sort(key=lambda a: (a['erledigt'], a['faellig'] or '9999', (a['titel'] or '').lower()))
     return out[:max(1, min(int(limit or 200), 1000))]
+
+
+# Releases (S4): in der Oberfläche als st_rel gespeichert; Release-Notes wie dort aus den erledigten Vorgängen
+REL_GRUPPEN = (('bug', '🐞 Behobene Fehler'), ('story', '📗 Neue Funktionen'), ('epic', '⚡ Epics'), ('aufgabe', '☑ Weitere Änderungen'))
+
+
+def _de(iso):
+    s = str(iso or '')
+    return s[8:10] + '.' + s[5:7] + '.' + s[:4] if len(s) >= 10 else ''
+
+
+def release_notes(r, erledigt):
+    md = '## ' + (r.get('name') or 'Release') + (' · ' + _de(r['frei']) if r.get('frei') else '') + '\n'
+    if r.get('notiz'):
+        md += '\n' + str(r['notiz']).strip() + '\n'
+    for k, label in REL_GRUPPEN:
+        xs = [a for a in erledigt if a['typ'] == k]
+        if xs:
+            md += '\n### ' + label + '\n' + '\n'.join('- ' + ((a['kennung'] + ' ') if a.get('kennung') else '') + ' '.join(str(a['titel'] or '').split()) for a in xs) + '\n'
+    if not erledigt:
+        md += '\nNoch keine erledigten Vorgänge.\n'
+    return md
+
+
+def releases(user, projekt=None):
+    done = _erledigt_menge(user)
+    pnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['proj'])}
+    R = [r for r in _sichtbare(user, ['st_rel']) if isinstance(r['d'], dict) and r['d'].get('name')]
+    if projekt:
+        R = [r for r in R if projekt in (r['d'].get('pk'), pnamen.get(r['d'].get('pk')))]
+    rnamen = {r['id']: r['d'].get('name') for r in R}
+    tasks = [_aufgabe_out(t, done, pnamen, rnamen) | {'_rel': t['d'].get('rel')} for t in _sichtbare(user, ['task']) if t['d'].get('rel') in rnamen]
+    out = []
+    for r in R:
+        d = r['d']
+        tk = [a for a in tasks if a['_rel'] == r['id']]
+        erl = [a for a in tk if a['erledigt']]
+        frei = d.get('status') == 'frei'
+        out.append({'id': r['id'], 'name': d.get('name'), 'projekt_id': d.get('pk'), 'projekt': pnamen.get(d.get('pk')),
+                    'status': 'freigegeben' if frei else 'geplant', 'zieldatum': d.get('datum') or None, 'freigegeben_am': d.get('frei') if frei else None,
+                    'vorgaenge': len(tk), 'erledigt': len(erl),
+                    'release_notes': d.get('notes') if frei and d.get('notes') else release_notes(d, erl)})
+    out.sort(key=lambda x: (x['status'] == 'freigegeben', x['zieldatum'] or x['freigegeben_am'] or '9999', x['name'].lower()))
+    return out
 
 
 def _datum(x):
@@ -241,7 +289,10 @@ TOOLS = [
          'nur_meine': {'type': 'boolean', 'description': 'Nur Aufgaben, für die die Person verantwortlich ist'},
          'suche': {'type': 'string', 'description': 'Text im Titel oder in der Beschreibung'},
          'typ': {'type': 'string', 'enum': list(TYPEN), 'description': 'Nur Vorgänge dieses Typs'},
+         'version': {'type': 'string', 'description': 'Nur Vorgänge dieser Version (Name oder ID aus releases_auflisten)'},
          'limit': {'type': 'integer', 'description': 'Höchstzahl (Standard 200)'}}, 'additionalProperties': False}},
+    {'name': 'releases_auflisten', 'description': 'Listet Releases/Versionen mit Status, Fortschritt und Release-Notes (Markdown, nach Bugs/Stories/Aufgaben gruppiert).',
+     'inputSchema': {'type': 'object', 'properties': {'projekt': {'type': 'string', 'description': 'Projekt-ID oder Projektname'}}, 'additionalProperties': False}},
     {'name': 'aufgabe_anlegen', 'description': 'Legt eine neue Aufgabe für die Person an, optional in einem Projekt. Braucht einen Schlüssel mit Schreibrecht.',
      'inputSchema': {'type': 'object', 'properties': {
          'titel': {'type': 'string'}, 'projekt': {'type': 'string', 'description': 'Projekt-ID oder Projektname'},
@@ -262,7 +313,9 @@ def werkzeug(user, rechte, name, a):
     if name == 'projekte_auflisten':
         return projekte(user, bool(a.get('archivierte')))
     if name == 'aufgaben_auflisten':
-        return aufgaben(user, a.get('projekt'), a.get('nur_offen', True) is not False, bool(a.get('nur_meine')), a.get('suche'), a.get('limit') or 200, a.get('typ'))
+        return aufgaben(user, a.get('projekt'), a.get('nur_offen', True) is not False, bool(a.get('nur_meine')), a.get('suche'), a.get('limit') or 200, a.get('typ'), a.get('version'))
+    if name == 'releases_auflisten':
+        return releases(user, a.get('projekt'))
     if name == 'aufgabe_anlegen':
         return aufgabe_anlegen(user, a.get('titel'), a.get('projekt'), a.get('faellig'), a.get('prioritaet'), a.get('beschreibung'), a.get('typ'), a.get('schweregrad'))
     if name == 'aufgabe_erledigen':

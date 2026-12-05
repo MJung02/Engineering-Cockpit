@@ -13,12 +13,12 @@
     const PRS = dd(PR0, PR1);
     const treeIds = []; PTREE.forEach(ph => { treeIds.push(ph.id); (ph.children || []).forEach(c => treeIds.push(c.id)); });
     const MV_ALL = { eisen: ['Eisenhower', '⊞'], vmodel: ['V-Modell', '◇'], scrum: ['Scrum-Zyklus', '↻'], kanban: ['Kanban', '▥'], liste: ['Liste', '☰'], board: ['Board', '▦'], kalender: ['Kalender', '▤'], personen: ['Personen', '◉'],
-      gantt: ['Gantt', '▬'], psp: ['PSP', '⌗'], ms: ['Meilensteine', '◆'], trace: ['Verfolgbarkeit', '⇄'] };
+      gantt: ['Gantt', '▬'], psp: ['PSP', '⌗'], ms: ['Meilensteine', '◆'], rel: ['Releases', '🏷'], trace: ['Verfolgbarkeit', '⇄'] };
     const MV_BY = { arbeit: ['liste', 'board', 'kalender', 'gantt', 'ms'],
-      sm42: ['liste', 'board', 'kalender', 'personen'], sm42p: ['gantt', 'psp', 'ms', 'trace'],
+      sm42: ['liste', 'board', 'kalender', 'personen', 'rel'], sm42p: ['gantt', 'psp', 'ms', 'trace'],
       pd: ['liste', 'board', 'kalender', 'personen'], pdp: ['vmodel', 'gantt', 'psp', 'ms', 'trace'],
       rl2: ['board', 'liste', 'kalender', 'personen'], rl2p: ['scrum', 'gantt', 'ms', 'trace'],
-      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = /Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : (/Liste/.test(u.model || '') && typeof ecLstViews === 'function' ? ecLstViews(u) : ['liste', 'board', 'kalender', 'personen']); MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });
+      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = (/Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : (/Liste/.test(u.model || '') && typeof ecLstViews === 'function' ? ecLstViews(u) : ['liste', 'board', 'kalender', 'personen'])); if (MV_BY[u.key].includes('board')) MV_BY[u.key] = MV_BY[u.key].concat(['rel']); MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });
     const mvTabsK = MV_BY[mvCtx];
     const mvView = mvTabsK.includes(s.mview[mvCtx]) ? s.mview[mvCtx] : mvTabsK[0];
     const mvSet = v => () => { const o = Object.assign({}, s.mview); o[mvCtx] = v; this.setState({ mview: o }); };

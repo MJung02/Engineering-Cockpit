@@ -77,6 +77,19 @@ const SEV = { 'Blocker': '#750B1C', 'Kritisch': '#C50F1F', 'Normal': '#CA5010', 
 const ecArt = x => (x && VTYP[x.art] ? x.art : 'aufgabe');
 const ecArtVorsilbe = title => { const m = /^\s*(bug|fehler|story|epic|aufgabe|task)\s*:\s*/i.exec(String(title || '')); return m ? [{ bug: 'bug', fehler: 'bug', story: 'story', epic: 'epic', aufgabe: 'aufgabe', task: 'aufgabe' }[m[1].toLowerCase()], String(title).slice(m[0].length)] : [null, String(title || '')]; };
 const ecArtTitel = x => (ecArt(x) === 'aufgabe' ? '' : VTYP[ecArt(x)][1] + ' ') + (x ? x.title : '');
+// Releases (S4): Release-Notes als Markdown aus den erledigten Vorgängen, nach Typ gruppiert
+const REL_GRP = [['bug', '🐞 Behobene Fehler'], ['story', '📗 Neue Funktionen'], ['epic', '⚡ Epics'], ['aufgabe', '☑ Weitere Änderungen']];
+const ecDatDE = iso => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? String(iso).slice(8, 10) + '.' + String(iso).slice(5, 7) + '.' + String(iso).slice(0, 4) : '');
+function ecReleaseNotes(r, erledigt, kenn) {
+  const zeile = x => { const k = kenn ? kenn(x) : ''; return '- ' + (k ? k + ' ' : '') + String(x.title || '').replace(/\s+/g, ' ').trim(); };
+  let md = '## ' + (r.name || 'Release') + (r.frei ? ' · ' + ecDatDE(r.frei) : '') + '\n';
+  if (r.notiz) md += '\n' + String(r.notiz).trim() + '\n';
+  REL_GRP.forEach(([k, l]) => { const xs = erledigt.filter(x => ecArt(x) === k); if (xs.length) md += '\n### ' + l + '\n' + xs.map(zeile).join('\n') + '\n'; });
+  if (!erledigt.length) md += '\nNoch keine erledigten Vorgänge.\n';
+  return md;
+}
+// Nächster Versionsname: v1.2 → v1.3, 2.0.4 → 2.0.5, sonst leer
+const ecNaechsteVersion = name => { const m = /^(.*?)(\d+)(\D*)$/.exec(String(name || '')); return m ? m[1] + (parseInt(m[2], 10) + 1) + m[3] : ''; };
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
 const CHK_SEED = { t1: [['Schutztürkreis K3 prüfen', true], ['Schutztürkreis K7 prüfen', false], ['Anmerkungen ins PDF', false], ['Freigabe an T. Brandt', false]], t3: [['Testfälle aus Lastenheft', true], ['Simulation PLCSIM', true], ['Test an der Maschine', false]] };

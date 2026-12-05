@@ -27,6 +27,8 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
       add(g, inF ? '☆' : '★', inF ? 'Aus dem Fokus nehmen' : 'In den Fokus legen', () => a.toggleFocus(x.id), 'status fokus', 'F');
       Object.keys(PRIO).forEach((pr, i) => { if (x.prio !== pr) add(g, '⚑', 'Priorität: ' + pr, () => setFeld(x, 'prio', 'Priorität', x.prio, pr, pr), 'prio', String(i + 1)); });
       Object.keys(VTYP).forEach(k => { if (ecArt(x) !== k) add(g, VTYP[k][1], 'Typ: ' + VTYP[k][0], () => { setFeld(x, 'art', 'Typ', VTYP[ecArt(x)][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; }, 'typ art vorgangstyp', ''); });
+      { const pk = a.pkOf(x), R = a.state.rel || {}; Object.values(R).filter(r => r && r.pk === pk && r.status !== 'frei' && r.id !== x.rel).forEach(r => add(g, '🏷', 'Version: ' + r.name, () => setFeld(x, 'rel', 'Version', x.rel && R[x.rel] ? R[x.rel].name : '', r.name, r.id), 'version release fix', ''));
+        if (x.rel && R[x.rel]) add(g, '🏷', 'Version entfernen (' + R[x.rel].name + ')', () => setFeld(x, 'rel', 'Version', R[x.rel].name, '', null), 'version release', ''); }
       if (ecArt(x) === 'bug') Object.keys(SEV).forEach(k => { if ((x.sev || 'Normal') !== k) add(g, '⚠', 'Schweregrad: ' + k, () => setFeld(x, 'sev', 'Schweregrad', x.sev || 'Normal', k, k), 'bug', ''); });
       const termine = [['heute', 0], ['morgen', 1], ['übermorgen', 2], ['in einer Woche', 7], ['in zwei Wochen', 14]];
       const frei = ql.replace(/^(fällig|termin|due)\s*/, '');

@@ -2009,6 +2009,52 @@ input,textarea,select{font-size:16px!important}
                     </section>
                   </sc-if>
 
+                  <!-- Releases (S4) -->
+                  <sc-if value="{{mv.is.rel}}" hint-placeholder-val="{{false}}">
+                    <section aria-label="Releases" style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
+                      <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px"><h3 style="margin: 0; font-size: 16px">🏷 Releases</h3><span style="font-size: 12px; color: {{t.muted}}">{{mv.rel.sub}}</span></div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                        <input type="text" aria-label="Name der neuen Version" value="{{mv.rel.neuName}}" onInput="{{mv.rel.setName}}" onKeyDown="{{mv.rel.key}}" placeholder="{{mv.rel.vorschlag}}" style="height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; flex: 1 1 160px; min-width: 0; box-sizing: border-box">
+                        <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: {{t.muted}}">Ziel<input type="date" aria-label="Zieldatum" value="{{mv.rel.neuDatum}}" onInput="{{mv.rel.setDatum}}" style="height: 38px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
+                        <button onClick="{{mv.rel.anlegen}}" style="height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">+ Release anlegen</button>
+                      </div>
+                      <sc-if value="{{mv.rel.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{mv.rel.msg}}</div></sc-if>
+                      <sc-if value="{{mv.rel.empty}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; font-size: 13px; color: {{t.muted}}">Noch keine Releases. Leg eine Version an (z. B. „v1.0“), ordne Vorgänge zu und gib sie frei – die Release-Notes entstehen automatisch aus den erledigten Bugs, Stories und Aufgaben.</div></sc-if>
+                      <sc-for list="{{mv.rel.rows}}" as="rl" hint-placeholder-count="2">
+                        <div style="border: 1px solid {{t.border}}; border-radius: 10px; overflow: hidden">
+                          <button onClick="{{rl.toggle}}" aria-expanded="{{rl.openA}}" style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 12px; border: 0; background: transparent; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer">
+                            <b style="font-size: 15px; min-width: 70px">{{rl.name}}</b>
+                            <span style="padding: 2px 10px; border-radius: 999px; background: {{rl.stBg}}; color: {{rl.stFg}}; font-size: 12px; font-weight: 600">{{rl.stLabel}}</span>
+                            <span style="font-size: 12px; color: {{t.muted}}">{{rl.datumTxt}}</span>
+                            <span style="flex: 1 1 140px; display: flex; align-items: center; gap: 6px; min-width: 120px"><span style="flex: 1; height: 8px; border-radius: 4px; background: {{t.track}}; overflow: hidden"><span style="display: block; height: 100%; width: {{rl.prog}}; background: {{rl.progColor}}"></span></span><span style="font-size: 12px; white-space: nowrap">{{rl.zahl}}</span></span>
+                            <sc-if value="{{rl.hasTypen}}" hint-placeholder-val="{{true}}"><span style="font-size: 12px; color: {{t.muted}}">{{rl.typen}}</span></sc-if>
+                            <span aria-hidden="true" style="color: {{t.muted}}">{{rl.caret}}</span>
+                          </button>
+                          <sc-if value="{{rl.open}}" hint-placeholder-val="{{false}}">
+                            <div style="display: flex; flex-direction: column; gap: 10px; padding: 0 12px 12px; border-top: 1px solid {{t.border}}">
+                              <sc-if value="{{rl.notFrei}}" hint-placeholder-val="{{true}}">
+                                <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding-top: 10px">
+                                  <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: {{t.muted}}">Zieldatum<input type="date" aria-label="Zieldatum {{rl.name}}" value="{{rl.datum}}" onInput="{{rl.setDatum}}" style="height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
+                                  <span style="flex: 1"></span>
+                                  <button data-confirm="{{rl.freiConfirm}}" onClick="{{rl.freigeben}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 8px; background: #107C10; color: #FFFFFF; font-weight: 700; cursor: pointer">🚀 Freigeben</button>
+                                </div>
+                                <sc-if value="{{rl.hasOffen}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; font-weight: 700; color: {{t.muted}}">{{rl.offenTxt}}</div>
+                                  <sc-for list="{{rl.offen}}" as="ro" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: {{t.muted}}">{{ro.kid}}</span><button onClick="{{ro.go}}" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 2px 0; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ro.label}}</button><button onClick="{{ro.raus}}" title="Aus diesem Release nehmen" aria-label="Aus diesem Release nehmen: {{ro.label}}" style="height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">✕</button></div></sc-for>
+                                </sc-if>
+                                <sc-if value="{{rl.hasOhne}}" hint-placeholder-val="{{false}}"><details><summary style="cursor: pointer; font-size: 13px; font-weight: 600">+ Offene Vorgänge ohne Version zuordnen</summary>
+                                  <sc-for list="{{rl.ohne}}" as="rw" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 2px 0"><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: {{t.muted}}">{{rw.kid}}</span><span style="flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{rw.label}}</span><button onClick="{{rw.go}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">+ zuordnen</button></div></sc-for>
+                                </details></sc-if>
+                                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: {{t.muted}}">Einleitung für die Release-Notes (optional, Markdown)<textarea rows="2" aria-label="Einleitung {{rl.name}}" onInput="{{rl.setNotiz}}" placeholder="z. B. Schwerpunkt dieser Version: Sicherheit an Station 3" style="box-sizing: border-box; padding: 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 400; font-size: 13px; resize: vertical" value="{{rl.notiz}}"></textarea></label>
+                              </sc-if>
+                              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 6px"><b style="flex: 1; font-size: 13px">Release-Notes</b><button onClick="{{rl.kopieren}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">📋 Kopieren</button><sc-if value="{{rl.isFrei}}" hint-placeholder-val="{{false}}"><button onClick="{{rl.wieder}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">↺ Wieder öffnen</button></sc-if><button data-confirm="{{rl.delConfirm}}" onClick="{{rl.loeschen}}" style="height: 30px; padding: 0 10px; border-radius: 6px; border: 1px solid #C50F1F; background: {{t.surface}}; color: #C50F1F; font-size: 12px; font-weight: 600; cursor: pointer">Löschen</button></div>
+                              <div class="ec-md" data-md="{{rl.notes}}" style="padding: 10px 12px; border-radius: 8px; background: {{t.surface2}}; font-size: 13px"></div>
+                            </div>
+                          </sc-if>
+                        </div>
+                      </sc-for>
+                    </section>
+                  </sc-if>
+
                   <!-- Personen -->
                   <sc-if value="{{mv.is.personen}}" hint-placeholder-val="{{false}}">
                     <section style="padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}">
@@ -7507,6 +7553,19 @@ const SEV = { 'Blocker': '#750B1C', 'Kritisch': '#C50F1F', 'Normal': '#CA5010', 
 const ecArt = x => (x && VTYP[x.art] ? x.art : 'aufgabe');
 const ecArtVorsilbe = title => { const m = /^\s*(bug|fehler|story|epic|aufgabe|task)\s*:\s*/i.exec(String(title || '')); return m ? [{ bug: 'bug', fehler: 'bug', story: 'story', epic: 'epic', aufgabe: 'aufgabe', task: 'aufgabe' }[m[1].toLowerCase()], String(title).slice(m[0].length)] : [null, String(title || '')]; };
 const ecArtTitel = x => (ecArt(x) === 'aufgabe' ? '' : VTYP[ecArt(x)][1] + ' ') + (x ? x.title : '');
+// Releases (S4): Release-Notes als Markdown aus den erledigten Vorgängen, nach Typ gruppiert
+const REL_GRP = [['bug', '🐞 Behobene Fehler'], ['story', '📗 Neue Funktionen'], ['epic', '⚡ Epics'], ['aufgabe', '☑ Weitere Änderungen']];
+const ecDatDE = iso => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? String(iso).slice(8, 10) + '.' + String(iso).slice(5, 7) + '.' + String(iso).slice(0, 4) : '');
+function ecReleaseNotes(r, erledigt, kenn) {
+  const zeile = x => { const k = kenn ? kenn(x) : ''; return '- ' + (k ? k + ' ' : '') + String(x.title || '').replace(/\s+/g, ' ').trim(); };
+  let md = '## ' + (r.name || 'Release') + (r.frei ? ' · ' + ecDatDE(r.frei) : '') + '\n';
+  if (r.notiz) md += '\n' + String(r.notiz).trim() + '\n';
+  REL_GRP.forEach(([k, l]) => { const xs = erledigt.filter(x => ecArt(x) === k); if (xs.length) md += '\n### ' + l + '\n' + xs.map(zeile).join('\n') + '\n'; });
+  if (!erledigt.length) md += '\nNoch keine erledigten Vorgänge.\n';
+  return md;
+}
+// Nächster Versionsname: v1.2 → v1.3, 2.0.4 → 2.0.5, sonst leer
+const ecNaechsteVersion = name => { const m = /^(.*?)(\d+)(\D*)$/.exec(String(name || '')); return m ? m[1] + (parseInt(m[2], 10) + 1) + m[3] : ''; };
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
 const CHK_SEED = { t1: [['Schutztürkreis K3 prüfen', true], ['Schutztürkreis K7 prüfen', false], ['Anmerkungen ins PDF', false], ['Freigabe an T. Brandt', false]], t3: [['Testfälle aus Lastenheft', true], ['Simulation PLCSIM', true], ['Test an der Maschine', false]] };
@@ -8097,6 +8156,8 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
       add(g, inF ? '☆' : '★', inF ? 'Aus dem Fokus nehmen' : 'In den Fokus legen', () => a.toggleFocus(x.id), 'status fokus', 'F');
       Object.keys(PRIO).forEach((pr, i) => { if (x.prio !== pr) add(g, '⚑', 'Priorität: ' + pr, () => setFeld(x, 'prio', 'Priorität', x.prio, pr, pr), 'prio', String(i + 1)); });
       Object.keys(VTYP).forEach(k => { if (ecArt(x) !== k) add(g, VTYP[k][1], 'Typ: ' + VTYP[k][0], () => { setFeld(x, 'art', 'Typ', VTYP[ecArt(x)][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; }, 'typ art vorgangstyp', ''); });
+      { const pk = a.pkOf(x), R = a.state.rel || {}; Object.values(R).filter(r => r && r.pk === pk && r.status !== 'frei' && r.id !== x.rel).forEach(r => add(g, '🏷', 'Version: ' + r.name, () => setFeld(x, 'rel', 'Version', x.rel && R[x.rel] ? R[x.rel].name : '', r.name, r.id), 'version release fix', ''));
+        if (x.rel && R[x.rel]) add(g, '🏷', 'Version entfernen (' + R[x.rel].name + ')', () => setFeld(x, 'rel', 'Version', R[x.rel].name, '', null), 'version release', ''); }
       if (ecArt(x) === 'bug') Object.keys(SEV).forEach(k => { if ((x.sev || 'Normal') !== k) add(g, '⚠', 'Schweregrad: ' + k, () => setFeld(x, 'sev', 'Schweregrad', x.sev || 'Normal', k, k), 'bug', ''); });
       const termine = [['heute', 0], ['morgen', 1], ['übermorgen', 2], ['in einer Woche', 7], ['in zwei Wochen', 14]];
       const frei = ql.replace(/^(fällig|termin|due)\s*/, '');
@@ -10718,12 +10779,12 @@ class Component extends DCLogic {
     const PRS = dd(PR0, PR1);
     const treeIds = []; PTREE.forEach(ph => { treeIds.push(ph.id); (ph.children || []).forEach(c => treeIds.push(c.id)); });
     const MV_ALL = { eisen: ['Eisenhower', '⊞'], vmodel: ['V-Modell', '◇'], scrum: ['Scrum-Zyklus', '↻'], kanban: ['Kanban', '▥'], liste: ['Liste', '☰'], board: ['Board', '▦'], kalender: ['Kalender', '▤'], personen: ['Personen', '◉'],
-      gantt: ['Gantt', '▬'], psp: ['PSP', '⌗'], ms: ['Meilensteine', '◆'], trace: ['Verfolgbarkeit', '⇄'] };
+      gantt: ['Gantt', '▬'], psp: ['PSP', '⌗'], ms: ['Meilensteine', '◆'], rel: ['Releases', '🏷'], trace: ['Verfolgbarkeit', '⇄'] };
     const MV_BY = { arbeit: ['liste', 'board', 'kalender', 'gantt', 'ms'],
-      sm42: ['liste', 'board', 'kalender', 'personen'], sm42p: ['gantt', 'psp', 'ms', 'trace'],
+      sm42: ['liste', 'board', 'kalender', 'personen', 'rel'], sm42p: ['gantt', 'psp', 'ms', 'trace'],
       pd: ['liste', 'board', 'kalender', 'personen'], pdp: ['vmodel', 'gantt', 'psp', 'ms', 'trace'],
       rl2: ['board', 'liste', 'kalender', 'personen'], rl2p: ['scrum', 'gantt', 'ms', 'trace'],
-      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = /Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : (/Liste/.test(u.model || '') && typeof ecLstViews === 'function' ? ecLstViews(u) : ['liste', 'board', 'kalender', 'personen']); MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });
+      ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = (/Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : (/Liste/.test(u.model || '') && typeof ecLstViews === 'function' ? ecLstViews(u) : ['liste', 'board', 'kalender', 'personen'])); if (MV_BY[u.key].includes('board')) MV_BY[u.key] = MV_BY[u.key].concat(['rel']); MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });
     const mvTabsK = MV_BY[mvCtx];
     const mvView = mvTabsK.includes(s.mview[mvCtx]) ? s.mview[mvCtx] : mvTabsK[0];
     const mvSet = v => () => { const o = Object.assign({}, s.mview); o[mvCtx] = v; this.setState({ mview: o }); };
@@ -11022,6 +11083,66 @@ class Component extends DCLogic {
         mvf_fGroup('lbl', 'Etikett', mvf_mf.lbl ? this.lblName(mvf_fPk, mvf_mf.lbl) : '', this.labelsOf(mvf_fPk).map(([k, l, c]) => [k, this.lblName(mvf_fPk, k), c]))],
       fHas: !!(mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
       fCount: ctxTasks.length + ' von ' + ctxAll.length + ' Aufgaben' };
+    // Releases und Versionen (S4, REQ-AUFG-028): je Projekt; Vorgänge über x.rel zugeordnet; Release-Notes aus den erledigten Vorgängen
+    const relV = (() => {
+      const R = s.rel || {}, all = Object.values(R).filter(r => r && r.id && r.pk === mvPk);
+      const pTasks = TASKS.filter(x => x.proj === PNAME && TASK[x.id]);
+      const tasksOf = r => pTasks.filter(x => x.rel === r.id);
+      const geplant = all.filter(r => r.status !== 'frei').sort((a, b) => String(a.datum || '9999').localeCompare(String(b.datum || '9999')) || String(a.name).localeCompare(String(b.name)));
+      const frei = all.filter(r => r.status === 'frei').sort((a, b) => String(b.frei || '').localeCompare(String(a.frei || '')));
+      const setR = (patch, msg) => { const o = Object.assign({}, this.state.rel || {}); Object.keys(patch).forEach(k => { if (patch[k]) o[k] = patch[k]; else delete o[k]; }); this.setState({ rel: o, relMsg: msg || '', rev: (this.state.rev || 0) + 1 }); };
+      const kenn = x => this.kenn(x);
+      const notesOf = r => (r.status === 'frei' && r.notes ? r.notes : ecReleaseNotes(r, tasksOf(r).filter(x => this.isDone(x)), kenn));
+      const copy = txt => { let ok = false; try { navigator.clipboard.writeText(txt); ok = true; } catch (e) { ok = false; } if (typeof window !== 'undefined') window.__ecLastCopy = txt; return ok; };
+      const nf = s.relNeu || {}, last = (frei[0] || geplant[geplant.length - 1] || null), vorschlag = last ? ecNaechsteVersion(last.name) : 'v1.0';
+      const neuName = nf.name !== undefined ? nf.name : '';
+      const anlegen = () => {
+        const name = String(neuName || vorschlag || '').trim();
+        if (!name) return this.setState({ relMsg: 'Bitte einen Namen eingeben, z. B. v1.0.' });
+        if (all.some(r => String(r.name).toLowerCase() === name.toLowerCase())) return this.setState({ relMsg: '„' + name + '“ gibt es in diesem Projekt schon.' });
+        const id = 'rel' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        this.setState({ relNeu: {}, relOpen: id });
+        setR({ [id]: { id, pk: mvPk, name, datum: nf.datum || '', status: 'geplant', notiz: '' } }, 'Release „' + name + '“ angelegt. Vorgänge ordnest du in den Details unter „Version“ oder hier unten zu.');
+      };
+      const rows = geplant.concat(frei).map(r => {
+        const tk = tasksOf(r), dn = tk.filter(x => this.isDone(x)), offen = tk.filter(x => !this.isDone(x)), isFrei = r.status === 'frei';
+        const ueber = !isFrei && r.datum && r.datum < TODAY_ISO;
+        const st = isFrei ? ['Freigegeben ' + ecDatDE(r.frei), GREEN, '#FFFFFF'] : (ueber ? ['Überfällig', RED, '#FFFFFF'] : ['Geplant', t.surface2, t.text]);
+        const pr = tk.length ? Math.round(dn.length / tk.length * 100) : 0, open = s.relOpen === r.id;
+        const naechste = geplant.find(z => z.id !== r.id);
+        const typen = REL_GRP.map(([k]) => [k, tk.filter(x => ecArt(x) === k).length]).filter(z => z[1]).map(([k, n]) => n + ' ' + VTYP[k][1]).join(' · ');
+        const ohne = !isFrei && open ? pTasks.filter(x => !x.rel && !this.isDone(x)).slice(0, 8) : [];
+        const zu = (x, rid) => { if (rid) x.rel = rid; else delete x.rel; this.logH('t:' + x.id, 'Version', '', rid ? R[rid].name : ''); };
+        return { id: r.id, name: r.name, datum: r.datum || '', datumTxt: r.datum ? 'Ziel ' + ecDatDE(r.datum) : 'ohne Zieldatum', isFrei, notFrei: !isFrei,
+          stLabel: st[0], stBg: st[1], stFg: st[2], prog: pr + '%', progColor: isFrei || pr === 100 ? GREEN : (ueber ? RED : accent),
+          zahl: tk.length ? dn.length + ' von ' + tk.length + ' erledigt' : 'noch keine Vorgänge', typen, hasTypen: !!typen,
+          open, openA: open ? 'true' : 'false', caret: open ? '▴' : '▾', toggle: () => this.setState({ relOpen: open ? null : r.id, relMsg: '' }),
+          notes: notesOf(r), notiz: r.notiz || '',
+          setNotiz: e => { const v = e && e.target ? e.target.value : ''; const o = Object.assign({}, this.state.rel || {}); o[r.id] = Object.assign({}, o[r.id], { notiz: v }); this.setState({ rel: o }); },
+          setDatum: e => { const v = e && e.target ? e.target.value : ''; setR({ [r.id]: Object.assign({}, r, { datum: v }) }, v ? 'Zieldatum für „' + r.name + '“: ' + ecDatDE(v) + '.' : ''); },
+          offen: offen.map(x => ({ label: ecArtTitel(x), kid: kenn(x), go: () => this.openTask(x.id, mvFrom), raus: () => { zu(x, null); setR({}, '„' + x.title + '“ aus „' + r.name + '“ genommen.'); } })), hasOffen: offen.length > 0,
+          offenTxt: offen.length + (offen.length === 1 ? ' Vorgang ist' : ' Vorgänge sind') + ' noch offen',
+          ohne: ohne.map(x => ({ label: ecArtTitel(x), kid: kenn(x), go: () => { zu(x, r.id); setR({}, '„' + x.title + '“ gehört jetzt zu „' + r.name + '“.'); } })), hasOhne: ohne.length > 0,
+          freiConfirm: offen.length ? (offen.length + (offen.length === 1 ? ' offener Vorgang wandert' : ' offene Vorgänge wandern') + (naechste ? ' nach „' + naechste.name + '“' : ' zurück in „ohne Version“') + '. „' + r.name + '“ jetzt freigeben?') : '„' + r.name + '“ freigeben? Die Release-Notes werden dabei eingefroren.',
+          freigeben: () => {
+            offen.forEach(x => zu(x, naechste ? naechste.id : null));
+            const r2 = Object.assign({}, r, { status: 'frei', frei: TODAY_ISO });
+            r2.notes = ecReleaseNotes(r2, dn, kenn);
+            setR({ [r.id]: r2 }, '🚀 „' + r.name + '“ freigegeben mit ' + dn.length + (dn.length === 1 ? ' Vorgang' : ' Vorgängen') + '.' + (offen.length ? ' ' + offen.length + ' offen ' + (naechste ? '→ „' + naechste.name + '“.' : '→ ohne Version.') : '') + ' Die Release-Notes sind jetzt eingefroren.');
+          },
+          wieder: () => { const r2 = Object.assign({}, r, { status: 'geplant' }); delete r2.frei; delete r2.notes; setR({ [r.id]: r2 }, '„' + r.name + '“ ist wieder geplant; die Release-Notes werden neu erzeugt.'); },
+          kopieren: () => this.setState({ relMsg: copy(notesOf(r)) ? '📋 Release-Notes von „' + r.name + '“ kopiert (Markdown).' : 'Kopieren nicht erlaubt.' }),
+          loeschen: () => { tk.forEach(x => zu(x, null)); setR({ [r.id]: null }, 'Release „' + r.name + '“ gelöscht; ' + tk.length + ' Vorgänge sind wieder ohne Version.'); },
+          delConfirm: 'Release „' + r.name + '“ löschen? Die Vorgänge bleiben, verlieren nur die Version.' };
+      });
+      const ohneN = pTasks.filter(x => !x.rel && !this.isDone(x)).length;
+      return { rows, empty: !rows.length, neuName, vorschlag: 'z. B. ' + (vorschlag || 'v1.0'), neuDatum: nf.datum || '',
+        setName: e => this.setState({ relNeu: Object.assign({}, this.state.relNeu, { name: e && e.target ? e.target.value : '' }) }),
+        setDatum: e => this.setState({ relNeu: Object.assign({}, this.state.relNeu, { datum: e && e.target ? e.target.value : '' }) }),
+        key: e => { if (e && e.key === 'Enter') anlegen(); }, anlegen, msg: s.relMsg || '', hasMsg: !!s.relMsg,
+        sub: geplant.length + ' geplant · ' + frei.length + ' freigegeben · ' + ohneN + ' offene Vorgänge ohne Version' };
+    })();
+
     // Gruppieren nach und gespeicherte Ansichten
     const GBDEF = mvProj ? (mvPk === 'rl2' ? 'sprint' : (((typeof EC_REAL !== 'undefined' && EC_REAL)) && !ctxMs.length ? 'status' : 'ms')) : 'status', gb = (s.mvg || {})[mvCtx] || GBDEF;
     const GBOPT = [[GBDEF, GBDEF === 'status' ? 'Status' : (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein')], ['bucket', 'Bucket'], ['person', 'Person'], ['due', 'Fälligkeit'], ['prio', 'Priorität'], ['art', 'Typ'], ['lbl', 'Etikett']];
@@ -11046,7 +11167,7 @@ class Component extends DCLogic {
     const mv = { ...mvQa, ...mvF, ...mvG,
       tabs: mvTabsK.map(k => ({ label: MV_ALL[k][0], icon: MV_ALL[k][1], sel: mvView === k ? 'true' : 'false', bg: mvView === k ? t.surface : 'transparent', fg: mvView === k ? t.text : t.muted, sh: mvView === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: mvSet(k) })),
       is: { eisen: mvView === 'eisen', liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
-        gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace' },
+        gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace', rel: mvView === 'rel' },
       hint: HINT[mvCtx] || '', hasMsg: !!mvMsg, msg: mvMsg || '',
       col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has,
       cols: mvCols, lanes: mvLanes, laneBtns: laneBtnsMv, laneHint: laneMode === 'person' ? 'Auf eine andere Person ziehen weist die Aufgabe neu zu.' : '',
@@ -11056,7 +11177,7 @@ class Component extends DCLogic {
       calIsArb: calArb, calBalance, calMoveOn: s.calMove ? 'true' : 'false', calMoveLabel: s.calMove ? '✓ Tippen zum Verschieben (an)' : '⇄ Tippen zum Verschieben', calMoveToggle: () => this.setState({ calMove: !s.calMove, calPick: null, calMsg: !s.calMove ? 'Erst eine Aufgabe antippen, dann beim Zieltag „⇣ hierher“. Am PC geht auch Ziehen.' : '' }),
       calHasMsg: !!s.calMsg, calMsg: s.calMsg || '', calCanTol: !calArb && !!mvPk && calPl === 'Du',
       calTols: [0, 3, 5, 10].map(n => ({ label: n ? n + ' Tage' : 'immer Freigabe', pressed: calTol === n ? 'true' : 'false', ring: calTol === n ? accent : t.border, bg: calTol === n ? t.soft : t.surface, go: () => this.setState({ dueTol: Object.assign({}, this.state.dueTol, { [mvPk]: n }), calMsg: n ? 'Teammitglieder dürfen jetzt bis ' + n + ' Tage ohne deine Freigabe verschieben.' : 'Jede spätere Fälligkeit braucht jetzt deine Freigabe.' }) })),
-      msLine, msMonths, msRows, msToday: mp(TODAY), msCol2: mvProj ? 'Phase' : 'Projekt', gantt, tr: trc
+      msLine, msMonths, msRows, msToday: mp(TODAY), msCol2: mvProj ? 'Phase' : 'Projekt', gantt, tr: trc, rel: relV
     };
     pt.kanban = mvProj && mvPk === 'ih' && s.ptab === 'aufgaben' && mvView === 'kanban';
 
@@ -12449,6 +12570,8 @@ class Component extends DCLogic {
                   out.push(prop('epicKids', '▦', 'Umfang', kids.length ? nD + ' von ' + kids.length + ' erledigt' + (kids.length - nD ? ' · offen: ' + kids.filter(z => !this.isDone(z)).slice(0, 3).map(z => this.kenn(z)).join(', ') + (kids.length - nD > 3 ? ' …' : '') : '') : 'noch keine Vorgänge zugeordnet', kids.length && nD === kids.length ? GREEN : null, null)); }
                 else { const eps = TASKS.filter(z => z.id !== x.id && ecArt(z) === 'epic' && z.proj === x.proj && TASK[z.id]), cur = x.epic && TASK[x.epic] ? TASK[x.epic] : null;
                   if (eps.length || cur) out.push(prop('epic', '⚡', 'Epic', cur ? this.kenn(cur) + ' ' + cur.title : 'keines', cur ? VTYP.epic[2] : null, editable ? [{ label: 'keines', dot: 'transparent', pressed: !cur ? 'true' : 'false', ring: !cur ? accent : t.border, go: () => setX('epic', 'Epic', cur ? this.kenn(cur) : '', '', null) }].concat(eps.map(e => ({ label: this.kenn(e) + ' ' + e.title, dot: VTYP.epic[2], pressed: cur === e ? 'true' : 'false', ring: cur === e ? accent : t.border, go: () => setX('epic', 'Epic', cur ? this.kenn(cur) : '', this.kenn(e), e.id) }))) : null)); }
+                { const pkx = this.pkOf(x), rels = Object.values(s.rel || {}).filter(r => r && r.pk === pkx), curR = x.rel && (s.rel || {})[x.rel] ? s.rel[x.rel] : null, wahl = rels.filter(r => r.status !== 'frei' || r === curR);
+                  if (rels.length) out.push(prop('rel', '🏷', 'Version', curR ? curR.name + (curR.status === 'frei' ? ' · freigegeben' : '') : 'keine', curR ? (curR.status === 'frei' ? GREEN : accent) : null, editable ? [{ label: 'keine', dot: 'transparent', pressed: !curR ? 'true' : 'false', ring: !curR ? accent : t.border, go: () => setX('rel', 'Version', curR ? curR.name : '', '', null) }].concat(wahl.map(r => ({ label: r.name + (r.datum ? ' · ' + ecDatDE(r.datum) : ''), dot: r.status === 'frei' ? GREEN : accent, pressed: curR === r ? 'true' : 'false', ring: curR === r ? accent : t.border, go: () => setX('rel', 'Version', curR ? curR.name : '', r.name, r.id) }))) : null)); }
                 return out; })()],
             lbls: this.labelsOf(this.pkOf(x)).map(([k, l0, c]) => { const l = this.lblName(this.pkOf(x), k), on = lbs.includes(k), ed = !!s.lblEdit; return { label: (ed ? (on ? '✓ ' : '+ ') : '') + l, disp: on || ed ? 'inline-block' : 'none', pressed: on ? 'true' : 'false', ring: c, bg: on ? c : 'transparent', fg: on ? '#FFFFFF' : t.text, go: () => (ed ? setL(on ? lbs.filter(z => z !== k) : lbs.concat([k])) : this.setState({ lblEdit: true })) }; }),
             lblNone: !lbs.length && !s.lblEdit, lblBtn: s.lblEdit ? 'Fertig' : (lbs.length ? 'Ändern' : '+ Etikett'), lblToggle: () => this.setState({ lblEdit: !s.lblEdit }),
