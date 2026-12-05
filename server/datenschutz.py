@@ -74,6 +74,7 @@ def loeschen(u, bestaetigung):
         for t in ('sitzungen', 'benutzer_sso', 'api_schluessel', 'pw_reset'):
             cur.execute('DELETE FROM %s WHERE benutzer_id = ?' % t, uid)
         cur.execute('DELETE FROM mail_warteschlange WHERE an = ?', uid)
+        cur.execute('DELETE FROM einstellungen WHERE schluessel = ?', 'gcal_' + uid)  # Zugang zum Google Kalender
         cur.execute('UPDATE einladungen SET widerrufen = 1 WHERE erstellt_von = ?', uid)
         cur.execute("UPDATE benutzer SET name = 'Gelöschte Person', email = ?, pw_hash = ?, aktiv = 0, firma_id = NULL, firma_rolle = NULL, letzter_login = NULL WHERE id = ?",
                     'geloescht-' + uuid.uuid4().hex[:12] + '@invalid', auth.hash_pw(secrets.token_urlsafe(32) + 'A1'), uid)

@@ -6,6 +6,7 @@ const { app, BrowserWindow, ipcMain, Menu, shell, dialog } = require('electron')
 const path = require('path');
 const fs = require('fs');
 const outlook = require('./outlook');
+const apple = require('./apple');
 
 const KONFIG = () => path.join(app.getPath('userData'), 'config.json');
 function ladeKonfig() { try { return JSON.parse(fs.readFileSync(KONFIG(), 'utf8')); } catch (e) { return {}; } }
@@ -70,6 +71,8 @@ ipcMain.handle('ol:termin', nurVomServer(a => outlook.termin(a)));
 ipcMain.handle('ol:mail', nurVomServer(a => outlook.mail(a)));
 ipcMain.handle('ol:mails', nurVomServer(a => outlook.mails(a)));
 ipcMain.handle('ol:antworten', nurVomServer(a => outlook.antworten(a)));
+ipcMain.handle('ol:abwesenheiten', nurVomServer(a => outlook.abwesenheiten(a)));
+ipcMain.handle('ap:abwesenheiten', nurVomServer(a => apple.abwesenheiten(a)));
 ipcMain.handle('setup:get', () => ({ server: konf.server || '' }));
 ipcMain.handle('setup:set', (e, url) => {
   let u; try { u = new URL(String(url).trim()); } catch (er) { return { fehler: 'Bitte eine Adresse wie https://cockpit.firma.de eingeben.' }; }

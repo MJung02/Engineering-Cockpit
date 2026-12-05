@@ -1,7 +1,7 @@
 {
   "name": "engineering-cockpit-desktop",
   "productName": "Engineering Cockpit",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Engineering Cockpit als Desktop-App mit Outlook-Anbindung",
   "main": "main.js",
   "author": "Manuel Jung",
@@ -29,6 +29,7 @@
       "setup-preload.js",
       "setup.html",
       "outlook.js",
+      "apple.js",
       "package.json"
     ],
     "win": {
@@ -45,6 +46,10 @@
         }
       ],
       "category": "public.app-category.productivity",
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "Engineering Cockpit liest Abwesenheiten (Urlaub, Dienstreise …) aus deinem Apple Kalender, wenn du das auslöst.",
+        "NSCalendarsUsageDescription": "Engineering Cockpit liest Abwesenheiten aus deinem Kalender, wenn du das auslöst."
+      },
       "identity": null,
       "icon": "build/icon.png"
     },

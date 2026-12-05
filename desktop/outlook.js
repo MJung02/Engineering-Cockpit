@@ -30,6 +30,19 @@ if ($in.ort) { $a.Location = [string]$in.ort }
 if ($in.text) { $a.Body = [string]$in.text }
 if ($in.kategorie) { $a.Categories = [string]$in.kategorie }
 if ($in.anzeigen) { $a.Display($false); Ausgabe @{ ok = $true; angezeigt = $true } } else { $a.Save(); Ausgabe @{ ok = $true; id = $a.EntryID } }`,
+  // Abwesenheiten: Termine mit „Abwesend“ (BusyStatus 3) oder ganztägig mit passendem Titel (nur lesen)
+  abwesenheiten: `
+$cal = $ol.GetNamespace('MAPI').GetDefaultFolder(9)
+$it = $cal.Items; $it.IncludeRecurrences = $true; $it.Sort('[Start]')
+$von = ([datetime]$in.von).ToString('g'); $bis = ([datetime]$in.bis).ToString('g')
+$f = $it.Restrict("[Start] >= '$von' AND [Start] < '$bis'")
+$re = '(?i)urlaub|abwesen|vacation|holiday|ooo|out of office|krank|sick|schulung|seminar|training|dienstreise|geschäftsreise|business trip|gleit|zeitausgleich|elternzeit'
+$out = @(); $n = 0
+foreach ($x in $f) { $n++; if ($n -gt 3000) { break }
+  $t = [string]$x.Subject
+  if (($x.BusyStatus -eq 3) -or ($x.AllDayEvent -and ($t -match $re))) {
+    $out += @{ start = $x.Start.ToString('s'); ende = $x.End.ToString('s'); titel = $t; ganztags = [bool]$x.AllDayEvent; abwesend = ($x.BusyStatus -eq 3) } } }
+Ausgabe @{ ok = $true; termine = $out }`,
   // ungelesene Mails im Posteingang (nur lesen; nichts wird als gelesen markiert)
   mails: `
 $ns = $ol.GetNamespace('MAPI'); $box = $ns.GetDefaultFolder(6)
@@ -78,12 +91,21 @@ const txt = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 // Entwurfstext als HTML-Absatz (maskiert), damit er über dem zitierten Original steht
 const htmlAbsatz = t => '<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">' +
   t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/\r?\n/g, '<br>') + '</div><br>';
+// Outlook-Termine → [{ von, bis, titel }] (ganztägig: Ende ist exklusiv)
+function abwListe(r) {
+  if (!r || r.fehler) return r || { fehler: 'Outlook antwortet nicht.' };
+  const L = Array.isArray(r.termine) ? r.termine : (r.termine ? [r.termine] : []);
+  const tag = (v, minus) => { const d = new Date(v.slice(0, 10) + 'T12:00:00'); if (minus) d.setDate(d.getDate() - 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  return { ok: true, abwesenheiten: L.filter(x => x && x.start).map(x => { const von = tag(x.start), bis = x.ganztags ? tag(x.ende, true) : tag(x.ende); return { von, bis: bis < von ? von : bis, titel: String(x.titel || 'Abwesend').slice(0, 120) }; }) };
+}
+
 module.exports = {
   status: () => rufe('status'),
   termine: a => (iso(a && a.von) && iso(a && a.bis) ? rufe('termine', { von: a.von, bis: a.bis }) : Promise.resolve({ fehler: 'Zeitraum ungültig.' })),
   termin: a => (a && iso(a.start) && iso(a.ende) && txt(a.titel, 250)
     ? rufe('termin', { titel: txt(a.titel, 250), start: a.start, ende: a.ende, ort: txt(a.ort, 250), text: txt(a.text, 20000), kategorie: txt(a.kategorie, 100), anzeigen: !!a.anzeigen })
     : Promise.resolve({ fehler: 'Termin unvollständig (Titel, Beginn, Ende).' })),
+  abwesenheiten: a => (iso(a && a.von) && iso(a && a.bis) ? rufe('abwesenheiten', { von: a.von, bis: a.bis }).then(abwListe) : Promise.resolve({ fehler: 'Zeitraum ungültig.' })),
   mails: a => rufe('mails', { tage: Math.min(30, Math.max(1, +(a && a.tage) || 7)), max: Math.min(50, Math.max(1, +(a && a.max) || 25)) }),
   antworten: a => (a && typeof a.id === 'string' && /^[0-9A-Fa-f]{20,600}$/.test(a.id)
     ? rufe('antworten', { id: a.id, alle: !!a.alle, html: htmlAbsatz(txt(a.text, 50000)) })

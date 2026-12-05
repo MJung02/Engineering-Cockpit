@@ -47,6 +47,7 @@ VORLAGE_DATENSCHUTZ = """# Datenschutzerklärung
 - Inhalte, die du anlegst: Projekte, Aufgaben, Termine, Kommentare, Dateien, Nachrichten.
 - Technisch notwendige Daten: IP-Adresse (kurzzeitig zum Schutz vor Missbrauch), Protokolle zu Fehlern.
 - Anmeldung über Google, Apple, Facebook oder Microsoft (nur wenn du das wählst): Kennung und E-Mail-Adresse beim jeweiligen Anbieter.
+- Abwesenheiten aus deinem Kalender (nur wenn du das wählst): Bei Google verbindest du deinen Kalender mit Lesezugriff; wir speichern einen verschlüsselten Zugangsschlüssel und lesen nur Termine, die nach Abwesenheit aussehen (Urlaub, krank, Dienstreise …), und übernehmen davon Zeitraum und Art. Bei Outlook und Apple Kalender liest die Desktop-App auf deinem Rechner. Mails werden dafür nicht gelesen. Die Verbindung kannst du jederzeit trennen.
 
 ## 3. Zwecke und Rechtsgrundlagen
 - Bereitstellung des Dienstes und deines Kontos: Art. 6 Abs. 1 lit. b DSGVO (Vertrag).

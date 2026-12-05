@@ -26,6 +26,7 @@ import auth  # noqa: E402
 import db  # noqa: E402
 import datenschutz  # noqa: E402
 import downloads  # noqa: E402
+import kalender  # noqa: E402
 import firmen  # noqa: E402
 import mail  # noqa: E402
 import recht  # noqa: E402
@@ -1133,6 +1134,59 @@ def admin_zustand(u=Depends(admin_user)):
     k = ki.status()
     return {'version': VERSION, 'datenbank': groesse, 'ki': {'verfuegbar': k.get('verfuegbar'), 'modell': k.get('modell'), 'fehler': k.get('fehler')},
             'mail': mail.aktiv(), 'mail_warteschlange': warte, 'sicherung_letzte': bk[0] if bk else None, 'fehler': list(reversed(fehler))}
+
+
+# ---------- Abwesenheiten aus dem Kalender (Google; Outlook und Apple kommen über die Desktop-App) ----------
+
+KAL_COOKIE = 'ec_kal'
+
+
+@app.get('/api/v1/kalender/status')
+def kalender_status(u=Depends(current_user)):
+    return kalender.status(u['id'])
+
+
+@app.get('/api/v1/kalender/google/start')
+def kalender_google_start(request: Request):
+    u = auth.user_by_token(request.cookies.get(auth.COOKIE))
+    if not u:
+        return RedirectResponse('/#kalender-fehler=' + urllib.parse.quote('Bitte zuerst anmelden.'), status_code=303)
+    try:
+        url, cookie = kalender.start_url(u['id'])
+    except kalender.KalenderFehler as e:
+        return RedirectResponse('/#kalender-fehler=' + urllib.parse.quote(str(e)[:300]), status_code=303)
+    r = RedirectResponse(url, status_code=303)
+    https = kalender.rueckruf_url().startswith('https://')
+    r.set_cookie(KAL_COOKIE, cookie, max_age=sso.STATE_MIN * 60, httponly=True, secure=https, samesite='lax', path='/api/v1/kalender')
+    return r
+
+
+@app.get('/api/v1/kalender/google/rueckruf')
+def kalender_google_rueckruf(request: Request):
+    u = auth.user_by_token(request.cookies.get(auth.COOKIE))
+    try:
+        if not u:
+            raise kalender.KalenderFehler('Bitte zuerst anmelden.')
+        kalender.rueckruf(u['id'], dict(request.query_params), request.cookies.get(KAL_COOKIE))
+        r = RedirectResponse('/#kalender-ok=google', status_code=303)
+    except kalender.KalenderFehler as e:
+        r = RedirectResponse('/#kalender-fehler=' + urllib.parse.quote(str(e)[:300]), status_code=303)
+    r.delete_cookie(KAL_COOKIE, path='/api/v1/kalender')
+    return r
+
+
+@app.get('/api/v1/kalender/google/abwesenheiten')
+def kalender_google_abwesenheiten(u=Depends(current_user)):
+    try:
+        return {'abwesenheiten': kalender.abwesenheiten(u['id'])}
+    except kalender.KalenderFehler as e:
+        raise HTTPException(409, str(e))
+
+
+@app.delete('/api/v1/kalender/google')
+def kalender_google_trennen(u=Depends(current_user)):
+    kalender.trennen(u['id'])
+    return {'ok': True}
 
 
 # ---------- Desktop-App: Downloads und Updates (Code-Repo privat, Dateien über signierte GitHub-Links) ----------

@@ -886,6 +886,50 @@ function ecOlLoad(app) {
     ecOL = m; ecOLs.err = ''; app.setState({ olRev: Date.now() });
   });
 }
+// ================= Abwesenheiten aus dem Kalender: Outlook (Windows-Desktop), Apple Kalender (Mac-Desktop), Google Kalender (Server) =================
+let ecKalSt = { google: null, laden: false, hash: false };
+const EC_KAL_NAME = { outlook: 'Outlook', apple: 'Apple Kalender', google: 'Google Kalender' };
+function ecAbwArt(t) {
+  t = String(t || '');
+  if (/krank|sick|arzt/i.test(t)) return 'Krank';
+  if (/schulung|seminar|training|weiterbildung|kurs|konferenz/i.test(t)) return 'Schulung';
+  if (/dienstreise|geschäftsreise|business trip|reise|messe/i.test(t)) return 'Dienstreise';
+  if (/gleit|zeitausgleich|überstunden/i.test(t)) return 'Gleittag';
+  return 'Urlaub';
+}
+function ecAbwQuellen(app) {
+  if (!ecKalSt.hash) { ecKalSt.hash = true; const h = String(location.hash || '');   // Rückkehr von Google
+    const m = /^#kalender-(ok|fehler)=?(.*)$/.exec(h);
+    if (m) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => { app.setState({ screen: 'arbeit', arbTab: 'abwesenheit', panel: null, absLast: null, absMsg: m[1] === 'ok' ? 'Google Kalender verbunden. Ich übernehme jetzt die Abwesenheiten …' : decodeURIComponent(m[2] || 'Verbinden fehlgeschlagen.') }); if (m[1] === 'ok') { ecKalSt.google = null; ecAbwHolen(app, 'google'); } }, 0); } }
+  if (ecKalSt.google === null && !ecKalSt.laden) { ecKalSt.laden = true;
+    fetch('api/v1/kalender/status', { credentials: 'same-origin' }).then(r => (r.ok ? r.json() : null)).then(j => { ecKalSt.google = (j && j.google) || { eingerichtet: false, verbunden: false }; ecKalSt.laden = false; app.setState({ olRev: Date.now() }); })
+      .catch(() => { ecKalSt.google = { eingerichtet: false, verbunden: false }; ecKalSt.laden = false; }); }
+  const D0 = window.ecDesktop, out = [], win = /Windows/i.test(navigator.userAgent);
+  if (D0 && D0.outlook && D0.outlook.abwesenheiten && win) out.push({ label: '📅 Outlook', tip: 'Termine mit „Abwesend“ und ganztägige Termine wie Urlaub, krank, Dienstreise aus Outlook auf diesem PC', go: () => ecAbwHolen(app, 'outlook') });
+  if (D0 && D0.apple && D0.apple.abwesenheiten) out.push({ label: '📅 Apple Kalender', tip: 'Ganztägige Termine wie Urlaub, krank, Dienstreise aus dem Kalender auf diesem Mac (auch iCloud und Gmail-Kalender, die dort eingebunden sind)', go: () => ecAbwHolen(app, 'apple') });
+  const g = ecKalSt.google;
+  if (g && g.eingerichtet) {
+    out.push(g.verbunden ? { label: '📅 Google Kalender', tip: 'Abwesend-Termine und ganztägige Urlaubs-/Reisetermine aus deinem Google Kalender (Gmail-Konto)', go: () => ecAbwHolen(app, 'google') }
+      : { label: '🔗 Google Kalender verbinden', tip: 'Einmal mit Google verbinden (nur Lesen). Danach werden Abwesenheiten übernommen.', go: () => { location.href = 'api/v1/kalender/google/start'; } });
+    if (g.verbunden) out.push({ label: 'Google trennen', tip: 'Verbindung zum Google Kalender aufheben', go: () => fetch('api/v1/kalender/google', { method: 'DELETE', credentials: 'same-origin' }).then(() => { ecKalSt.google = null; app.setState({ absLast: null, absMsg: 'Google Kalender getrennt. Bereits übernommene Abwesenheiten bleiben.' }); }) });
+  }
+  return out;
+}
+function ecAbwHolen(app, q) {
+  const von = ecPlus(-30), bis = ecPlus(365), D0 = window.ecDesktop, name = EC_KAL_NAME[q];
+  app.setState({ absLast: null, absMsg: 'Lese Abwesenheiten aus ' + name + ' …' });
+  const p = q === 'outlook' ? D0.outlook.abwesenheiten(von, bis) : (q === 'apple' ? D0.apple.abwesenheiten(von, bis)
+    : fetch('api/v1/kalender/google/abwesenheiten', { credentials: 'same-origin' }).then(r => r.json().catch(() => ({})).then(j => (r.ok ? { ok: true, abwesenheiten: j.abwesenheiten || [] } : { fehler: j.fehler || 'Google Kalender antwortet nicht.' }))));
+  Promise.resolve(p).then(r => {
+    if (!r || r.fehler) return app.setState({ absMsg: (r && r.fehler) || name + ' antwortet nicht.' });
+    const cur = app.state.absAdd || [], neu = [], fd = d => d.slice(8, 10) + '.' + d.slice(5, 7) + '.';
+    (r.abwesenheiten || []).forEach(a => { if (!a || !/^\d{4}-\d\d-\d\d$/.test(a.von || '')) return; const bisA = /^\d{4}-\d\d-\d\d$/.test(a.bis || '') && a.bis >= a.von ? a.bis : a.von;
+      if (cur.concat(neu).some(x => x[3] === 'Du' && x[0] <= bisA && x[1] >= a.von)) return;   // überschneidet sich mit Vorhandenem
+      neu.push([a.von, bisA, a.art || ecAbwArt(a.titel), 'Du', name]); });
+    app.setState({ absAdd: cur.concat(neu), absMsg: neu.length ? neu.length + (neu.length === 1 ? ' Abwesenheit' : ' Abwesenheiten') + ' aus ' + name + ' übernommen: ' + neu.map(x => x[2] + ' ' + fd(x[0]) + (x[1] !== x[0] ? '–' + fd(x[1]) : '')).join(', ') + ' · Kollegen und Planung sehen sie sofort.'
+      : 'Keine neuen Abwesenheiten in ' + name + ' gefunden (geprüft: letzte 30 Tage bis in einem Jahr; erkannt werden „Abwesend“-Termine und ganztägige Termine wie Urlaub, krank, Dienstreise, Schulung).' });
+  }).catch(e => app.setState({ absMsg: name + ': ' + (e && e.message ? e.message : 'Fehler beim Lesen.') }));
+}
 function ecOlInit(app) {
   if (!window.ecDesktop || ecOLs.started) return '';
   ecOLs.started = true; document.body.classList.add('ec-desktop');
