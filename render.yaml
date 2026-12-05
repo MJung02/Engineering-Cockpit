@@ -23,3 +23,5 @@ services:
         value: "1"
       - key: COCKPIT_DATA_DIR
         value: /tmp/cockpit-daten
+      - key: COCKPIT_RELEASE_TOKEN
+        sync: false            # Lese-Token für die Desktop-Downloads aus dem privaten Repo (GitHub › Fine-grained token › Contents: read)

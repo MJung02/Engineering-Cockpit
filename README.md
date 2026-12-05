@@ -1,6 +1,6 @@
 # Engineering Cockpit
 
-**Klickbarer Entwurf online: https://mjung02.github.io/Engineering-Cockpit/**
+**Klickbarer Entwurf online: https://engineering-cockpit.onrender.com/** · Desktop-App: https://engineering-cockpit.onrender.com/download
 
 Das ist ein **Entwurf zum Ausprobieren**, noch kein fertiges Tool:
 
@@ -180,9 +180,9 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 
 1. `python entwurf\pack.py` im Projektordner ausführen → Ordner `github_upload/` ist neu gebaut.
 2. Inhalt von `github_upload/` ins Repository legen (git push oder GitHub › *Add file › Upload files*).
-3. Nach ca. 1 Minute ist https://mjung02.github.io/Engineering-Cockpit/ aktuell (ggf. Strg+F5).
+3. Nach grünen Tests baut Render neu; nach ca. 10 Minuten ist https://engineering-cockpit.onrender.com/ aktuell (ggf. Strg+F5).
 
-GitHub Pages einmalig einschalten: *Settings › Pages › Deploy from a branch › main / (root)*.
+Das Repository ist privat. Die Desktop-App wird über https://engineering-cockpit.onrender.com/download verteilt: Der Server liest die Release-Dateien mit dem Lese-Token `COCKPIT_RELEASE_TOKEN` (Render › Environment; GitHub › Settings › Developer settings › Fine-grained token, nur dieses Repo, *Contents: read*) und leitet auf einen kurzlebigen Download-Link weiter. Die Desktop-App holt Updates unter `/api/v1/desktop/`.
 
 ## Nicht ins Repository
 

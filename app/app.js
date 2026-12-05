@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-05 12:59 */
+/* Engineering Cockpit – App, Stand 2026-12-05 13:09 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -992,7 +992,7 @@ class Component extends DCLogic {
     return { erst: { stage: 'login', tasks: [], projects: [], tiles: [], note: '', baseU: (s.uprojs || []).map(u => u.key), invite: invite || null, pend: {} }, erVia: null, erF: {}, erMsg: '', panel: null, wnOpen: false, fbOpen: false, navOpen: false, invOpen: false, lay: Object.assign({}, s.lay, { erstart: { hide } }), layOpen: null }; }
   invEncode(o) { if ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecSync) window.ecSync.invite(o); try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
   invDecode(tok) { try { let b = String(tok).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { return null; } }
-  invBase() { try { return location.origin + location.pathname.replace(/index\.html$/, ''); } catch (e) { return 'https://mjung02.github.io/Engineering-Cockpit/'; } }
+  invBase() { try { return location.origin + location.pathname.replace(/index\.html$/, ''); } catch (e) { return 'https://engineering-cockpit.onrender.com/'; } }
   invCheck(iv) { if (!iv) return 'Dieser Einladungslink ist ungültig.'; const own = (this.state.invites || []).find(x => x.code === iv.c);
     if (own && own.st === 'widerrufen') return 'Diese Einladung wurde widerrufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
     if (iv.exp && iv.exp < TODAY_ISO) return 'Diese Einladung ist am ' + iv.exp.slice(8, 10) + '.' + iv.exp.slice(5, 7) + '. abgelaufen. Bitte frag ' + iv.by + ' nach einem neuen Link.';
@@ -6189,7 +6189,7 @@ function ecTodoChat(app, tx, parseTodo, makeTodo) {
 }
 
 // ================= Desktop-App: Outlook auf diesem PC (nur wenn window.ecDesktop da ist) =================
-const EC_DL = 'https://github.com/MJung02/Engineering-Cockpit/releases/latest';
+const EC_DL = 'https://engineering-cockpit.onrender.com/download';
 let ecOL = {}, ecOLs = { started: false, ok: false, version: '', err: '', at: 0 };
 function ecOlLoad(app) {
   const D0 = window.ecDesktop; if (!D0) return;

@@ -25,6 +25,7 @@ from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 import auth  # noqa: E402
 import db  # noqa: E402
 import datenschutz  # noqa: E402
+import downloads  # noqa: E402
 import firmen  # noqa: E402
 import mail  # noqa: E402
 import recht  # noqa: E402
@@ -1132,6 +1133,33 @@ def admin_zustand(u=Depends(admin_user)):
     k = ki.status()
     return {'version': VERSION, 'datenbank': groesse, 'ki': {'verfuegbar': k.get('verfuegbar'), 'modell': k.get('modell'), 'fehler': k.get('fehler')},
             'mail': mail.aktiv(), 'mail_warteschlange': warte, 'sicherung_letzte': bk[0] if bk else None, 'fehler': list(reversed(fehler))}
+
+
+# ---------- Desktop-App: Downloads und Updates (Code-Repo privat, Dateien über signierte GitHub-Links) ----------
+
+@app.get('/download', response_class=HTMLResponse)
+def download_seite():
+    return HTMLResponse(downloads.seite(), headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/download/{system}')
+def download_system(system: str):
+    try:
+        return RedirectResponse(downloads.signierter_link(downloads.datei_fuer(system)), status_code=302)
+    except downloads.DownloadFehler as e:
+        raise HTTPException(e.status, e.text)
+
+
+@app.get('/api/v1/desktop/{datei}')
+def desktop_update(datei: str):
+    if not downloads.ERLAUBT.match(datei):
+        raise HTTPException(400, 'Ungültiger Dateiname.')
+    try:
+        if datei.endswith('.yml'):
+            return Response(downloads.text(datei), media_type='text/yaml', headers={'Cache-Control': 'no-cache'})
+        return RedirectResponse(downloads.signierter_link(datei), status_code=302)
+    except downloads.DownloadFehler as e:
+        raise HTTPException(e.status, e.text)
 
 
 @app.get('/impressum', response_class=HTMLResponse)

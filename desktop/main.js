@@ -53,7 +53,7 @@ function menue() {
 function updatesPruefen(manuell) {
   if (!app.isPackaged || konf.updates === false) { if (manuell) dialog.showMessageBox(fenster, { message: konf.updates === false ? 'Updates kommen über die Softwareverteilung eurer IT.' : 'Updates gibt es nur in der installierten App.' }); return; }
   // macOS: Selbst-Update geht nur mit signierter App (Apple-Entwicklerkonto). Bis dahin neue Version von GitHub laden.
-  if (process.platform === 'darwin') { if (manuell) dialog.showMessageBox(fenster, { message: 'Auf dem Mac bitte die neue Version von GitHub laden.', detail: 'https://github.com/MJung02/Engineering-Cockpit/releases' }); return; }
+  if (process.platform === 'darwin') { if (manuell) dialog.showMessageBox(fenster, { message: 'Auf dem Mac bitte die neue Version herunterladen.', detail: 'https://engineering-cockpit.onrender.com/download' }); return; }
   let au; try { au = require('electron-updater').autoUpdater; } catch (e) { return; }
   au.autoDownload = true; au.autoInstallOnAppQuit = true;
   if (manuell) au.once('update-not-available', () => dialog.showMessageBox(fenster, { message: 'Die App ist aktuell (' + app.getVersion() + ').' }));

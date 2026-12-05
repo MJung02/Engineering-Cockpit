@@ -1,7 +1,7 @@
 {
   "name": "engineering-cockpit-desktop",
   "productName": "Engineering Cockpit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Engineering Cockpit als Desktop-App mit Outlook-Anbindung",
   "main": "main.js",
   "author": "Manuel Jung",
@@ -58,6 +58,10 @@
       "shortcutName": "Engineering Cockpit"
     },
     "publish": [
+      {
+        "provider": "generic",
+        "url": "https://engineering-cockpit.onrender.com/api/v1/desktop/"
+      },
       {
         "provider": "github",
         "owner": "MJung02",
