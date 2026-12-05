@@ -1018,6 +1018,10 @@ class Component extends DCLogic {
   bucketName(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.name : key; }
   bucketColor(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.color : (BUCKET[key] || '#5C5C5C'); }
   ownerOf(x) { if (!x) return ''; return (this.state.ownerOv && this.state.ownerOv[x.id]) || x.owner; }
+  // „+ Neu“: Anlegen-Dialog im passenden Projekt öffnen (auch aus der Befehlspalette, dann mit vorbelegtem Titel)
+  neu(title) { const s = this.state; if (s.erst) return this.setState({ screen: 'arbeit', panel: null, navOpen: false }); const inP = s.screen === 'projekt' && PNAME_OF[s.proj], inU = s.screen === 'pn' && (s.uprojs || []).find(u => u.key === s.upSel);
+    this.setState({ panel: { kind: 'new', id: 'new', from: s.screen }, nt: Object.assign({}, s.nt, { who: 'ich', title: title || '', parent: null, owner: 'Du', ctx: inP ? s.proj : null, proj: inP ? PNAME_OF[s.proj] : (inU ? inU.name : 'Ohne Projekt'), kind: 'aufgabe', co: [], due: TODAY_ISO }) });
+    setTimeout(() => { const f = typeof document !== 'undefined' && document.getElementById('nt-title'); if (f) { f.focus(); const n = f.value.length; if (f.setSelectionRange) f.setSelectionRange(n, n); } }, 60); }
   reassign(id, p) {
     const o = Object.assign({}, this.state.ownerOv), oldO = this.ownerOf(TASK[id]); o[id] = p; this.logH('t:' + id, 'Verantwortlich', oldO, p);
     this.setState({ ownerOv: o, kbMsg: '', boardMsg: '', mvMsg: '„' + TASK[id].title + '“ ist jetzt bei ' + (p === 'Du' ? 'dir' : p) + '. Im Projekt gilt das ohne Freigabe; ' + (p === 'Du' ? 'du wirst' : p + ' wird') + ' benachrichtigt.' });

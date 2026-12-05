@@ -29,6 +29,7 @@ vorlage/25_kick-off.html
 vorlage/26_platzhalter.html
 20_zwischen.html
 skript/00_konstanten.js
+skript/01_befehlspalette.js
 skript/10_klasse-und-methoden.js
 skript/200_rendervals-anfang.js
 skript/201_texteingabe-mit-vorschlaegen-einwand-rue.js
