@@ -141,8 +141,25 @@
     }).catch(function (e) { $('app').innerHTML = '<div id="dc-loading">Start fehlgeschlagen: ' + (e.message || e) + '. Bitte Seite neu laden.</div>'; });
   }
 
+  // Abmelden hat Vorrang: offene Änderungen werden höchstens 4 Sekunden lang gespeichert; klappt das nicht,
+  // wird trotzdem abgemeldet (Hinweis auf der Anmeldeseite). Scheitert das Abmelden selbst, bleibt die Seite stehen
+  // und sagt das deutlich – nie stilles Neuladen mit weiter gültiger Sitzung (geteilte Rechner).
+  var abmeldenLaeuft = false;
   window.ecLogout = function () {
-    (window.ecSync && ecSync.pushNow ? ecSync.pushNow() : Promise.resolve()).then(function () { return ecSync.req('POST', 'auth/abmelden'); }).then(function () { location.href = location.pathname; }, function () { location.reload(); });
+    if (abmeldenLaeuft) return; abmeldenLaeuft = true;
+    var gespeichert = true;
+    var speichern = window.ecSync && ecSync.pushNow ? Promise.race([
+      Promise.resolve().then(function () { return ecSync.pushNow(); }).then(function () { }, function () { gespeichert = false; }),
+      new Promise(function (ok) { setTimeout(function () { gespeichert = false; ok(); }, 4000); })]) : Promise.resolve();
+    var senden = function () { return fetch('api/v1/auth/abmelden', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Fehler ' + r.status); }); };
+    speichern.then(function () { return senden().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(senden); }); })
+      .then(function () { location.replace(location.pathname + '#abgemeldet' + (gespeichert ? '' : '=ungespeichert')); location.reload(); }, function () {
+        abmeldenLaeuft = false;
+        var d = document.createElement('div'); d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;left:50%;top:20px;transform:translateX(-50%);z-index:100001;max-width:560px;padding:14px 18px;border-radius:10px;background:#C50F1F;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+        d.textContent = 'Abmelden hat nicht geklappt – der Server ist gerade nicht erreichbar. Du bist noch angemeldet. Bitte Verbindung prüfen und erneut auf Abmelden klicken (oder den Browser ganz schließen).';
+        document.body.appendChild(d); setTimeout(function () { d.remove(); }, 15000);
+      });
   };
 
   // Link zum Zurücksetzen in einen offenen Tab eingefügt: nur der #-Teil ändert sich, also neu starten
@@ -153,6 +170,8 @@
       if (rt) return ecSync.req('GET', 'auth/passwort-link?token=' + encodeURIComponent(rt)).then(function (info) { show('reset', st, info); }, function (er) { try { history.replaceState(null, '', location.pathname); } catch (e2) { /* egal */ } show('login', st); $('lg-msg').textContent = er.message; });
 
       var ssoErr = hashVal('anmeldefehler'), ssoOk = hashVal('sso-ok');
+      var abg = hashVal('abgemeldet');
+      if (abg !== null) { clearHash(); show('login', st); $('lg-msg').className = abg === 'ungespeichert' ? '' : 'ok'; $('lg-msg').textContent = abg === 'ungespeichert' ? 'Du bist abgemeldet. Die letzten Änderungen konnten vorher nicht mehr gespeichert werden – bitte nach dem Anmelden kurz prüfen.' : 'Du bist abgemeldet.'; return; }
       if (ssoErr !== null) { clearHash(); show('login', st); $('lg-msg').textContent = ssoErr; return; }
       return ecSync.req('GET', 'auth/ich').then(function (r) {
         if (ssoOk !== null) { clearHash(); var pr = ssoOk ? ssoOk.split(':') : null; return start(r.benutzer, null, pr ? { projekt: { key: pr[0], rolle: pr.slice(1).join(':') || 'Bearbeiter' } } : null); }
