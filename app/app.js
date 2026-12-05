@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-04 12:53 */
+/* Engineering Cockpit – App, Stand 2026-12-05 12:39 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -73,13 +73,20 @@ const LNK_SEED = { t12: [['blockiert durch', 't1']] };
 const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['' + TODAY_DM + ' 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };
 const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true], ['abwesenheit', '🏖', 'Abwesenheit', true]];
 const PRIO = { 'Dringend': '#C50F1F', 'Hoch': '#5B2D90', 'Mittel': '#0E6E7A', 'Niedrig': '#5C5C5C' }; const PRIO0 = Object.assign({}, PRIO);
+// Vorgangstypen (Feld „art“ an der Aufgabe, fehlt = Aufgabe) und Schweregrad für Bugs (Feld „sev“)
+const VTYP = { aufgabe: ['Aufgabe', '☑', '#0F6CBD'], story: ['Story', '📗', '#107C10'], bug: ['Bug', '🐞', '#C50F1F'], epic: ['Epic', '⚡', '#8764B8'] };
+const SEV = { 'Blocker': '#750B1C', 'Kritisch': '#C50F1F', 'Normal': '#CA5010', 'Gering': '#5C5C5C' };
+const ecArt = x => (x && VTYP[x.art] ? x.art : 'aufgabe');
+const ecArtVorsilbe = title => { const m = /^\s*(bug|fehler|story|epic|aufgabe|task)\s*:\s*/i.exec(String(title || '')); return m ? [{ bug: 'bug', fehler: 'bug', story: 'story', epic: 'epic', aufgabe: 'aufgabe', task: 'aufgabe' }[m[1].toLowerCase()], String(title).slice(m[0].length)] : [null, String(title || '')]; };
+const ecArtTitel = x => (ecArt(x) === 'aufgabe' ? '' : VTYP[ecArt(x)][1] + ' ') + (x ? x.title : '');
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
 const CHK_SEED = { t1: [['Schutztürkreis K3 prüfen', true], ['Schutztürkreis K7 prüfen', false], ['Anmerkungen ins PDF', false], ['Freigabe an T. Brandt', false]], t3: [['Testfälle aus Lastenheft', true], ['Simulation PLCSIM', true], ['Test an der Maschine', false]] };
 const PROJCOL = { 'SM42 Schraubstation': '#0F6CBD', 'Retrofit Linie 2': '#0E7A6E', 'Instandhaltung Halle 2': '#A33F06', 'Team Automatisierung': '#5B2D90' };
 // Schnellerfassung: Termin und Person aus dem Titel („Angebot prüfen morgen @Keller“, „Bericht bis Freitag“, „Abnahme 12.12.“)
 function ecQuickParse(title) {
-  let t = ' ' + String(title || '') + ' ', due = null, owner = null;
+  let t = ' ' + String(title || '') + ' ', due = null, owner = null, art = null;
+  { const [a0, rest] = ecArtVorsilbe(title); if (a0) { art = a0; t = ' ' + rest + ' '; } }
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const tag = n => { const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); d.setDate(d.getDate() + n); return d; };
   const weg = re => { t = t.replace(re, ' '); };
@@ -105,7 +112,7 @@ function ecQuickParse(title) {
     if (hit) { owner = hit; weg(m[0]); }
   }
   t = t.replace(/\s{2,}/g, ' ').trim();
-  return { title: t || String(title || '').trim(), due, owner };
+  return { title: t || String(title || '').trim(), due, owner, art };
 }
 const AV = { 'Du': '#5B2D90', 'T. Brandt': '#0E6E7A', 'S. Keller': '#A33F06', 'L. Wagner': '#0F6CBD', 'M. Yilmaz': '#8A3707', 'J. Novak': '#2B5797', 'R. Fischer': '#6B4E16', 'K. Weber': '#0E6E7A', 'A. Schulz': '#5C2E91', 'D. Petrov': '#A4262C', 'P. Hoffmann': '#33691E', 'N. Becker': '#004E8C', 'E. Lang': '#8E562E', 'F. Roth': '#5B5FC7', 'System': '#5C5C5C', 'Kunde': '#3B3A39', 'H. Lorenz': '#4A4A8C' };
 function ini(n) { return n === 'Du' ? 'DU' : (n === 'System' ? 'EC' : n.split(/[ .]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase()); }
@@ -1643,9 +1650,9 @@ class Component extends DCLogic {
     const target = bks.find(x => x.key !== key && x.cat === 'offen') || bks.find(x => x.key !== key), moved = TASKS.filter(x => x.proj === projName && this.bucketOf(x) === key);
     const bk = Object.assign({}, this.state.bk); moved.forEach(x => { bk[x.id] = target.key; });
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
-  quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; o.title = qp.title;
+  quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; if (qp.art && !o.art) o.art = qp.art; o.title = qp.title;
     const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
-    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] };
+    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] }; if (o.art && o.art !== 'aufgabe') { x.art = o.art; if (o.art === 'bug') x.sev = o.sev || 'Normal'; } if (o.epic) x.epic = o.epic;
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }
   catOf(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.cat : (key === 'Erledigt' ? 'fertig' : 'aktiv'); }
@@ -2684,7 +2691,7 @@ class Component extends DCLogic {
       inProjHint: !!ctxPk, ctxText: ctxPk ? 'Du bist im Projekt ' + PNAME_OF[ctxPk] + '. Was du hier anlegst, gehört zu diesem Projekt.' : '',
       leaveProj: setNt({ ctx: null, proj: 'Ohne Projekt', kind: 'aufgabe' }),
       hasTitle: nKind !== 'antrag', title: nts.title || '', setTitle: e => { const v = e && e.target ? e.target.value : ''; this.setState({ nt: Object.assign({}, this.state.nt, { title: v }) }); },
-      titlePh: ({ projekt: 'Name des Projekts', aufgabe: 'Was ist zu tun?', ms: 'z. B. Schaltschrank geliefert', gate: 'z. B. Gate G4: Abnahme beim Kunden', phase: 'z. B. Inbetriebnahme vor Ort' })[nKind] || '',
+      titlePh: ({ projekt: 'Name des Projekts', aufgabe: 'Was ist zu tun? (Bug: … oder Story: … legt den Typ fest)', ms: 'z. B. Schaltschrank geliefert', gate: 'z. B. Gate G4: Abnahme beim Kunden', phase: 'z. B. Inbetriebnahme vor Ort' })[nKind] || '',
       isProjKind: nKind === 'projekt', isTaskKind: nKind === 'aufgabe', isNodeKind: isNodeK, isGateKind: nKind === 'gate', isPhaseKind: nKind === 'phase', isAntragKind: nKind === 'antrag',
       other: forOther, toTeam,
       teams: Object.keys(TEAMS).map(k => { const on = ntTk === k, ld = tLoad(k); return { name: TEAMS[k].name, color: TEAMS[k].color, sub: 'Leitung ' + TEAMS[k].lead + ' · ' + TEAMS[k].members.length + ' Personen', load: 'Ø ' + ld + ' % · ' + tOpen(k) + ' im Team-Eingang', loadColor: ld > 95 ? RED : (ld >= 85 ? '#A33F06' : GREEN),
@@ -2736,8 +2743,8 @@ class Component extends DCLogic {
             panel: { kind: 'node', id, from: 'planung' }, nt: Object.assign({}, nts, { title: '' }),
             mvMsg: n.kindLabel + ' „' + nodeTitle + '“ angelegt' + (par ? ' in „' + par.name + '“' : '') + ', ' + (nKind === 'phase' ? fmt(D(n.start)) + ' bis ' + fmt(D(n.end)) : 'Termin ' + fmt(D(n.end))) + ' · alle Projektmitglieder sehen es sofort.' + fitMsg });
         }
-        const title = (nts.title || '').trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
-        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || TODAY_ISO, dueTime: nts.dueTime || undefined, bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
+        const [ntArt, ntRest] = ecArtVorsilbe((nts.title || '').trim()), title = ntRest.trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
+        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || TODAY_ISO, dueTime: nts.dueTime || undefined, bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; if (ntArt && ntArt !== 'aufgabe') { x.art = ntArt; if (ntArt === 'bug') x.sev = 'Normal'; } TASKS.push(x); TASK[id] = x; }
         if (toTeam) { const due = nts.due || TODAY_ISO, id = 'tq' + (s.rev || 0) + '_' + s.sent.length, need = nts.need && nts.need !== 'egal' ? nts.need + ' ≥ 3' : 'keine Vorgabe';
           const it = { id, type: 'Von dir', typeBg: '#5B2D90', title, needs: need, due: due.slice(8, 10) + '.' + due.slice(5, 7) + '.', dueIso: due, h: +nts.h || 4, suggest: 'Teamleitung ' + ntT.lead + ' verteilt', sug: ntT.lead, proj: nts.proj, from: 'Du', repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null };
           return this.setState({ rev: (s.rev || 0) + 1, teamAdd: Object.assign({}, s.teamAdd, { [ntTk]: ((s.teamAdd || {})[ntTk] || []).concat([it]) }),
@@ -3151,10 +3158,10 @@ class Component extends DCLogic {
     const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const ownerOf = x => this.ownerOf(x);
     const ctxAll = (mvProj ? TASKS.filter(x => x.proj === PNAME) : TASKS.filter(x => x.mine)).filter(x => !x.kb || s.kb[x.kb] !== 'neu').filter(x => !this.isDone(x) || String(x.doneAt || x.due || '') >= this.isoAdd(TODAY_ISO_EC(), -61));
-    const mvf_MF0 = { who: null, prio: null, due: null, lbl: null, q: '' }, mvf_mf = Object.assign({}, mvf_MF0, (s.mvf || {})[mvCtx] || {}), mvf_setMf = patch => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_mf, patch) }) });
+    const mvf_MF0 = { who: null, prio: null, due: null, lbl: null, art: null, q: '' }, mvf_mf = Object.assign({}, mvf_MF0, (s.mvf || {})[mvCtx] || {}), mvf_setMf = patch => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_mf, patch) }) });
     const mvf_DUEF = { ueber: ['Überfällig', x => this.taskStatus(x) === 'ueberfaellig'], heute: ['Heute', x => x.due === TODAY_ISO], woche: ['Diese Woche', x => x.due >= ecPlus((7 - TODAY.getDay()) % 7 - 6) && x.due <= ecPlus((7 - TODAY.getDay()) % 7)], naechste: ['Nächste Woche', x => x.due > ecPlus((7 - TODAY.getDay()) % 7) && x.due <= ecPlus((7 - TODAY.getDay()) % 7 + 7)], spaeter: ['Später', x => (!x.due || x.due > ecPlus((7 - TODAY.getDay()) % 7 + 7))] };
     const mvf_lblsOf = x => (s.lbl || {})[x.id] || LBL_SEED[x.id] || [];
-    const mvf_fPass = x => (!mvf_mf.who || this.ownerOf(x) === mvf_mf.who || this.coOf(x).includes(mvf_mf.who)) && (!mvf_mf.prio || x.prio === mvf_mf.prio) && (!mvf_mf.due || mvf_DUEF[mvf_mf.due][1](x)) && (!mvf_mf.lbl || mvf_lblsOf(x).includes(mvf_mf.lbl)) && (!mvf_mf.q || x.title.toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0 || (x.kid || '').toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0);
+    const mvf_fPass = x => (!mvf_mf.who || this.ownerOf(x) === mvf_mf.who || this.coOf(x).includes(mvf_mf.who)) && (!mvf_mf.prio || x.prio === mvf_mf.prio) && (!mvf_mf.art || ecArt(x) === mvf_mf.art) && (!mvf_mf.due || mvf_DUEF[mvf_mf.due][1](x)) && (!mvf_mf.lbl || mvf_lblsOf(x).includes(mvf_mf.lbl)) && (!mvf_mf.q || x.title.toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0 || (x.kid || '').toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0);
     const ctxTasks = ctxAll.filter(mvf_fPass);
     const wkEnd0 = ecPlus((7 - TODAY.getDay()) % 7 + 7), wkMon0 = ecPlus(-((TODAY.getDay() + 6) % 7));
     const ctxWeek = (!mvProj && !s.arbMore && s.filter !== 'erledigt') ? ctxTasks.filter(x => (this.isDone(x) ? String(x.doneAt || '') >= wkMon0 : (!x.due || x.due <= wkEnd0))) : ctxTasks;
@@ -3168,7 +3175,7 @@ class Component extends DCLogic {
     const mvRow = x => {
       const ts = this.taskStatus(x), dn = ts === 'erledigt', b = this.bucketOf(x), inF = b === 'Fokus', o = ownerOf(x);
       const c2 = mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj, xc = this.codeOf('t:' + x.id);
-      return { title: x.title, code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
+      return { title: ecArtTitel(x), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
         owner: nm(o), ini: ini(o), av: AV[o] || accent,
         open: () => this.openTask(x.id, mvFrom), toggle: () => this.toggleDone(x.id), checkLabel: (dn ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title,
         checkColor: dn ? GREEN : t.strong, checkFill: dn ? GREEN : 'none', checkMark: dn ? '#FFFFFF' : 'none', strike: dn ? 'line-through' : 'none',
@@ -3224,9 +3231,9 @@ class Component extends DCLogic {
     else laneList = [{ key: '-', title: '', ini: '', av: accent, test: () => true }];
     const cardMeta = x => { const w = s.wait[x.id], nC = (COMMENTS[x.id] || []).length + (s.comments[x.id] || []).length, wt = w && !x.story && !x.kb && this.catOf(x, this.bucketOf(x)) === 'wartet';
       const ckL = (s.chk || {})[x.id] || (CHK_SEED[x.id] || []).map(([tt, d]) => ({ t: tt, d })), lbL = ((s.lbl || {})[x.id] || LBL_SEED[x.id] || []).map(k => this.lblName(this.pkOf(x), k)).filter(Boolean);
-      const co3 = this.coOf(x), parts = [this.blockersOf(x.id).length ? '⛔ blockiert' : '', lbL.length ? '● ' + lbL.join(', ') : '', ckL.length ? '☑ ' + ckL.filter(c => c.d).length + '/' + ckL.length : '', x.repeat ? '🔁 ' + x.repeat : '', wt ? '⏳ wartet auf ' + w.who : '', co3.length ? '👥 +' + co3.join(', ') : '', nC ? '💬 ' + nC : ''].filter(Boolean); return { hasMeta: parts.length > 0, meta: parts.join(' · ') }; };
+      const co3 = this.coOf(x), parts = [this.blockersOf(x.id).length ? '⛔ blockiert' : '', ecArt(x) === 'bug' && /Blocker|Kritisch/.test(x.sev || '') ? '⚠ ' + x.sev : '', ecArt(x) === 'epic' ? (() => { const k = TASKS.filter(z => z.epic === x.id); return k.length ? '▦ ' + k.filter(z => this.isDone(z)).length + '/' + k.length : ''; })() : '', lbL.length ? '● ' + lbL.join(', ') : '', ckL.length ? '☑ ' + ckL.filter(c => c.d).length + '/' + ckL.length : '', x.repeat ? '🔁 ' + x.repeat : '', wt ? '⏳ wartet auf ' + w.who : '', co3.length ? '👥 +' + co3.join(', ') : '', nC ? '💬 ' + nC : ''].filter(Boolean); return { hasMeta: parts.length > 0, meta: parts.join(' · ') }; };
     const cardOf = x => { const ts = this.taskStatus(x), o = ownerOf(x), ci = colNames.indexOf(BOARD.colOf(x));
-      return { title: x.title, sub: mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj, owner: nm(o), ini: ini(o), av: AV[o] || accent, chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
+      return { title: ecArtTitel(x), sub: mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj, owner: nm(o), ini: ini(o), av: AV[o] || accent, chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
         edge: stc(ts), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(x.id, mvFrom), drag: this.dragStart(x.id), dragEnd: this.dragEnd(),
         left: () => ci > 0 && BOARD.to(x.id, colNames[ci - 1]), right: () => ci < colNames.length - 1 && BOARD.to(x.id, colNames[ci + 1]), leftOp: ci === 0 ? '0.3' : '1', rightOp: ci === colNames.length - 1 ? '0.3' : '1',
         leftLabel: x.title + ' nach ' + (colNames[ci - 1] || '–'), rightLabel: x.title + ' nach ' + (colNames[ci + 1] || '–'), ...cardMeta(x) }; };
@@ -3435,31 +3442,33 @@ class Component extends DCLogic {
       opts: [{ label: 'Alle', dot: 'transparent', dotDisp: 'none', pressed: !on ? 'true' : 'false', ring: !on ? accent : t.border, bg: t.surface, go: () => { mvf_setMf({ [k]: null }); mvf_setFOpen(k); } }].concat(opts.map(([v, l, dot]) => ({ label: l, dot: dot || 'transparent', dotDisp: dot ? 'inline-block' : 'none', pressed: mvf_mf[k] === v ? 'true' : 'false', ring: mvf_mf[k] === v ? accent : t.border, bg: t.surface, go: () => { mvf_setMf({ [k]: v }); this.setState({ mvfOpen: Object.assign({}, this.state.mvfOpen, { [mvCtx]: null }) }); } }))) }; };
     const mvF = { fq: mvf_mf.q, setFq: e => mvf_setMf({ q: e && e.target ? e.target.value : '' }),
       fgroups: [mvf_fGroup('who', 'Person', mvf_mf.who ? nm(mvf_mf.who) : '', mvf_fPeople.map(p => [p, p === 'Du' ? 'Mir zugewiesen' : nm(p), AV[p] || null])),
+        mvf_fGroup('art', 'Typ', mvf_mf.art ? VTYP[mvf_mf.art][0] : '', Object.keys(VTYP).map(k => [k, VTYP[k][1] + ' ' + VTYP[k][0], VTYP[k][2]])),
         mvf_fGroup('prio', 'Priorität', mvf_mf.prio || '', Object.keys(PRIO).map(pr => [pr, pr, PRIO[pr]])),
         mvf_fGroup('due', 'Fällig', mvf_mf.due ? mvf_DUEF[mvf_mf.due][0] : '', Object.keys(mvf_DUEF).map(k => [k, mvf_DUEF[k][0], k === 'ueber' ? RED : null])),
         mvf_fGroup('lbl', 'Etikett', mvf_mf.lbl ? this.lblName(mvf_fPk, mvf_mf.lbl) : '', this.labelsOf(mvf_fPk).map(([k, l, c]) => [k, this.lblName(mvf_fPk, k), c]))],
-      fHas: !!(mvf_mf.who || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
+      fHas: !!(mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
       fCount: ctxTasks.length + ' von ' + ctxAll.length + ' Aufgaben' };
     // Gruppieren nach und gespeicherte Ansichten
     const GBDEF = mvProj ? (mvPk === 'rl2' ? 'sprint' : (((typeof EC_REAL !== 'undefined' && EC_REAL)) && !ctxMs.length ? 'status' : 'ms')) : 'status', gb = (s.mvg || {})[mvCtx] || GBDEF;
-    const GBOPT = [[GBDEF, GBDEF === 'status' ? 'Status' : (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein')], ['bucket', 'Bucket'], ['person', 'Person'], ['due', 'Fälligkeit'], ['prio', 'Priorität'], ['lbl', 'Etikett']];
+    const GBOPT = [[GBDEF, GBDEF === 'status' ? 'Status' : (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein')], ['bucket', 'Bucket'], ['person', 'Person'], ['due', 'Fälligkeit'], ['prio', 'Priorität'], ['art', 'Typ'], ['lbl', 'Etikett']];
     if (gb !== GBDEF) { const xs = ctxTasks.slice().sort(byDue); let defs = [];
       if (gb === 'bucket') defs = (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.name, b.color, x => this.bucketOf(x) === b.key]);
       if (gb === 'person') defs = uniq(xs.map(ownerOf)).sort((a, b) => (a === 'Du' ? -1 : (b === 'Du' ? 1 : a.localeCompare(b)))).map(p => [nm(p), AV[p] || accent, x => ownerOf(x) === p]);
       if (gb === 'due') defs = [['Überfällig', RED, x => this.taskStatus(x) === 'ueberfaellig'], ['Heute', accentText, x => !this.isDone(x) && x.due === TODAY_ISO], ['Diese Woche', t.text, x => !this.isDone(x) && x.due > TODAY_ISO && x.due <= ecPlus((7 - TODAY.getDay()) % 7)], ['Nächste Woche', t.text, x => !this.isDone(x) && x.due > ecPlus((7 - TODAY.getDay()) % 7) && x.due <= ecPlus((7 - TODAY.getDay()) % 7 + 7)], ['Später', t.muted, x => !this.isDone(x) && (!x.due || x.due > ecPlus((7 - TODAY.getDay()) % 7 + 7))], ['Erledigt', GREEN, x => this.isDone(x)]];
       if (gb === 'prio') defs = Object.keys(PRIO).map(pr => [pr, PRIO[pr], x => x.prio === pr]);
+      if (gb === 'art') defs = Object.keys(VTYP).map(k => [VTYP[k][1] + ' ' + VTYP[k][0], VTYP[k][2], x => ecArt(x) === k]);
       if (gb === 'lbl') defs = this.labelsOf(mvf_fPk).map(([k, l, c]) => [this.lblName(mvf_fPk, k), c, x => mvf_lblsOf(x).includes(k)]).concat([['Ohne Etikett', t.muted, x => !mvf_lblsOf(x).length]]);
       mvGroups = defs.map(([title, color, test]) => { const rows = xs.filter(test).map(mvRow); return { title, color, count: rows.length, rows }; }).filter(g => g.count > 0); }
     const SV0 = { sm42: [{ name: 'Meine überfälligen', f: { who: 'Du', due: 'ueber' }, g: null }, { name: 'Nächste Woche nach Person', f: { due: 'naechste' }, g: 'person' }], arbeit: [{ name: 'Überfällig', f: { due: 'ueber' }, g: null }, { name: 'Nach Priorität', f: {}, g: 'prio' }] };
     const svList = (s.svBy || {})[mvCtx] || SV0[mvCtx] || [], setSv = list => this.setState({ svBy: Object.assign({}, s.svBy, { [mvCtx]: list }) });
-    const curSig = JSON.stringify([mvf_mf.who, mvf_mf.prio, mvf_mf.due, mvf_mf.lbl, gb === GBDEF ? null : gb]), sigOf = v => JSON.stringify([v.f.who || null, v.f.prio || null, v.f.due || null, v.f.lbl || null, v.g || null]);
-    const autoName = () => [mvf_mf.who ? (mvf_mf.who === 'Du' ? 'Meine' : nm(mvf_mf.who)) : '', mvf_mf.due ? mvf_DUEF[mvf_mf.due][0] : '', mvf_mf.prio || '', mvf_mf.lbl ? this.lblName(mvf_fPk, mvf_mf.lbl) : '', gb !== GBDEF ? 'nach ' + (GBOPT.find(o => o[0] === gb) || ['', ''])[1] : ''].filter(Boolean).join(' · ') || 'Alle Aufgaben';
+    const curSig = JSON.stringify([mvf_mf.who, mvf_mf.prio, mvf_mf.due, mvf_mf.lbl, mvf_mf.art || null, gb === GBDEF ? null : gb]), sigOf = v => JSON.stringify([v.f.who || null, v.f.prio || null, v.f.due || null, v.f.lbl || null, v.f.art || null, v.g || null]);
+    const autoName = () => [mvf_mf.who ? (mvf_mf.who === 'Du' ? 'Meine' : nm(mvf_mf.who)) : '', mvf_mf.due ? mvf_DUEF[mvf_mf.due][0] : '', mvf_mf.art ? ({ aufgabe: 'Aufgaben', story: 'Storys', bug: 'Bugs', epic: 'Epics' })[mvf_mf.art] : '', mvf_mf.prio || '', mvf_mf.lbl ? this.lblName(mvf_fPk, mvf_mf.lbl) : '', gb !== GBDEF ? 'nach ' + (GBOPT.find(o => o[0] === gb) || ['', ''])[1] : ''].filter(Boolean).join(' · ') || 'Alle Aufgaben';
     const mvG = { groupBy: GBOPT.map(([k, l]) => ({ label: l, pressed: gb === k ? 'true' : 'false', ring: gb === k ? accent : t.border, bg: gb === k ? t.soft : t.surface, go: () => this.setState({ mvg: Object.assign({}, s.mvg, { [mvCtx]: k }) }) })),
       saved: svList.map((v, i) => { const on = sigOf(v) === curSig; return { label: v.name, title: 'Filter und Gruppierung dieser Ansicht anwenden', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
-        go: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({ who: null, prio: null, due: null, lbl: null, q: '' }, v.f) }), mvg: Object.assign({}, s.mvg, { [mvCtx]: v.g || GBDEF }), boardMsg: '' }),
+        go: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({ who: null, prio: null, due: null, lbl: null, art: null, q: '' }, v.f) }), mvg: Object.assign({}, s.mvg, { [mvCtx]: v.g || GBDEF }), boardMsg: '' }),
         del: () => { setSv(svList.filter((z, k) => k !== i)); this.setState({ boardMsg: 'Ansicht „' + v.name + '“ gelöscht.' }); } }; }),
-      canSave: (mvf_mf.who || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || gb !== GBDEF) && !svList.some(v => sigOf(v) === curSig),
-      saveView: () => { const name = autoName(); setSv(svList.concat([{ name, f: { who: mvf_mf.who, prio: mvf_mf.prio, due: mvf_mf.due, lbl: mvf_mf.lbl }, g: gb === GBDEF ? null : gb }])); this.setState({ boardMsg: 'Ansicht „' + name + '“ gespeichert. Ein Klick darauf stellt Filter und Gruppierung wieder her.' }); } };
+      canSave: (mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || gb !== GBDEF) && !svList.some(v => sigOf(v) === curSig),
+      saveView: () => { const name = autoName(); setSv(svList.concat([{ name, f: { who: mvf_mf.who, prio: mvf_mf.prio, due: mvf_mf.due, lbl: mvf_mf.lbl, art: mvf_mf.art }, g: gb === GBDEF ? null : gb }])); this.setState({ boardMsg: 'Ansicht „' + name + '“ gespeichert. Ein Klick darauf stellt Filter und Gruppierung wieder her.' }); } };
     const mv = { ...mvQa, ...mvF, ...mvG,
       tabs: mvTabsK.map(k => ({ label: MV_ALL[k][0], icon: MV_ALL[k][1], sel: mvView === k ? 'true' : 'false', bg: mvView === k ? t.surface : 'transparent', fg: mvView === k ? t.text : t.muted, sh: mvView === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: mvSet(k) })),
       is: { eisen: mvView === 'eisen', liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
@@ -4824,7 +4833,7 @@ class Component extends DCLogic {
     if (pan && pan.kind === 'task') {
       const x = TASK[pan.id], ts = this.taskStatus(x), ms = x.ms ? NODE[x.ms] : null;
       p = Object.assign(p, {
-        isTask: true, isTaskD: ak.details, kindLabel: 'Aufgabe', title: x.title, chip: this.chip(ts, t, accent), dates: 'Fällig ' + fmt(D(x.due)) + '2026',
+        isTask: true, isTaskD: ak.details, kindLabel: VTYP[ecArt(x)][0], title: x.title, chip: this.chip(ts, t, accent), dates: 'Fällig ' + fmt(D(x.due)) + '2026',
         crumbs: ms ? nodeCrumbs(ms.id).concat([{ label: ms.name, open: () => this.openNode(ms.id, pan.from) }]) : [{ label: x.proj, open: () => {} }],
         proj: x.proj, bucket: this.bucketName(x, this.bucketOf(x)), bucketBg: this.bucketColor(x, this.bucketOf(x)), prio: x.prio, prioBg: PRIO[x.prio], owner: this.ownerOf(x), desc: x.desc,
         hasMs: !!ms, msName: ms ? ms.name : '', msChip: ms ? this.chip(this.nodeStatus(ms), t, accent) : blankChip,
@@ -4856,7 +4865,16 @@ class Component extends DCLogic {
             props: [prop('proj', '▣', 'Projekt', x.proj, PROJCOL[x.proj] || null, null),
               prop('bucket', '▤', 'Bucket', this.bucketName(x, curB), this.bucketColor(x, curB), editable ? bks.map(b => ({ label: b.name, dot: b.color, pressed: curB === b.key ? 'true' : 'false', ring: curB === b.key ? accent : t.border, go: () => { this.bucketTo(x.id, b.key); this.setState({ propOpen: null }); } })) : null),
               prop('priv', '🔒', 'Sichtbarkeit', x.priv ? 'Privat (nur ich)' : 'Normal', x.priv ? '#5C5C5C' : null, this.ownerOf(x) === 'Du' ? [[false, 'Normal'], [true, 'Privat (nur ich)']].map(([v0, l]) => ({ label: l, dot: v0 ? '#5C5C5C' : 'transparent', pressed: !!x.priv === v0 ? 'true' : 'false', ring: !!x.priv === v0 ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Sichtbarkeit', x.priv ? 'privat' : 'normal', v0 ? 'privat' : 'normal'); x.priv = v0; this.setState({ rev: (s.rev || 0) + 1, propOpen: null, panelMsg: v0 ? 'Privat: Kollegen und Vorgesetzte sehen nur „🔒 privat“ und die Dauer.' : '' }); } })) : null),
-              prop('prio', '⚑', 'Priorität', x.prio, PRIO[x.prio], Object.keys(PRIO).map(pr => ({ label: pr, dot: PRIO[pr], pressed: x.prio === pr ? 'true' : 'false', ring: x.prio === pr ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Priorität', x.prio, pr); x.prio = pr; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); } })))],
+              prop('prio', '⚑', 'Priorität', x.prio, PRIO[x.prio], Object.keys(PRIO).map(pr => ({ label: pr, dot: PRIO[pr], pressed: x.prio === pr ? 'true' : 'false', ring: x.prio === pr ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Priorität', x.prio, pr); x.prio = pr; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); } }))),
+              ...(() => { const art = ecArt(x), setX = (feld, label, alt, neu, wert) => { this.logH('t:' + x.id, label, alt, neu); if (wert === undefined || wert === null) delete x[feld]; else x[feld] = wert; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); };
+                const out = [prop('art', VTYP[art][1], 'Typ', VTYP[art][0], VTYP[art][2], editable ? Object.keys(VTYP).map(k => ({ label: VTYP[k][1] + ' ' + VTYP[k][0], dot: VTYP[k][2], pressed: art === k ? 'true' : 'false', ring: art === k ? accent : t.border,
+                  go: () => { setX('art', 'Typ', VTYP[art][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; } })) : null)];
+                if (art === 'bug') { const sv = x.sev || 'Normal'; out.push(prop('sev', '⚠', 'Schweregrad', sv, SEV[sv], editable ? Object.keys(SEV).map(k => ({ label: k, dot: SEV[k], pressed: sv === k ? 'true' : 'false', ring: sv === k ? accent : t.border, go: () => setX('sev', 'Schweregrad', sv, k, k) })) : null)); }
+                if (art === 'epic') { const kids = TASKS.filter(z => z.epic === x.id && TASK[z.id]), nD = kids.filter(z => this.isDone(z)).length;
+                  out.push(prop('epicKids', '▦', 'Umfang', kids.length ? nD + ' von ' + kids.length + ' erledigt' + (kids.length - nD ? ' · offen: ' + kids.filter(z => !this.isDone(z)).slice(0, 3).map(z => this.kenn(z)).join(', ') + (kids.length - nD > 3 ? ' …' : '') : '') : 'noch keine Vorgänge zugeordnet', kids.length && nD === kids.length ? GREEN : null, null)); }
+                else { const eps = TASKS.filter(z => z.id !== x.id && ecArt(z) === 'epic' && z.proj === x.proj && TASK[z.id]), cur = x.epic && TASK[x.epic] ? TASK[x.epic] : null;
+                  if (eps.length || cur) out.push(prop('epic', '⚡', 'Epic', cur ? this.kenn(cur) + ' ' + cur.title : 'keines', cur ? VTYP.epic[2] : null, editable ? [{ label: 'keines', dot: 'transparent', pressed: !cur ? 'true' : 'false', ring: !cur ? accent : t.border, go: () => setX('epic', 'Epic', cur ? this.kenn(cur) : '', '', null) }].concat(eps.map(e => ({ label: this.kenn(e) + ' ' + e.title, dot: VTYP.epic[2], pressed: cur === e ? 'true' : 'false', ring: cur === e ? accent : t.border, go: () => setX('epic', 'Epic', cur ? this.kenn(cur) : '', this.kenn(e), e.id) }))) : null)); }
+                return out; })()],
             lbls: this.labelsOf(this.pkOf(x)).map(([k, l0, c]) => { const l = this.lblName(this.pkOf(x), k), on = lbs.includes(k), ed = !!s.lblEdit; return { label: (ed ? (on ? '✓ ' : '+ ') : '') + l, disp: on || ed ? 'inline-block' : 'none', pressed: on ? 'true' : 'false', ring: c, bg: on ? c : 'transparent', fg: on ? '#FFFFFF' : t.text, go: () => (ed ? setL(on ? lbs.filter(z => z !== k) : lbs.concat([k])) : this.setState({ lblEdit: true })) }; }),
             lblNone: !lbs.length && !s.lblEdit, lblBtn: s.lblEdit ? 'Fertig' : (lbs.length ? 'Ändern' : '+ Etikett'), lblToggle: () => this.setState({ lblEdit: !s.lblEdit }),
             chk: ck.map((c, i) => ({ text: c.t, checked: c.d ? 'true' : 'false', mark: c.d ? '✓' : '', fill: c.d ? GREEN : 'transparent', ring: c.d ? GREEN : t.strong, strike: c.d ? 'line-through' : 'none',

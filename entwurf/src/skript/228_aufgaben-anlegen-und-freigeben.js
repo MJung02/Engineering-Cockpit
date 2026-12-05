@@ -35,7 +35,7 @@
       inProjHint: !!ctxPk, ctxText: ctxPk ? 'Du bist im Projekt ' + PNAME_OF[ctxPk] + '. Was du hier anlegst, gehört zu diesem Projekt.' : '',
       leaveProj: setNt({ ctx: null, proj: 'Ohne Projekt', kind: 'aufgabe' }),
       hasTitle: nKind !== 'antrag', title: nts.title || '', setTitle: e => { const v = e && e.target ? e.target.value : ''; this.setState({ nt: Object.assign({}, this.state.nt, { title: v }) }); },
-      titlePh: ({ projekt: 'Name des Projekts', aufgabe: 'Was ist zu tun?', ms: 'z. B. Schaltschrank geliefert', gate: 'z. B. Gate G4: Abnahme beim Kunden', phase: 'z. B. Inbetriebnahme vor Ort' })[nKind] || '',
+      titlePh: ({ projekt: 'Name des Projekts', aufgabe: 'Was ist zu tun? (Bug: … oder Story: … legt den Typ fest)', ms: 'z. B. Schaltschrank geliefert', gate: 'z. B. Gate G4: Abnahme beim Kunden', phase: 'z. B. Inbetriebnahme vor Ort' })[nKind] || '',
       isProjKind: nKind === 'projekt', isTaskKind: nKind === 'aufgabe', isNodeKind: isNodeK, isGateKind: nKind === 'gate', isPhaseKind: nKind === 'phase', isAntragKind: nKind === 'antrag',
       other: forOther, toTeam,
       teams: Object.keys(TEAMS).map(k => { const on = ntTk === k, ld = tLoad(k); return { name: TEAMS[k].name, color: TEAMS[k].color, sub: 'Leitung ' + TEAMS[k].lead + ' · ' + TEAMS[k].members.length + ' Personen', load: 'Ø ' + ld + ' % · ' + tOpen(k) + ' im Team-Eingang', loadColor: ld > 95 ? RED : (ld >= 85 ? '#A33F06' : GREEN),
@@ -87,8 +87,8 @@
             panel: { kind: 'node', id, from: 'planung' }, nt: Object.assign({}, nts, { title: '' }),
             mvMsg: n.kindLabel + ' „' + nodeTitle + '“ angelegt' + (par ? ' in „' + par.name + '“' : '') + ', ' + (nKind === 'phase' ? fmt(D(n.start)) + ' bis ' + fmt(D(n.end)) : 'Termin ' + fmt(D(n.end))) + ' · alle Projektmitglieder sehen es sofort.' + fitMsg });
         }
-        const title = (nts.title || '').trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
-        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || TODAY_ISO, dueTime: nts.dueTime || undefined, bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; TASKS.push(x); TASK[id] = x; }
+        const [ntArt, ntRest] = ecArtVorsilbe((nts.title || '').trim()), title = ntRest.trim() || 'Neue Aufgabe ' + (s.sent.length + 1);
+        if (selfApproved) { const id = 'tn' + s.sent.length + '_' + TASKS.length; const x = { id, title, proj: inProj ? nts.proj : 'Ohne Projekt', due: nts.due || TODAY_ISO, dueTime: nts.dueTime || undefined, bucket: 'Backlog', prio: 'Mittel', owner: target, mine: target === 'Du', ms: null, desc: 'Angelegt am ' + TODAY_DM + '', est: nts.h, co: inProj ? (nts.co || []) : [], repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null }; if (ntArt && ntArt !== 'aufgabe') { x.art = ntArt; if (ntArt === 'bug') x.sev = 'Normal'; } TASKS.push(x); TASK[id] = x; }
         if (toTeam) { const due = nts.due || TODAY_ISO, id = 'tq' + (s.rev || 0) + '_' + s.sent.length, need = nts.need && nts.need !== 'egal' ? nts.need + ' ≥ 3' : 'keine Vorgabe';
           const it = { id, type: 'Von dir', typeBg: '#5B2D90', title, needs: need, due: due.slice(8, 10) + '.' + due.slice(5, 7) + '.', dueIso: due, h: +nts.h || 4, suggest: 'Teamleitung ' + ntT.lead + ' verteilt', sug: ntT.lead, proj: nts.proj, from: 'Du', repeat: (nts.rep || 'nie') !== 'nie' ? nts.rep : null };
           return this.setState({ rev: (s.rev || 0) + 1, teamAdd: Object.assign({}, s.teamAdd, { [ntTk]: ((s.teamAdd || {})[ntTk] || []).concat([it]) }),

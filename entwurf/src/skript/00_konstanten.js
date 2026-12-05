@@ -71,13 +71,20 @@ const LNK_SEED = { t12: [['blockiert durch', 't1']] };
 const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stromlaufplan Schutztür freigeben'], ['12.11. 15:42', 'T. Brandt', 'Verantwortlich', 'T. Brandt', 'Du'], ['' + TODAY_DM + ' 08:05', 'Du', 'Bucket', 'Backlog', 'Fokus']], 'n:m42': [['04.11. 10:20', 'Du', 'Ende', '27.11.', '04.12.'], ['11.11. 14:05', 'L. Wagner', 'Doku', '', 'Grundgestell geliefert']] };
 const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true], ['abwesenheit', '🏖', 'Abwesenheit', true]];
 const PRIO = { 'Dringend': '#C50F1F', 'Hoch': '#5B2D90', 'Mittel': '#0E6E7A', 'Niedrig': '#5C5C5C' }; const PRIO0 = Object.assign({}, PRIO);
+// Vorgangstypen (Feld „art“ an der Aufgabe, fehlt = Aufgabe) und Schweregrad für Bugs (Feld „sev“)
+const VTYP = { aufgabe: ['Aufgabe', '☑', '#0F6CBD'], story: ['Story', '📗', '#107C10'], bug: ['Bug', '🐞', '#C50F1F'], epic: ['Epic', '⚡', '#8764B8'] };
+const SEV = { 'Blocker': '#750B1C', 'Kritisch': '#C50F1F', 'Normal': '#CA5010', 'Gering': '#5C5C5C' };
+const ecArt = x => (x && VTYP[x.art] ? x.art : 'aufgabe');
+const ecArtVorsilbe = title => { const m = /^\s*(bug|fehler|story|epic|aufgabe|task)\s*:\s*/i.exec(String(title || '')); return m ? [{ bug: 'bug', fehler: 'bug', story: 'story', epic: 'epic', aufgabe: 'aufgabe', task: 'aufgabe' }[m[1].toLowerCase()], String(title).slice(m[0].length)] : [null, String(title || '')]; };
+const ecArtTitel = x => (ecArt(x) === 'aufgabe' ? '' : VTYP[ecArt(x)][1] + ' ') + (x ? x.title : '');
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
 const CHK_SEED = { t1: [['Schutztürkreis K3 prüfen', true], ['Schutztürkreis K7 prüfen', false], ['Anmerkungen ins PDF', false], ['Freigabe an T. Brandt', false]], t3: [['Testfälle aus Lastenheft', true], ['Simulation PLCSIM', true], ['Test an der Maschine', false]] };
 const PROJCOL = { 'SM42 Schraubstation': '#0F6CBD', 'Retrofit Linie 2': '#0E7A6E', 'Instandhaltung Halle 2': '#A33F06', 'Team Automatisierung': '#5B2D90' };
 // Schnellerfassung: Termin und Person aus dem Titel („Angebot prüfen morgen @Keller“, „Bericht bis Freitag“, „Abnahme 12.12.“)
 function ecQuickParse(title) {
-  let t = ' ' + String(title || '') + ' ', due = null, owner = null;
+  let t = ' ' + String(title || '') + ' ', due = null, owner = null, art = null;
+  { const [a0, rest] = ecArtVorsilbe(title); if (a0) { art = a0; t = ' ' + rest + ' '; } }
   const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const tag = n => { const d = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); d.setDate(d.getDate() + n); return d; };
   const weg = re => { t = t.replace(re, ' '); };
@@ -103,7 +110,7 @@ function ecQuickParse(title) {
     if (hit) { owner = hit; weg(m[0]); }
   }
   t = t.replace(/\s{2,}/g, ' ').trim();
-  return { title: t || String(title || '').trim(), due, owner };
+  return { title: t || String(title || '').trim(), due, owner, art };
 }
 const AV = { 'Du': '#5B2D90', 'T. Brandt': '#0E6E7A', 'S. Keller': '#A33F06', 'L. Wagner': '#0F6CBD', 'M. Yilmaz': '#8A3707', 'J. Novak': '#2B5797', 'R. Fischer': '#6B4E16', 'K. Weber': '#0E6E7A', 'A. Schulz': '#5C2E91', 'D. Petrov': '#A4262C', 'P. Hoffmann': '#33691E', 'N. Becker': '#004E8C', 'E. Lang': '#8E562E', 'F. Roth': '#5B5FC7', 'System': '#5C5C5C', 'Kunde': '#3B3A39', 'H. Lorenz': '#4A4A8C' };
 function ini(n) { return n === 'Du' ? 'DU' : (n === 'System' ? 'EC' : n.split(/[ .]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase()); }

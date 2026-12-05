@@ -1008,9 +1008,9 @@ class Component extends DCLogic {
     const target = bks.find(x => x.key !== key && x.cat === 'offen') || bks.find(x => x.key !== key), moved = TASKS.filter(x => x.proj === projName && this.bucketOf(x) === key);
     const bk = Object.assign({}, this.state.bk); moved.forEach(x => { bk[x.id] = target.key; });
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
-  quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; o.title = qp.title;
+  quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; if (qp.art && !o.art) o.art = qp.art; o.title = qp.title;
     const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
-    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] };
+    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] }; if (o.art && o.art !== 'aufgabe') { x.art = o.art; if (o.art === 'bug') x.sev = o.sev || 'Normal'; } if (o.epic) x.epic = o.epic;
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }
   catOf(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.cat : (key === 'Erledigt' ? 'fertig' : 'aktiv'); }

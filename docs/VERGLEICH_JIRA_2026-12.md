@@ -163,7 +163,7 @@ Embedded-, SPS-, Firmware- und Automatisierungs-Teams (Maschinenbau, Automotive,
 | # | Baustein | Warum |
 |---|---|---|
 | S1 | ✅ (03.12.2026) **GitHub/GitLab-Anbindung**: Aufgaben-Kennung in Branch/Commit/PR verknüpft automatisch, PR gemergt → Aufgabe „Review“/„Erledigt“ | wichtigster Grund für Jira in der Entwicklung |
-| S2 | **Vorgangstypen** Bug / Story / Aufgabe / Epic mit eigenen Feldern (Schweregrad, Version, Komponente) | Entwickler denken in Typen |
+| S2 | ✅ (05.12.2026, REQ-AUFG-026) **Vorgangstypen** Bug / Story / Aufgabe / Epic mit Schweregrad und Epic-Zuordnung; Version kommt mit S4, Komponente über Etiketten | Entwickler denken in Typen |
 | S3 | **Tastatur zuerst**: Befehlspalette (Strg+K), Kürzel für Status/Person/Termin, Markdown und Code-Blöcke | Tempo ist das Argument gegen Jira (Linear zeigt es) |
 | S4 | **Releases/Versionen** mit Release-Notes aus erledigten Vorgängen | Standard-Ablauf in jedem Software-Team |
 | S5 | **Webhooks + Slack/Teams** | Arbeit passiert im Chat und in der CI |

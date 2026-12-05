@@ -61,8 +61,9 @@
       opts: [{ label: 'Alle', dot: 'transparent', dotDisp: 'none', pressed: !on ? 'true' : 'false', ring: !on ? accent : t.border, bg: t.surface, go: () => { mvf_setMf({ [k]: null }); mvf_setFOpen(k); } }].concat(opts.map(([v, l, dot]) => ({ label: l, dot: dot || 'transparent', dotDisp: dot ? 'inline-block' : 'none', pressed: mvf_mf[k] === v ? 'true' : 'false', ring: mvf_mf[k] === v ? accent : t.border, bg: t.surface, go: () => { mvf_setMf({ [k]: v }); this.setState({ mvfOpen: Object.assign({}, this.state.mvfOpen, { [mvCtx]: null }) }); } }))) }; };
     const mvF = { fq: mvf_mf.q, setFq: e => mvf_setMf({ q: e && e.target ? e.target.value : '' }),
       fgroups: [mvf_fGroup('who', 'Person', mvf_mf.who ? nm(mvf_mf.who) : '', mvf_fPeople.map(p => [p, p === 'Du' ? 'Mir zugewiesen' : nm(p), AV[p] || null])),
+        mvf_fGroup('art', 'Typ', mvf_mf.art ? VTYP[mvf_mf.art][0] : '', Object.keys(VTYP).map(k => [k, VTYP[k][1] + ' ' + VTYP[k][0], VTYP[k][2]])),
         mvf_fGroup('prio', 'Priorität', mvf_mf.prio || '', Object.keys(PRIO).map(pr => [pr, pr, PRIO[pr]])),
         mvf_fGroup('due', 'Fällig', mvf_mf.due ? mvf_DUEF[mvf_mf.due][0] : '', Object.keys(mvf_DUEF).map(k => [k, mvf_DUEF[k][0], k === 'ueber' ? RED : null])),
         mvf_fGroup('lbl', 'Etikett', mvf_mf.lbl ? this.lblName(mvf_fPk, mvf_mf.lbl) : '', this.labelsOf(mvf_fPk).map(([k, l, c]) => [k, this.lblName(mvf_fPk, k), c]))],
-      fHas: !!(mvf_mf.who || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
+      fHas: !!(mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
       fCount: ctxTasks.length + ' von ' + ctxAll.length + ' Aufgaben' };

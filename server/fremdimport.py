@@ -158,6 +158,12 @@ def _jira_datum(v):
     return m.group(1) if m else None
 
 
+# Jira-Vorgangstyp → Vorgangstyp im Cockpit (Epics werden Phasen, siehe unten)
+JIRA_TYP = {'bug': 'bug', 'fehler': 'bug', 'story': 'story', 'user story': 'story', 'geschichte': 'story'}
+JIRA_SCHWERE = {'highest': 'Blocker', 'blocker': 'Blocker', 'höchste': 'Blocker', 'high': 'Kritisch', 'critical': 'Kritisch', 'hoch': 'Kritisch',
+                'medium': 'Normal', 'mittel': 'Normal', 'low': 'Gering', 'lowest': 'Gering', 'niedrig': 'Gering', 'niedrigste': 'Gering'}
+
+
 def jira(text, bekannte=()):
     if isinstance(text, bytes):
         text = text.decode('utf-8-sig', errors='replace')
@@ -220,6 +226,11 @@ def jira(text, bekannte=()):
              'prio': PRIO.get(wert(z, 'prio').lower(), 'Mittel'), 'owner': ow or 'Du', 'ms': epic['id'] if epic else None,
              'desc': '\n\n'.join([wert(z, 'beschr')[:4000]] + extra).strip() or 'Übernommen aus Jira',
              'est': round(int(sek) / 3600, 2) if sek.isdigit() else 2, 'co': [], 'done': fertig, 'kid': wert(z, 'key')}
+        art = JIRA_TYP.get(wert(z, 'typ').lower())
+        if art:
+            x['art'] = art
+        if art == 'bug':
+            x['sev'] = JIRA_SCHWERE.get(wert(z, 'prio').lower(), 'Normal')
         if epic:
             epic['tasks'].append(x['id'])
             d = [v for v in (epic['start'], erstellt, faellig) if v]

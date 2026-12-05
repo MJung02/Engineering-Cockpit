@@ -134,14 +134,23 @@ def projekte(user, archivierte=False):
     return sorted(out, key=lambda x: (x['name'] or '').lower())
 
 
+# Vorgangstypen (wie in der Oberfläche) und Schweregrad für Bugs
+TYPEN = ('aufgabe', 'story', 'bug', 'epic')
+SCHWEREGRADE = ('Blocker', 'Kritisch', 'Normal', 'Gering')
+
+
+def _typ(d):
+    return d.get('art') if d.get('art') in TYPEN else 'aufgabe'
+
+
 def _aufgabe_out(t, done, pnamen):
     d = t['d']
-    return {'id': t['id'], 'titel': d.get('title'), 'projekt_id': t['projekt'], 'projekt': pnamen.get(t['projekt']) or d.get('proj') or None,
+    return {'id': t['id'], 'titel': d.get('title'), 'typ': _typ(d), 'schweregrad': d.get('sev') if _typ(d) == 'bug' else None, 'epic': d.get('epic') or None, 'projekt_id': t['projekt'], 'projekt': pnamen.get(t['projekt']) or d.get('proj') or None,
             'kennung': d.get('kid'), 'faellig': d.get('due') or None, 'prioritaet': d.get('prio'), 'verantwortlich': d.get('owner'),
             'spalte': d.get('bucket'), 'beschreibung': d.get('desc') or '', 'erledigt': t['id'] in done, 'erledigt_am': d.get('doneAt') if t['id'] in done else None}
 
 
-def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200):
+def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200, typ=None):
     done = _erledigt_menge(user)
     pnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['proj'])}
     out = []
@@ -151,6 +160,8 @@ def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, li
         if nur_offen and t['id'] in done:
             continue
         if nur_meine and t['d'].get('owner') not in (user['kuerzel'], user['name']):
+            continue
+        if typ and _typ(t['d']) != typ:
             continue
         if suche and suche.lower() not in ((t['d'].get('title') or '') + ' ' + (t['d'].get('desc') or '')).lower():
             continue
@@ -168,10 +179,14 @@ def _datum(x):
         raise SchnittstellenFehler(400, 'Datum bitte als JJJJ-MM-TT, z. B. 2026-12-01.')
 
 
-def aufgabe_anlegen(user, titel, projekt=None, faellig=None, prioritaet=None, beschreibung=None):
+def aufgabe_anlegen(user, titel, projekt=None, faellig=None, prioritaet=None, beschreibung=None, typ=None, schweregrad=None):
     titel = (titel or '').strip()[:300]
     if not titel:
         raise SchnittstellenFehler(400, 'Titel fehlt.')
+    if typ and typ not in TYPEN:
+        raise SchnittstellenFehler(400, 'Typ bitte als ' + ', '.join(TYPEN) + '.')
+    if schweregrad and schweregrad not in SCHWEREGRADE:
+        raise SchnittstellenFehler(400, 'Schweregrad bitte als ' + ', '.join(SCHWEREGRADE) + '.')
     prio = prioritaet if prioritaet in ('Hoch', 'Mittel', 'Niedrig') else 'Mittel'
     pk, pname = None, ''
     if projekt:
@@ -183,6 +198,10 @@ def aufgabe_anlegen(user, titel, projekt=None, faellig=None, prioritaet=None, be
     tid = 'api' + uuid.uuid4().hex[:12]
     d = {'id': tid, 'title': titel, 'proj': pname, 'due': _datum(faellig) or '', 'bucket': 'Backlog', 'prio': prio, 'owner': user['kuerzel'],
          'mine': True, 'desc': (beschreibung or '').strip()[:4000] or 'Angelegt über die Schnittstelle.', 'est': 1, 'co': []}
+    if typ and typ != 'aufgabe':
+        d['art'] = typ
+    if typ == 'bug':
+        d['sev'] = schweregrad or 'Normal'
     r = store.push(user, [{'typ': 'task', 'id': tid, 'daten': d, 'projekt': pk, 'an': None if pk else user['id']}])
     if not r['n']:
         raise SchnittstellenFehler(403, 'Die Aufgabe durfte nicht angelegt werden.')
@@ -221,12 +240,14 @@ TOOLS = [
          'nur_offen': {'type': 'boolean', 'description': 'Nur offene Aufgaben (Standard: true)'},
          'nur_meine': {'type': 'boolean', 'description': 'Nur Aufgaben, für die die Person verantwortlich ist'},
          'suche': {'type': 'string', 'description': 'Text im Titel oder in der Beschreibung'},
+         'typ': {'type': 'string', 'enum': list(TYPEN), 'description': 'Nur Vorgänge dieses Typs'},
          'limit': {'type': 'integer', 'description': 'Höchstzahl (Standard 200)'}}, 'additionalProperties': False}},
     {'name': 'aufgabe_anlegen', 'description': 'Legt eine neue Aufgabe für die Person an, optional in einem Projekt. Braucht einen Schlüssel mit Schreibrecht.',
      'inputSchema': {'type': 'object', 'properties': {
          'titel': {'type': 'string'}, 'projekt': {'type': 'string', 'description': 'Projekt-ID oder Projektname'},
          'faellig': {'type': 'string', 'description': 'JJJJ-MM-TT'}, 'prioritaet': {'type': 'string', 'enum': ['Hoch', 'Mittel', 'Niedrig']},
-         'beschreibung': {'type': 'string'}}, 'required': ['titel'], 'additionalProperties': False}},
+         'beschreibung': {'type': 'string'}, 'typ': {'type': 'string', 'enum': list(TYPEN), 'description': 'Vorgangstyp (Standard: aufgabe)'},
+         'schweregrad': {'type': 'string', 'enum': list(SCHWEREGRADE), 'description': 'Nur für Bugs (Standard: Normal)'}}, 'required': ['titel'], 'additionalProperties': False}},
     {'name': 'aufgabe_erledigen', 'description': 'Markiert eine Aufgabe als erledigt (oder mit erledigt=false wieder als offen). Braucht einen Schlüssel mit Schreibrecht.',
      'inputSchema': {'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'Aufgaben-ID aus aufgaben_auflisten'}, 'erledigt': {'type': 'boolean'}},
                      'required': ['id'], 'additionalProperties': False}},
@@ -241,9 +262,9 @@ def werkzeug(user, rechte, name, a):
     if name == 'projekte_auflisten':
         return projekte(user, bool(a.get('archivierte')))
     if name == 'aufgaben_auflisten':
-        return aufgaben(user, a.get('projekt'), a.get('nur_offen', True) is not False, bool(a.get('nur_meine')), a.get('suche'), a.get('limit') or 200)
+        return aufgaben(user, a.get('projekt'), a.get('nur_offen', True) is not False, bool(a.get('nur_meine')), a.get('suche'), a.get('limit') or 200, a.get('typ'))
     if name == 'aufgabe_anlegen':
-        return aufgabe_anlegen(user, a.get('titel'), a.get('projekt'), a.get('faellig'), a.get('prioritaet'), a.get('beschreibung'))
+        return aufgabe_anlegen(user, a.get('titel'), a.get('projekt'), a.get('faellig'), a.get('prioritaet'), a.get('beschreibung'), a.get('typ'), a.get('schweregrad'))
     if name == 'aufgabe_erledigen':
         return aufgabe_erledigen(user, str(a.get('id') or ''), a.get('erledigt', True) is not False)
     raise SchnittstellenFehler(404, 'Unbekanntes Werkzeug: ' + str(name))

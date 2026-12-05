@@ -622,13 +622,13 @@ def ext_projekte(archivierte: bool = False, ur=Depends(ext_user)):
 
 
 @app.get('/api/v1/ext/aufgaben')
-def ext_aufgaben(projekt: str = None, nur_offen: bool = True, nur_meine: bool = False, suche: str = None, limit: int = 200, ur=Depends(ext_user)):
-    return sst.aufgaben(ur[0], projekt, nur_offen, nur_meine, suche, limit)
+def ext_aufgaben(projekt: str = None, nur_offen: bool = True, nur_meine: bool = False, suche: str = None, limit: int = 200, typ: str = None, ur=Depends(ext_user)):
+    return sst.aufgaben(ur[0], projekt, nur_offen, nur_meine, suche, limit, typ)
 
 
 @app.post('/api/v1/ext/aufgaben')
 def ext_aufgabe_neu(body: dict = Body(...), ur=Depends(ext_user)):
-    return _sst(sst.aufgabe_anlegen, _schreiben(ur), body.get('titel'), body.get('projekt'), body.get('faellig'), body.get('prioritaet'), body.get('beschreibung'))
+    return _sst(sst.aufgabe_anlegen, _schreiben(ur), body.get('titel'), body.get('projekt'), body.get('faellig'), body.get('prioritaet'), body.get('beschreibung'), body.get('typ'), body.get('schweregrad'))
 
 
 @app.post('/api/v1/ext/aufgaben/{tid}/erledigt')
