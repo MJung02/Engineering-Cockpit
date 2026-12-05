@@ -57,6 +57,7 @@ def test_update_dateien_fuer_die_app(gh):
 
 def test_github_nicht_erreichbar(monkeypatch):
     monkeypatch.setattr(downloads, '_cache', {'zeit': 0.0, 'release': None})
+    monkeypatch.setattr(downloads, 'TOKEN', 'token')   # mit Token: kein Ausweg über öffentliche Links
 
     def kaputt(pfad):
         raise downloads.DownloadFehler(502, 'GitHub ist gerade nicht erreichbar. Bitte später erneut versuchen.')
