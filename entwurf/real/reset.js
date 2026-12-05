@@ -898,6 +898,7 @@ function ecAbwArt(t) {
   return 'Urlaub';
 }
 function ecAbwQuellen(app) {
+  if (!(typeof EC_REAL !== 'undefined' && EC_REAL)) return [];   // Beispieldaten ohne Server
   if (!ecKalSt.hash) { ecKalSt.hash = true; const h = String(location.hash || '');   // Rückkehr von Google
     const m = /^#kalender-(ok|fehler)=?(.*)$/.exec(h);
     if (m) { history.replaceState(null, '', location.pathname + location.search); setTimeout(() => { app.setState({ screen: 'arbeit', arbTab: 'abwesenheit', panel: null, absLast: null, absMsg: m[1] === 'ok' ? 'Google Kalender verbunden. Ich übernehme jetzt die Abwesenheiten …' : decodeURIComponent(m[2] || 'Verbinden fehlgeschlagen.') }); if (m[1] === 'ok') { ecKalSt.google = null; ecAbwHolen(app, 'google'); } }, 0); } }

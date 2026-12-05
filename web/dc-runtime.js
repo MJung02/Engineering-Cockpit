@@ -62,6 +62,40 @@
     }
   }
 
+  // Markdown für Beschreibungen und Kommentare (Element mit data-md="…"): erst alles maskieren, dann wenige sichere Formate.
+  // Code-Blöcke ```…```, `Code`, **fett**, *kursiv*, ~~durch~~, # Überschriften, - / 1. Listen, - [ ] Aufgaben, > Zitat, Links nur http(s)/mailto.
+  function mdEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function mdInline(t) {
+    var codes = [];
+    t = t.replace(/`([^`\n]+)`/g, function (m, c) { codes.push(c); return '\u0000' + (codes.length - 1) + '\u0000'; });
+    t = t.replace(/\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g, function (m, l, u) { return '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + l + '</a>'; });
+    t = t.replace(/(^|[\s(])(https?:\/\/[^\s<)]+[^\s<).,;:!?])/g, function (m, v, u) { return v + '<a href="' + u + '" target="_blank" rel="noopener noreferrer">' + u + '</a>'; });
+    t = t.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\n]+)\*(?!\w)/g, '$1<em>$2</em>').replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+    t = t.replace(/(^|[\s(])@([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß.-]*(?:,\s[A-ZÄÖÜ][\wäöüß-]+)?)/g, '$1<b class="ec-md-at">@$2</b>');
+    return t.replace(/\u0000(\d+)\u0000/g, function (m, i) { return '<code>' + codes[+i] + '</code>'; });
+  }
+  function ecMd(src) {
+    var L = mdEsc(String(src || '').replace(/\r\n?/g, '\n')).split('\n'), out = [], i = 0, list = null;
+    function zu() { if (list) { out.push('</' + list + '>'); list = null; } }
+    while (i < L.length) {
+      var z = L[i], m;
+      if ((m = /^```\s*([\w+#.-]*)\s*$/.exec(z))) { zu(); var c = []; i++; while (i < L.length && !/^```\s*$/.test(L[i])) c.push(L[i++]); i++; out.push('<pre><code' + (m[1] ? ' data-lang="' + m[1] + '"' : '') + '>' + c.join('\n') + '</code></pre>'); continue; }
+      if ((m = /^(#{1,3})\s+(.*)$/.exec(z))) { zu(); out.push('<h' + (m[1].length + 3) + '>' + mdInline(m[2]) + '</h' + (m[1].length + 3) + '>'); i++; continue; }
+      if ((m = /^\s*[-*]\s+\[( |x|X)\]\s+(.*)$/.exec(z))) { if (list !== 'ul') { zu(); out.push('<ul class="ec-md-tasks">'); list = 'ul'; } out.push('<li>' + (m[1] === ' ' ? '☐ ' : '☑ ') + mdInline(m[2]) + '</li>'); i++; continue; }
+      if ((m = /^\s*[-*]\s+(.*)$/.exec(z))) { if (list !== 'ul') { zu(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + mdInline(m[1]) + '</li>'); i++; continue; }
+      if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(z))) { if (list !== 'ol') { zu(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + mdInline(m[1]) + '</li>'); i++; continue; }
+      zu();
+      if ((m = /^&gt;\s?(.*)$/.exec(z))) { var q = [m[1]]; i++; while (i < L.length && (m = /^&gt;\s?(.*)$/.exec(L[i]))) { q.push(m[1]); i++; } out.push('<blockquote>' + q.map(mdInline).join('<br>') + '</blockquote>'); continue; }
+      if (!z.trim()) { i++; continue; }
+      var p = [z]; i++;
+      while (i < L.length && L[i].trim() && !/^(```|#{1,3}\s|\s*[-*]\s|\s*\d+[.)]\s|&gt;)/.test(L[i])) p.push(L[i++]);
+      out.push('<p>' + p.map(mdInline).join('<br>') + '</p>');
+    }
+    zu();
+    return out.join('');
+  }
+  window.ecMd = ecMd;
+  function setMd(el, v) { if (el.__md !== v) { el.__md = v; el.innerHTML = ecMd(v); } }
   function setEv(el, ev) {
     el.__h = ev; el.__l = el.__l || {};
     for (var k in ev) if (!el.__l[k]) { el.__l[k] = 1; (function (type) { el.addEventListener(type, function (e) { var h = el.__h && el.__h[type]; if (type === 'click' && el.getAttribute && el.getAttribute('data-confirm') && !window.confirm(el.getAttribute('data-confirm'))) return; if (typeof h === 'function') { try { h(e); } catch (er) { report(er); } } }); })(k); }
@@ -80,6 +114,7 @@
     var el = v.ns && v.ns !== 'http://www.w3.org/1999/xhtml' ? document.createElementNS(v.ns, v.tag) : document.createElement(v.tag);
     if (v.tag === 'input' && v.at.type) el.setAttribute('type', v.at.type);
     setAttrs(el, v.at, true); setEv(el, v.ev);
+    if ('data-md' in v.at) { setMd(el, v.at['data-md']); return el; }
     for (var i = 0; i < v.kids.length; i++) el.appendChild(create(v.kids[i]));
     return el;
   }
@@ -94,7 +129,9 @@
       if (!d) { parent.appendChild(create(v)); continue; }
       if (!same(d, v)) { parent.replaceChild(create(v), d); continue; }
       if (typeof v === 'string') { if (d.nodeValue !== v) d.nodeValue = v; continue; }
-      setAttrs(d, v.at, false); setEv(d, v.ev); patch(d, v.kids);
+      setAttrs(d, v.at, false); setEv(d, v.ev);
+      if ('data-md' in v.at) { setMd(d, v.at['data-md']); continue; }
+      patch(d, v.kids);
     }
     while (parent.childNodes.length > kids.length) parent.removeChild(parent.lastChild);
   }
