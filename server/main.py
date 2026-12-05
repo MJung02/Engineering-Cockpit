@@ -72,7 +72,7 @@ def hauptadmin_pruefen(u):
 
 def _set_cookie(resp: Response, tok, days):
     # hinter HTTPS (Caddy) nur über verschlüsselte Verbindungen senden: COCKPIT_COOKIE_SECURE=1
-    resp.set_cookie(auth.COOKIE, tok, max_age=days * 86400, httponly=True, secure=CFG['cookie_secure'] == '1', samesite='lax', path='/')
+    resp.set_cookie(auth.COOKIE, tok, max_age=days * 86400 if days else None, httponly=True, secure=CFG['cookie_secure'] == '1', samesite='lax', path='/')
 
 
 # ---------- Anmeldung ----------
@@ -140,7 +140,7 @@ def registrieren(resp: Response, request: Request, body: dict = Body(...)):
         if inv['projekt']:
             store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter')
     u = hauptadmin_pruefen(u)
-    tok, days = auth.new_session(u['id'])
+    tok, days = auth.new_session(u['id'], body.get('bleiben') is not False)
     _set_cookie(resp, tok, days)
     out = {'benutzer': auth.user_public(u), 'erster': first}
     if inv and inv['projekt']:
@@ -157,7 +157,7 @@ def anmelden(resp: Response, request: Request, body: dict = Body(...)):
         time.sleep(0.6)
         raise HTTPException(401, 'E-Mail oder Passwort stimmt nicht.')
     u = hauptadmin_pruefen(u)
-    tok, days = auth.new_session(u['id'])
+    tok, days = auth.new_session(u['id'], body.get('bleiben') is True)
     _set_cookie(resp, tok, days)
     return {'benutzer': auth.user_public(u)}
 
@@ -228,17 +228,17 @@ def anmeldewege(email: str = ''):
 
 
 @app.get('/api/v1/auth/sso/firma/start')
-def sso_firma_start(email: str = '', einladung: str = ''):
+def sso_firma_start(email: str = '', einladung: str = '', bleiben: str = ''):
     f, k = sso.fuer_email(email)
     if not f:
         return _sso_fehler_redirect('Für diese E-Mail-Adresse ist kein Firmen-SSO eingerichtet.')
-    return sso_start(k, einladung, f['id'])
+    return sso_start(k, einladung, f['id'], bleiben)
 
 
 @app.get('/api/v1/auth/sso/{k}/start')
-def sso_start(k: str, einladung: str = '', fid: str = None):
+def sso_start(k: str, einladung: str = '', fid: str = None, bleiben: str = ''):
     try:
-        url, cookie = sso.start_url(k, einladung or None, fid)
+        url, cookie = sso.start_url(k, einladung or None, fid, bleiben == '1')
     except sso.SsoFehler as e:
         return _sso_fehler_redirect(e)
     r = RedirectResponse(url, status_code=303)
@@ -300,7 +300,7 @@ async def sso_rueckruf(k: str, request: Request):
     except sso.SsoFehler as e:
         return _sso_fehler_redirect(e)
     u = hauptadmin_pruefen(u)
-    tok, days = auth.new_session(u['id'])
+    tok, days = auth.new_session(u['id'], bool(info.get('bleiben')))
     r = RedirectResponse('/#sso-ok' + ('=' + urllib.parse.quote(projekt) if projekt else ''), status_code=303)
     _set_cookie(r, tok, days)
     r.delete_cookie(SSO_COOKIE, path='/api/v1/auth/sso')

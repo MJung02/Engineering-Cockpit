@@ -68,6 +68,7 @@ LOGIN = '''<div id="login" hidden>
     <div id="lg-email-row" class="lg-field"><input id="lg-email" type="email" autocomplete="username" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse"></div>
     <div id="lg-pw-row" class="lg-field"><input id="lg-pw" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort"></div>
     <div id="lg-pw2-row" class="lg-field"><input id="lg-pw2" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen"></div>
+    <label id="lg-stay-row" class="lg-ok"><input id="lg-stay" type="checkbox"> <span>Angemeldet bleiben (14 Tage) – <b>nicht</b> an fremden oder geteilten Rechnern</span></label>
     <label id="lg-ok-row" class="lg-ok"><input id="lg-ok" type="checkbox"> <span>Ich habe die <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und die <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a> gelesen und bin einverstanden.</span></label>
     <button id="lg-forgot" type="button" class="lg-link lg-left">Passwort vergessen?</button>
     <div id="lg-msg" role="alert"></div>

@@ -255,7 +255,7 @@ def _apple_secret(c):
 
 # ---------- Ablauf ----------
 
-def start_url(k, einladung=None, fid=None):
+def start_url(k, einladung=None, fid=None, bleiben=False):
     e = einstellungen(fid)
     if k not in (FIRMEN_ANBIETER if fid else PLATTFORM_ANBIETER):
         raise SsoFehler('Mit Microsoft meldest du dich über das SSO deiner Firma an: E-Mail-Adresse eingeben, dann „Weiter mit Microsoft“.' if k == 'microsoft' else 'Unbekannte Anmeldeart.')
@@ -270,7 +270,7 @@ def start_url(k, einladung=None, fid=None):
         q['prompt'] = 'select_account'
     if k == 'apple':
         q.update({'response_mode': 'form_post', 'nonce': nonce})
-    cookie = _sign({'k': k, 's': state, 'n': nonce, 'v': verifier, 'i': (einladung or '')[:80], 'f': fid or '', 't': int(time.time())})
+    cookie = _sign({'k': k, 's': state, 'n': nonce, 'v': verifier, 'i': (einladung or '')[:80], 'f': fid or '', 'b': 1 if bleiben else 0, 't': int(time.time())})
     return auth_url + '?' + urllib.parse.urlencode(q), cookie
 
 
@@ -296,7 +296,7 @@ def rueckruf(k, params: dict, cookie: str):
     tok = _http(token_url, data)
     if k == 'facebook':
         me = _http('https://graph.facebook.com/me?' + urllib.parse.urlencode({'fields': 'id,name,email', 'access_token': tok.get('access_token', '')}))
-        return {'anbieter': k, 'sub': str(me.get('id') or ''), 'email': (me.get('email') or '').lower(), 'email_ok': False, 'name': me.get('name') or '', 'einladung': st.get('i'), 'firma': st.get('f') or None}
+        return {'anbieter': k, 'sub': str(me.get('id') or ''), 'email': (me.get('email') or '').lower(), 'email_ok': False, 'name': me.get('name') or '', 'einladung': st.get('i'), 'bleiben': bool(st.get('b')), 'firma': st.get('f') or None}
     cl = _jwt_claims(tok.get('id_token') or '')
     now = time.time()
     if cl.get('aud') != c['client_id'] and c['client_id'] not in (cl.get('aud') or []):
@@ -321,11 +321,11 @@ def rueckruf(k, params: dict, cookie: str):
                 raise SsoFehler('Diese Adresse (' + email + ') gehört nicht zu den Domains der Firma.')
         # Firmenkonto aus dem eingerichteten Mandanten: Adresse gilt als bestätigt
         ok = bool(t and t not in ('common', 'organizations', 'consumers'))
-        return {'anbieter': k, 'sub': str(cl.get('oid') or cl.get('sub')), 'email': email, 'email_ok': ok, 'name': cl.get('name') or '', 'einladung': st.get('i'), 'firma': st.get('f') or None}
+        return {'anbieter': k, 'sub': str(cl.get('oid') or cl.get('sub')), 'email': email, 'email_ok': ok, 'name': cl.get('name') or '', 'einladung': st.get('i'), 'bleiben': bool(st.get('b')), 'firma': st.get('f') or None}
     if k == 'google':
         if iss not in ('https://accounts.google.com', 'accounts.google.com'):
             raise SsoFehler('Unerwarteter Herausgeber des Tokens.')
-        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': cl.get('name') or '', 'einladung': st.get('i'), 'firma': st.get('f') or None}
+        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': cl.get('name') or '', 'einladung': st.get('i'), 'bleiben': bool(st.get('b')), 'firma': st.get('f') or None}
     if k == 'apple':
         if iss != 'https://appleid.apple.com':
             raise SsoFehler('Unerwarteter Herausgeber des Tokens.')
@@ -335,7 +335,7 @@ def rueckruf(k, params: dict, cookie: str):
             nm = ((u.get('firstName') or '') + ' ' + (u.get('lastName') or '')).strip()
         except ValueError:
             pass
-        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': nm, 'einladung': st.get('i'), 'firma': st.get('f') or None}
+        return {'anbieter': k, 'sub': str(cl.get('sub')), 'email': (cl.get('email') or '').lower(), 'email_ok': cl.get('email_verified') in (True, 'true'), 'name': nm, 'einladung': st.get('i'), 'bleiben': bool(st.get('b')), 'firma': st.get('f') or None}
     raise SsoFehler('Unbekannter Anbieter.')
 
 

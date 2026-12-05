@@ -41,7 +41,7 @@
     var fs = window.__ecFirmSso; $('lg-firmsso').hidden = !(login && pwStep && fs);
     $('lg-firmsso').innerHTML = fs && !fs.sso ? '<div class="lg-firm-hint" role="note">Deine Adresse gehört zu <b>' + fs.firma.replace(/</g, '&lt;') + '</b>. Die Anmeldung mit Microsoft ist für @' + String(fs.domain || '').replace(/</g, '&lt;') + ' noch nicht eingerichtet – das macht der Admin deiner Firma unter Verwaltung › „Anmeldung (Microsoft)“. Bis dahin meldest du dich mit Passwort an.</div>'
       : fs ? '<a class="lg-sso-btn lg-firm" href="' + fs.start + (inviteFromUrl() ? '&einladung=' + encodeURIComponent(inviteFromUrl().code) : '') + '"><span class="lg-ic">' + LOGO.microsoft + '</span><span>Weiter mit Microsoft · ' + fs.firma.replace(/</g, '&lt;') + '</span></a><div class="lg-or">oder mit Passwort</div>' : '';
-    $('lg-pw-row').hidden = !showPw; $('lg-pw2-row').hidden = !(reg || reset);
+    $('lg-pw-row').hidden = !showPw; $('lg-pw2-row').hidden = !(reg || reset); $('lg-stay-row').hidden = !(reg || login);
     $('lg-pw').autocomplete = reg || reset ? 'new-password' : 'current-password'; $('lg-pw').placeholder = reset ? 'Neues Passwort' : 'Passwort';
     $('lg-forgot').hidden = !(login && pwStep);
     $('lg-go').textContent = reset ? 'Passwort speichern' : (forgot ? 'Link anfordern' : (reg ? 'Konto erstellen' : (pwStep ? 'Anmelden' : 'Weiter')));
@@ -81,7 +81,7 @@
         }).catch(function (er) { msg.textContent = er.message; $('lg-go').disabled = false; });
         return;
       }
-      var body = reg ? { email: email, name: $('lg-name').value.trim(), passwort: pw, einladung: inv ? inv.code : null, zustimmung: true } : { email: email, passwort: pw };
+      var body = reg ? { email: email, name: $('lg-name').value.trim(), passwort: pw, einladung: inv ? inv.code : null, zustimmung: true, bleiben: $('lg-stay').checked } : { email: email, passwort: pw, bleiben: $('lg-stay').checked };
       ecSync.req('POST', reg ? 'auth/registrieren' : 'auth/anmelden', body).then(function (r) { if (reg) start(r.benutzer, inv, r); else startWithInvite(r.benutzer, inv); })
         .catch(function (er) { msg.textContent = er.message + (login && er.status === 401 ? ' Noch kein Konto? Unten auf „Registrieren“.' : ''); $('lg-go').disabled = false; if (login) $('lg-pw').select(); });
     };
@@ -144,6 +144,13 @@
   // Abmelden hat Vorrang: offene Änderungen werden höchstens 4 Sekunden lang gespeichert; klappt das nicht,
   // wird trotzdem abgemeldet (Hinweis auf der Anmeldeseite). Scheitert das Abmelden selbst, bleibt die Seite stehen
   // und sagt das deutlich – nie stilles Neuladen mit weiter gültiger Sitzung (geteilte Rechner).
+  // Anmeldung mit Google, Apple, Facebook, Microsoft: „Angemeldet bleiben“ mitgeben
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a.lg-sso-btn') : null, cb = document.getElementById('lg-stay');
+    if (!a || !cb) return;
+    var h = a.getAttribute('href').replace(/([?&])bleiben=1(&|$)/, '$1').replace(/[?&]$/, '');
+    a.setAttribute('href', cb.checked ? h + (h.indexOf('?') >= 0 ? '&' : '?') + 'bleiben=1' : h);
+  }, true);
   var abmeldenLaeuft = false;
   window.ecLogout = function () {
     if (abmeldenLaeuft) return; abmeldenLaeuft = true;
