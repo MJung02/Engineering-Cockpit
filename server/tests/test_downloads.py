@@ -63,3 +63,28 @@ def test_github_nicht_erreichbar(monkeypatch):
     monkeypatch.setattr(downloads, '_json', kaputt)
     assert 'nicht erreichbar' in TestClient(main.app).get('/download').text
     assert TestClient(main.app, follow_redirects=False).get('/download/windows').status_code == 502
+
+
+def test_ohne_token_ueber_oeffentliche_links(monkeypatch):
+    """API-Limit erreicht, kein Token, Repo öffentlich: Dateien aus latest.yml, Links direkt auf github.com."""
+    monkeypatch.setattr(downloads, '_cache', {'zeit': 0.0, 'release': None})
+    monkeypatch.setattr(downloads, 'TOKEN', '')
+
+    def limit(pfad):
+        raise downloads.DownloadFehler(502, 'Release bei GitHub nicht erreichbar (403).')
+    monkeypatch.setattr(downloads, '_json', limit)
+    YML = {'latest.yml': b'version: 1.3.0\nfiles:\n  - url: Engineering-Cockpit-Setup-1.3.0.exe\n    sha512: abc\n    size: 90000000\n',
+           'latest-mac.yml': b'version: 1.3.0\nfiles:\n  - url: Engineering-Cockpit-1.3.0-mac.dmg\n    sha512: def\n    size: 120000000\n'}
+
+    class Antwort(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+    monkeypatch.setattr(downloads.urllib.request, 'urlopen', lambda req, timeout=0: Antwort(YML[req.full_url.rsplit('/', 1)[1]]))
+    c = TestClient(main.app, follow_redirects=False)
+    assert 'Version 1.3.0' in c.get('/download').text
+    assert c.get('/download/windows').headers['location'] == 'https://github.com/MJung02/Engineering-Cockpit/releases/latest/download/Engineering-Cockpit-Setup-1.3.0.exe'
+    assert c.get('/download/mac').headers['location'].endswith('Engineering-Cockpit-1.3.0-mac.dmg')
+    assert 'version: 1.3.0' in c.get('/api/v1/desktop/latest.yml').text

@@ -10,6 +10,7 @@ import os
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 REPO = os.environ.get('COCKPIT_RELEASE_REPO', 'MJung02/Engineering-Cockpit')
@@ -47,11 +48,39 @@ def _json(pfad):
         raise DownloadFehler(502, 'GitHub ist gerade nicht erreichbar. Bitte später erneut versuchen.')
 
 
+OEFFENTLICH = 'https://github.com/%s/releases/latest/download/'
+
+
+def _ohne_api():
+    """Ausweg ohne Token (öffentliches Repo, API-Limit erreicht): Dateien aus latest.yml / latest-mac.yml lesen."""
+    dateien, version = {}, ''
+    for yml in ('latest.yml', 'latest-mac.yml'):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(OEFFENTLICH % REPO + yml, headers={'User-Agent': 'engineering-cockpit-server'}), timeout=15) as r:
+                t = r.read(200000).decode('utf-8', errors='replace')
+        except (urllib.error.URLError, TimeoutError):
+            continue
+        dateien[yml] = {'id': 0, 'groesse': len(t), 'text': t}
+        version = version or (re.search(r'^version:\s*(\S+)', t, re.M) or [None, ''])[1]
+        for m in re.finditer(r'^\s*-\s*url:\s*(\S+)\s*$\n(?:.*\n)*?\s*size:\s*(\d+)', t, re.M):
+            dateien[m.group(1)] = {'id': 0, 'groesse': int(m.group(2))}
+    if not dateien:
+        raise DownloadFehler(502, 'Release bei GitHub nicht erreichbar.')
+    return {'version': version, 'datum': '', 'dateien': dateien, 'oeffentlich': True}
+
+
 def neuestes():
     """Neuestes Release als {'version', 'datum', 'dateien': {name: {'id', 'groesse'}}}, 5 Minuten zwischengespeichert."""
     if _cache['release'] and time.time() - _cache['zeit'] < CACHE_S:
         return _cache['release']
-    r = _json('/releases/latest')
+    try:
+        r = _json('/releases/latest')
+    except DownloadFehler:
+        if TOKEN:
+            raise
+        rel = _ohne_api()
+        _cache.update(zeit=time.time(), release=rel)
+        return rel
     rel = {'version': str(r.get('tag_name') or '').lstrip('v').replace('desktop-', '').lstrip('v'), 'datum': (r.get('published_at') or '')[:10],
            'dateien': {a['name']: {'id': a['id'], 'groesse': a.get('size') or 0} for a in r.get('assets') or [] if a.get('name')}}
     _cache.update(zeit=time.time(), release=rel)
@@ -69,6 +98,8 @@ def _asset(name):
 def signierter_link(name):
     """Kurzlebiger Download-Link von GitHub (gilt wenige Minuten, braucht kein Token)."""
     a = _asset(name)
+    if neuestes().get('oeffentlich'):
+        return OEFFENTLICH % REPO + urllib.parse.quote(name)
     oeffner = urllib.request.build_opener(_OhneWeiterleitung)
     try:
         oeffner.open(_anfrage('/releases/assets/%d' % a['id'], 'application/octet-stream'), timeout=15)
@@ -84,6 +115,8 @@ def signierter_link(name):
 def text(name):
     """Kleine Textdatei des Releases (latest.yml für electron-updater) direkt liefern."""
     a = _asset(name)
+    if a.get('text') is not None:
+        return a['text']
     try:
         with urllib.request.urlopen(_anfrage('/releases/assets/%d' % a['id'], 'application/octet-stream'), timeout=15) as r:
             return r.read(200000).decode('utf-8', errors='replace')
@@ -127,7 +160,7 @@ def seite():
             if sysname == 'mac' and not any('arm64' in x for x in rel['dateien']):
                 label = 'Mac'
             zeilen.append('<li><a class="b" href="/download/%s">%s herunterladen</a> <small>%s · %s</small><br><small>%s</small></li>' % (sysname, label, n, mb(n), hinweis))
-        inhalt = '<p>Version %s vom %s</p><ul>%s</ul>' % (rel['version'], rel['datum'], ''.join(zeilen) or '<li>Noch keine Installationsdateien.</li>')
+        inhalt = '<p>Version %s%s</p><ul>%s</ul>' % (rel['version'], (' vom ' + rel['datum']) if rel['datum'] else '', ''.join(zeilen) or '<li>Noch keine Installationsdateien.</li>')
     except DownloadFehler as e:
         inhalt = '<p>' + e.text + '</p>'
     return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
