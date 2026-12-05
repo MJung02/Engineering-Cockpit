@@ -1,0 +1,64 @@
+@startuml use_case
+' Use-Case-Diagramm Engineering Cockpit (UML-Notation)
+' Anzeigen: VS Code-Erweiterung "PlantUML" (braucht Java) oder https://plantuml.com
+left to right direction
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #E8F1FB
+  BorderColor #0F6CBD
+}
+
+actor "Projektleiter" as PL
+actor "Mitarbeiter" as MA
+actor "Privatnutzer" as PV
+actor "Haupt-Admin" as HA
+actor "Git-Dienst\n(GitHub/GitLab)" as GIT <<System>>
+actor "Mail-Server" as MAIL <<System>>
+
+rectangle "Engineering Cockpit" {
+  usecase "Registrieren\n(mit Zustimmung Datenschutz)" as UC1
+  usecase "Projekt anlegen" as UC2
+  usecase "Projekt aus Vorlage anlegen" as UC3
+  usecase "Projekt aus Jira /\nMS Project importieren" as UC4
+  usecase "Aufgabe anlegen" as UC5
+  usecase "Aufgabe zuweisen" as UC6
+  usecase "Kommentieren" as UC7
+  usecase "Person mit @ erwähnen" as UC8
+  usecase "Aufgabe erledigen" as UC9
+  usecase "Benachrichtigung erhalten" as UC10
+  usecase "Berechtigung prüfen" as UC11
+  usecase "Kennung vergeben\n(z. B. WG-101)" as UC12
+  usecase "Termin verschieben" as UC13
+  usecase "Verschiebung freigeben" as UC14
+  usecase "Firmenbereich anlegen" as UC15
+  usecase "Commit mit Aufgabe verknüpfen" as UC16
+}
+
+' Generalisierung: der Projektleiter kann alles, was ein Mitarbeiter kann
+PL --|> MA
+
+MA -- UC5
+MA -- UC7
+MA -- UC9
+MA -- UC10
+MA -- UC13
+PL -- UC2
+PL -- UC6
+PL -- UC14
+PV -- UC1
+PV -- UC2
+HA -- UC15
+UC16 -- GIT
+UC10 -- MAIL
+
+UC3 .> UC2 : <<extend>>
+UC4 .> UC2 : <<extend>>
+UC5 .> UC11 : <<include>>
+UC5 .> UC12 : <<include>>
+UC6 .> UC10 : <<include>>
+UC8 .> UC7 : <<extend>>
+UC8 .> UC10 : <<include>>
+UC9 .> UC10 : <<include>>
+UC13 .> UC11 : <<include>>
+UC14 .> UC13 : <<extend>>
+@enduml
