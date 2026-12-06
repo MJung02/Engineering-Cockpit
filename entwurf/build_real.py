@@ -74,7 +74,7 @@ LOGIN = '''<div id="login" hidden>
     <div id="lg-msg" role="alert"></div>
     <button id="lg-go" type="submit">Weiter</button>
     <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
-    <p class="lg-alt" style="font-size:12px">Mit der Anmeldung über Google, Apple, Facebook oder Microsoft gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a href="avv" target="_blank" rel="noopener">AVV für Firmen</a> · <a class="ec-dl" href="https://engineering-cockpit.onrender.com/download" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
+    <p class="lg-alt" style="font-size:12px">Mit der Anmeldung über Google, Apple, Facebook oder Microsoft gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a href="avv" target="_blank" rel="noopener">AVV für Firmen</a> · <a href="von-jira" target="_blank" rel="noopener">Von Jira wechseln?</a> · <a class="ec-dl" href="https://engineering-cockpit.onrender.com/download" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
     <div id="lg-sso" hidden></div>
     <p class="lg-foot">Engineering Cockpit · Version 1.0</p>
   </form>

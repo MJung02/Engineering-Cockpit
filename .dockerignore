@@ -5,9 +5,6 @@ docs
 entwurf
 v2_streamlit
 vendor
-index.html
-app.js
-dc-runtime.js
 START_COCKPIT*
 **/__pycache__
 **/*.pyc

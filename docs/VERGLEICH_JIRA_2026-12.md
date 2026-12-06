@@ -178,6 +178,6 @@ Embedded-, SPS-, Firmware- und Automatisierungs-Teams (Maschinenbau, Automotive,
 ### 7.4 Reihenfolge
 1. S1 Git-Anbindung und S2 Vorgangstypen (ohne die kein Test durch ein Dev-Team)
 2. S3 Befehlspalette und Tastatur
-3. Landingpage „Von Jira wechseln“ mit Import, Preisvergleich und der Embedded/V-Modell-Geschichte
+3. ✅ (06.12.2026) Landingpage „Von Jira wechseln“ unter /von-jira (Kurzform /jira) mit Import-Zuordnung, Vergleich und der Embedded/V-Modell-Geschichte; Preise folgen mit dem Abo-Modell. Demo mit Beispieldaten jetzt auch auf dem Server unter /demo/
 4. S4 Releases, S5 Webhooks/Chat
 5. Pilot mit 2–3 Embedded-/SPS-Teams aus dem Maschinenbau – dort ist der Wechselgrund am stärksten

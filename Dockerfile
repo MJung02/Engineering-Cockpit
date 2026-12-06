@@ -13,6 +13,8 @@ RUN pip install --no-cache-dir -r server/requirements.txt
 
 COPY server/ server/
 COPY web/ web/
+# Demo mit Beispieldaten unter /demo/ (gebaut von entwurf/build_pages.py)
+COPY index.html app.js dc-runtime.js web/demo/
 
 # ohne Root-Rechte laufen; server/ beschreibbar, weil config.py dort cockpit.ini anlegt
 RUN useradd --system --uid 10001 cockpit \

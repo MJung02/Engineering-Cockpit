@@ -183,7 +183,7 @@
       return ecSync.req('GET', 'auth/ich').then(function (r) {
         if (ssoOk !== null) { clearHash(); var pr = ssoOk ? ssoOk.split(':') : null; return start(r.benutzer, null, pr ? { projekt: { key: pr[0], rolle: pr.slice(1).join(':') || 'Bearbeiter' } } : null); }
         startWithInvite(r.benutzer, inviteFromUrl());
-      }, function () { show(st.ersterStart || inviteFromUrl() ? 'reg' : 'login', st); });
+      }, function () { var wReg = hashVal('registrieren') !== null; if (wReg) clearHash(); show(st.ersterStart || inviteFromUrl() || wReg ? 'reg' : 'login', st); });
     }).catch(function () { $('login').hidden = false; $('lg-msg').textContent = 'Server nicht erreichbar. Läuft START_COCKPIT?'; });
   });
 })();

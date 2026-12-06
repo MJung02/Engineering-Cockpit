@@ -1296,6 +1296,58 @@ def recht_setzen(body: dict = Body(...), u=Depends(admin_user)):
     return {'ok': True}
 
 
+# ---------- Öffentliche Seiten: „Von Jira wechseln“ und Demo mit Beispieldaten ----------
+SEITEN = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'seiten')
+WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+@app.get('/von-jira', response_class=HTMLResponse)
+def von_jira():
+    return FileResponse(os.path.join(SEITEN, 'von_jira.html'), media_type='text/html; charset=utf-8', headers={'Cache-Control': 'public, max-age=300'})
+
+
+@app.get('/jira')
+def von_jira_kurz():
+    return RedirectResponse('/von-jira', status_code=301)
+
+
+def _demo_datei(*teile):
+    """Demo liegt im Image unter web/demo/ (Dockerfile), lokal im Projektordner (build_pages.py)."""
+    for basis in (os.path.join(WEB, 'demo'), WURZEL):
+        p = os.path.join(basis, *teile)
+        if os.path.isfile(p):
+            return p
+    raise HTTPException(404, 'Demo nicht vorhanden.')
+
+
+@app.get('/demo')
+def demo_umleiten():
+    return RedirectResponse('/demo/', status_code=301)
+
+
+@app.get('/demo/')
+def demo():
+    return FileResponse(_demo_datei('index.html'), headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/demo/app/favicon.png')
+def demo_favicon():
+    return FileResponse(os.path.join(WEB, 'favicon.png'))
+
+
+@app.get('/demo/{datei}')
+def demo_datei(datei: str):
+    if datei not in ('app.js', 'dc-runtime.js'):
+        raise HTTPException(404, 'Nicht gefunden.')
+    return FileResponse(_demo_datei(datei), headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/demo/app/{pfad:path}')
+def demo_app(pfad: str = ''):
+    # Auf dem Server gibt es keine Browser-Speicher-Variante (gleiche Domain wie die echte App): gleich ein echtes Konto
+    return RedirectResponse('/#registrieren', status_code=302)
+
+
 @app.get('/')
 def index():
     return FileResponse(os.path.join(WEB, 'index.html'), headers={'Cache-Control': 'no-cache'})
