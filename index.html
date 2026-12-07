@@ -2796,14 +2796,14 @@ input,textarea,select{font-size:16px!important}
                     <button style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">Hochladen</button>
                   </div>
                   <div style="overflow-x: auto">
-                    <div style="min-width: 640px">
+                    <div style="min-width: 500px">
                       <sc-for list="{{docs}}" as="d" hint-placeholder-count="6">
-                        <div style="display: grid; grid-template-columns: 44px minmax(200px, 1fr) 70px 120px 150px; align-items: center; min-height: 56px; border-bottom: 1px solid {{t.border}}">
+                        <div style="display: grid; grid-template-columns: 44px minmax(150px, 1fr) 44px 110px 118px; column-gap: 8px; align-items: center; min-height: 56px; border-bottom: 1px solid {{t.border}}">
                           <span style="width: 34px; height: 34px; border-radius: 8px; background: {{d.typeBg}}; color: #FFFFFF; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{d.ext}}</span>
-                          <span><span style="display: block; font-weight: 600">{{d.name}}</span><span style="font-size: 12px; color: {{t.muted}}">{{d.kind}} · {{d.link}}</span></span>
+                          <span style="min-width: 0"><span style="display: block; font-weight: 600; overflow-wrap: anywhere">{{d.name}}</span><span style="font-size: 12px; color: {{t.muted}}">{{d.kind}} · {{d.link}}</span></span>
                           <span style="font-size: 12px; color: {{t.muted}}">{{d.ver}}</span>
                           <span><span style="padding: 3px 10px; border-radius: 999px; background: {{d.st.bg}}; color: {{d.st.fg}}; border: 1px solid {{d.st.bd}}; font-size: 12px; font-weight: 600">{{d.st.label}}</span></span>
-                          <span style="font-size: 12px; color: {{t.muted}}">{{d.when}}</span>
+                          <span style="font-size: 12px; color: {{t.muted}}; text-align: right">{{d.when}}</span>
                         </div>
                       </sc-for>
                     </div>
@@ -7551,8 +7551,8 @@ input,textarea,select{font-size:16px!important}
 </div>
 </template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
-<script src="dc-runtime.js?v=07.12.2026_0744"></script>
-<script src="app.js?v=07.12.2026_0744"></script>
+<script src="dc-runtime.js?v=07.12.2026_1252"></script>
+<script src="app.js?v=07.12.2026_1252"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};
