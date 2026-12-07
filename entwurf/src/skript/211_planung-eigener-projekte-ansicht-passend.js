@@ -4,7 +4,7 @@
       const wfF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /Wasserfall/.test(m) && typeof ecWfLevel === 'function' ? ecWfLevel(ecTiefe(u)) : null;
       const vxF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /V-Modell/.test(m) && typeof ecVxtLevel === 'function' ? ecVxtLevel(ecTiefe(u)) : null;
       const scF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /Scrum/.test(m) && typeof ecScFeat === 'function' ? ecScFeat(ecTiefe(u)) : null;
-      const V = scF ? [['backlog', '☰ Product Backlog'], ['sprint', '⟳ Sprint']].concat(scF.velo ? [['velo', '📈 Velocity']] : [], scF.dod ? [['dod', '✓ Definition of Done']] : [], [['scrum', '↻ Scrum-Ablauf']])
+      const V = scF ? [['backlog', '☰ Product Backlog'], ['sprint', '⟳ Sprint']].concat(scF.velo ? [['velo', '📈 Velocity']] : [], scF.dod ? [['dod', '✓ DoD & DoR']] : [], [['scrum', '↻ Scrum-Ablauf']])
         : wfF ? [['gantt', '▬ Gantt']].concat(wfF.abn ? [['wfph', '▤ Phasen und Abnahmen']] : [], wfF.doks ? [['wfdok', '📄 Lasten-/Pflichtenheft']] : [], wfF.base ? [['wfbl', '⚖ Baseline und Änderungen']] : [])
         : [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']].concat(vxF && vxF.prod ? [['vxprod', '📄 Produkte']] : [], vxF && vxF.dp ? [['vxdp', '◆ Entscheidungspunkte']] : [], vxF && vxF.rollen ? [['vxrollen', '👥 Rollen']] : [], vxF && vxF.tail ? [['vxtail', '✂ Tailoring']] : []) : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);
       const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : (scF && u.scrum && (u.scrum.sprints || []).some(z => z.status === 'laufend') ? 'sprint' : V[0][0]);

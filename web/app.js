@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-07 12:56 */
+/* Engineering Cockpit – App, Stand 2026-12-07 14:03 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -2333,7 +2333,7 @@ class Component extends DCLogic {
       const wfF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /Wasserfall/.test(m) && typeof ecWfLevel === 'function' ? ecWfLevel(ecTiefe(u)) : null;
       const vxF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /V-Modell/.test(m) && typeof ecVxtLevel === 'function' ? ecVxtLevel(ecTiefe(u)) : null;
       const scF = (typeof EC_REAL !== 'undefined' && EC_REAL) && /Scrum/.test(m) && typeof ecScFeat === 'function' ? ecScFeat(ecTiefe(u)) : null;
-      const V = scF ? [['backlog', '☰ Product Backlog'], ['sprint', '⟳ Sprint']].concat(scF.velo ? [['velo', '📈 Velocity']] : [], scF.dod ? [['dod', '✓ Definition of Done']] : [], [['scrum', '↻ Scrum-Ablauf']])
+      const V = scF ? [['backlog', '☰ Product Backlog'], ['sprint', '⟳ Sprint']].concat(scF.velo ? [['velo', '📈 Velocity']] : [], scF.dod ? [['dod', '✓ DoD & DoR']] : [], [['scrum', '↻ Scrum-Ablauf']])
         : wfF ? [['gantt', '▬ Gantt']].concat(wfF.abn ? [['wfph', '▤ Phasen und Abnahmen']] : [], wfF.doks ? [['wfdok', '📄 Lasten-/Pflichtenheft']] : [], wfF.base ? [['wfbl', '⚖ Baseline und Änderungen']] : [])
         : [].concat(/V-Modell/.test(m) ? [['vmodel', '◇ V-Modell']].concat(vxF && vxF.prod ? [['vxprod', '📄 Produkte']] : [], vxF && vxF.dp ? [['vxdp', '◆ Entscheidungspunkte']] : [], vxF && vxF.rollen ? [['vxrollen', '👥 Rollen']] : [], vxF && vxF.tail ? [['vxtail', '✂ Tailoring']] : []) : [], /Scrum/.test(m) ? [['scrum', '↻ Scrum-Zyklus']] : [], [['gantt', '▬ Gantt']]);
       const cur = V.some(v => v[0] === ((s.upPlanV || {})[s.proj])) ? (s.upPlanV || {})[s.proj] : (scF && u.scrum && (u.scrum.sprints || []).some(z => z.status === 'laufend') ? 'sprint' : V[0][0]);
@@ -3137,7 +3137,7 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
     const WN_VER = '2026-11-18b', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['07.12.', 'Mehrere Aufgaben auf einmal ändern', 'In der Liste „☐ Mehrere bearbeiten“ antippen, Aufgaben markieren (oder „Alle sichtbaren“) und dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle gemeinsam. Die Leiste zeigt immer, wie viele Aufgaben betroffen sind.', () => this.setState({ screen: 'arbeit', panel: null, wnOpen: false })], ['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
+    const WN = [['07.12.', 'Scrum: Definition of Ready', 'In eigenen Scrum-Projekten zeigt das Product Backlog an jeder Story „DoR 3/5“. Abhaken per Klick; ist die DoR Pflicht (Planung › DoD & DoR), kommen nur bereite Einträge in den Sprint.', null], ['07.12.', 'Mehrere Aufgaben auf einmal ändern', 'In der Liste „☐ Mehrere bearbeiten“ antippen, Aufgaben markieren (oder „Alle sichtbaren“) und dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle gemeinsam. Die Leiste zeigt immer, wie viele Aufgaben betroffen sind.', () => this.setState({ screen: 'arbeit', panel: null, wnOpen: false })], ['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
       ['18.11.', 'Word-Berichte', 'Status, Abnahme, Abschluss und Besprechung als .docx, auch aus deiner Word-Vorlage mit Platzhaltern.', goP('status', { wordOpen: true })],
       ['18.11.', 'Plan gegen Ist mit Prognose', 'Geplant, erreicht und Kosten im Vergleich, mit Prognose für Ende und Gesamtkosten.', goP('status')],
       ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null)))],
@@ -5828,11 +5828,12 @@ function ecAbsSw(app, t, accent) {
 const EC_SP = [1, 2, 3, 5, 8, 13];
 function ecScDefault() {
   return { ziel: '', len: 14, rollen: { po: 'Du', sm: '' }, sprints: [],
-    dod: ['Akzeptanzkriterien erfüllt', 'Vom Team geprüft (Review / Vier-Augen)', 'Getestet', 'Dokumentation aktualisiert', 'Vom Product Owner abgenommen'] };
+    dod: ['Akzeptanzkriterien erfüllt', 'Vom Team geprüft (Review / Vier-Augen)', 'Getestet', 'Dokumentation aktualisiert', 'Vom Product Owner abgenommen'],
+    dor: ['Als User Story formuliert (wer, was, wozu)', 'Akzeptanzkriterien beschrieben', 'Geschätzt (Story Points)', 'Abhängigkeiten und Zulieferungen geklärt', 'Passt in einen Sprint'] };
 }
 function ecTiefe(u) { const v = +(u && u.tiefe); return v >= 5 && v <= 100 ? v : 50; }
 function ecScLevel(v) { return v <= 25 ? 1 : (v <= 50 ? 2 : (v <= 75 ? 3 : 4)); }
-function ecScFeat(v) { const L = ecScLevel(v); return { L, sp: L >= 2, ziel: L >= 2, velo: L >= 2, burn: L >= 3, daily: L >= 3, retro: L >= 3, pgoal: L >= 3, dod: L >= 3, dodCheck: L >= 4, usFormat: L >= 4, estReq: L >= 4, roles: L >= 4 }; }
+function ecScFeat(v) { const L = ecScLevel(v); return { L, sp: L >= 2, ziel: L >= 2, velo: L >= 2, burn: L >= 3, daily: L >= 3, retro: L >= 3, pgoal: L >= 3, dod: L >= 3, dor: L >= 3, dodCheck: L >= 4, usFormat: L >= 4, estReq: L >= 4, roles: L >= 4 }; }
 function ecScSprints(u) {
   if (u.scrum) return (u.scrum.sprints || []).map(sp => ({ id: sp.id, sc: true, name: 'Sprint ' + sp.nr, start: sp.start, end: sp.end, desc: sp.ziel || '', status: sp.status }));
   return (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
@@ -5859,11 +5860,16 @@ function ecScrum2(app, key, t, accent) {
   const pick = s.scPick || {}, picked = bl.filter(x => pick[x.id]), pickedSP = picked.reduce((a, x) => a + spOf(x), 0);
   const veloL = closed.slice(-3).map(z => z.doneSP || 0), avg = veloL.length ? Math.round(veloL.reduce((a, b) => a + b, 0) / veloL.length) : null;
   const NB = s.scNew || {}, setNB = k => e => app.setState({ scNew: Object.assign({}, app.state.scNew, { [k]: e && e.target ? e.target.value : '' }) });
-  const blItems = bl.map((x, i) => { const est = typeof x.sp === 'number';
+  // Definition of Ready: abgehakte Punkte stehen als Text an der Story (x.dor), Pflicht ab Lehrbuch oder per Schalter
+  const dorL = sc.dor || [], dorPfl = F.dor && dorL.length > 0 && (typeof sc.dorPflicht === 'boolean' ? sc.dorPflicht : F.L >= 4);
+  const dorN = x => dorL.filter(d => (x.dor || []).includes(d)).length, isReady = x => dorN(x) === dorL.length;
+  const notReady = x => '„' + x.title + '“ ist noch nicht bereit (Definition of Ready ' + dorN(x) + ' von ' + dorL.length + '). Im Backlog auf „DoR“ tippen und abhaken.';
+  const blItems = bl.map((x, i) => { const est = typeof x.sp === 'number', rd = isReady(x);
     return { title: x.title, nr: String(i + 1), desc: x.us ? (x.desc || '') : '', hasDesc: !!(x.us && x.desc), sp: est ? x.sp + ' SP' : '?', spBg: est ? t.surface2 : '#FFF4CE', unest: F.sp && !est,
       chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { x.sp = v; touch(); } })),
       spBtn: est ? x.sp + ' SP' : '? SP', spRing: est ? t.border : '#C19C00', spNext: () => { const i = EC_SP.indexOf(x.sp); x.sp = i < 0 ? EC_SP[0] : (i === EC_SP.length - 1 ? null : EC_SP[i + 1]); touch(); },
-      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); x.sprint = cur.id; x.due = cur.end;
+      dorHas: F.dor && dorL.length > 0, dorTxt: (rd ? '✓ ' : '') + 'DoR ' + dorN(x) + '/' + dorL.length, dorRing: rd ? GR : '#C19C00', dorFg: rd ? GR : '#8A6100', dorGo: () => app.setState({ scDor: app.state.scDor === x.id ? null : x.id }),
+      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); if (dorPfl && !isReady(x)) return msg(notReady(x)); x.sprint = cur.id; x.due = cur.end;
         ecSaveU(app, key, y => { y.scrum.sprints = y.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { added: (z.added || 0) + spOf(x) }) : z)); return y; }, { rev: (app.state.rev || 0) + 1, scMsg: '„' + x.title + '“ ist jetzt in Sprint ' + cur.nr + '.' + (F.L >= 3 ? ' Achtung: Nachträgliche Einträge dürfen das Sprintziel nicht gefährden.' : '') }); },
       up: () => reorder(x, -1), down: () => reorder(x, 1), open: () => app.openTask(x.id, 'projekt'),
       picked: pick[x.id] ? 'true' : 'false', pickMark: pick[x.id] ? '✓' : '', pickBg: pick[x.id] ? t.soft : t.surface, pickRing: pick[x.id] ? accent : t.border,
@@ -5882,6 +5888,7 @@ function ecScrum2(app, key, t, accent) {
     if (cur) return msg('Es läuft schon ' + 'Sprint ' + cur.nr + '. Erst abschließen, dann den nächsten planen.');
     if (!picked.length) return msg('Im Product Backlog die Einträge für den Sprint anhaken (Sprint Planning).');
     if (F.estReq && picked.some(x => typeof x.sp !== 'number')) return msg('Lehrbuch-Scrum: Alle Einträge im Sprint brauchen Story Points (Refinement).');
+    if (dorPfl && picked.some(x => !isReady(x))) { const nr = picked.filter(x => !isReady(x)); return msg('Noch nicht bereit (Definition of Ready): ' + nr.map(x => '„' + x.title + '“ ' + dorN(x) + '/' + dorL.length).join(', ') + '. Im Backlog auf „DoR“ tippen und abhaken oder unter „DoD & DoR“ die Pflicht ausschalten.'); }
     const ziel = (s.scZiel || '').trim(); if (F.ziel && !ziel) return msg('Bitte ein Sprintziel formulieren: Was soll am Ende des Sprints nutzbar sein?');
     const nr = sprints.length + 1, last = sprints[sprints.length - 1], start = iso, end = ecIsoPlus(start, len - 1), id = 'sp' + Date.now().toString(36);
     picked.forEach(x => { x.sprint = id; x.due = end; if (x.owner === 'Team') { x.owner = 'Team'; } });
@@ -5929,6 +5936,12 @@ function ecScrum2(app, key, t, accent) {
       go: () => app.setState({ scDod: Object.assign({}, app.state.scDod, { ok: Object.assign({}, app.state.scDod.ok, { [i]: !DQ.ok[i] }) }) }) })),
     allOk: sc.dod.every((d0, i) => DQ.ok[i]), confirm: () => { if (!sc.dod.every((d0, i) => DQ.ok[i])) return msg('Erst alle Punkte der Definition of Done abhaken.'); app.bucketTo(dqx.id, 'Erledigt'); app.setState({ scDod: null, scMsg: '„' + dqx.title + '“ ist Done.' }); },
     cancel: () => app.setState({ scDod: null }) } : null;
+  // DoR-Prüfung an einer Story (Backlog)
+  const RQ = s.scDor && TASK[s.scDor] && bl.includes(TASK[s.scDor]) ? TASK[s.scDor] : null;
+  const dorQ = RQ ? { title: RQ.title, n: dorN(RQ) + ' von ' + dorL.length + ' erfüllt' + (isReady(RQ) ? ' – bereit für den Sprint.' : (dorPfl ? ' – erst wenn alles abgehakt ist, darf der Eintrag in den Sprint.' : '.')),
+    items: dorL.map(d => { const on = (RQ.dor || []).includes(d); return { text: d, checked: on ? 'true' : 'false', mark: on ? '✓' : '', bd: on ? GR : t.strong,
+      go: () => { const L = (RQ.dor || []).filter(z => dorL.includes(z)); RQ.dor = on ? L.filter(z => z !== d) : L.concat([d]); touch(); } }; }),
+    close: () => app.setState({ scDor: null }) } : null;
   // ---------- Velocity ----------
   const vmax = Math.max(1, ...closed.map(z => Math.max(z.commit || 0, z.doneSP || 0)));
   const velo = { none: !closed.length, avg: avg === null ? '–' : avg + (F.sp ? ' SP' : ''), bars: closed.map(z => ({ label: 'Sprint ' + z.nr, commit: String(z.commit || 0), done: String(z.doneSP || 0),
@@ -5936,6 +5949,11 @@ function ecScrum2(app, key, t, accent) {
   // ---------- Definition of Done / Rollen ----------
   const dod = { items: sc.dod.map((d0, i) => ({ text: d0, del: () => ecSaveU(app, key, x => { x.scrum.dod = x.scrum.dod.filter((z, k) => k !== i); return x; }) })), newT: s.scDodNew || '',
     setNew: e => app.setState({ scDodNew: e && e.target ? e.target.value : '' }), add: () => { const v = (app.state.scDodNew || '').trim(); if (!v) return; ecSaveU(app, key, x => { x.scrum.dod = (x.scrum.dod || []).concat([v]); return x; }, { scDodNew: '' }); } };
+  const dor = { items: dorL.map((d0, i) => ({ text: d0, del: () => ecSaveU(app, key, x => { x.scrum.dor = (x.scrum.dor || dorL).filter((z, k) => k !== i); return x; }) })), newT: s.scDorNew || '',
+    setNew: e => app.setState({ scDorNew: e && e.target ? e.target.value : '' }), add: () => { const v = (app.state.scDorNew || '').trim(); if (!v) return; ecSaveU(app, key, x => { x.scrum.dor = (x.scrum.dor || dorL).concat([v]); return x; }, { scDorNew: '' }); },
+    pfl: dorPfl ? 'true' : 'false', pflMark: dorPfl ? '✓' : '', pflBd: dorPfl ? GR : t.strong,
+    pflTxt: dorPfl ? 'Pflicht: Nur Einträge mit erfüllter DoR kommen in den Sprint.' : 'Nur Hinweis: Die DoR wird angezeigt, der Sprint startet auch ohne.',
+    togglePfl: () => ecSaveU(app, key, x => { x.scrum.dorPflicht = !dorPfl; return x; }, { scMsg: !dorPfl ? 'Definition of Ready ist jetzt Pflicht für die Sprint-Planung.' : 'Definition of Ready ist jetzt nur ein Hinweis.' }) };
   const mem = (u.members || ['Du']).slice(0, 12), rolle = (k, lbl) => ({ label: lbl, opts: [''].concat(mem).map(m => ({ label: m || '–', pressed: (sc.rollen || {})[k] === m ? 'true' : 'false', ring: (sc.rollen || {})[k] === m ? accent : t.border, bg: (sc.rollen || {})[k] === m ? t.soft : t.surface,
     go: () => ecSaveU(app, key, x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
   const legacy = !u.scrum ? (u.tree || []).filter(n => n.type === 'phase') : [];
@@ -5956,7 +5974,7 @@ function ecScrum2(app, key, t, accent) {
       t: NB.t || '', r: NB.r || '', z: NB.z || '', n: NB.n || '', setT: setNB('t'), setR: setNB('r'), setZ: setNB('z'), setN: setNB('n'), add: addStory,
       spNew: EC_SP.map(v => ({ label: String(v), pressed: String(NB.sp) === String(v) ? 'true' : 'false', ring: String(NB.sp) === String(v) ? accent : t.border, bg: String(NB.sp) === String(v) ? t.soft : t.surface, go: () => app.setState({ scNew: Object.assign({}, app.state.scNew, { sp: String(NB.sp) === String(v) ? null : v }) }) })) },
     plan: { can: !cur, running: !!cur, runTxt: cur ? 'Sprint ' + cur.nr + ' läuft bis ' + dm(cur.end) + ' Die nächste Planung startet nach dem Abschluss. Einzelne Einträge holst du links mit „→ In Sprint“ dazu.' : '',
-      picked: picked.length + (picked.length === 1 ? ' Eintrag' : ' Einträge') + (F.sp ? ', ' + pickedSP + ' SP' : ''), cap: F.velo && avg !== null ? 'Velocity der letzten Sprints: Ø ' + avg + ' SP' + (pickedSP > avg ? ' – das ist mehr, als das Team bisher geschafft hat.' : '') : (F.velo ? 'Noch keine Velocity: Der erste Sprint zeigt, was das Team schafft.' : ''), capWarn: F.velo && avg !== null && pickedSP > avg,
+      picked: picked.length + (picked.length === 1 ? ' Eintrag' : ' Einträge') + (F.sp ? ', ' + pickedSP + ' SP' : ''), cap: F.velo && avg !== null ? 'Velocity der letzten Sprints: Ø ' + avg + ' SP' + (pickedSP > avg ? ' – das ist mehr, als das Team bisher geschafft hat.' : '') : (F.velo ? 'Noch keine Velocity: Der erste Sprint zeigt, was das Team schafft.' : ''), capWarn: F.velo && avg !== null && pickedSP > avg, dorHint: F.dor && !dorPfl && picked.some(x => !isReady(x)) ? 'Hinweis: ' + picked.filter(x => !isReady(x)).length + ' der ausgewählten Einträge erfüllen die Definition of Ready noch nicht.' : '', hasDorHint: F.dor && !dorPfl && picked.some(x => !isReady(x)),
       ziel: s.scZiel || '', setZiel: e => app.setState({ scZiel: e && e.target ? e.target.value : '' }), start: startSprint, nr: String(sprints.length + 1),
       lens: LENS.map(([v, l]) => ({ label: l, pressed: len === v ? 'true' : 'false', ring: len === v ? accent : t.border, bg: len === v ? t.soft : t.surface, go: () => app.setState({ scLen: v }) })) },
     sp: { has: !!cur, none: !cur, name: cur ? 'Sprint ' + cur.nr : '', range: cur ? dm(cur.start) + ' – ' + dm(cur.end) + ' · Tag ' + day + ' von ' + days : '', ziel: cur && cur.ziel ? cur.ziel : '', hasZiel: !!(cur && cur.ziel),
@@ -5964,7 +5982,7 @@ function ecScrum2(app, key, t, accent) {
       dodTxt: F.dod ? 'Done heißt: ' + sc.dod.join(' · ') : '', daily, noDaily: !daily.length, dailyIn: s.scDaily || '', setDaily: e => app.setState({ scDaily: e && e.target ? e.target.value : '' }), addDaily: addDaily(false), addHind: addDaily(true),
       endOpen: !!E, endBtn: () => app.setState({ scEnd: E ? null : {} }), review: (E || {}).review || '', gut: (E || {}).gut || '', besser: (E || {}).besser || '', mass: (E || {}).mass || '',
       setReview: setE('review'), setGut: setE('gut'), setBesser: setE('besser'), setMass: setE('mass'), end: endSprint, openN: String(inS.filter(x => !done(x)).length) },
-    dodQ, hasDodQ: !!dodQ, velo, dod
+    dodQ, hasDodQ: !!dodQ, velo, dod, dor, dorQ, hasDorQ: !!dorQ
   };
 }
 
