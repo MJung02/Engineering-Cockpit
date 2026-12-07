@@ -61,7 +61,9 @@ html = '''<!doctype html>
 <title>''' + title + '''</title>
 <link rel="icon" type="image/png" href="app/favicon.png">
 ''' + helmet.strip() + '''
-<style>body{background:#F5F5F5}#dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}</style>
+<style>body{background:#F5F5F5}#dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}
+/* Handy: Hinweis als Leiste oben im Fluss, nie über dem Inhalt */
+@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}</style>
 </head>
 <body>
 <div id="ec-vorschau" style="''' + STIL + '''">Vorschau mit Beispieldaten · nichts wird gespeichert, Neu laden setzt alles zurück · <a href="app/" style="color:#FFF4CE">Mit eigenem Konto ausprobieren ›</a></div>
@@ -95,7 +97,7 @@ if os.path.isdir(os.path.join(WEB, 'vendor')):
 h = io.open(os.path.join(WEB, 'index.html'), encoding='utf-8').read()
 assert h.count('<script src="dc-runtime.js') == 1 and h.count('<body>') == 1
 h = h.replace('<script src="dc-runtime.js', '<script src="demo-server.js"></script>\n<script src="dc-runtime.js', 1)
-h = h.replace('<body>', '<body>\n<div id="ec-vorschau" style="' + STIL + '">Vorschau: Daten bleiben nur in diesem Browser · KI, Firmen und Anmeldung '
+h = h.replace('<body>', '<body>\n<style>@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}</style>\n<div id="ec-vorschau" style="' + STIL + '">Vorschau: Daten bleiben nur in diesem Browser · KI, Firmen und Anmeldung '
               'mit Google &amp; Co. gibt es im echten Cockpit · <a href="../" style="color:#FFF4CE">Beispieldaten ansehen</a></div>', 1)
 io.open(os.path.join(app, 'index.html'), 'w', encoding='utf-8', newline='\n').write(h)
 print('ok', out, '| Beispieldaten: index.html | eigenes Konto: app/ | Stand', stamp)

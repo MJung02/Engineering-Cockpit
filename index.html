@@ -17,6 +17,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ec-burger{display:none!important}.ec-navbg{display:none}
 section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[draggable="true"] input,section[draggable="true"] textarea{cursor:pointer}
 @media (max-width: 999px){.ec-burger{display:flex!important}.ec-nav{display:none!important}.ec-nav.open{display:flex!important;position:fixed;top:0;left:0;bottom:0;width:270px;max-width:85vw;z-index:200;overflow-y:auto;box-shadow:0 0 40px rgba(0,0,0,.35)}.ec-navbg{display:block;position:fixed;inset:0;z-index:199;background:rgba(0,0,0,.35)}.ec-scroll{padding:12px!important}.ec-head{padding:8px 12px!important;gap:8px!important}.ec-kbd{display:none!important}.ec-scroll h1{font-size:22px!important}.ec-neu-t{display:none}}
+/* Inhalt eines Bildschirms darf schmaler werden als breite Tabellen darin (die scrollen dann für sich); sonst wird die ganze Seite auf dem Handy breiter als der Bildschirm */
+.ec-body>*{min-width:0;max-width:100%}
+[role=tablist]{max-width:100%;box-sizing:border-box}
+@media (max-width: 999px){[role=separator][aria-orientation=vertical]{display:none!important}}
+/* Einstellungen: Rubriken-Menü klebt nur, solange es neben dem Inhalt steht; wird es zu eng, wird es eine Leiste oben (nie über dem Inhalt) */
+.ec-prf{container-type:inline-size;container-name:prf}
+@container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;flex-direction:row!important;overflow-x:auto;padding-bottom:4px}.ec-prf-nav button{white-space:nowrap;flex:0 0 auto}}
 @media print{nav,.ec-head,.ec-fab,.ec-burger,.ec-aside,[role=menu],[aria-label="Hinweise aus früheren Projekten"]{display:none!important}.ec-scroll{overflow:visible!important;height:auto!important;padding:0!important}body{background:#FFFFFF!important}}
 [aria-label="Projektbereiche"]{overflow:visible}
 .ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}.ec-scroll{padding-bottom:84px}.ec-tgrid>*{grid-column:1/-1}
@@ -52,7 +59,9 @@ input,textarea,select{font-size:16px!important}
 @media (max-width: 999px){.ec-inbody{display:none!important}.ec-inbody.open{display:flex!important;position:fixed;inset:0;z-index:150;overflow-y:auto;border-radius:0!important;margin:0!important}.ec-inbody.open .ec-mclose{display:flex!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
-<style>body{background:#F5F5F5}#dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}</style>
+<style>body{background:#F5F5F5}#dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}
+/* Handy: Hinweis als Leiste oben im Fluss, nie über dem Inhalt */
+@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}</style>
 </head>
 <body>
 <div id="ec-vorschau" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;padding:6px 14px;border-radius:999px;background:#3B2E00;color:#FFF4CE;font:12px Segoe UI,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)">Vorschau mit Beispieldaten · nichts wird gespeichert, Neu laden setzt alles zurück · <a href="app/" style="color:#FFF4CE">Mit eigenem Konto ausprobieren ›</a></div>
@@ -7550,8 +7559,8 @@ input,textarea,select{font-size:16px!important}
 </div>
 </template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
-<script src="dc-runtime.js?v=07.12.2026_0721"></script>
-<script src="app.js?v=07.12.2026_0721"></script>
+<script src="dc-runtime.js?v=07.12.2026_0733"></script>
+<script src="app.js?v=07.12.2026_0733"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};

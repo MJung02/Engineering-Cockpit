@@ -11,6 +11,13 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .ec-burger{display:none!important}.ec-navbg{display:none}
 section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[draggable="true"] input,section[draggable="true"] textarea{cursor:pointer}
 @media (max-width: 999px){.ec-burger{display:flex!important}.ec-nav{display:none!important}.ec-nav.open{display:flex!important;position:fixed;top:0;left:0;bottom:0;width:270px;max-width:85vw;z-index:200;overflow-y:auto;box-shadow:0 0 40px rgba(0,0,0,.35)}.ec-navbg{display:block;position:fixed;inset:0;z-index:199;background:rgba(0,0,0,.35)}.ec-scroll{padding:12px!important}.ec-head{padding:8px 12px!important;gap:8px!important}.ec-kbd{display:none!important}.ec-scroll h1{font-size:22px!important}.ec-neu-t{display:none}}
+/* Inhalt eines Bildschirms darf schmaler werden als breite Tabellen darin (die scrollen dann für sich); sonst wird die ganze Seite auf dem Handy breiter als der Bildschirm */
+.ec-body>*{min-width:0;max-width:100%}
+[role=tablist]{max-width:100%;box-sizing:border-box}
+@media (max-width: 999px){[role=separator][aria-orientation=vertical]{display:none!important}}
+/* Einstellungen: Rubriken-Menü klebt nur, solange es neben dem Inhalt steht; wird es zu eng, wird es eine Leiste oben (nie über dem Inhalt) */
+.ec-prf{container-type:inline-size;container-name:prf}
+@container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;flex-direction:row!important;overflow-x:auto;padding-bottom:4px}.ec-prf-nav button{white-space:nowrap;flex:0 0 auto}}
 @media print{nav,.ec-head,.ec-fab,.ec-burger,.ec-aside,[role=menu],[aria-label="Hinweise aus früheren Projekten"]{display:none!important}.ec-scroll{overflow:visible!important;height:auto!important;padding:0!important}body{background:#FFFFFF!important}}
 [aria-label="Projektbereiche"]{overflow:visible}
 .ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}.ec-scroll{padding-bottom:84px}.ec-tgrid>*{grid-column:1/-1}

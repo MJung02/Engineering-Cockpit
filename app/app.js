@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-07 07:21 */
+/* Engineering Cockpit – App, Stand 2026-12-07 07:33 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -6460,11 +6460,11 @@ function ecAboVals(app) {
   if (!h.geladen && !h.laedt) { app.state.aboSt = Object.assign({}, h, { laedt: true }); setTimeout(laden, 0); }
   const D = h.d || {}, G = D.grenzen || {}, N = D.nutzung || {}, P = D.privat || {}, F = D.firma || null, E = D.euro || {};
   const dat = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
-  const NAME = { frei: 'Free', pro: 'Pro', proplus: 'Pro Plus', business: 'Business', test: 'Testphase' }, ZY = { monat: 'monatlich', jahr: 'jährlich (2 Monate gratis)' };
+  const NAME = { frei: 'Free', pro: 'Pro', proplus: 'Pro Plus', business: 'Business', test: 'Testphase' }, ZY = { monat: 'monatlich', jahr: 'jährlich · 17 % sparen' };
   const WAS = { pro: 'Eine weitere Person in deinen Projekten, beliebig viele Projekte, 5 GB, KI-Assistent, Git, API und Webhooks.',
     proplus: 'Alles aus Pro, dazu ein Team: bis zu 5 Personen per Link einladen, die nichts zahlen. 10 GB.',
     business: 'Für Firmen: beliebig viele Personen, 10 GB je Platz, Anmeldung mit dem Firmenkonto, Organigramm und Freigabewege.' };
-  const preis = k => E[k] ? E[k] + ' €' + (k === 'business' ? ' je Nutzer' : '') + ' im Monat, jährlich ' + E[k] * 10 + ' €' : '';
+  const preis = k => E[k] ? E[k] + ' €' + (k === 'business' ? ' je Nutzer' : '') + ' im Monat · jährlich ' + E[k] * 10 + ' € statt ' + E[k] * 12 + ' € (−17 %, 2 Monate gratis)' : '';
   const f = h.form || { tarif: (P.angebot || [])[0] || 'pro', zyklus: (D.zyklen || [])[0] || 'monat', plaetze: '', ok: false };
   const setF = p => set({ form: Object.assign({}, f, p), msg: '' });
   const pill = (aktiv, label, go) => ({ label: (aktiv ? '✓ ' : '') + label, pressed: aktiv ? 'true' : 'false', ring: aktiv ? '#0F6CBD' : 'transparent', go });
