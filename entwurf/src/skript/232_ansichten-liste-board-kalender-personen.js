@@ -41,14 +41,20 @@
     const estOf = x => EST[x.id] || x.est || 1;
     const noMs = mvPk === 'rl2' ? 'Product Backlog' : 'ohne Meilenstein';
     const nm = n => (n === 'Du' ? 'Du' : n);
+    // Massenbearbeitung: im Auswahlmodus markiert der Kreis vorne (und ein Klick auf den Titel) die Aufgabe, statt sie zu erledigen
+    const mvSel = s.msel && s.msel.ctx === mvCtx && mvView === 'liste' ? s.msel : null;
+    const mvSelToggle = id => () => { const m = this.state.msel || {}, ids = Object.assign({}, m.ids); if (ids[id]) delete ids[id]; else ids[id] = true; this.setState({ msel: Object.assign({}, m, { ids }) }); };
     const mvRow = x => {
       const ts = this.taskStatus(x), dn = ts === 'erledigt', b = this.bucketOf(x), inF = b === 'Fokus', o = ownerOf(x);
       const c2 = mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj, xc = this.codeOf('t:' + x.id);
-      return { title: ecArtTitel(x), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
+      const r = { title: ecArtTitel(x), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
         owner: nm(o), ini: ini(o), av: AV[o] || accent,
         open: () => this.openTask(x.id, mvFrom), toggle: () => this.toggleDone(x.id), checkLabel: (dn ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title,
         checkColor: dn ? GREEN : t.strong, checkFill: dn ? GREEN : 'none', checkMark: dn ? '#FFFFFF' : 'none', strike: dn ? 'line-through' : 'none',
         bucket: x.story ? (s.sst[x.story] || 'Backlog') : (x.kb ? (this.kbColsOf().find(c => c[0] === s.kb[x.kb]) || ['', b])[1] : this.bucketName(x, b)), bucketBg: this.bucketColor(x, b), prio: x.prio, prioBg: PRIO[x.prio], chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
-        inFocus: inF ? 'true' : 'false', star: inF ? '★' : '☆', starColor: inF ? accent : t.muted, focusLabel: (inF ? 'Aus dem Fokus nehmen: ' : 'In den Fokus legen: ') + x.title, focus: () => this.toggleFocus(x.id) };
+        inFocus: inF ? 'true' : 'false', star: inF ? '★' : '☆', starColor: inF ? accent : t.muted, focusLabel: (inF ? 'Aus dem Fokus nehmen: ' : 'In den Fokus legen: ') + x.title, focus: () => this.toggleFocus(x.id), id: x.id };
+      if (mvSel) { const on = !!(mvSel.ids || {})[x.id]; Object.assign(r, { toggle: mvSelToggle(x.id), open: mvSelToggle(x.id), checkLabel: (on ? 'Abwählen: ' : 'Auswählen: ') + x.title,
+        checkColor: on ? accent : t.strong, checkFill: on ? accent : 'none', checkMark: on ? '#FFFFFF' : 'none' }); }
+      return r;
     };
     const byDue = (a, b) => D(a.due) - D(b.due);

@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 07.12.2026 12:52 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 07.12.2026 12:56 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -3137,7 +3137,7 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
     const WN_VER = '2026-11-18b', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
+    const WN = [['07.12.', 'Mehrere Aufgaben auf einmal ändern', 'In der Liste „☐ Mehrere bearbeiten“ antippen, Aufgaben markieren (oder „Alle sichtbaren“) und dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle gemeinsam. Die Leiste zeigt immer, wie viele Aufgaben betroffen sind.', () => this.setState({ screen: 'arbeit', panel: null, wnOpen: false })], ['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
       ['18.11.', 'Word-Berichte', 'Status, Abnahme, Abschluss und Besprechung als .docx, auch aus deiner Word-Vorlage mit Platzhaltern.', goP('status', { wordOpen: true })],
       ['18.11.', 'Plan gegen Ist mit Prognose', 'Geplant, erreicht und Kosten im Vergleich, mit Prognose für Ende und Gesamtkosten.', goP('status')],
       ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null)))],
@@ -3333,15 +3333,21 @@ class Component extends DCLogic {
     const estOf = x => EST[x.id] || x.est || 1;
     const noMs = mvPk === 'rl2' ? 'Product Backlog' : 'ohne Meilenstein';
     const nm = n => (n === 'Du' ? 'Du' : n);
+    // Massenbearbeitung: im Auswahlmodus markiert der Kreis vorne (und ein Klick auf den Titel) die Aufgabe, statt sie zu erledigen
+    const mvSel = s.msel && s.msel.ctx === mvCtx && mvView === 'liste' ? s.msel : null;
+    const mvSelToggle = id => () => { const m = this.state.msel || {}, ids = Object.assign({}, m.ids); if (ids[id]) delete ids[id]; else ids[id] = true; this.setState({ msel: Object.assign({}, m, { ids }) }); };
     const mvRow = x => {
       const ts = this.taskStatus(x), dn = ts === 'erledigt', b = this.bucketOf(x), inF = b === 'Fokus', o = ownerOf(x);
       const c2 = mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj, xc = this.codeOf('t:' + x.id);
-      return { title: ecArtTitel(x), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
+      const r = { title: ecArtTitel(x), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
         owner: nm(o), ini: ini(o), av: AV[o] || accent,
         open: () => this.openTask(x.id, mvFrom), toggle: () => this.toggleDone(x.id), checkLabel: (dn ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title,
         checkColor: dn ? GREEN : t.strong, checkFill: dn ? GREEN : 'none', checkMark: dn ? '#FFFFFF' : 'none', strike: dn ? 'line-through' : 'none',
         bucket: x.story ? (s.sst[x.story] || 'Backlog') : (x.kb ? (this.kbColsOf().find(c => c[0] === s.kb[x.kb]) || ['', b])[1] : this.bucketName(x, b)), bucketBg: this.bucketColor(x, b), prio: x.prio, prioBg: PRIO[x.prio], chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
-        inFocus: inF ? 'true' : 'false', star: inF ? '★' : '☆', starColor: inF ? accent : t.muted, focusLabel: (inF ? 'Aus dem Fokus nehmen: ' : 'In den Fokus legen: ') + x.title, focus: () => this.toggleFocus(x.id) };
+        inFocus: inF ? 'true' : 'false', star: inF ? '★' : '☆', starColor: inF ? accent : t.muted, focusLabel: (inF ? 'Aus dem Fokus nehmen: ' : 'In den Fokus legen: ') + x.title, focus: () => this.toggleFocus(x.id), id: x.id };
+      if (mvSel) { const on = !!(mvSel.ids || {})[x.id]; Object.assign(r, { toggle: mvSelToggle(x.id), open: mvSelToggle(x.id), checkLabel: (on ? 'Abwählen: ' : 'Auswählen: ') + x.title,
+        checkColor: on ? accent : t.strong, checkFill: on ? accent : 'none', checkMark: on ? '#FFFFFF' : 'none' }); }
+      return r;
     };
     const byDue = (a, b) => D(a.due) - D(b.due);
 
@@ -3690,7 +3696,39 @@ class Component extends DCLogic {
         del: () => { setSv(svList.filter((z, k) => k !== i)); this.setState({ boardMsg: 'Ansicht „' + v.name + '“ gelöscht.' }); } }; }),
       canSave: (mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || gb !== GBDEF) && !svList.some(v => sigOf(v) === curSig),
       saveView: () => { const name = autoName(); setSv(svList.concat([{ name, f: { who: mvf_mf.who, prio: mvf_mf.prio, due: mvf_mf.due, lbl: mvf_mf.lbl, art: mvf_mf.art }, g: gb === GBDEF ? null : gb }])); this.setState({ boardMsg: 'Ansicht „' + name + '“ gespeichert. Ein Klick darauf stellt Filter und Gruppierung wieder her.' }); } };
-    const mv = { ...mvQa, ...mvF, ...mvG,
+    // Massenbearbeitung (REQ-SUCHE-007): markieren, dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle auf einmal
+    const mvBulk = (() => {
+      const m = mvSel || {}, on = !!mvSel, ids = Object.keys(m.ids || {}).filter(id => TASK[id]), n = ids.length, nT = k => k === 1 ? '1 Aufgabe' : k + ' Aufgaben';
+      const visIds = []; mvGroups.forEach(g => g.rows.forEach(r => { if (r.id != null && !visIds.includes(String(r.id))) visIds.push(String(r.id)); }));
+      const allOn = visIds.length > 0 && visIds.every(id => (m.ids || {})[id]);
+      const setM = patch => this.setState({ msel: Object.assign({ ctx: mvCtx, ids: {}, menu: null }, m, patch) });
+      const fertig = (txt, extra) => this.setState(Object.assign({ mvMsg: txt, boardMsg: '', kbMsg: '', rev: (this.state.rev || 0) + 1, msel: Object.assign({}, this.state.msel, { menu: null }) }, extra || {}));
+      const tasks = () => ids.map(id => TASK[id]).filter(Boolean);
+      const people = (() => { const echte = Array.isArray(window.EC_USERS) && window.EC_USERS.length ? window.EC_USERS.map(u => u.ich ? 'Du' : u.kuerzel) : Object.keys(AV);
+        return uniq(['Du'].concat(mvf_fPeople, echte)).filter(p => p && p !== 'System' && p !== 'Kunde'); })();
+      const buckets = mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS;
+      const opt = (label, go, dot) => ({ label, go, dot: dot || '', hasDot: !!dot });
+      const MENUS = {
+        bucket: ['Bucket für ' + nT(n), buckets.map(b => opt(b.name, () => { tasks().forEach(x => { if (this.bucketOf(x) !== b.key) this.bucketTo(x.id, b.key); }); fertig(nT(n) + ' nach „' + b.name + '“ verschoben.'); }, b.color))],
+        person: ['Zuweisen an', people.map(p => opt(p === 'Du' ? 'mich' : nm(p), () => { tasks().forEach(x => { if (ownerOf(x) !== p) { const o = Object.assign({}, this.state.ownerOv); this.logH('t:' + x.id, 'Verantwortlich', ownerOf(x), p); o[x.id] = p; this.setState({ ownerOv: o }); } }); fertig(nT(n) + ' jetzt bei ' + (p === 'Du' ? 'dir' : nm(p)) + (p === 'Du' ? '.' : '; ' + nm(p) + ' wird benachrichtigt.')); }, AV[p] || accent))],
+        prio: ['Priorität', Object.keys(PRIO).map(pr => opt(pr, () => { tasks().forEach(x => { if (x.prio !== pr) { this.logH('t:' + x.id, 'Priorität', x.prio, pr); x.prio = pr; } }); fertig('Priorität „' + pr + '“ für ' + nT(n) + ' gesetzt.'); }, PRIO[pr]))],
+        due: ['Fällig am', [['heute', 0], ['morgen', 1], ['in einer Woche', 7], ['in zwei Wochen', 14]].map(([l, d]) => opt(l + ' (' + ecPlus(d).slice(8, 10) + '.' + ecPlus(d).slice(5, 7) + '.)', () => setDue(ecPlus(d))))],
+        del: ['Wirklich ' + nT(n) + ' in den Papierkorb legen? 30 Tage wiederherstellbar.', [opt('Ja, ' + nT(n) + ' löschen', () => { const k = n; ids.forEach(id => this.trashTask(id)); this.setState({ boardMsg: '', msel: { ctx: mvCtx, ids: {}, menu: null } }); fertig(nT(k) + ' liegen im Papierkorb (oben neben der Glocke), 30 Tage wiederherstellbar.'); }, RED), opt('Abbrechen', () => setM({ menu: null }))]]
+      };
+      const setDue = iso => { let hin = 0; tasks().forEach(x => { if (x.due !== iso) { const r = this.changeDue(x.id, iso, 'Massenbearbeitung'); if (r === 'antrag') hin++; } }); fertig('Fällig ' + iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) + ' für ' + nT(n) + (hin ? '; ' + hin + ' davon brauchen die Freigabe der Projektleitung.' : '.')); };
+      const menu = on && n && MENUS[m.menu] ? m.menu : null;
+      const act = (k, label, col) => ({ label, go: () => setM({ menu: m.menu === k ? null : k }), openA: menu === k ? 'true' : 'false', ring: menu === k ? accent : (col || t.border), fg: col || t.text, bg: menu === k ? t.soft : t.surface });
+      return { on, onA: on ? 'true' : 'false', label: on ? '✓ Auswahl beenden' : '☐ Mehrere bearbeiten', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+        toggle: () => this.setState({ msel: on ? null : { ctx: mvCtx, ids: {}, menu: null }, mvMsg: on ? '' : 'Tippe die Aufgaben an, die du gemeinsam ändern willst.' }),
+        count: n ? nT(n) + ' markiert' : 'Nichts markiert', has: n > 0, allLabel: allOn ? 'Keine' : 'Alle sichtbaren (' + visIds.length + ')',
+        all: () => { const nid = {}; if (!allOn) visIds.forEach(id => { nid[id] = true; }); setM({ ids: nid, menu: null }); },
+        acts: [act('bucket', 'Bucket ▾'), act('person', 'Person ▾'), act('prio', 'Priorität ▾'), act('due', 'Fällig ▾'),
+          { label: '✓ Erledigt', go: () => { let k = 0; tasks().forEach(x => { if (!this.isDone(x)) { this.toggleDone(x.id); k++; } }); fertig(k ? nT(k) + ' erledigt.' : 'Alle markierten waren schon erledigt.'); }, openA: 'false', ring: t.border, fg: t.text, bg: t.surface },
+          act('del', '🗑 Löschen', RED)],
+        menuOpen: !!menu, menuTitle: menu ? MENUS[menu][0] : '', opts: menu ? MENUS[menu][1] : [], isDue: menu === 'due',
+        setDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) setDue(v); } };
+    })();
+    const mv = { ...mvQa, ...mvF, ...mvG, bulk: mvBulk,
       tabs: mvTabsK.map(k => ({ label: MV_ALL[k][0], icon: MV_ALL[k][1], sel: mvView === k ? 'true' : 'false', bg: mvView === k ? t.surface : 'transparent', fg: mvView === k ? t.text : t.muted, sh: mvView === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: mvSet(k) })),
       is: { eisen: mvView === 'eisen', liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
         gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace', rel: mvView === 'rel' },

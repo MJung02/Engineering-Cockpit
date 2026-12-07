@@ -20,7 +20,39 @@
         del: () => { setSv(svList.filter((z, k) => k !== i)); this.setState({ boardMsg: 'Ansicht „' + v.name + '“ gelöscht.' }); } }; }),
       canSave: (mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || gb !== GBDEF) && !svList.some(v => sigOf(v) === curSig),
       saveView: () => { const name = autoName(); setSv(svList.concat([{ name, f: { who: mvf_mf.who, prio: mvf_mf.prio, due: mvf_mf.due, lbl: mvf_mf.lbl, art: mvf_mf.art }, g: gb === GBDEF ? null : gb }])); this.setState({ boardMsg: 'Ansicht „' + name + '“ gespeichert. Ein Klick darauf stellt Filter und Gruppierung wieder her.' }); } };
-    const mv = { ...mvQa, ...mvF, ...mvG,
+    // Massenbearbeitung (REQ-SUCHE-007): markieren, dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle auf einmal
+    const mvBulk = (() => {
+      const m = mvSel || {}, on = !!mvSel, ids = Object.keys(m.ids || {}).filter(id => TASK[id]), n = ids.length, nT = k => k === 1 ? '1 Aufgabe' : k + ' Aufgaben';
+      const visIds = []; mvGroups.forEach(g => g.rows.forEach(r => { if (r.id != null && !visIds.includes(String(r.id))) visIds.push(String(r.id)); }));
+      const allOn = visIds.length > 0 && visIds.every(id => (m.ids || {})[id]);
+      const setM = patch => this.setState({ msel: Object.assign({ ctx: mvCtx, ids: {}, menu: null }, m, patch) });
+      const fertig = (txt, extra) => this.setState(Object.assign({ mvMsg: txt, boardMsg: '', kbMsg: '', rev: (this.state.rev || 0) + 1, msel: Object.assign({}, this.state.msel, { menu: null }) }, extra || {}));
+      const tasks = () => ids.map(id => TASK[id]).filter(Boolean);
+      const people = (() => { const echte = Array.isArray(window.EC_USERS) && window.EC_USERS.length ? window.EC_USERS.map(u => u.ich ? 'Du' : u.kuerzel) : Object.keys(AV);
+        return uniq(['Du'].concat(mvf_fPeople, echte)).filter(p => p && p !== 'System' && p !== 'Kunde'); })();
+      const buckets = mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS;
+      const opt = (label, go, dot) => ({ label, go, dot: dot || '', hasDot: !!dot });
+      const MENUS = {
+        bucket: ['Bucket für ' + nT(n), buckets.map(b => opt(b.name, () => { tasks().forEach(x => { if (this.bucketOf(x) !== b.key) this.bucketTo(x.id, b.key); }); fertig(nT(n) + ' nach „' + b.name + '“ verschoben.'); }, b.color))],
+        person: ['Zuweisen an', people.map(p => opt(p === 'Du' ? 'mich' : nm(p), () => { tasks().forEach(x => { if (ownerOf(x) !== p) { const o = Object.assign({}, this.state.ownerOv); this.logH('t:' + x.id, 'Verantwortlich', ownerOf(x), p); o[x.id] = p; this.setState({ ownerOv: o }); } }); fertig(nT(n) + ' jetzt bei ' + (p === 'Du' ? 'dir' : nm(p)) + (p === 'Du' ? '.' : '; ' + nm(p) + ' wird benachrichtigt.')); }, AV[p] || accent))],
+        prio: ['Priorität', Object.keys(PRIO).map(pr => opt(pr, () => { tasks().forEach(x => { if (x.prio !== pr) { this.logH('t:' + x.id, 'Priorität', x.prio, pr); x.prio = pr; } }); fertig('Priorität „' + pr + '“ für ' + nT(n) + ' gesetzt.'); }, PRIO[pr]))],
+        due: ['Fällig am', [['heute', 0], ['morgen', 1], ['in einer Woche', 7], ['in zwei Wochen', 14]].map(([l, d]) => opt(l + ' (' + ecPlus(d).slice(8, 10) + '.' + ecPlus(d).slice(5, 7) + '.)', () => setDue(ecPlus(d))))],
+        del: ['Wirklich ' + nT(n) + ' in den Papierkorb legen? 30 Tage wiederherstellbar.', [opt('Ja, ' + nT(n) + ' löschen', () => { const k = n; ids.forEach(id => this.trashTask(id)); this.setState({ boardMsg: '', msel: { ctx: mvCtx, ids: {}, menu: null } }); fertig(nT(k) + ' liegen im Papierkorb (oben neben der Glocke), 30 Tage wiederherstellbar.'); }, RED), opt('Abbrechen', () => setM({ menu: null }))]]
+      };
+      const setDue = iso => { let hin = 0; tasks().forEach(x => { if (x.due !== iso) { const r = this.changeDue(x.id, iso, 'Massenbearbeitung'); if (r === 'antrag') hin++; } }); fertig('Fällig ' + iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) + ' für ' + nT(n) + (hin ? '; ' + hin + ' davon brauchen die Freigabe der Projektleitung.' : '.')); };
+      const menu = on && n && MENUS[m.menu] ? m.menu : null;
+      const act = (k, label, col) => ({ label, go: () => setM({ menu: m.menu === k ? null : k }), openA: menu === k ? 'true' : 'false', ring: menu === k ? accent : (col || t.border), fg: col || t.text, bg: menu === k ? t.soft : t.surface });
+      return { on, onA: on ? 'true' : 'false', label: on ? '✓ Auswahl beenden' : '☐ Mehrere bearbeiten', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+        toggle: () => this.setState({ msel: on ? null : { ctx: mvCtx, ids: {}, menu: null }, mvMsg: on ? '' : 'Tippe die Aufgaben an, die du gemeinsam ändern willst.' }),
+        count: n ? nT(n) + ' markiert' : 'Nichts markiert', has: n > 0, allLabel: allOn ? 'Keine' : 'Alle sichtbaren (' + visIds.length + ')',
+        all: () => { const nid = {}; if (!allOn) visIds.forEach(id => { nid[id] = true; }); setM({ ids: nid, menu: null }); },
+        acts: [act('bucket', 'Bucket ▾'), act('person', 'Person ▾'), act('prio', 'Priorität ▾'), act('due', 'Fällig ▾'),
+          { label: '✓ Erledigt', go: () => { let k = 0; tasks().forEach(x => { if (!this.isDone(x)) { this.toggleDone(x.id); k++; } }); fertig(k ? nT(k) + ' erledigt.' : 'Alle markierten waren schon erledigt.'); }, openA: 'false', ring: t.border, fg: t.text, bg: t.surface },
+          act('del', '🗑 Löschen', RED)],
+        menuOpen: !!menu, menuTitle: menu ? MENUS[menu][0] : '', opts: menu ? MENUS[menu][1] : [], isDue: menu === 'due',
+        setDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) setDue(v); } };
+    })();
+    const mv = { ...mvQa, ...mvF, ...mvG, bulk: mvBulk,
       tabs: mvTabsK.map(k => ({ label: MV_ALL[k][0], icon: MV_ALL[k][1], sel: mvView === k ? 'true' : 'false', bg: mvView === k ? t.surface : 'transparent', fg: mvView === k ? t.text : t.muted, sh: mvView === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: mvSet(k) })),
       is: { eisen: mvView === 'eisen', liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
         gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace', rel: mvView === 'rel' },
