@@ -12,6 +12,7 @@ Kommt jemand neu in ein Projekt (oder zu meinem Projekt hinzu), bekommt der Betr
 import json
 import sys
 
+import abo
 import db
 import regeln
 
@@ -166,7 +167,7 @@ def _zuweisung_und_erwaehnung(cur, user, typ, oid, pk, daten, alt, neu_msg):
                 if pk:
                     if p['id'] not in mitglieder(cur, pk):
                         r = cur.execute('SELECT rolle FROM projekt_mitglied WHERE projekt = ? AND benutzer_id = ?', pk, user['id']).fetchone()
-                        if r and r[0] in ('Owner', 'Bearbeiter'):
+                        if r and r[0] in ('Owner', 'Bearbeiter') and abo.darf_teilen(cur, pk):
                             mitglied_dazu(cur, pk, p['id'], 'Bearbeiter')
                             _pmem_ergaenzen(cur, pk, p['id'], 'Bearbeiter')
                     pr = cur.execute("SELECT daten FROM objekte WHERE typ = 'proj' AND id = ? AND bereich = ''", pk).fetchone()
@@ -252,6 +253,7 @@ def push(user, changes):
     neu_msg = []  # neue Nachrichten -> nach dem Speichern auch per Mail
     import webhooks
     hk = webhooks.Sammler()  # Ereignisse für Teams/Slack/… -> nach dem Speichern
+    abo_cache = {}
     with db.tx() as cur:
         meine = projekte_von(cur, user['id'])
         mein_bereich = bereich_von(cur, user['id'])
@@ -306,6 +308,11 @@ def push(user, changes):
                 z = 0
                 if hat_alt and not gel and alt is not None and 'vorher' in ch:
                     daten, z = zusammenfuehren(ch.get('vorher'), alt, daten)
+                # Abo: Projekte teilen nur mit Firmen-Tarif; abgelaufen -> geteilte Projekte schreibgeschützt
+                grund = abo.push_grund(cur, user, typ, projekt or (row[4] if row else None), daten, abo_cache)
+                if grund:
+                    ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
+                    continue
                 # Geschäftsregeln (Termin-Toleranz, Leitungsentscheidungen, Mitglieder, Projektplan)
                 grund = regeln.pruefen(cur, user, typ, oid, projekt or (row[4] if row else None), daten, alt, hat_alt)
                 if grund:

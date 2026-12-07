@@ -70,6 +70,20 @@ docker compose up -d --build
 - Nachrichten (Posteingang, Glocke) sieht nur Empfänger und Absender (Server prüft).
 - Jede Änderung steht mit Benutzer und Zeit in `verlauf`.
 
+## Abo (Paddle)
+
+Tarife: **Kostenlos** (Privatperson, nichts teilen), **Team** und **Business** (nur Firmen, Projekte teilen; Business zusätzlich Firmen-SSO). Jede neue Firma testet 30 Tage, ohne automatische Umstellung. Läuft Testphase oder Abo ab, sind geteilte Projekte schreibgeschützt (lesen und exportieren geht). Auf eigenen Servern bleibt `abo = 0`: dann gilt nichts davon.
+
+Einrichten (erst Sandbox, dann live):
+1. Paddle-Konto anlegen (sandbox-vendors.paddle.com), unter *Catalog* ein Produkt „Engineering Cockpit“ mit vier Preisen (Team/Business, monatlich/jährlich, je Platz, Steuer „exklusiv“).
+2. *Developer tools › Authentication*: API-Schlüssel (Rechte: Transaktionen, Abos, Kunden, Kundenportal) und Client-Token anlegen.
+3. *Checkout › Checkout settings*: Standard-Zahlungsadresse `https://<server>/abo/kasse`; die Domain unter *Website approval* freigeben lassen.
+4. *Developer tools › Notifications*: Ziel `https://<server>/api/v1/abo/paddle`, Ereignisse `subscription.*`; das Geheimnis kopieren.
+5. In Render setzen: `COCKPIT_PADDLE_API_KEY`, `COCKPIT_PADDLE_CLIENT_TOKEN`, `COCKPIT_PADDLE_WEBHOOK_SECRET`, `COCKPIT_PADDLE_PREISE` (`team_monat=pri_…, team_jahr=pri_…, business_monat=pri_…, business_jahr=pri_…`), dann `COCKPIT_ABO=1`.
+6. Test mit Paddle-Testkarte `4242 4242 4242 4242`. Für live: `COCKPIT_PADDLE_UMGEBUNG=live` und die Live-Schlüssel und -Preise eintragen.
+
+Bestehende Firmen bekommen beim ersten Start nach dem Update eine Testphase von 30 Tagen.
+
 ## Passwort vergessen
 
 Solange kein Mailversand angebunden ist (kommt mit Microsoft Graph), läuft es über die Admins:

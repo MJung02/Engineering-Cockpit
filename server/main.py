@@ -22,6 +22,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 
+import abo  # noqa: E402
 import auth  # noqa: E402
 import db  # noqa: E402
 import datenschutz  # noqa: E402
@@ -172,7 +173,7 @@ def abmelden(request: Request, resp: Response):
 @app.get('/api/v1/auth/ich')
 def ich(u=Depends(current_user)):
     return {'benutzer': auth.user_public(u), 'freigeber': freigeber(u),
-            'firma_gruenden': db.get_setting('firmen_selbst', '0') == '1' or auth.ist_hauptadmin(u)}
+            'firma_gruenden': db.get_setting('firmen_selbst', '0') == '1' or abo.an() or auth.ist_hauptadmin(u)}
 
 
 @app.post('/api/v1/auth/passwort')
@@ -445,6 +446,8 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
                     raise HTTPException(403, 'Einladen in ein Projekt dürfen nur dessen Mitglieder.')
                 # Projekt gerade erst angelegt und noch nicht beim Server: wer den Link erstellt, ist Owner
                 store.mitglied_dazu(cur, body['projekt'], u['id'], 'Owner')
+            if not abo.darf_teilen(cur, body['projekt']):
+                raise HTTPException(403, abo.NICHT_TEILEN)
     want = body.get('code')
     if want and (not isinstance(want, str) or not 6 <= len(want) <= 64 or not all(c.isalnum() or c in '-_' for c in want) or auth.get_invite(want)):
         want = None
@@ -473,11 +476,17 @@ def einladung_annehmen(code: str, u=Depends(current_user)):
         if u.get('firma_id') and u['firma_id'] != inv['firma_id']:
             raise HTTPException(409, 'Du gehörst schon zu einer anderen Firma. Bitte dort austreten oder einen Admin fragen.')
         if u.get('firma_id') != inv['firma_id']:
+            with db.tx() as cur:
+                if not abo.plaetze_frei(cur, inv['firma_id']):
+                    raise HTTPException(409, 'Alle gebuchten Plätze der Firma sind belegt. Bitte einen Firmen-Admin, unter Profil › Firma Plätze dazuzubuchen.')
             firmen.zuordnen(u['id'], inv['firma_id'], 'mitglied'); auth.use_invite(inv['code'])
         f = firmen.hole(inv['firma_id'])
         return {'ok': True, 'firma': f['name'] if f else ''}
     if not inv['projekt']:
         return {'ok': True}
+    with db.tx() as cur:
+        if u['id'] not in store.mitglieder(cur, inv['projekt']) and not abo.darf_teilen(cur, inv['projekt']):
+            raise HTTPException(403, 'Dieses Projekt kann gerade niemanden aufnehmen: Testphase oder Abo der Firma ist abgelaufen.')
     if store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter'):
         auth.use_invite(inv['code'])
     return {'ok': True, 'projekt': {'key': inv['projekt'], 'rolle': inv['projekt_rolle'] or 'Bearbeiter'}}
@@ -913,6 +922,9 @@ def firma_sso(u=Depends(firma_admin)):
 
 @app.post('/api/v1/firma/sso')
 def firma_sso_setzen(body: dict = Body(...), u=Depends(firma_admin)):
+    with db.tx() as cur:
+        if not abo.darf(cur, u['id'], 'sso'):
+            raise HTTPException(403, 'Die Anmeldung mit dem Firmenkonto gibt es im Tarif Business.')
     return sso.speichern(body, u['firma_id'])
 
 
@@ -954,7 +966,7 @@ def admin_firmen(u=Depends(admin_user)):
 def firma_gruenden(body: dict = Body(...), u=Depends(current_user)):
     """Selbstbedienung: Eine Privatperson legt einen Firmenbereich an und wird dessen Admin.
     Domains (für Microsoft-SSO) bestätigt danach der Haupt-Admin der Plattform."""
-    if db.get_setting('firmen_selbst', '0') != '1' and not auth.ist_hauptadmin(u):
+    if db.get_setting('firmen_selbst', '0') != '1' and not abo.an() and not auth.ist_hauptadmin(u):
         raise HTTPException(403, 'Firmenbereiche legt auf dieser Plattform der Betreiber an. Bitte dort anfragen.')
     if u.get('firma_id'):
         raise HTTPException(400, 'Du gehörst schon zu einer Firma.')
@@ -1304,6 +1316,49 @@ WURZEL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 @app.get('/von-jira', response_class=HTMLResponse)
 def von_jira():
     return FileResponse(os.path.join(SEITEN, 'von_jira.html'), media_type='text/html; charset=utf-8', headers={'Cache-Control': 'public, max-age=300'})
+
+
+# ---------- Abo (Paddle) ----------
+
+def _abo(fn, *a):
+    try:
+        return fn(*a)
+    except abo.AboFehler as e:
+        raise HTTPException(e.code, e.text)
+
+
+@app.get('/api/v1/abo')
+def abo_info(u=Depends(current_user)):
+    return abo.info(u)
+
+
+@app.post('/api/v1/abo/kasse')
+def abo_kasse(body: dict = Body(...), u=Depends(current_user)):
+    return _abo(abo.kasse, u, body)
+
+
+@app.post('/api/v1/abo/aendern')
+def abo_aendern(body: dict = Body(...), u=Depends(current_user)):
+    return _abo(abo.aendern, u, body)
+
+
+@app.post('/api/v1/abo/portal')
+def abo_portal(u=Depends(current_user)):
+    return _abo(abo.portal, u)
+
+
+@app.post('/api/v1/abo/paddle')
+async def abo_paddle(request: Request):
+    """Webhook von Paddle (subscription.*), signiert mit dem Webhook-Geheimnis."""
+    roh = await request.body()
+    return _abo(abo.webhook, roh, request.headers.get('paddle-signature'))
+
+
+@app.get('/abo/kasse', response_class=HTMLResponse)
+def abo_kasse_seite():
+    """Standard-Zahlungsadresse in Paddle: Paddle.js öffnet die Kasse für ?_ptxn=… (eigene Seite, nicht in der App)."""
+    with open(os.path.join(SEITEN, 'kasse.html'), encoding='utf-8') as f:
+        return HTMLResponse(abo.kasse_seite(f.read()), headers={'Cache-Control': 'no-store'})
 
 
 @app.get('/jira')

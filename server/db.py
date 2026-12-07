@@ -168,6 +168,17 @@ SCHEMA = [
     """CREATE UNIQUE INDEX IF NOT EXISTS ix_api_schluessel_hash ON api_schluessel(hash)""",
     # Einwilligung in Datenschutzerklärung und Nutzungsbedingungen (Zeitpunkt, Nachweis nach Art. 7 Abs. 1 DSGVO)
     """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS zustimmung_am TIMESTAMP NULL""",
+    # Abo je Firma (Paddle): Testphase ab Anlage, danach Tarif aus dem Paddle-Abo (siehe abo.py)
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS test_bis TIMESTAMP NULL DEFAULT (jetzt_utc() + INTERVAL '30 days')""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS tarif VARCHAR(20) NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS abo_status VARCHAR(20) NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS abo_zyklus VARCHAR(10) NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS abo_bis TIMESTAMP NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS abo_kuendigung TIMESTAMP NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS abo_stand TIMESTAMP NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS plaetze INT NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS paddle_kunde VARCHAR(60) NULL""",
+    """ALTER TABLE firma ADD COLUMN IF NOT EXISTS paddle_abo VARCHAR(60) NULL""",
 ]
 
 

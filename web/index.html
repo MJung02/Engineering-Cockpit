@@ -1114,6 +1114,27 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                   <input type="text" aria-label="Name der Firma" placeholder="Name der Firma, z. B. Muster Anlagenbau GmbH" value="{{fgr.wert}}" onInput="{{fgr.setWert}}" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; max-width: 420px">
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><button onClick="{{fgr.go}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Firmenbereich anlegen</button><span role="status" style="font-size: 13px; color: #B42318">{{fgr.msg}}</span></div>
                 </sc-if>
+                <sc-if value="{{abv.zeigen}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid {{t.border}}">
+                  <b style="font-size: 15px">{{abv.titel}}</b>
+                  <span style="font-size: 13px; color: {{t.muted}}">{{abv.text}}</span>
+                  <sc-if value="{{abv.hatWarn}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; font-weight: 600; color: #B42318">{{abv.warn}}</div></sc-if>
+                  <sc-if value="{{abv.nurLesen}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: {{t.muted}}">Tarif und Rechnungen verwalten die Firmen-Admins.</span></sc-if>
+                  <sc-if value="{{abv.kasseFehlt}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: {{t.muted}}">Die Tarife sind bald buchbar. Bis dahin läuft eure Testphase wie angegeben.</span></sc-if>
+                  <sc-if value="{{abv.buchen}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 10px">
+                    <div role="group" aria-label="Tarif" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{abv.tarife}}" as="abt" hint-placeholder-count="2"><button onClick="{{abt.go}}" aria-pressed="{{abt.pressed}}" style="padding: 6px 12px; border-radius: 999px; border: 2px solid {{abt.ring}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{abt.label}}</button></sc-for></div>
+                    <div role="group" aria-label="Abrechnung" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{abv.zyklen}}" as="abz" hint-placeholder-count="2"><button onClick="{{abz.go}}" aria-pressed="{{abz.pressed}}" style="padding: 6px 12px; border-radius: 999px; border: 2px solid {{abz.ring}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{abz.label}}</button></sc-for></div>
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px">Plätze (Personen in der Firma)<input type="number" min="1" max="1000" aria-label="Anzahl Plätze" value="{{abv.plaetze}}" onChange="{{abv.setPlaetze}}" style="width: 84px; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
+                    <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 13px"><button onClick="{{abv.toggleU}}" role="checkbox" aria-checked="{{abv.unternehmer}}" aria-label="Ich bestelle für eine Firma" style="flex-shrink: 0; width: 22px; height: 22px; border-radius: 5px; border: 2px solid {{t.strong}}; background: {{t.surface}}; color: {{accent}}; font-weight: 800; line-height: 1; padding: 0; cursor: pointer">{{abv.unternehmerZeichen}}</button><span>Ich bestelle für eine Firma (als Unternehmer). Es gelten die <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>; Verkäufer und Rechnungssteller ist Paddle.</span></div>
+                    <div><button onClick="{{abv.kasse}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Zur Kasse</button></div>
+                  </div></sc-if>
+                  <sc-if value="{{abv.verwalten}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px">Plätze<input type="number" min="1" max="1000" aria-label="Anzahl Plätze" value="{{abv.plaetze}}" onChange="{{abv.setPlaetze}}" style="width: 84px; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
+                    <button onClick="{{abv.aendern}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Plätze ändern</button>
+                    <sc-for list="{{abv.wechsel}}" as="abw" hint-placeholder-count="1"><button onClick="{{abw.go}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{abw.label}}</button></sc-for>
+                    <button onClick="{{abv.portal}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Rechnungen, Zahlungsart, Kündigen ↗</button>
+                  </div></sc-if>
+                  <span role="status" style="font-size: 13px; color: {{t.muted}}">{{abv.msg}}</span>
+                </div></sc-if>
               </section></sc-if>
               <sc-if value="{{pcat.is.ki}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
                 <h2 style="margin: 0; font-size: 16px">Kalender und KI-Assistent</h2>
@@ -7558,9 +7579,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-12-06_0957"></script>
-<script src="app.js?v=2026-12-06_0957"></script>
-<script src="sync.js?v=2026-12-06_0957"></script>
-<script src="boot.js?v=2026-12-06_0957"></script>
+<script src="dc-runtime.js?v=2026-12-07_0656"></script>
+<script src="app.js?v=2026-12-07_0656"></script>
+<script src="sync.js?v=2026-12-07_0656"></script>
+<script src="boot.js?v=2026-12-07_0656"></script>
 </body>
 </html>

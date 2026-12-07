@@ -50,6 +50,16 @@ _DEFAULTS = {
     'smtp_absender': '',
     # Zeitzone für Ruhezeit und Tagesübersicht
     'zeitzone': 'Europe/Berlin',
+    # Abo (Paddle als Wiederverkäufer): 1 = Tarife gelten (Projekte teilen nur in Firmen mit Team/Business/Testphase).
+    # 0 = alles frei (eigener Server im Firmennetz). Schlüssel nur als Umgebungsvariable setzen, nie ins Repository.
+    'abo': '0',
+    'abo_testtage': '30',
+    'paddle_umgebung': 'sandbox',
+    'paddle_api_key': '',
+    'paddle_client_token': '',
+    'paddle_webhook_secret': '',
+    # Preis-IDs aus Paddle: team_monat=pri_…, team_jahr=pri_…, business_monat=pri_…, business_jahr=pri_…
+    'paddle_preise': '',
     'secret': '',
 }
 

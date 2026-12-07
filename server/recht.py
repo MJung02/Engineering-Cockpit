@@ -61,7 +61,7 @@ Wer für welche Daten verantwortlich ist, hängt davon ab, wie du das Cockpit nu
 - Inhalte: Projekte, Aufgaben, Termine, Kommentare, Dateien, Nachrichten, Abwesenheiten und alles, was du sonst im Cockpit anlegst.
 - Zustimmung: Zeitpunkt, zu dem du dieser Erklärung und den Nutzungsbedingungen zugestimmt hast.
 - Support und Feedback: was du uns schreibst, und deine Kontaktdaten für die Antwort.
-- Abrechnung (nur bei bezahlten Tarifen): Rechnungsempfänger, Rechnungsadresse, ggf. USt-IdNr., Tarif, Zahlungsstatus. Kartendaten und Kontodaten erfasst ausschließlich unser Zahlungsdienstleister [Name]; wir sehen sie nicht.
+- Abrechnung (nur bei bezahlten Tarifen): Tarif, Zahl der Plätze, Laufzeit, Zahlungsstatus sowie Kunden- und Abo-Nummer bei Paddle. Rechnungsadresse, USt-IdNr. und Zahlungsdaten (Karte, PayPal) erfasst Paddle selbst; Zahlungsdaten sehen wir nie.
 
 ### Was automatisch anfällt
 - Anmeldung: ein Sitzungs-Cookie. Ohne „Angemeldet bleiben“ endet die Sitzung mit dem Browser, spätestens nach 12 Stunden; mit Häkchen nach 14 Tagen. Beim Abmelden wird sie sofort ungültig.
@@ -100,9 +100,9 @@ Zusammenfassungen, Protokolle, Vorschläge und Antwortentwürfe erstellt ein Spr
 - Render Services, Inc. – Betrieb der Anwendung, Rechenzentrum Frankfurt am Main.
 - Neon Inc. – Datenbank, Rechenzentrum in der EU.
 - [E-Mail-Dienst] – Versand von Einladungen, Passwort-Links und Benachrichtigungen.
-- [Zahlungsdienstleister] – Zahlungsabwicklung bei bezahlten Tarifen.
 - GitHub, Inc. – Bereitstellung der Installationsdateien der Desktop-App (ohne Kontodaten).
 Neue Dienstleister kündigen wir Firmenkunden mindestens 30 Tage vorher an (siehe AVV).
+- Paddle.com Market Ltd, London (Vereinigtes Königreich, mit Angemessenheitsbeschluss der EU-Kommission): Bezahlte Tarife verkauft Paddle als unser Wiederverkäufer (Merchant of Record). Paddle ist für Bestellung, Zahlung, Rechnung und Umsatzsteuer selbst verantwortlich und erhebt dafür Name, E-Mail-Adresse, Rechnungsadresse, USt-IdNr. und Zahlungsdaten; es gilt die Datenschutzerklärung von Paddle. Wir übermitteln Paddle nur die Kennung deiner Firma, damit die Buchung ihr zugeordnet wird.
 - Von euch angebundene Dienste: Richtet eine Projektleitung Benachrichtigungen an Microsoft Teams, Slack, Discord, Google Chat oder einen eigenen Webhook ein, schicken wir dorthin die gewählten Ereignisse (z. B. Aufgabentitel, Kennung, Kommentartext, Name der handelnden Person, Release-Notes). Diese Weitergabe veranlasst ihr selbst; für den Zieldienst gelten dessen Bedingungen.
 - Behörden: nur, wenn ein Gesetz uns dazu verpflichtet. Firmenkunden informieren wir darüber, soweit das erlaubt ist.
 - Unternehmensübergang: Bei Verkauf oder Fusion gehen Daten nur unter Wahrung dieser Erklärung über; wir informieren dich vorher.
@@ -116,7 +116,7 @@ Verbindungen sind verschlüsselt (HTTPS). Passwörter speichern wir nur als Hash
 
 ## 9. Wie lange wir Daten speichern
 - Konto und Inhalte (Privatkonto, kostenloser Tarif): solange dein Konto besteht. Löschst du es, entfernen wir deine privaten Daten sofort. Was du mit anderen geteilt hast, bleibt deren Projekt erhalten; dein Name wird dort durch „Gelöschte Person“ ersetzt.
-- Bezahlte Tarife (Team, Business): Nach Vertragsende hat die Firma 30 Tage Zeit, ihre Daten zu exportieren. Danach löschen wir die Inhalte der Firma.
+- Bezahlte Tarife (Team, Business): Nach Vertragsende bleiben mit anderen geteilte Projekte 30 Tage lesbar und exportierbar; danach können wir sie löschen. Abrechnungsdaten bewahrt Paddle nach den Aufbewahrungspflichten des Handels- und Steuerrechts auf.
 - Datensicherungen: werden nach [7] Tagen überschrieben; bis dahin sind gelöschte Daten dort noch enthalten, aber nicht mehr in Benutzung.
 - Gelöschte Aufgaben und Projekte: liegen [30] Tage im Papierkorb und lassen sich wiederherstellen, danach werden sie endgültig gelöscht.
 - Rechnungen und Buchungsbelege: 10 Jahre (§ 147 AO, § 257 HGB).
@@ -156,11 +156,10 @@ Anbieter des Engineering Cockpit ist [Name bzw. Firma] (siehe Impressum). Diese 
 - Wir entwickeln das Cockpit weiter. Funktionen können sich ändern; wesentliche Einschränkungen bezahlter Funktionen kündigen wir mindestens 4 Wochen vorher an.
 
 ## 3. Tarife
-- Kostenlos: für Privatpersonen und kleine Teams, Umfang laut Preisseite. Ohne Gewähr einer bestimmten Verfügbarkeit.
-- Team und Business: für Firmen, Preis pro Nutzer und Monat bzw. Jahr und Leistungsumfang laut Preisseite [z. B. Business mit Firmenanmeldung (SSO), erweiterten Admin-Rechten und Verfügbarkeitszusage].
-- Testphase: Bezahlte Tarife kannst du [30] Tage kostenlos testen. Die Testphase endet automatisch und wird nur zu einem bezahlten Tarif, wenn du ausdrücklich bestellst.
-- Preise verstehen sich für Verbraucher einschließlich, für Unternehmer zuzüglich gesetzlicher Umsatzsteuer.
-- Abrechnung im Voraus für den gewählten Zeitraum über [Zahlungsdienstleister]. Ändert sich die Zahl der Nutzer, rechnen wir anteilig ab.
+- Kostenlos: für Privatpersonen, eigene Projekte ohne Freigabe an andere. Ohne Gewähr einer bestimmten Verfügbarkeit.
+- Team und Business: nur für Firmen (Unternehmer im Sinne von § 14 BGB). Projekte mit anderen teilen, auch mit Personen anderer Firmen, die dafür nichts zahlen. Business zusätzlich mit Anmeldung über das Firmenkonto (SSO). Preis pro Platz und Monat bzw. Jahr laut Preisseite. Ein Platz ist eine Person der Firma.
+- Testphase: Jede neue Firma kann Team und Business 30 Tage kostenlos testen. Die Testphase endet automatisch und wird nur zu einem bezahlten Tarif, wenn ein Firmen-Admin ausdrücklich bestellt.
+- Bestellung und Abrechnung: Bezahlte Tarife kaufst du bei Paddle.com Market Ltd, unserem Wiederverkäufer (Merchant of Record). Paddle stellt die Rechnung, zieht die Zahlung ein und führt die Umsatzsteuer ab; für den Kauf gelten zusätzlich die Bedingungen von Paddle. Preise verstehen sich zuzüglich gesetzlicher Umsatzsteuer. Abrechnung im Voraus für den gewählten Zeitraum; ändert die Firma Plätze oder Tarif, wird anteilig sofort verrechnet.
 
 ## 4. Konto
 - Du brauchst ein Konto mit echter E-Mail-Adresse. Halte dein Passwort geheim und nutze „Angemeldet bleiben“ nicht an fremden oder geteilten Rechnern. Für Handlungen über dein Konto bist du verantwortlich.
@@ -173,12 +172,12 @@ Anbieter des Engineering Cockpit ist [Name bzw. Firma] (siehe Impressum). Diese 
 - Du kannst deine Daten jederzeit unter Profil › Meine Daten herunterladen.
 
 ## 6. Verbraucher: Widerrufsrecht
-Schließt du als Verbraucher einen bezahlten Tarif ab, kannst du ihn innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. [Widerrufsbelehrung und Muster-Widerrufsformular einfügen.]
+Bezahlte Tarife gibt es nur für Firmen; Verbraucher nutzen den kostenlosen Tarif, für den kein Widerrufsrecht nötig ist. Sollte doch ein Verbraucher bestellen, gilt sein gesetzliches Widerrufsrecht von 14 Tagen gegenüber Paddle. [Widerrufsbelehrung prüfen lassen.]
 
 ## 7. Laufzeit, Kündigung und Daten nach Vertragsende
 - Kostenlos: Du beendest die Nutzung jederzeit, indem du dein Konto löschst.
-- Team und Business: Monatstarife sind zum Ende des Monats, Jahrestarife zum Ende des Vertragsjahres kündbar; ohne Kündigung verlängern sie sich um denselben Zeitraum. Verbraucher können nach Ablauf der ersten Laufzeit jederzeit mit einer Frist von einem Monat kündigen.
-- Nach Vertragsende fällt die Firma in den kostenlosen Tarif zurück. Was über dessen Umfang hinausgeht, bleibt 30 Tage lesbar und exportierbar und wird danach gelöscht.
+- Team und Business: Monatstarife sind zum Ende des Monats, Jahrestarife zum Ende des Vertragsjahres kündbar; ohne Kündigung verlängern sie sich um denselben Zeitraum. Kündigen geht jederzeit im Cockpit unter Profil › Firma › „Rechnungen, Zahlungsart, Kündigen“.
+- Nach Vertragsende oder Testphase fällt die Firma in den kostenlosen Tarif zurück. Mit anderen geteilte Projekte bleiben 30 Tage lesbar und exportierbar, aber schreibgeschützt; danach können wir sie löschen. Eigene Projekte bleiben.
 - Wir können Konten bei schwerem Verstoß gegen diese Bedingungen sperren oder kündigen; im Regelfall nach vorheriger Warnung.
 
 ## 8. Haftung
@@ -253,7 +252,6 @@ Es gilt Art. 82 DSGVO; im Übrigen die Haftungsregeln der Nutzungsbedingungen. B
 - Render Services, Inc., San Francisco (USA) – Betrieb der Anwendung – Rechenzentrum Frankfurt am Main (EU)
 - Neon Inc., San Francisco (USA) – Datenbank (PostgreSQL) – Rechenzentrum in der EU
 - [E-Mail-Dienst] – Versand von Benachrichtigungen – [Ort]
-- [Zahlungsdienstleister] – Zahlungsabwicklung (nur Abrechnungsdaten) – [Ort]
 
 Stand: [Datum]
 """

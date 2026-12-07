@@ -141,12 +141,13 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer a{color:var(--m)}
 
 <section id="preise">
   <h2>Preise</h2>
-  <p class="sub">Ein Preis je Nutzer, alles inklusive, keine Zusatz-Apps. Die Preise für Team und Business veröffentlichen wir in Kürze. Bis dahin ist alles kostenlos nutzbar.</p>
+  <p class="sub">Ein Preis je Nutzer, alles inklusive, keine Zusatz-Apps. Team und Business sind für Firmen und 30 Tage kostenlos zu testen; die Testphase endet von selbst, ohne Zahlungsdaten. Die Preise veröffentlichen wir in Kürze.</p>
   <div class="preis">
-    <div class="f"><b>Kostenlos</b><span>Für Einzelne und kleine Teams. Alle Grundfunktionen, Import aus Jira, Git-Anbindung.</span></div>
-    <div class="f"><b>Team</b><span>Für Teams und Abteilungen. Preis folgt.</span></div>
-    <div class="f"><b>Business</b><span>Für Firmen: Anmeldung mit Microsoft Entra ID, Firmenverwaltung, Vertrag zur Auftragsverarbeitung. Preis folgt.</span></div>
+    <div class="f"><b>Kostenlos</b><span>Für dich allein: eigene Projekte, alle Ansichten, Import aus Jira, Git-Anbindung. Projekte teilen geht in den Firmen-Tarifen.</span></div>
+    <div class="f"><b>Team</b><span>Für Firmen: Projekte mit Kollegen teilen, auch mit Partnerfirmen und Zulieferern (die zahlen nichts). Abwesenheiten, Organigramm, Freigabewege. Preis folgt.</span></div>
+    <div class="f"><b>Business</b><span>Alles aus Team, dazu Anmeldung mit dem Firmenkonto (Microsoft Entra ID). Preis folgt.</span></div>
   </div>
+  <p class="hint">Abrechnung über unseren Wiederverkäufer Paddle: Rechnung mit ausgewiesener Umsatzsteuer, Zahlung per Karte oder PayPal, monatlich oder jährlich.</p>
 </section>
 
 <section id="fragen">
@@ -154,7 +155,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer a{color:var(--m)}
   <details><summary>Bleiben unsere Jira-Kennungen erhalten?</summary><p>Ja. „PLC-142“ heißt danach weiterhin „PLC-142“, das Projektkürzel wird aus den Kennungen übernommen. Branch-Namen und Commit-Nachrichten passen deshalb weiter.</p></details>
   <details><summary>Was passiert mit Jira während des Tests?</summary><p>Nichts. Der Import liest nur die exportierte CSV-Datei. Ihr könnt ein Projekt parallel im Cockpit ausprobieren und danach entscheiden.</p></details>
   <details><summary>Was wird nicht übernommen?</summary><p>Anhänge, eigene Workflows und Felder von Marketplace-Apps. Sprint-Namen und Unteraufgaben-Bezüge landen als Text in der Beschreibung. Nach dem Import zeigt das Cockpit, was ihm aufgefallen ist.</p></details>
-  <details><summary>Kommen wir wieder raus?</summary><p>Ja. Aufgaben lassen sich jederzeit als Excel exportieren, über die REST-API holt ihr alles ab. Nach einer Kündigung bleiben 30 Tage zum Exportieren.</p></details>
+  <details><summary>Kommen wir wieder raus?</summary><p>Ja. Aufgaben lassen sich jederzeit als Excel exportieren, über die REST-API holt ihr alles ab. Nach einer Kündigung bleiben geteilte Projekte 30 Tage lesbar und exportierbar.</p></details>
   <details><summary>Wo liegen die Daten?</summary><p>Anwendung in Frankfurt am Main, Datenbank in der EU. Wer es ganz im eigenen Haus will, betreibt das Cockpit selbst mit Docker. Für Firmen gibt es einen <a href="/avv">Vertrag zur Auftragsverarbeitung</a>.</p></details>
   <details><summary>Wir haben mehrere Jira-Projekte. Geht das?</summary><p>Ja, ein Export je Projekt. Personen, die schon im Cockpit sind, werden über den Namen zugeordnet.</p></details>
 </section>

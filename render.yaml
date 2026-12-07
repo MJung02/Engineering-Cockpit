@@ -25,3 +25,16 @@ services:
         value: /tmp/cockpit-daten
       - key: COCKPIT_RELEASE_TOKEN
         sync: false            # Lese-Token für die Desktop-Downloads aus dem privaten Repo (GitHub › Fine-grained token › Contents: read)
+      # Abo über Paddle (Anleitung: docs/BETRIEB.md › Abo). COCKPIT_ABO=1 schaltet die Tarife scharf.
+      - key: COCKPIT_ABO
+        value: "0"
+      - key: COCKPIT_PADDLE_UMGEBUNG
+        value: sandbox         # live, sobald Paddle das Konto freigegeben hat
+      - key: COCKPIT_PADDLE_API_KEY
+        sync: false
+      - key: COCKPIT_PADDLE_CLIENT_TOKEN
+        sync: false
+      - key: COCKPIT_PADDLE_WEBHOOK_SECRET
+        sync: false
+      - key: COCKPIT_PADDLE_PREISE
+        sync: false            # team_monat=pri_…, team_jahr=pri_…, business_monat=pri_…, business_jahr=pri_…

@@ -1054,6 +1054,66 @@ function ecFirmaVals(app) {
   };
 }
 
+// ---------- Profil › Firma › Abo (Paddle): Tarif, Testphase, buchen, Plätze, Rechnungen ----------
+function ecAboVals(app) {
+  const s = app.state, h = s.aboSt || {}, set = p => app.setState({ aboSt: Object.assign({}, app.state.aboSt, p) });
+  const call = (m, p, b) => fetch('api/v1/abo' + (p || ''), { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().catch(() => ({})).then(j => [r.ok, j]));
+  const fehler = j => j.fehler || j.detail || 'Fehlgeschlagen.';
+  const laden = () => call('GET').then(([ok, j]) => set({ d: ok ? j : null, geladen: true }), () => set({ geladen: true, msg: 'Server nicht erreichbar.' }));
+  if (!h.geladen && !h.laedt) { app.state.aboSt = Object.assign({}, h, { laedt: true }); setTimeout(laden, 0); }
+  const D = h.d || {}, dat = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
+  const NAME = { team: 'Team', business: 'Business' }, ZY = { monat: 'monatlich', jahr: 'jährlich' };
+  const laeuft = !!D.abo && ['active', 'trialing', 'past_due'].includes(D.status);
+  const f = h.form || { tarif: (D.angebot || [])[0] || 'team', zyklus: (D.zyklen || [])[0] || 'monat', plaetze: '', ok: false };
+  const setF = p => set({ form: Object.assign({}, f, p), msg: '' });
+  const pill = (aktiv, label, go) => ({ label: (aktiv ? '✓ ' : '') + label, pressed: aktiv ? 'true' : 'false', ring: aktiv ? '#0F6CBD' : 'transparent', go });
+  const weiter = url => { if (url) window.location.href = url; };
+  let titel = '', text = '', warn = '';
+  if (!D.firma) {
+    titel = 'Tarif: Kostenlos';
+    text = 'Für dich allein: eigene Projekte mit allen Ansichten, Import und Git. Projekte mit anderen teilen geht in den Firmen-Tarifen Team und Business. Leg dafür einen Firmenbereich an; die ersten 30 Tage sind kostenlos und enden von selbst.';
+  } else if (D.tarif === 'test') {
+    titel = 'Tarif: Testphase · noch ' + D.testTage + (D.testTage === 1 ? ' Tag' : ' Tage');
+    text = 'Bis ' + dat(D.testBis) + ' könnt ihr alles nutzen: Projekte teilen (auch mit Partnerfirmen), Organigramm, Abwesenheiten und Anmeldung mit dem Firmenkonto. Danach bleiben geteilte Projekte lesbar, aber schreibgeschützt, bis ein Tarif gebucht ist. Es wird nichts automatisch bezahlt.';
+  } else if (D.tarif === 'frei') {
+    titel = 'Tarif: Kostenlos';
+    text = 'Testphase oder Abo sind abgelaufen. Eigene Projekte gehen weiter; geteilte Projekte sind lesbar und exportierbar, aber schreibgeschützt. Mit Team oder Business geht es sofort weiter.';
+    warn = D.status === 'canceled' ? 'Das Abo ist beendet.' : '';
+  } else {
+    titel = 'Tarif: ' + D.tarifName + ' · ' + D.plaetze + (D.plaetze === 1 ? ' Platz' : ' Plätze') + ' (' + D.mitglieder + ' belegt) · ' + (ZY[D.zyklus] || '');
+    text = D.kuendigung ? 'Gekündigt zum ' + dat(D.kuendigung) + '. Bis dahin geht alles weiter wie gewohnt.' : 'Verlängert sich am ' + dat(D.bis) + '. Rechnungen schickt Paddle, unser Wiederverkäufer, per E-Mail.';
+    warn = D.status === 'past_due' ? 'Die letzte Zahlung ist fehlgeschlagen. Paddle versucht es erneut; bitte unter „Rechnungen und Zahlungsart“ die Zahlungsart prüfen.' : '';
+  }
+  const buchen = !!D.admin && !laeuft;
+  return {
+    zeigen: !!h.geladen && !!D.an, titel, text, warn, hatWarn: !!warn, msg: h.msg || '',
+    nurLesen: !!D.firma && !D.admin, buchen: buchen && !!D.kasse, kasseFehlt: buchen && !D.kasse, verwalten: !!D.admin && laeuft,
+    tarife: (D.angebot || []).map(k => pill(f.tarif === k, NAME[k], () => setF({ tarif: k }))),
+    zyklen: (D.zyklen || []).map(k => pill(f.zyklus === k, ZY[k], () => setF({ zyklus: k }))),
+    plaetze: f.plaetze !== '' ? f.plaetze : String(Math.max(D.plaetze || 0, D.mitglieder || 1)),
+    setPlaetze: e => setF({ plaetze: e && e.target ? e.target.value : '' }),
+    unternehmer: f.ok ? 'true' : 'false', unternehmerZeichen: f.ok ? '✓' : '', toggleU: () => setF({ ok: !f.ok }),
+    kasse: () => {
+      if (!f.ok) return set({ msg: 'Bitte bestätigen, dass du für eine Firma bestellst.' });
+      set({ msg: 'Kasse wird vorbereitet …' });
+      call('POST', '/kasse', { tarif: f.tarif, zyklus: f.zyklus, plaetze: Number(f.plaetze || D.mitglieder || 1), unternehmer: true })
+        .then(([ok, j]) => (ok ? weiter(j.url) : set({ msg: fehler(j) })), () => set({ msg: 'Server nicht erreichbar.' }));
+    },
+    wechsel: (D.angebot || []).filter(k => k !== D.tarif).map(k => ({ label: 'Zu ' + NAME[k] + ' wechseln', go: () => {
+      if (!window.confirm('Zu ' + NAME[k] + ' wechseln? Der Unterschied wird anteilig sofort verrechnet.')) return;
+      call('POST', '/aendern', { tarif: k }).then(([ok, j]) => (ok ? set({ d: j, msg: '✓ Tarif gewechselt.' }) : set({ msg: fehler(j) })));
+    } })),
+    aendern: () => {
+      const n = Number(f.plaetze || D.plaetze);
+      if (!(n >= 1)) return set({ msg: 'Bitte eine Zahl ab 1 eingeben.' });
+      if (n === D.plaetze) return set({ msg: 'Die Zahl der Plätze ist unverändert.' });
+      if (!window.confirm('Auf ' + n + ' Plätze ändern? Der Unterschied wird anteilig sofort verrechnet.')) return;
+      call('POST', '/aendern', { plaetze: n }).then(([ok, j]) => (ok ? set({ d: j, form: Object.assign({}, f, { plaetze: '' }), msg: '✓ Jetzt ' + j.plaetze + ' Plätze.' }) : set({ msg: fehler(j) })));
+    },
+    portal: () => { set({ msg: 'Kundenportal wird geöffnet …' }); call('POST', '/portal').then(([ok, j]) => (ok ? weiter(j.url) : set({ msg: fehler(j) }))); }
+  };
+}
+
 // ---------- Projekte › Import: ganzes Projekt aus MS Project (XML) oder Jira (CSV) ----------
 function ecFremdVals(app) {
   const s = app.state, st = s.fiSt || {};
