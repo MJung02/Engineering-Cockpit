@@ -1,4 +1,4 @@
-"""Abo (Paddle): Teilen nur mit Firmen-Tarif, Testphase, Schreibschutz nach Ablauf, Plätze, Kasse, Webhook, Business-SSO."""
+"""Abo (Paddle): Free, Pro, Pro Plus (Person), Business und Testphase (Firma); Grenzen, Schreibschutz, Kasse, Webhook."""
 import hashlib
 import hmac
 import json
@@ -12,13 +12,13 @@ from config import CFG
 from conftest import neuer_nutzer
 
 AUFRUFE = []
+PREISE = 'pro_monat=pri_pm, pro_jahr=pri_pj, proplus_monat=pri_ppm, proplus_jahr=pri_ppj, business_monat=pri_bm, business_jahr=pri_bj'
 
 
 @pytest.fixture(autouse=True)
 def abo_an(monkeypatch):
     AUFRUFE.clear()
-    for k, v in {'abo': '1', 'paddle_api_key': 'pdl_test', 'paddle_client_token': 'test_tok', 'paddle_webhook_secret': 'whsec',
-                 'paddle_preise': 'team_monat=pri_tm, team_jahr=pri_tj, business_monat=pri_bm'}.items():
+    for k, v in {'abo': '1', 'paddle_api_key': 'pdl_test', 'paddle_client_token': 'test_tok', 'paddle_webhook_secret': 'whsec', 'paddle_preise': PREISE}.items():
         monkeypatch.setitem(CFG, k, v)
 
     def api(methode, pfad, body=None):
@@ -42,6 +42,14 @@ def projekt(c, u, pk):
     assert not r['abgelehnt'], r
 
 
+def aufgabe(c, pk, tid):
+    return senden(c, {'typ': 'task', 'id': tid, 'projekt': pk, 'daten': {'title': tid, 'proj': 'Projekt ' + pk}})
+
+
+def mitglieder(c, pk, *leute):
+    return senden(c, {'typ': 'pmem', 'id': pk, 'daten': [[x['kuerzel'], 'Owner' if i == 0 else 'Bearbeiter'] for i, x in enumerate(leute)]})
+
+
 def firma(name):
     c, u = neuer_nutzer(name)
     r = c.post('/api/v1/firma/gruenden', json={'name': name + ' GmbH'})
@@ -56,25 +64,36 @@ def signiert(ev, geheim='whsec', ts=None):
     return roh, {'Paddle-Signature': 'ts=' + ts + ';h1=' + h, 'Content-Type': 'application/json'}
 
 
-def abo_ereignis(fid, preis='pri_tm', menge=3, status='active', zeit='2026-12-07T10:00:00Z', **extra):
-    d = {'id': 'sub_' + fid, 'status': status, 'customer_id': 'ctm_' + fid, 'custom_data': {'firma_id': fid},
-         'items': [{'price': {'id': preis}, 'quantity': menge}], 'current_billing_period': {'ends_at': '2027-01-07T10:00:00Z'}}
-    d.update(extra)
-    return {'event_type': 'subscription.updated', 'occurred_at': zeit, 'data': d}
+def ereignis(ziel, preis, menge=1, status='active', zeit='2026-12-07T10:00:00Z'):
+    art, xid = ziel
+    return {'event_type': 'subscription.updated', 'occurred_at': zeit,
+            'data': {'id': 'sub_' + xid, 'status': status, 'customer_id': 'ctm_' + xid, 'custom_data': {art + '_id': xid},
+                     'items': [{'price': {'id': preis}, 'quantity': menge}], 'current_billing_period': {'ends_at': '2027-01-07T10:00:00Z'}}}
 
 
-def test_privat_teilt_nicht():
-    c, u = neuer_nutzer('Petra Privat')
+def melden(c, ev, ts=None):
+    roh, kopf = signiert(ev, ts=ts)
+    return c.post('/api/v1/abo/paddle', content=roh, headers=kopf)
+
+
+def test_free_grenzen():
+    c, u = neuer_nutzer('Fritz Free')
     _, p = neuer_nutzer('Paul Partner')
-    projekt(c, u, 'ABO1')
-    r = c.post('/api/v1/einladungen', json={'projekt': 'ABO1'})
-    assert r.status_code == 403 and 'Firmen-Tarifen' in str(r.json())
-    r = senden(c, {'typ': 'pmem', 'id': 'ABO1', 'daten': [[u['kuerzel'], 'Owner'], [p['kuerzel'], 'Bearbeiter']]})
-    assert r['abgelehnt'] == 1 and 'Firmen-Tarifen' in r['gruende'][0]
-    # eigene Arbeit geht weiter
-    assert not senden(c, {'typ': 'task', 'id': 'abo1t', 'projekt': 'ABO1', 'daten': {'title': 'Allein', 'proj': 'Projekt ABO1'}})['abgelehnt']
-    info = c.get('/api/v1/abo').json()
-    assert info['an'] and info['tarif'] == 'frei' and not info['teilen'] and not info['firma']
+    for i in range(3):
+        projekt(c, u, 'FREE%d%s' % (i, u['id'][:4]))
+    pk = 'FREE0' + u['id'][:4]
+    r = senden(c, {'typ': 'proj', 'id': 'FREE9' + u['id'][:4], 'daten': {'name': 'Viertes'}})
+    assert r['abgelehnt'] == 1 and 'höchstens 3' in r['gruende'][0]
+    r = c.post('/api/v1/einladungen', json={'projekt': pk})
+    assert r.status_code == 403 and 'allein' in str(r.json())
+    r = mitglieder(c, pk, u, p)
+    assert r['abgelehnt'] == 1 and 'Pro' in r['gruende'][0]
+    assert not aufgabe(c, pk, 'free-t1')['abgelehnt']
+    assert c.post('/api/v1/ki/aufgabe', json={'text': 'x'}).status_code == 403
+    assert c.get('/api/v1/ki/status').json()['verfuegbar'] is False
+    assert c.post('/api/v1/schluessel', json={'name': 'x'}).status_code == 403
+    i = c.get('/api/v1/abo').json()
+    assert i['tarif'] == 'frei' and i['grenzen']['personen'] == 0 and i['nutzung']['projekte'] == 3 and i['privat']['angebot'] == ['pro', 'proplus']
 
 
 def test_ohne_abo_alles_frei(monkeypatch):
@@ -82,78 +101,91 @@ def test_ohne_abo_alles_frei(monkeypatch):
     c, u = neuer_nutzer()
     projekt(c, u, 'ABO2')
     assert c.post('/api/v1/einladungen', json={'projekt': 'ABO2'}).status_code == 200
+    assert c.post('/api/v1/schluessel', json={'name': 'x'}).status_code == 200
 
 
-def test_testphase_teilen_und_ablauf():
-    c, u, fid = firma('Tina Test')
-    pc, p = neuer_nutzer('Zora Zulieferer')
-    info = c.get('/api/v1/abo').json()
-    assert info['tarif'] == 'test' and info['teilen'] and info['sso'] and 28 <= info['testTage'] <= 31
-    projekt(c, u, 'ABO3')
-    code = c.post('/api/v1/einladungen', json={'projekt': 'ABO3'}).json()['code']
-    assert pc.post('/api/v1/einladungen/' + code + '/annehmen').status_code == 200
-    assert not senden(pc, {'typ': 'task', 'id': 'abo3a', 'projekt': 'ABO3', 'daten': {'title': 'Vom Partner', 'proj': 'Projekt ABO3'}})['abgelehnt']
-    # Testphase vorbei: geteiltes Projekt schreibgeschützt (lesen geht weiter)
-    with db.tx() as cur:
-        cur.execute("UPDATE firma SET test_bis = jetzt_utc() - INTERVAL '1 day' WHERE id = ?", fid)
-    r = senden(pc, {'typ': 'task', 'id': 'abo3b', 'projekt': 'ABO3', 'daten': {'title': 'Gesperrt', 'proj': 'Projekt ABO3'}})
+def test_pro_und_pro_plus():
+    c, u = neuer_nutzer('Petra Pro')
+    leute = [neuer_nutzer('Team %d' % i)[1] for i in range(6)]
+    # Kasse für Privatpersonen: ohne Unternehmer-Bestätigung, gebucht auf die Person
+    r = c.post('/api/v1/abo/kasse', json={'tarif': 'pro', 'zyklus': 'jahr'})
+    assert r.status_code == 200, r.text
+    assert AUFRUFE[-1][2]['items'] == [{'price_id': 'pri_pj', 'quantity': 1}] and AUFRUFE[-1][2]['custom_data'] == {'benutzer_id': u['id']}
+    assert melden(c, ereignis(('benutzer', u['id']), 'pri_pj')).json()['uebernommen'] is True
+    i = c.get('/api/v1/abo').json()
+    assert i['tarif'] == 'pro' and i['privat']['laeuft'] and i['privat']['zyklus'] == 'jahr'
+    assert c.post('/api/v1/abo/kasse', json={'tarif': 'proplus'}).status_code == 409  # läuft schon
+    assert c.post('/api/v1/schluessel', json={'name': 'x'}).status_code == 200
+    projekt(c, u, 'PRO1')
+    assert not mitglieder(c, 'PRO1', u, leute[0])['abgelehnt']          # Pro: eine weitere Person
+    r = mitglieder(c, 'PRO1', u, leute[0], leute[1])
+    assert r['abgelehnt'] == 1 and 'Pro Plus' in r['gruende'][0]
+    # auf Pro Plus wechseln: bis zu 5 Personen
+    assert c.post('/api/v1/abo/aendern', json={'tarif': 'proplus'}).json()['tarif'] == 'proplus'
+    assert not mitglieder(c, 'PRO1', u, *leute[:5])['abgelehnt']
+    projekt(c, u, 'PRO2')
+    r = mitglieder(c, 'PRO2', u, leute[5])                               # gezählt über alle Projekte
+    assert r['abgelehnt'] == 1 and 'Business' in r['gruende'][0]
+    assert not mitglieder(c, 'PRO2', u, leute[0])['abgelehnt']           # schon im Team -> zählt nicht neu
+    # Abo beendet -> geteilte Projekte schreibgeschützt, bis Personen entfernt sind
+    assert melden(c, ereignis(('benutzer', u['id']), 'pri_ppm', status='canceled', zeit='2027-02-01T00:00:00Z')).json()['uebernommen']
+    r = aufgabe(c, 'PRO1', 'pro-gesperrt')
     assert r['abgelehnt'] == 1 and 'schreibgeschützt' in r['gruende'][0]
-    assert any(o['id'] == 'abo3a' for o in pc.get('/api/v1/sync?seit=0').json()['objekte'])
-    assert c.get('/api/v1/abo').json()['tarif'] == 'frei'
-    # Projektleitung entfernt den Partner -> eigenes Projekt, wieder beschreibbar
-    assert not senden(c, {'typ': 'pmem', 'id': 'ABO3', 'daten': [[u['kuerzel'], 'Owner']]})['abgelehnt']
-    assert not senden(c, {'typ': 'task', 'id': 'abo3c', 'projekt': 'ABO3', 'daten': {'title': 'Wieder allein', 'proj': 'Projekt ABO3'}})['abgelehnt']
-    # Firmen-SSO nur mit Business (oder Testphase)
-    assert c.post('/api/v1/firma/sso', json={}).status_code == 403
+    assert not mitglieder(c, 'PRO1', u)['abgelehnt'] and not mitglieder(c, 'PRO2', u)['abgelehnt']
+    assert not aufgabe(c, 'PRO1', 'pro-wieder')['abgelehnt']
 
 
-def test_kasse_webhook_plaetze():
+def test_firma_testphase_business_plaetze():
     c, u, fid = firma('Kai Kasse')
     m, _ = neuer_nutzer('Mia Mitglied')
-    assert c.post('/api/v1/abo/kasse', json={'tarif': 'team'}).status_code == 400  # Unternehmer-Bestätigung fehlt
-    assert m.post('/api/v1/abo/kasse', json={'tarif': 'team', 'unternehmer': True}).status_code == 403  # kein Admin
-    r = c.post('/api/v1/abo/kasse', json={'tarif': 'team', 'zyklus': 'jahr', 'plaetze': 0, 'unternehmer': True})
-    assert r.status_code == 200 and r.json()['url'].endswith('_ptxn=txn_1')
-    meth, pfad, body = AUFRUFE[-1]
-    assert body['items'] == [{'price_id': 'pri_tj', 'quantity': 1}] and body['custom_data'] == {'firma_id': fid}
-    assert c.post('/api/v1/abo/kasse', json={'tarif': 'business', 'zyklus': 'jahr', 'unternehmer': True}).status_code == 400  # Preis fehlt
-    # Webhook: falsche Signatur, zu alt, richtig
-    roh, kopf = signiert(abo_ereignis(fid, menge=1))
-    assert c.post('/api/v1/abo/paddle', content=roh, headers=dict(kopf, **{'Paddle-Signature': kopf['Paddle-Signature'][:-2] + 'zz'})).status_code == 401
-    roh2, kopf2 = signiert(abo_ereignis(fid), ts=int(time.time()) - 900)
-    assert c.post('/api/v1/abo/paddle', content=roh2, headers=kopf2).status_code == 401
-    assert c.post('/api/v1/abo/paddle', content=roh, headers=kopf).json()['uebernommen'] is True
+    partner = [neuer_nutzer('Partner %d' % i)[1] for i in range(7)]
     i = c.get('/api/v1/abo').json()
-    assert i['tarif'] == 'team' and i['plaetze'] == 1 and i['status'] == 'active' and i['bis'].startswith('2027-01-07')
-    # älteres Ereignis ändert nichts
-    roh, kopf = signiert(abo_ereignis(fid, menge=9, zeit='2026-12-01T00:00:00Z'))
-    assert c.post('/api/v1/abo/paddle', content=roh, headers=kopf).json()['uebernommen'] is False
-    # 1 Platz belegt -> niemand kommt mehr in die Firma
+    assert i['tarif'] == 'test' and i['firma']['testTage'] >= 28 and i['grenzen']['personen'] is None
+    projekt(c, u, 'BIZ1')
+    assert not mitglieder(c, 'BIZ1', u, *partner)['abgelehnt']           # Testphase: unbegrenzt
+    with db.tx() as cur:
+        cur.execute("UPDATE firma SET test_bis = jetzt_utc() - INTERVAL '1 day' WHERE id = ?", fid)
+    assert aufgabe(c, 'BIZ1', 'biz-gesperrt')['abgelehnt'] == 1
+    assert c.post('/api/v1/firma/sso', json={}).status_code == 403
+    # Business: nur Firmen-Admins, mit Unternehmer-Bestätigung
+    assert c.post('/api/v1/abo/kasse', json={'tarif': 'business'}).status_code == 400
+    r = c.post('/api/v1/abo/kasse', json={'tarif': 'business', 'plaetze': 0, 'unternehmer': True})
+    assert r.status_code == 200 and AUFRUFE[-1][2]['custom_data'] == {'firma_id': fid} and AUFRUFE[-1][2]['items'][0]['quantity'] == 1
+    assert melden(c, ereignis(('firma', fid), 'pri_bm', menge=1)).json()['uebernommen']
+    assert not aufgabe(c, 'BIZ1', 'biz-wieder')['abgelehnt'] and c.post('/api/v1/firma/sso', json={}).status_code != 403
+    # 1 Platz belegt -> niemand kommt mehr in die Firma; Plätze erhöhen
     code = c.post('/api/v1/einladungen', json={'firma': True}).json()['code']
-    r = m.post('/api/v1/einladungen/' + code + '/annehmen')
-    assert r.status_code == 409 and 'Plätze' in str(r.json())
-    # Plätze erhöhen (Paddle-API), dann klappt es
-    i = c.post('/api/v1/abo/aendern', json={'plaetze': 2}).json()
-    assert i['plaetze'] == 2 and AUFRUFE[-1][2]['proration_billing_mode'] == 'prorated_immediately'
+    assert m.post('/api/v1/einladungen/' + code + '/annehmen').status_code == 409
+    i = c.post('/api/v1/abo/aendern', json={'ziel': 'firma', 'plaetze': 2}).json()
+    assert i['firma']['plaetze'] == 2 and AUFRUFE[-1][2]['proration_billing_mode'] == 'prorated_immediately'
     assert m.post('/api/v1/einladungen/' + code + '/annehmen').status_code == 200
-    # neue Bestellung bei laufendem Abo nicht möglich; Portal geht
-    assert c.post('/api/v1/abo/kasse', json={'tarif': 'team', 'unternehmer': True}).status_code == 409
-    assert c.post('/api/v1/abo/portal').json()['url'].startswith('https://customer-portal.paddle.com')
-    # gekündigt und abgelaufen -> wieder kostenlos
-    roh, kopf = signiert(abo_ereignis(fid, status='canceled', zeit='2027-01-08T00:00:00Z'))
-    assert c.post('/api/v1/abo/paddle', content=roh, headers=kopf).json()['uebernommen'] is True
-    with db.tx() as cur:
-        cur.execute("UPDATE firma SET test_bis = jetzt_utc() - INTERVAL '1 day' WHERE id = ?", fid)
-    assert c.get('/api/v1/abo').json()['tarif'] == 'frei'
+    assert m.post('/api/v1/abo/kasse', json={'tarif': 'business', 'unternehmer': True}).status_code == 403  # kein Admin
+    assert c.post('/api/v1/abo/portal', json={'ziel': 'firma'}).json()['url'].startswith('https://customer-portal.paddle.com')
+    # Business-Preis an einer Person wird nicht übernommen
+    assert melden(c, ereignis(('benutzer', u['id']), 'pri_bm', zeit='2027-03-01T00:00:00Z')).json()['uebernommen'] is False
 
 
-def test_business_sso_und_kasse_seite():
-    c, u, fid = firma('Bea Business')
-    with db.tx() as cur:
-        cur.execute("UPDATE firma SET test_bis = jetzt_utc() - INTERVAL '1 day' WHERE id = ?", fid)
-    roh, kopf = signiert(abo_ereignis(fid, preis='pri_bm'))
-    assert c.post('/api/v1/abo/paddle', content=roh, headers=kopf).status_code == 200
-    assert c.get('/api/v1/abo').json()['tarif'] == 'business'
-    assert c.post('/api/v1/firma/sso', json={}).status_code != 403
+def test_webhook_schutz():
+    c, u = neuer_nutzer()
+    ev = ereignis(('benutzer', u['id']), 'pri_pm')
+    roh, kopf = signiert(ev)
+    assert c.post('/api/v1/abo/paddle', content=roh, headers=dict(kopf, **{'Paddle-Signature': kopf['Paddle-Signature'][:-2] + 'zz'})).status_code == 401
+    assert melden(c, ev, ts=int(time.time()) - 900).status_code == 401
+    assert melden(c, ev).json()['uebernommen'] is True
+    alt = ereignis(('benutzer', u['id']), 'pri_ppm', zeit='2026-12-01T00:00:00Z')
+    assert melden(c, alt).json()['uebernommen'] is False
+    assert c.get('/api/v1/abo').json()['tarif'] == 'pro'
+
+
+def test_speicher(monkeypatch):
+    monkeypatch.setitem(abo.GRENZEN['frei'], 'speicher', 1000)
+    c, u = neuer_nutzer()
+    assert c.post('/api/v1/dateien', files={'datei': ('a.txt', b'x' * 800)}).status_code == 200
+    r = c.post('/api/v1/dateien', files={'datei': ('b.txt', b'x' * 300)})
+    assert r.status_code == 413 and 'Speicher voll' in str(r.json())
+
+
+def test_kasse_seite():
+    c, _ = neuer_nutzer()
     html = c.get('/abo/kasse').text
     assert '"test_tok"' in html and 'Paddle.Environment.set' in html and '__TOKEN__' not in html and 'if (true)' in html

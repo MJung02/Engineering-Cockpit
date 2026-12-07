@@ -45,14 +45,14 @@ footer{margin-top:40px;font-size:13px;color:var(--m)}footer a{color:var(--m);mar
   }
   var token = "__TOKEN__";
   if (!window.Paddle || !token) return zeige('Kasse nicht erreichbar', 'Die Bezahlmaske konnte nicht geladen werden. Bitte später erneut versuchen oder uns über das Impressum schreiben.');
-  if (!/[?&]_ptxn=/.test(location.search)) return zeige('Keine Bestellung', 'Diese Seite öffnest du aus dem Cockpit heraus: Profil › Firma › Tarif buchen.');
+  if (!/[?&]_ptxn=/.test(location.search)) return zeige('Keine Bestellung', 'Diese Seite öffnest du aus dem Cockpit heraus: Profil › Abo.');
   if (__SANDBOX__) Paddle.Environment.set('sandbox');
   Paddle.Initialize({
     token: token,
     eventCallback: function (e) {
       if (!e) return;
       if (e.name === 'checkout.completed') { fertig = true; zeige('Danke, gebucht!', 'Dein Tarif ist in wenigen Sekunden im Cockpit aktiv. Die Rechnung kommt per E-Mail von Paddle.', true); }
-      if (e.name === 'checkout.closed' && !fertig) zeige('Kasse geschlossen', 'Es wurde nichts gebucht. Du kannst jederzeit unter Profil › Firma neu starten.');
+      if (e.name === 'checkout.closed' && !fertig) zeige('Kasse geschlossen', 'Es wurde nichts gebucht. Du kannst jederzeit unter Profil › Abo neu starten.');
     }
   });
 })();

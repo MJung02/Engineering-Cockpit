@@ -167,7 +167,7 @@ def _zuweisung_und_erwaehnung(cur, user, typ, oid, pk, daten, alt, neu_msg):
                 if pk:
                     if p['id'] not in mitglieder(cur, pk):
                         r = cur.execute('SELECT rolle FROM projekt_mitglied WHERE projekt = ? AND benutzer_id = ?', pk, user['id']).fetchone()
-                        if r and r[0] in ('Owner', 'Bearbeiter') and abo.darf_teilen(cur, pk):
+                        if r and r[0] in ('Owner', 'Bearbeiter') and abo.teilen_ok(cur, pk, {p['id']}):
                             mitglied_dazu(cur, pk, p['id'], 'Bearbeiter')
                             _pmem_ergaenzen(cur, pk, p['id'], 'Bearbeiter')
                     pr = cur.execute("SELECT daten FROM objekte WHERE typ = 'proj' AND id = ? AND bereich = ''", pk).fetchone()
@@ -309,7 +309,7 @@ def push(user, changes):
                 if hat_alt and not gel and alt is not None and 'vorher' in ch:
                     daten, z = zusammenfuehren(ch.get('vorher'), alt, daten)
                 # Abo: Projekte teilen nur mit Firmen-Tarif; abgelaufen -> geteilte Projekte schreibgeschützt
-                grund = abo.push_grund(cur, user, typ, projekt or (row[4] if row else None), daten, abo_cache)
+                grund = abo.neues_projekt_grund(cur, user['id']) if neues_projekt else abo.push_grund(cur, user, typ, projekt or (row[4] if row else None), daten, abo_cache)
                 if grund:
                     ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
                     continue

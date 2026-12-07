@@ -72,14 +72,14 @@ docker compose up -d --build
 
 ## Abo (Paddle)
 
-Tarife: **Kostenlos** (Privatperson, nichts teilen), **Team** und **Business** (nur Firmen, Projekte teilen; Business zusätzlich Firmen-SSO). Jede neue Firma testet 30 Tage, ohne automatische Umstellung. Läuft Testphase oder Abo ab, sind geteilte Projekte schreibgeschützt (lesen und exportieren geht). Auf eigenen Servern bleibt `abo = 0`: dann gilt nichts davon.
+Tarife: **Free** 0 €, **Pro** 3 €, **Pro Plus** 6 € (je Person), **Business** 10 € je Nutzer und Monat (Firma); jährlich = 10 Monate. Grenzen stehen in `server/abo.py` (`GRENZEN`). Jede neue Firma testet Business 30 Tage, ohne automatische Umstellung. Reicht ein Tarif nicht mehr, sind geteilte Projekte schreibgeschützt (lesen und exportieren geht). Auf eigenen Servern bleibt `abo = 0`: dann gilt nichts davon.
 
 Einrichten (erst Sandbox, dann live):
-1. Paddle-Konto anlegen (sandbox-vendors.paddle.com), unter *Catalog* ein Produkt „Engineering Cockpit“ mit vier Preisen (Team/Business, monatlich/jährlich, je Platz, Steuer „exklusiv“).
+1. Paddle-Konto anlegen (sandbox-vendors.paddle.com), unter *Catalog* ein Produkt „Engineering Cockpit“ mit sechs Preisen: Pro 3 €/30 €, Pro Plus 6 €/60 € (Steuer „inklusive“, Privatkunden), Business 10 €/100 € je Platz (Steuer „exklusiv“), jeweils monatlich/jährlich.
 2. *Developer tools › Authentication*: API-Schlüssel (Rechte: Transaktionen, Abos, Kunden, Kundenportal) und Client-Token anlegen.
 3. *Checkout › Checkout settings*: Standard-Zahlungsadresse `https://<server>/abo/kasse`; die Domain unter *Website approval* freigeben lassen.
 4. *Developer tools › Notifications*: Ziel `https://<server>/api/v1/abo/paddle`, Ereignisse `subscription.*`; das Geheimnis kopieren.
-5. In Render setzen: `COCKPIT_PADDLE_API_KEY`, `COCKPIT_PADDLE_CLIENT_TOKEN`, `COCKPIT_PADDLE_WEBHOOK_SECRET`, `COCKPIT_PADDLE_PREISE` (`team_monat=pri_…, team_jahr=pri_…, business_monat=pri_…, business_jahr=pri_…`), dann `COCKPIT_ABO=1`.
+5. In Render setzen: `COCKPIT_PADDLE_API_KEY`, `COCKPIT_PADDLE_CLIENT_TOKEN`, `COCKPIT_PADDLE_WEBHOOK_SECRET`, `COCKPIT_PADDLE_PREISE` (`pro_monat=pri_…, pro_jahr=pri_…, proplus_monat=pri_…, proplus_jahr=pri_…, business_monat=pri_…, business_jahr=pri_…`), dann `COCKPIT_ABO=1`.
 6. Test mit Paddle-Testkarte `4242 4242 4242 4242`. Für live: `COCKPIT_PADDLE_UMGEBUNG=live` und die Live-Schlüssel und -Preise eintragen.
 
 Bestehende Firmen bekommen beim ersten Start nach dem Update eine Testphase von 30 Tagen.

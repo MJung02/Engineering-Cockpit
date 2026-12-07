@@ -1,20 +1,20 @@
 """Abo und Tarife (Paddle als Wiederverkäufer / Merchant of Record).
 
-Tarife:
-  frei      Kostenlos: Privatperson, eigene Projekte, nichts teilen.
-  team      Firma: Projekte teilen (auch firmenübergreifend), Abwesenheiten, Organigramm, Freigabewege.
-  business  wie Team, dazu Firmenanmeldung (Microsoft/SSO).
+Tarife (Preise je Monat; jährlich = 10 Monate):
+  frei      Free, 0 €: allein arbeiten, höchstens 3 eigene Projekte, 100 MB, keine KI, keine Integrationen.
+  pro       Pro, 3 €: eine weitere Person in deinen Projekten, unbegrenzt Projekte, 5 GB, KI, Git/API/Webhooks.
+  proplus   Pro Plus, 6 €: Team aus bis zu 5 eingeladenen Personen (zahlen nichts), 10 GB.
+  business  Business, 10 € je Nutzer: Firma, unbegrenzt Personen, 10 GB je Platz, Firmen-SSO, Organigramm.
   test      Testphase einer neuen Firma (30 Tage, Umfang wie Business). Endet von selbst, wird nie automatisch bezahlt.
 
-Regeln (nur wenn CFG['abo'] == '1'; auf eigenen Servern im Firmennetz ist alles frei):
-  - Ein Projekt darf mehr als ein Mitglied haben, wenn eine Owner-Person zu einer Firma mit Team, Business oder Testphase gehört.
-    Eingeladene Partner (andere Firmen, Privatpersonen) zahlen nichts.
-  - Läuft Testphase oder Abo aus, bleiben geteilte Projekte lesbar und exportierbar, aber schreibgeschützt,
-    bis die Firma bucht oder die Projektleitung die anderen Mitglieder entfernt.
-  - Firmenmitglieder höchstens so viele wie gebuchte Plätze (in der Testphase ohne Grenze).
+Pro und Pro Plus bucht eine Person für sich (benutzer.*), Business ein Firmen-Admin für die Firma (firma.*).
+Wirksam ist der höhere Tarif aus Firma und Person.
 
-Paddle: Kasse über eine Transaktion (Server) und die Seite /abo/kasse (Paddle.js öffnet ?_ptxn=…),
-Änderungen über die Paddle-API, Rechnungen/Zahlungsart/Kündigung im Paddle-Kundenportal, Stand über signierte Webhooks.
+Teilen: Wie viele weitere Personen in Projekten mitarbeiten, richtet sich nach dem Tarif der Owner-Person
+(gezählt über alle ihre Projekte). Ist die Grenze überschritten (Abo abgelaufen), sind ihre geteilten
+Projekte lesbar und exportierbar, aber schreibgeschützt – bis gebucht oder Personen entfernt werden.
+
+Alles gilt nur mit CFG['abo'] == '1'; auf eigenen Servern im Firmennetz ist alles frei.
 """
 import datetime as dt
 import hashlib
@@ -27,11 +27,22 @@ import urllib.request
 import db
 from config import CFG
 
-TARIFE = {'frei': 'Kostenlos', 'test': 'Testphase', 'team': 'Team', 'business': 'Business'}
-TEILEN = {'test', 'team', 'business'}
-SSO = {'test', 'business'}
+TARIFE = {'frei': 'Free', 'pro': 'Pro', 'proplus': 'Pro Plus', 'test': 'Testphase', 'business': 'Business'}
+RANG = {'frei': 0, 'pro': 1, 'proplus': 2, 'test': 3, 'business': 3}
+PRIVAT = ('pro', 'proplus')
+EURO = {'pro': 3, 'proplus': 6, 'business': 10}  # Anzeige; maßgeblich ist der Preis in Paddle
+MB = 1024 * 1024
+# None = unbegrenzt. speicher bei Business je Platz.
+GRENZEN = {
+    'frei':     {'personen': 0,    'projekte': 3,    'speicher': 100 * MB,   'ki': False, 'integration': False, 'sso': False},
+    'pro':      {'personen': 1,    'projekte': None, 'speicher': 5000 * MB,  'ki': True,  'integration': True,  'sso': False},
+    'proplus':  {'personen': 5,    'projekte': None, 'speicher': 10000 * MB, 'ki': True,  'integration': True,  'sso': False},
+    'test':     {'personen': None, 'projekte': None, 'speicher': 10000 * MB, 'ki': True,  'integration': True,  'sso': True},
+    'business': {'personen': None, 'projekte': None, 'speicher': 10000 * MB, 'ki': True,  'integration': True,  'sso': True},
+}
 LAUFEND = {'active', 'trialing', 'past_due'}  # Paddle-Status, in denen der Tarif gilt (past_due: Zahlung wird nachgeholt)
 MAX_PLAETZE = 1000
+ABO_SPALTEN = 'tarif, abo_status, abo_zyklus, abo_bis, abo_kuendigung, abo_stand, paddle_kunde, paddle_abo'
 
 
 class AboFehler(Exception):
@@ -45,15 +56,15 @@ def an():
 
 
 def preise():
-    """'team_monat=pri_1, team_jahr=pri_2' -> {('team','monat'): 'pri_1', …}"""
+    """'pro_monat=pri_1, business_jahr=pri_2' -> {('pro','monat'): 'pri_1', …}"""
     out = {}
     for teil in str(CFG.get('paddle_preise') or '').replace(';', ',').split(','):
         if '=' not in teil:
             continue
         k, v = (x.strip() for x in teil.split('=', 1))
         if '_' in k and v:
-            t, z = k.split('_', 1)
-            if t in ('team', 'business') and z in ('monat', 'jahr'):
+            t, z = k.rsplit('_', 1)
+            if t in EURO and z in ('monat', 'jahr'):
                 out[(t, z)] = v
     return out
 
@@ -77,74 +88,166 @@ def _zeit(txt):
     return t.astimezone(dt.timezone.utc).replace(tzinfo=None) if t.tzinfo else t
 
 
-SPALTEN = 'id, name, test_bis, tarif, abo_status, abo_zyklus, abo_bis, abo_kuendigung, abo_stand, plaetze, paddle_kunde, paddle_abo'
+def _iso(t):
+    return t.replace(tzinfo=dt.timezone.utc).isoformat().replace('+00:00', 'Z') if t else None
 
+
+# ---------- Wer hat welchen Tarif ----------
 
 def _firma(cur, fid):
     if not fid:
         return None
-    r = db.rows(cur.execute('SELECT ' + SPALTEN + ' FROM firma WHERE id = ?', fid))
+    r = db.rows(cur.execute('SELECT id, name, test_bis, plaetze, ' + ABO_SPALTEN + ' FROM firma WHERE id = ?', fid))
     return r[0] if r else None
 
 
-def stufe(f, jetzt=None):
-    """Wirksamer Tarif einer Firma (dict aus _firma) oder einer Privatperson (None)."""
-    if f is None:
+def _person(cur, uid):
+    r = db.rows(cur.execute('SELECT id, firma_id, firma_rolle, ' + ABO_SPALTEN + ' FROM benutzer WHERE id = ?', uid))
+    return r[0] if r else None
+
+
+def _laeuft(x, erlaubt):
+    return bool(x and x.get('paddle_abo') and x.get('abo_status') in LAUFEND and x.get('tarif') in erlaubt)
+
+
+def stufe_firma(f, jetzt=None):
+    if not f:
         return 'frei'
-    jetzt = jetzt or _jetzt()
-    if f.get('paddle_abo') and f.get('abo_status') in LAUFEND and f.get('tarif') in ('team', 'business'):
-        return f['tarif']
-    if f.get('test_bis') and f['test_bis'] > jetzt:
+    if _laeuft(f, ('business',)):
+        return 'business'
+    if f.get('test_bis') and f['test_bis'] > (jetzt or _jetzt()):
         return 'test'
     return 'frei'
 
 
-def firma_von(cur, uid):
-    r = cur.execute('SELECT firma_id FROM benutzer WHERE id = ?', uid).fetchone()
-    return _firma(cur, r[0]) if r and r[0] else None
+def stufe_person(p):
+    return p['tarif'] if _laeuft(p, PRIVAT) else 'frei'
 
 
-def darf(cur, uid, was='teilen'):
+def stufe(cur, uid):
+    """Wirksamer Tarif einer Person: der höhere aus eigenem Abo und Firma."""
+    if not an():
+        return 'business'
+    p = _person(cur, uid)
+    if not p:
+        return 'frei'
+    a, b = stufe_person(p), stufe_firma(_firma(cur, p.get('firma_id')))
+    return a if RANG[a] > RANG[b] else b
+
+
+def grenze(cur, uid, was):
+    return GRENZEN[stufe(cur, uid)][was]
+
+
+def darf(cur, uid, was):
+    return not an() or bool(grenze(cur, uid, was))
+
+
+SPERRE = {
+    'ki': 'Der KI-Assistent ist ab dem Tarif Pro dabei (3 € im Monat). Buchen unter Profil › Abo.',
+    'integration': 'Git, API-Schlüssel und Webhooks gibt es ab dem Tarif Pro (3 € im Monat). Buchen unter Profil › Abo.',
+    'sso': 'Die Anmeldung mit dem Firmenkonto gibt es im Tarif Business.',
+}
+
+
+# ---------- Teilen ----------
+
+def _owner(cur, projekt):
+    o = [r[0] for r in cur.execute("SELECT benutzer_id FROM projekt_mitglied WHERE projekt = ? AND rolle = 'Owner'", projekt).fetchall()]
+    return o or [r[0] for r in cur.execute('SELECT benutzer_id FROM projekt_mitglied WHERE projekt = ?', projekt).fetchall()]
+
+
+def _andere(cur, owner):
+    """Alle Personen außer owner, die in Projekten von owner (Owner) mitarbeiten."""
+    return {r[0] for r in cur.execute('''SELECT DISTINCT b.benutzer_id FROM projekt_mitglied a JOIN projekt_mitglied b ON a.projekt = b.projekt
+                                          WHERE a.benutzer_id = ? AND a.rolle = 'Owner' AND b.benutzer_id <> ?''', owner, owner).fetchall()}
+
+
+def teilen_ok(cur, projekt, dazu=()):
+    """Passen die Mitarbeitenden (plus dazu) in den Tarif einer Owner-Person des Projekts?"""
     if not an():
         return True
-    return stufe(firma_von(cur, uid)) in (TEILEN if was == 'teilen' else SSO)
+    for o in _owner(cur, projekt):
+        lim = grenze(cur, o, 'personen')
+        if lim is None or len((_andere(cur, o) | set(dazu)) - {o}) <= lim:
+            return True
+    return False
 
 
-def darf_teilen(cur, projekt):
-    """Darf das Projekt weitere Mitglieder haben? Entscheidend ist die Firma einer Owner-Person."""
-    if not an():
-        return True
-    owner = [r[0] for r in cur.execute("SELECT benutzer_id FROM projekt_mitglied WHERE projekt = ? AND rolle = 'Owner'", projekt).fetchall()]
-    if not owner:  # Altbestand ohne Owner: alle Mitglieder zählen
-        owner = [r[0] for r in cur.execute('SELECT benutzer_id FROM projekt_mitglied WHERE projekt = ?', projekt).fetchall()]
-    return any(darf(cur, u) for u in owner)
+def teilen_text(cur, projekt):
+    o = _owner(cur, projekt)
+    s = stufe(cur, o[0]) if o else 'frei'
+    if s == 'frei':
+        return 'Mit Free arbeitest du allein. Ab Pro (3 €) kann eine weitere Person mitarbeiten, mit Pro Plus (6 €) ein Team aus 5 Personen, mit Business beliebig viele. Buchen unter Profil › Abo.'
+    n = GRENZEN[s]['personen']
+    return 'Im Tarif ' + TARIFE[s] + ' arbeiten höchstens ' + str(n) + (' weitere Person' if n == 1 else ' weitere Personen') + ' in deinen Projekten mit. ' + \
+        ('Mit Pro Plus (6 €) sind es 5, mit Business beliebig viele.' if s == 'pro' else 'Mit Business (10 € je Nutzer) sind es beliebig viele.') + ' Buchen unter Profil › Abo.'
 
 
-NICHT_TEILEN = ('Projekte mit anderen teilen geht in den Firmen-Tarifen Team und Business. '
-                'Unter Profil › Firma legst du einen Firmenbereich an; die ersten 30 Tage sind kostenlos.')
-GESPERRT = ('Dieses Projekt ist schreibgeschützt: Testphase oder Abo der Firma ist abgelaufen. '
-            'Lesen und Exportieren geht weiter. Ein Firmen-Admin bucht unter Profil › Firma.')
+GESPERRT = ('Dieses Projekt ist schreibgeschützt: Der Tarif der Projektleitung reicht nicht mehr für alle Mitglieder '
+            '(Abo oder Testphase abgelaufen). Lesen und Exportieren geht weiter. Buchen unter Profil › Abo oder Mitglieder entfernen.')
 
 
 def push_grund(cur, user, typ, pk, daten, cache):
     """Ablehnungsgrund für eine Änderung in einem Projekt (oder None). cache: dict je push()."""
     if not an() or not pk:
         return None
-    if pk not in cache:
-        n = cur.execute('SELECT COUNT(*) FROM projekt_mitglied WHERE projekt = ?', pk).fetchone()[0]
-        cache[pk] = (n, darf_teilen(cur, pk))
-    n, ok = cache[pk]
-    if ok:
-        return None
     if typ == 'pmem':
         if not isinstance(daten, list):
             return None
-        ist = {r[0] for r in cur.execute('SELECT b.kuerzel FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id WHERE m.projekt = ?', pk).fetchall()}
+        ist = {r[0]: r[1] for r in cur.execute('SELECT b.kuerzel, b.id FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id WHERE m.projekt = ?', pk).fetchall()}
         soll = {m[0] for m in daten if isinstance(m, list) and m and isinstance(m[0], str)}
-        if soll - ist - {user.get('kuerzel')}:
-            return NICHT_TEILEN
-        return None  # Mitglieder entfernen geht immer (so wird ein geteiltes Projekt wieder ein eigenes)
-    return GESPERRT if n > 1 else None
+        neu = soll - set(ist) - {user.get('kuerzel')}
+        if not neu:
+            return None  # Mitglieder entfernen geht immer (so wird ein geteiltes Projekt wieder beschreibbar)
+        ids = {r[0] for r in cur.execute('SELECT id FROM benutzer WHERE kuerzel = ANY(?)', list(neu)).fetchall()}
+        cache.pop(pk, None)
+        return None if teilen_ok(cur, pk, ids) else teilen_text(cur, pk)
+    if pk not in cache:
+        n = cur.execute('SELECT COUNT(*) FROM projekt_mitglied WHERE projekt = ?', pk).fetchone()[0]
+        cache[pk] = n <= 1 or teilen_ok(cur, pk)
+    return None if cache[pk] else GESPERRT
+
+
+def _eigene_projekte(cur, uid):
+    return cur.execute('''SELECT COUNT(*) FROM projekt_mitglied m JOIN objekte o ON o.typ = 'proj' AND o.id = m.projekt AND o.bereich = ''
+                          WHERE m.benutzer_id = ? AND m.rolle = 'Owner' AND o.geloescht = 0''', uid).fetchone()[0]
+
+
+def neues_projekt_grund(cur, uid):
+    if not an():
+        return None
+    lim = grenze(cur, uid, 'projekte')
+    if lim is not None and _eigene_projekte(cur, uid) >= lim:
+        return 'Mit Free hast du höchstens %d eigene Projekte. Ab Pro (3 €) sind es beliebig viele. Buchen unter Profil › Abo.' % lim
+    return None
+
+
+# ---------- Speicher und Plätze ----------
+
+def _speicher(cur, uid):
+    """(belegt, Grenze) in Bytes: Firma mit Business/Testphase gemeinsam, sonst je Person."""
+    p = _person(cur, uid)
+    f = _firma(cur, p.get('firma_id')) if p else None
+    s = stufe(cur, uid)
+    if f and s in ('business', 'test') and stufe_firma(f) in ('business', 'test'):
+        belegt = cur.execute('SELECT COALESCE(SUM(d.groesse), 0) FROM dateien d JOIN benutzer b ON b.id = d.hochgeladen_von WHERE b.firma_id = ?', f['id']).fetchone()[0]
+        return int(belegt), GRENZEN[s]['speicher'] * (max(int(f.get('plaetze') or 1), 1) if s == 'business' else 1)
+    belegt = cur.execute('SELECT COALESCE(SUM(groesse), 0) FROM dateien WHERE hochgeladen_von = ?', uid).fetchone()[0]
+    return int(belegt), GRENZEN[s]['speicher']
+
+
+def speicher_grund(cur, uid, groesse):
+    if not an():
+        return None
+    belegt, lim = _speicher(cur, uid)
+    if belegt + groesse > lim:
+        return 'Speicher voll (%s von %s belegt). Mehr Platz gibt es mit einem höheren Tarif unter Profil › Abo.' % (_gr(belegt), _gr(lim))
+    return None
+
+
+def _gr(b):
+    return ('%.1f GB' % (b / 1024 / MB)).replace('.', ',') if b >= 1024 * MB else '%d MB' % round(b / MB)
 
 
 def _anzahl(cur, fid):
@@ -152,37 +255,43 @@ def _anzahl(cur, fid):
 
 
 def plaetze_frei(cur, fid):
-    """Darf noch jemand in die Firma? Mit Abo höchstens so viele wie gebuchte Plätze; Testphase und ohne Abo frei
-    (ohne Abo kann eine Firma Mitglieder haben, aber nichts teilen)."""
+    """Business: höchstens so viele Firmenmitglieder wie gebuchte Plätze (Testphase und ohne Abo ohne Grenze)."""
     if not an():
         return True
     f = _firma(cur, fid)
-    if stufe(f) not in ('team', 'business'):
+    if stufe_firma(f) != 'business':
         return True
     return _anzahl(cur, fid) < int(f.get('plaetze') or 1)
 
 
-def _iso(t):
-    return t.replace(tzinfo=dt.timezone.utc).isoformat().replace('+00:00', 'Z') if t else None
+# ---------- Übersicht für die Oberfläche ----------
+
+def _abo_info(x):
+    return {'abo': bool(x.get('paddle_abo')), 'status': x.get('abo_status') or '', 'zyklus': x.get('abo_zyklus') or '', 'tarif': x.get('tarif') or '',
+            'laeuft': bool(x.get('paddle_abo')) and x.get('abo_status') in LAUFEND, 'bis': _iso(x.get('abo_bis')), 'kuendigung': _iso(x.get('abo_kuendigung'))}
 
 
 def info(u):
-    """Für Profil › Firma: Tarif, Status, Fristen, Plätze; Admins sehen, was sie buchen können."""
     with db.tx() as cur:
-        f = _firma(cur, u.get('firma_id'))
-        n = _anzahl(cur, u.get('firma_id'))
-    s = stufe(f)
-    jetzt = _jetzt()
-    out = {'an': an(), 'tarif': s, 'tarifName': TARIFE[s], 'firma': bool(f), 'admin': bool(f) and u.get('firma_rolle') == 'admin',
-           'teilen': (s in TEILEN) or not an(), 'sso': (s in SSO) or not an(), 'kasse': kasse_bereit(), 'mitglieder': n}
+        p = _person(cur, u['id']) or {}
+        f = _firma(cur, p.get('firma_id'))
+        s = stufe(cur, u['id']) if an() else 'frei'
+        g = GRENZEN[s]
+        belegt, lim = _speicher(cur, u['id'])
+        andere = len(_andere(cur, u['id']))
+        projekte = _eigene_projekte(cur, u['id'])
+        n = _anzahl(cur, f['id']) if f else 0
+    pr = preise()
+    out = {'an': an(), 'tarif': s, 'tarifName': TARIFE[s], 'kasse': kasse_bereit(), 'euro': EURO,
+           'grenzen': {'personen': g['personen'], 'projekte': g['projekte'], 'speicher': lim, 'ki': g['ki'], 'integration': g['integration'], 'sso': g['sso']},
+           'nutzung': {'personen': andere, 'projekte': projekte, 'speicher': belegt, 'speicherText': _gr(belegt) + ' von ' + _gr(lim)},
+           'privat': dict(_abo_info(p), angebot=[t for t in PRIVAT if (t, 'monat') in pr or (t, 'jahr') in pr]),
+           'firma': None, 'zyklen': [z for z in ('monat', 'jahr') if any(k[1] == z for k in pr)]}
     if f:
-        tb = f.get('test_bis')
-        out.update({'testBis': _iso(tb), 'testTage': max(0, (tb - jetzt).days + 1) if tb and tb > jetzt else 0,
-                    'abo': bool(f.get('paddle_abo')), 'status': f.get('abo_status') or '', 'zyklus': f.get('abo_zyklus') or '',
-                    'bis': _iso(f.get('abo_bis')), 'kuendigung': _iso(f.get('abo_kuendigung')), 'plaetze': f.get('plaetze') or 0,
-                    'gebucht': f.get('tarif') if f.get('paddle_abo') else '',
-                    'angebot': [t for t in ('team', 'business') if any(k[0] == t for k in preise())],
-                    'zyklen': [z for z in ('monat', 'jahr') if any(k[1] == z for k in preise())]})
+        tb, jetzt = f.get('test_bis'), _jetzt()
+        out['firma'] = dict(_abo_info(f), name=f['name'], admin=u.get('firma_rolle') == 'admin', stufe=stufe_firma(f), plaetze=f.get('plaetze') or 0, mitglieder=n,
+                            testBis=_iso(tb), testTage=max(0, (tb - jetzt).days + 1) if tb and tb > jetzt else 0,
+                            angebot=['business'] if any(k[0] == 'business' for k in pr) else [])
     return out
 
 
@@ -209,11 +318,18 @@ def _api(methode, pfad, body=None):
         raise AboFehler(502, 'Paddle ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.')
 
 
-def _admin_firma(u):
-    if not u.get('firma_id') or u.get('firma_rolle') != 'admin':
-        raise AboFehler(403, 'Das Abo verwalten nur Firmen-Admins.')
+def _ziel(u, tarif=None, ziel=None):
+    """('firma', dict) für Business (nur Firmen-Admins), sonst ('benutzer', dict) für Pro/Pro Plus."""
+    firma = tarif == 'business' or ziel == 'firma'
     with db.tx() as cur:
-        return _firma(cur, u['firma_id']), _anzahl(cur, u['firma_id'])
+        if firma:
+            if not u.get('firma_id'):
+                raise AboFehler(409, 'Business ist für Firmen. Leg zuerst unter Profil › Firma einen Firmenbereich an.')
+            if u.get('firma_rolle') != 'admin':
+                raise AboFehler(403, 'Das Firmen-Abo verwalten nur Firmen-Admins.')
+            f = _firma(cur, u['firma_id'])
+            return 'firma', f, _anzahl(cur, f['id'])
+        return 'benutzer', _person(cur, u['id']), 1
 
 
 def _preis(tarif, zyklus):
@@ -238,17 +354,17 @@ def kasse(u, body):
     """Neue Bestellung: Transaktion bei Paddle anlegen, Adresse der Kasse zurück."""
     if not an() or not kasse_bereit():
         raise AboFehler(409, 'Die Kasse ist noch nicht eingerichtet.')
-    f, n = _admin_firma(u)
-    if f.get('paddle_abo') and f.get('abo_status') in LAUFEND:
-        raise AboFehler(409, 'Die Firma hat schon ein Abo. Tarif und Plätze änderst du unter „Abo ändern“.')
-    if body.get('unternehmer') is not True:
-        raise AboFehler(400, 'Bitte bestätigen, dass du für eine Firma (als Unternehmer) bestellst.')
-    tarif = body.get('tarif') if body.get('tarif') in ('team', 'business') else 'team'
+    tarif = body.get('tarif') if body.get('tarif') in EURO else 'pro'
     zyklus = body.get('zyklus') if body.get('zyklus') in ('monat', 'jahr') else 'monat'
-    menge = _plaetze(body.get('plaetze'), n)
-    req = {'items': [{'price_id': _preis(tarif, zyklus), 'quantity': menge}], 'custom_data': {'firma_id': f['id']}, 'collection_mode': 'automatic'}
-    if f.get('paddle_kunde'):
-        req['customer_id'] = f['paddle_kunde']
+    art, x, n = _ziel(u, tarif)
+    if _laeuft(x, (tarif,) + (PRIVAT if art == 'benutzer' else ())):
+        raise AboFehler(409, 'Es läuft schon ein Abo. Tarif ändern geht unter „Abo ändern“.')
+    if art == 'firma' and body.get('unternehmer') is not True:
+        raise AboFehler(400, 'Bitte bestätigen, dass du für eine Firma (als Unternehmer) bestellst.')
+    menge = _plaetze(body.get('plaetze'), n) if art == 'firma' else 1
+    req = {'items': [{'price_id': _preis(tarif, zyklus), 'quantity': menge}], 'custom_data': {art + '_id': x['id']}, 'collection_mode': 'automatic'}
+    if x.get('paddle_kunde'):
+        req['customer_id'] = x['paddle_kunde']
     d = _api('POST', '/transactions', req) or {}
     url = (d.get('checkout') or {}).get('url') or ''
     if not url:
@@ -257,26 +373,27 @@ def kasse(u, body):
 
 
 def aendern(u, body):
-    """Laufendes Abo: Plätze, Tarif oder Zyklus ändern (anteilig sofort verrechnet)."""
-    f, n = _admin_firma(u)
-    if not f.get('paddle_abo') or f.get('abo_status') not in LAUFEND:
+    """Laufendes Abo: Tarif (Pro <-> Pro Plus), Zyklus oder Plätze (Business) ändern, anteilig sofort verrechnet."""
+    art, x, n = _ziel(u, ziel=body.get('ziel'))
+    if not (x.get('paddle_abo') and x.get('abo_status') in LAUFEND):
         raise AboFehler(409, 'Es läuft kein Abo. Bitte zuerst buchen.')
-    tarif = body.get('tarif') if body.get('tarif') in ('team', 'business') else f.get('tarif') or 'team'
-    zyklus = body.get('zyklus') if body.get('zyklus') in ('monat', 'jahr') else f.get('abo_zyklus') or 'monat'
-    menge = _plaetze(body.get('plaetze') or f.get('plaetze'), n)
-    d = _api('PATCH', '/subscriptions/' + f['paddle_abo'], {'items': [{'price_id': _preis(tarif, zyklus), 'quantity': menge}],
+    erlaubt = ('business',) if art == 'firma' else PRIVAT
+    tarif = body.get('tarif') if body.get('tarif') in erlaubt else x.get('tarif')
+    zyklus = body.get('zyklus') if body.get('zyklus') in ('monat', 'jahr') else x.get('abo_zyklus') or 'monat'
+    menge = _plaetze(body.get('plaetze') or x.get('plaetze'), n) if art == 'firma' else 1
+    d = _api('PATCH', '/subscriptions/' + x['paddle_abo'], {'items': [{'price_id': _preis(tarif, zyklus), 'quantity': menge}],
                                                            'proration_billing_mode': 'prorated_immediately'})
     if d:
-        uebernehmen(dict(d, custom_data={'firma_id': f['id']}), None)
+        uebernehmen(dict(d, custom_data={art + '_id': x['id']}), None)
     return info(u)
 
 
-def portal(u):
+def portal(u, body=None):
     """Paddle-Kundenportal: Rechnungen, Zahlungsart, Rechnungsadresse, Kündigung."""
-    f, _ = _admin_firma(u)
-    if not f.get('paddle_kunde'):
+    art, x, _ = _ziel(u, ziel=(body or {}).get('ziel'))
+    if not x.get('paddle_kunde'):
         raise AboFehler(409, 'Es gibt noch keine Rechnungen. Nach der ersten Bestellung findest du sie hier.')
-    d = _api('POST', '/customers/' + f['paddle_kunde'] + '/portal-sessions', {'subscription_ids': [f['paddle_abo']] if f.get('paddle_abo') else []}) or {}
+    d = _api('POST', '/customers/' + x['paddle_kunde'] + '/portal-sessions', {'subscription_ids': [x['paddle_abo']] if x.get('paddle_abo') else []}) or {}
     url = ((d.get('urls') or {}).get('general') or {}).get('overview')
     if not url:
         raise AboFehler(502, 'Paddle hat keine Portal-Adresse geliefert.')
@@ -291,7 +408,7 @@ def signatur_ok(roh, kopf, jetzt=None):
     if not geheim or not kopf:
         return False
     paare = [x.split('=', 1) for x in str(kopf).split(';') if '=' in x]
-    ts = next((v for k, v in paare if k.strip() == 'ts'), '')
+    ts = next((v.strip() for k, v in paare if k.strip() == 'ts'), '')
     h1 = [v.strip() for k, v in paare if k.strip() == 'h1']
     if not ts.isdigit() or not h1 or abs((jetzt or time.time()) - int(ts)) > 300:
         return False
@@ -307,25 +424,37 @@ def _tarif_von_preis(pid):
 
 
 def uebernehmen(d, zeit):
-    """Abo-Daten von Paddle (subscription) in die Firma schreiben. Ältere Ereignisse als der letzte Stand werden ignoriert."""
-    fid = (d.get('custom_data') or {}).get('firma_id')
+    """Abo-Daten von Paddle (subscription) in Firma oder Person schreiben. Ältere Ereignisse als der letzte Stand werden ignoriert."""
+    cd = d.get('custom_data') or {}
     with db.tx() as cur:
-        f = _firma(cur, fid) if isinstance(fid, str) else None
-        if not f and d.get('id'):
-            r = cur.execute('SELECT id FROM firma WHERE paddle_abo = ?', d['id']).fetchone()
-            f = _firma(cur, r[0]) if r else None
-        if not f:
+        art, x = None, None
+        if isinstance(cd.get('firma_id'), str):
+            art, x = 'firma', _firma(cur, cd['firma_id'])
+        elif isinstance(cd.get('benutzer_id'), str):
+            art, x = 'benutzer', _person(cur, cd['benutzer_id'])
+        if not x and d.get('id'):
+            for t in ('firma', 'benutzer'):
+                r = cur.execute('SELECT id FROM ' + t + ' WHERE paddle_abo = ?', d['id']).fetchone()
+                if r:
+                    art, x = t, (_firma(cur, r[0]) if t == 'firma' else _person(cur, r[0]))
+                    break
+        if not x:
             return False
-        if zeit and f.get('abo_stand') and zeit <= f['abo_stand']:
+        if zeit and x.get('abo_stand') and zeit <= x['abo_stand']:
             return False
         item = (d.get('items') or [{}])[0] or {}
         tarif, zyklus = _tarif_von_preis((item.get('price') or {}).get('id') or item.get('price_id'))
+        if tarif and (tarif == 'business') != (art == 'firma'):
+            return False  # Business gehört zur Firma, Pro/Pro Plus zur Person
         sc = d.get('scheduled_change') or {}
         kuend = _zeit(sc.get('effective_at')) if sc.get('action') == 'cancel' else None
-        cur.execute('''UPDATE firma SET tarif = COALESCE(?, tarif), abo_zyklus = COALESCE(?, abo_zyklus), abo_status = ?, abo_bis = ?, abo_kuendigung = ?,
-                       plaetze = ?, paddle_kunde = COALESCE(?, paddle_kunde), paddle_abo = ?, abo_stand = COALESCE(?, abo_stand) WHERE id = ?''',
-                    tarif, zyklus, str(d.get('status') or '')[:20], _zeit((d.get('current_billing_period') or {}).get('ends_at')), kuend,
-                    int(item.get('quantity') or 1), d.get('customer_id'), d.get('id'), zeit, f['id'])
+        werte = [tarif, zyklus, str(d.get('status') or '')[:20], _zeit((d.get('current_billing_period') or {}).get('ends_at')), kuend,
+                 d.get('customer_id'), d.get('id'), zeit]
+        extra = ''
+        if art == 'firma':
+            extra, werte = ', plaetze = ?', werte + [int(item.get('quantity') or 1)]
+        cur.execute('UPDATE ' + art + ''' SET tarif = COALESCE(?, tarif), abo_zyklus = COALESCE(?, abo_zyklus), abo_status = ?, abo_bis = ?, abo_kuendigung = ?,
+                       paddle_kunde = COALESCE(?, paddle_kunde), paddle_abo = ?, abo_stand = COALESCE(?, abo_stand)''' + extra + ' WHERE id = ?', *werte, x['id'])
     return True
 
 

@@ -446,8 +446,8 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
                     raise HTTPException(403, 'Einladen in ein Projekt dürfen nur dessen Mitglieder.')
                 # Projekt gerade erst angelegt und noch nicht beim Server: wer den Link erstellt, ist Owner
                 store.mitglied_dazu(cur, body['projekt'], u['id'], 'Owner')
-            if not abo.darf_teilen(cur, body['projekt']):
-                raise HTTPException(403, abo.NICHT_TEILEN)
+            if not abo.teilen_ok(cur, body['projekt'], {'(neu)'}):
+                raise HTTPException(403, abo.teilen_text(cur, body['projekt']))
     want = body.get('code')
     if want and (not isinstance(want, str) or not 6 <= len(want) <= 64 or not all(c.isalnum() or c in '-_' for c in want) or auth.get_invite(want)):
         want = None
@@ -485,8 +485,8 @@ def einladung_annehmen(code: str, u=Depends(current_user)):
     if not inv['projekt']:
         return {'ok': True}
     with db.tx() as cur:
-        if u['id'] not in store.mitglieder(cur, inv['projekt']) and not abo.darf_teilen(cur, inv['projekt']):
-            raise HTTPException(403, 'Dieses Projekt kann gerade niemanden aufnehmen: Testphase oder Abo der Firma ist abgelaufen.')
+        if u['id'] not in store.mitglieder(cur, inv['projekt']) and not abo.teilen_ok(cur, inv['projekt'], {u['id']}):
+            raise HTTPException(403, 'Dieses Projekt kann gerade niemanden mehr aufnehmen: Der Tarif der Projektleitung ist ausgeschöpft. Bitte sie, unter Profil › Abo aufzustocken.')
     if store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter'):
         auth.use_invite(inv['code'])
     return {'ok': True, 'projekt': {'key': inv['projekt'], 'rolle': inv['projekt_rolle'] or 'Bearbeiter'}}
@@ -573,6 +573,10 @@ async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends
     data = await datei.read()
     if len(data) > MAX_FILE:
         raise HTTPException(413, 'Datei zu groß (max. 50 MB).')
+    with db.tx() as cur:
+        voll = abo.speicher_grund(cur, u['id'], len(data))
+    if voll:
+        raise HTTPException(413, voll)
     fid = uuid.uuid4().hex
     with open(os.path.join(FILES_DIR, fid), 'wb') as f:
         f.write(data)
@@ -584,6 +588,12 @@ async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends
 
 
 # ---------- Schnittstellen: API-Schlüssel, REST für andere Programme, MCP ----------
+
+def _integration(u):
+    with db.tx() as cur:
+        if not abo.darf(cur, u['id'], 'integration'):
+            raise HTTPException(403, abo.SPERRE['integration'])
+
 
 def _sst(fn, *a, **kw):
     try:
@@ -599,6 +609,7 @@ def schluessel_liste(u=Depends(current_user)):
 
 @app.post('/api/v1/schluessel')
 def schluessel_neu(body: dict = Body(...), u=Depends(current_user)):
+    _integration(u)
     return _sst(sst.erzeugen, u['id'], body.get('name'), body.get('rechte') or 'lesen')
 
 
@@ -610,9 +621,11 @@ def schluessel_weg(kid: str, u=Depends(current_user)):
 
 def ext_user(request: Request):
     try:
-        return sst.nutzer_zum_schluessel(request.headers.get('authorization'))
+        ur = sst.nutzer_zum_schluessel(request.headers.get('authorization'))
     except sst.SchnittstellenFehler as e:
         raise HTTPException(e.status, str(e), headers={'WWW-Authenticate': 'Bearer'})
+    _integration(ur[0])
+    return ur
 
 
 def _schreiben(ur):
@@ -658,6 +671,9 @@ async def mcp_post(request: Request):
         u, r = sst.nutzer_zum_schluessel(request.headers.get('authorization'))
     except sst.SchnittstellenFehler as e:
         return JSONResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32001, 'message': str(e)}}, status_code=e.status, headers={'WWW-Authenticate': 'Bearer'})
+    with db.tx() as cur:
+        if not abo.darf(cur, u['id'], 'integration'):
+            return JSONResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32003, 'message': abo.SPERRE['integration']}}, status_code=403)
     try:
         msg = await request.json()
     except Exception:
@@ -676,7 +692,10 @@ def mcp_get():
 
 
 def ki_nutzer(u=Depends(current_user)):
-    """KI nur, wenn die Firma der Person sie nicht abgeschaltet hat (Datenschutz-Vorgabe der Firma)."""
+    """KI nur ab Tarif Pro und wenn die Firma der Person sie nicht abgeschaltet hat (Datenschutz-Vorgabe der Firma)."""
+    with db.tx() as cur:
+        if not abo.darf(cur, u['id'], 'ki'):
+            raise HTTPException(403, abo.SPERRE['ki'])
     if u.get('firma_id'):
         f = firmen.hole(u['firma_id'])
         if f and not f['einstellungen'].get('ki', True):
@@ -687,6 +706,9 @@ def ki_nutzer(u=Depends(current_user)):
 @app.get('/api/v1/ki/status')
 def ki_status(u=Depends(current_user)):
     st = ki.status()
+    with db.tx() as cur:
+        if not abo.darf(cur, u['id'], 'ki'):
+            return dict(st, verfuegbar=False, fehler=abo.SPERRE['ki'], tarif=True)
     if u.get('firma_id'):
         f = firmen.hole(u['firma_id'])
         if f and not f['einstellungen'].get('ki', True):
@@ -745,6 +767,7 @@ def git_liste(pk: str, u=Depends(current_user)):
 
 @app.post('/api/v1/projekte/{pk}/git')
 def git_anlegen(pk: str, body: dict = Body(...), u=Depends(current_user)):
+    _integration(u)
     import git
     return _git(git.anlegen, u, pk, str(body.get('anbieter') or ''))
 
@@ -773,6 +796,7 @@ def webhooks_liste(pk: str, u=Depends(current_user)):
 
 @app.post('/api/v1/projekte/{pk}/webhooks')
 def webhook_anlegen(pk: str, body: dict = Body(...), u=Depends(current_user)):
+    _integration(u)
     import webhooks
     return _wh(webhooks.anlegen, u, pk, body or {})
 
@@ -924,7 +948,7 @@ def firma_sso(u=Depends(firma_admin)):
 def firma_sso_setzen(body: dict = Body(...), u=Depends(firma_admin)):
     with db.tx() as cur:
         if not abo.darf(cur, u['id'], 'sso'):
-            raise HTTPException(403, 'Die Anmeldung mit dem Firmenkonto gibt es im Tarif Business.')
+            raise HTTPException(403, abo.SPERRE['sso'])
     return sso.speichern(body, u['firma_id'])
 
 
@@ -1343,8 +1367,8 @@ def abo_aendern(body: dict = Body(...), u=Depends(current_user)):
 
 
 @app.post('/api/v1/abo/portal')
-def abo_portal(u=Depends(current_user)):
-    return _abo(abo.portal, u)
+def abo_portal(body: dict = Body(default={}), u=Depends(current_user)):
+    return _abo(abo.portal, u, body)
 
 
 @app.post('/api/v1/abo/paddle')

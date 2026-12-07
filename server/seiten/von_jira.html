@@ -58,8 +58,8 @@ td.ja{color:var(--ok);font-weight:600}
 details{border:1px solid var(--b);border-radius:10px;padding:12px 16px;margin-bottom:10px}
 details summary{cursor:pointer;font-weight:600}
 details p{margin:8px 0 0;color:var(--m)}
-.preis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.preis .f b{font-size:20px}
+.preis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}@media (max-width:1040px){.preis{grid-template-columns:repeat(2,1fr)}}
+.preis .f b{font-size:18px}
 .cta{text-align:center;padding:56px 0}
 .cta p.sub{margin:0 auto 24px}
 footer{border-top:1px solid var(--b);padding:24px 0 40px;font-size:13px;color:var(--m)}
@@ -141,13 +141,14 @@ footer nav{display:flex;flex-wrap:wrap;gap:6px 16px}footer a{color:var(--m)}
 
 <section id="preise">
   <h2>Preise</h2>
-  <p class="sub">Ein Preis je Nutzer, alles inklusive, keine Zusatz-Apps. Team und Business sind für Firmen und 30 Tage kostenlos zu testen; die Testphase endet von selbst, ohne Zahlungsdaten. Die Preise veröffentlichen wir in Kürze.</p>
+  <p class="sub">Alles inklusive, keine Zusatz-Apps. Jährlich zahlt ihr 10 statt 12 Monate. Business testet jede neue Firma 30 Tage kostenlos; die Testphase endet von selbst, ohne Zahlungsdaten.</p>
   <div class="preis">
-    <div class="f"><b>Kostenlos</b><span>Für dich allein: eigene Projekte, alle Ansichten, Import aus Jira, Git-Anbindung. Projekte teilen geht in den Firmen-Tarifen.</span></div>
-    <div class="f"><b>Team</b><span>Für Firmen: Projekte mit Kollegen teilen, auch mit Partnerfirmen und Zulieferern (die zahlen nichts). Abwesenheiten, Organigramm, Freigabewege. Preis folgt.</span></div>
-    <div class="f"><b>Business</b><span>Alles aus Team, dazu Anmeldung mit dem Firmenkonto (Microsoft Entra ID). Preis folgt.</span></div>
+    <div class="f"><b>Free · 0 €</b><span>Für dich allein: bis 3 Projekte, 100 MB, alle Ansichten, Import aus Jira.</span></div>
+    <div class="f"><b>Pro · 3 € im Monat</b><span>Eine weitere Person in deinen Projekten, beliebig viele Projekte, 5 GB, KI-Assistent, Git, API und Webhooks.</span></div>
+    <div class="f"><b>Pro Plus · 6 € im Monat</b><span>Alles aus Pro und ein Team: bis zu 5 Personen per Link einladen, die nichts zahlen. 10 GB.</span></div>
+    <div class="f"><b>Business · 10 € je Nutzer und Monat</b><span>Für Firmen: beliebig viele Personen, auch Partnerfirmen und Zulieferer. 10 GB je Platz, Anmeldung mit Microsoft Entra ID, Organigramm, Freigabewege.</span></div>
   </div>
-  <p class="hint">Abrechnung über unseren Wiederverkäufer Paddle: Rechnung mit ausgewiesener Umsatzsteuer, Zahlung per Karte oder PayPal, monatlich oder jährlich.</p>
+  <p class="hint">Free, Pro und Pro Plus inkl. MwSt., Business zzgl. USt. Abrechnung über unseren Wiederverkäufer Paddle (Rechnung mit Umsatzsteuer, Karte oder PayPal), kündbar zum Ende jeder Laufzeit.</p>
 </section>
 
 <section id="fragen">

@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-07 06:56 */
+/* Engineering Cockpit – App, Stand 2026-12-07 07:21 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -3713,7 +3713,7 @@ class Component extends DCLogic {
     const tg = (on, label, go) => ({ label, checked: on ? 'true' : 'false', track: on ? GREEN : t.strong, justify: on ? 'flex-end' : 'flex-start', go });
     const SKILL_SUG = ['EPLAN', 'Python', 'Hydraulik', 'Siemens S7-1500', 'Risikobeurteilung (CE)', 'Englisch verhandlungssicher'].filter(k => !(k in PF.levels));
     // Einstellungen: Rubriken links, eine Rubrik rechts
-    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['firma', 'Firma', '🏢'], ['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);
+    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['firma', 'Firma', '🏢'], ['abo', 'Abo', '💳'], ['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);
     const pcatCur = PCATS.some(c => c[0] === s.prfCat) ? s.prfCat : 'profil';
     const pcat = { is: Object.assign({}, ...PCATS.map(([k]) => ({ [k]: pcatCur === k }))), list: PCATS.map(([k, l, ic]) => ({ label: l, icon: ic, cur: pcatCur === k ? 'page' : 'false', bg: pcatCur === k ? t.soft : 'transparent', fw: pcatCur === k ? '700' : '500', line: pcatCur === k ? accent : 'transparent', go: () => this.setState({ prfCat: k, profMsg: '' }) })) };
     const ktoS = s.ktoPw || {}, me0 = (typeof window !== 'undefined' && window.ecMe) || {}, setKto = k => e => this.setState({ ktoPw: Object.assign({}, this.state.ktoPw, { [k]: e && e.target ? e.target.value : '', msg: '' }) });
@@ -5339,7 +5339,7 @@ class Component extends DCLogic {
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
       scrumViews, sv, backlog, planLeft, planRight, plan, capacity, sboard, burn, boardMsg, goalBtns, reviewRows, review, retro, retroInfo, sp5, moodBtns, moodAvg, velocity, scrumKpis,
-      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), fgr: (typeof ecFirmaVals === 'function' ? ecFirmaVals(this) : {}), abv: (typeof ecAboVals === 'function' && pcat && pcat.is && pcat.is.firma ? ecAboVals(this) : {}), fi: (typeof ecFremdVals === 'function' ? ecFremdVals(this) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
+      _abs: (typeof ecAbsCls === 'function' ? ecAbsCls(this) : ''), _ol: (typeof ecOlInit === 'function' ? ecOlInit(this) : ''), vtr: (typeof ecVertr === 'function' ? ecVertr(this, t, accent) : { show: false, opts: [] }), sc2, vx, wfx, kbm: (typeof ecKb === 'function' && s.screen === 'projekt' ? ecKb(this, s.proj, t, accent) : { show: false, F: {}, m: {}, cfd: {} }), lst: (typeof ecLst === 'function' && s.screen === 'projekt' ? ecLst(this, s.proj, t, accent) : { show: false, Q: [], cls: '' }), absSw: (typeof ecAbsSw === 'function' ? ecAbsSw(this, t, accent) : {}), pcat, kto, apiK: (typeof ecApiVals === 'function' ? ecApiVals(this, t, accent) : {}), dsg: (typeof ecDsgVals === 'function' ? ecDsgVals(this) : {}), fgr: (typeof ecFirmaVals === 'function' ? ecFirmaVals(this) : {}), abv: (typeof ecAboVals === 'function' && pcat && pcat.is && pcat.is.abo ? ecAboVals(this) : {}), fi: (typeof ecFremdVals === 'function' ? ecFremdVals(this) : {}), vnodes, vlinks, vpoly: (typeof VNx !== 'undefined' ? VNx : VN).map(v => v.x + ',' + v.y).join(' '), upv, scr,
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
@@ -6451,63 +6451,81 @@ function ecFirmaVals(app) {
   };
 }
 
-// ---------- Profil › Firma › Abo (Paddle): Tarif, Testphase, buchen, Plätze, Rechnungen ----------
+// ---------- Profil › Abo (Paddle): Free, Pro, Pro Plus (für dich), Business (Firma), Nutzung und Grenzen ----------
 function ecAboVals(app) {
   const s = app.state, h = s.aboSt || {}, set = p => app.setState({ aboSt: Object.assign({}, app.state.aboSt, p) });
   const call = (m, p, b) => fetch('api/v1/abo' + (p || ''), { method: m, credentials: 'same-origin', headers: b ? { 'Content-Type': 'application/json' } : {}, body: b ? JSON.stringify(b) : undefined }).then(r => r.json().catch(() => ({})).then(j => [r.ok, j]));
   const fehler = j => j.fehler || j.detail || 'Fehlgeschlagen.';
   const laden = () => call('GET').then(([ok, j]) => set({ d: ok ? j : null, geladen: true }), () => set({ geladen: true, msg: 'Server nicht erreichbar.' }));
   if (!h.geladen && !h.laedt) { app.state.aboSt = Object.assign({}, h, { laedt: true }); setTimeout(laden, 0); }
-  const D = h.d || {}, dat = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
-  const NAME = { team: 'Team', business: 'Business' }, ZY = { monat: 'monatlich', jahr: 'jährlich' };
-  const laeuft = !!D.abo && ['active', 'trialing', 'past_due'].includes(D.status);
-  const f = h.form || { tarif: (D.angebot || [])[0] || 'team', zyklus: (D.zyklen || [])[0] || 'monat', plaetze: '', ok: false };
+  const D = h.d || {}, G = D.grenzen || {}, N = D.nutzung || {}, P = D.privat || {}, F = D.firma || null, E = D.euro || {};
+  const dat = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
+  const NAME = { frei: 'Free', pro: 'Pro', proplus: 'Pro Plus', business: 'Business', test: 'Testphase' }, ZY = { monat: 'monatlich', jahr: 'jährlich (2 Monate gratis)' };
+  const WAS = { pro: 'Eine weitere Person in deinen Projekten, beliebig viele Projekte, 5 GB, KI-Assistent, Git, API und Webhooks.',
+    proplus: 'Alles aus Pro, dazu ein Team: bis zu 5 Personen per Link einladen, die nichts zahlen. 10 GB.',
+    business: 'Für Firmen: beliebig viele Personen, 10 GB je Platz, Anmeldung mit dem Firmenkonto, Organigramm und Freigabewege.' };
+  const preis = k => E[k] ? E[k] + ' €' + (k === 'business' ? ' je Nutzer' : '') + ' im Monat, jährlich ' + E[k] * 10 + ' €' : '';
+  const f = h.form || { tarif: (P.angebot || [])[0] || 'pro', zyklus: (D.zyklen || [])[0] || 'monat', plaetze: '', ok: false };
   const setF = p => set({ form: Object.assign({}, f, p), msg: '' });
   const pill = (aktiv, label, go) => ({ label: (aktiv ? '✓ ' : '') + label, pressed: aktiv ? 'true' : 'false', ring: aktiv ? '#0F6CBD' : 'transparent', go });
   const weiter = url => { if (url) window.location.href = url; };
-  let titel = '', text = '', warn = '';
-  if (!D.firma) {
-    titel = 'Tarif: Kostenlos';
-    text = 'Für dich allein: eigene Projekte mit allen Ansichten, Import und Git. Projekte mit anderen teilen geht in den Firmen-Tarifen Team und Business. Leg dafür einen Firmenbereich an; die ersten 30 Tage sind kostenlos und enden von selbst.';
-  } else if (D.tarif === 'test') {
-    titel = 'Tarif: Testphase · noch ' + D.testTage + (D.testTage === 1 ? ' Tag' : ' Tage');
-    text = 'Bis ' + dat(D.testBis) + ' könnt ihr alles nutzen: Projekte teilen (auch mit Partnerfirmen), Organigramm, Abwesenheiten und Anmeldung mit dem Firmenkonto. Danach bleiben geteilte Projekte lesbar, aber schreibgeschützt, bis ein Tarif gebucht ist. Es wird nichts automatisch bezahlt.';
-  } else if (D.tarif === 'frei') {
-    titel = 'Tarif: Kostenlos';
-    text = 'Testphase oder Abo sind abgelaufen. Eigene Projekte gehen weiter; geteilte Projekte sind lesbar und exportierbar, aber schreibgeschützt. Mit Team oder Business geht es sofort weiter.';
-    warn = D.status === 'canceled' ? 'Das Abo ist beendet.' : '';
-  } else {
-    titel = 'Tarif: ' + D.tarifName + ' · ' + D.plaetze + (D.plaetze === 1 ? ' Platz' : ' Plätze') + ' (' + D.mitglieder + ' belegt) · ' + (ZY[D.zyklus] || '');
-    text = D.kuendigung ? 'Gekündigt zum ' + dat(D.kuendigung) + '. Bis dahin geht alles weiter wie gewohnt.' : 'Verlängert sich am ' + dat(D.bis) + '. Rechnungen schickt Paddle, unser Wiederverkäufer, per E-Mail.';
-    warn = D.status === 'past_due' ? 'Die letzte Zahlung ist fehlgeschlagen. Paddle versucht es erneut; bitte unter „Rechnungen und Zahlungsart“ die Zahlungsart prüfen.' : '';
+  const zahl = (n, lim, einheit) => (lim === null || lim === undefined ? n + (einheit ? ' ' + einheit : '') + ' (unbegrenzt)' : (lim === 0 ? 'keine (nur du)' : n + ' von ' + lim + (einheit ? ' ' + einheit : '')));
+  const quelle = F && (D.tarif === 'business' || D.tarif === 'test') ? ' über deine Firma ' + F.name : (P.laeuft ? ' (dein Abo)' : '');
+  const kaufen = (tarif, extra) => { set({ msg: 'Kasse wird vorbereitet …' }); call('POST', '/kasse', Object.assign({ tarif, zyklus: f.zyklus }, extra || {})).then(([ok, j]) => (ok ? weiter(j.url) : set({ msg: fehler(j) })), () => set({ msg: 'Server nicht erreichbar.' })); };
+  const portal = ziel => { set({ msg: 'Kundenportal wird geöffnet …' }); call('POST', '/portal', { ziel }).then(([ok, j]) => (ok ? weiter(j.url) : set({ msg: fehler(j) }))); };
+  const aendern = (b, ok) => call('POST', '/aendern', b).then(([o, j]) => (o ? set({ d: j, msg: ok, form: Object.assign({}, f, { plaetze: '' }) }) : set({ msg: fehler(j) })));
+  // für dich (Pro, Pro Plus)
+  const pText = P.laeuft ? 'Du hast ' + NAME[P.tarif] + ' (' + (P.zyklus === 'jahr' ? 'jährlich' : 'monatlich') + '). ' + (P.kuendigung ? 'Gekündigt zum ' + dat(P.kuendigung) + '.' : 'Verlängert sich am ' + dat(P.bis) + '.')
+    : 'Free: allein, bis 3 Projekte, 100 MB, ohne KI. Mehr mit Pro oder Pro Plus; kündbar zum Ende jeder Laufzeit.';
+  const pWarn = P.status === 'past_due' ? 'Die letzte Zahlung ist fehlgeschlagen. Paddle versucht es erneut; bitte die Zahlungsart prüfen.' : '';
+  // Firma (Business, Testphase)
+  let fText = '', fWarn = '';
+  if (F) {
+    if (F.stufe === 'test') fText = 'Testphase von ' + F.name + ': noch ' + F.testTage + (F.testTage === 1 ? ' Tag' : ' Tage') + ' (bis ' + dat(F.testBis) + ') alles wie Business. Danach wird nichts automatisch bezahlt; geteilte Projekte werden schreibgeschützt, bis Business gebucht ist.';
+    else if (F.stufe === 'business') fText = F.name + ' hat Business: ' + F.plaetze + (F.plaetze === 1 ? ' Platz' : ' Plätze') + ', ' + F.mitglieder + ' belegt. ' + (F.kuendigung ? 'Gekündigt zum ' + dat(F.kuendigung) + '.' : 'Verlängert sich am ' + dat(F.bis) + '.');
+    else fText = 'Testphase bzw. Business-Abo von ' + F.name + ' ist abgelaufen. Für die Firma gilt dein eigener Tarif.';
+    fWarn = F.status === 'past_due' ? 'Die letzte Zahlung der Firma ist fehlgeschlagen. Bitte unter „Rechnungen“ die Zahlungsart prüfen.' : '';
   }
-  const buchen = !!D.admin && !laeuft;
+  const fLaeuft = !!(F && F.laeuft);
   return {
-    zeigen: !!h.geladen && !!D.an, titel, text, warn, hatWarn: !!warn, msg: h.msg || '',
-    nurLesen: !!D.firma && !D.admin, buchen: buchen && !!D.kasse, kasseFehlt: buchen && !D.kasse, verwalten: !!D.admin && laeuft,
-    tarife: (D.angebot || []).map(k => pill(f.tarif === k, NAME[k], () => setF({ tarif: k }))),
+    zeigen: !!h.geladen && !!D.an, aus: !!h.geladen && !D.an, msg: h.msg || '',
+    titel: 'Dein Tarif: ' + (D.tarifName || '') + (quelle || ''),
+    nutzung: [
+      ['Weitere Personen in deinen Projekten', zahl(N.personen || 0, G.personen, G.personen === 1 ? 'Person' : 'Personen')],
+      ['Eigene Projekte', zahl(N.projekte || 0, G.projekte, '')],
+      ['Speicher', N.speicherText || ''],
+      ['KI-Assistent', G.ki ? '✓ dabei' : '– ab Pro'],
+      ['Git, API, Webhooks', G.integration ? '✓ dabei' : '– ab Pro'],
+      ['Anmeldung mit dem Firmenkonto', G.sso ? '✓ dabei' : '– nur Business']].map(([k, v]) => ({ k, v })),
+    pText, pWarn, hatPWarn: !!pWarn,
+    pBuchen: !P.laeuft && !!D.kasse && (P.angebot || []).length > 0, pVerwalten: !!P.laeuft, kasseFehlt: !D.kasse,
+    tarife: (P.angebot || []).map(k => Object.assign(pill(f.tarif === k, NAME[k] + ' · ' + E[k] + ' €', () => setF({ tarif: k })), {})),
+    tarifWas: WAS[f.tarif] || '', tarifPreis: preis(f.tarif),
     zyklen: (D.zyklen || []).map(k => pill(f.zyklus === k, ZY[k], () => setF({ zyklus: k }))),
-    plaetze: f.plaetze !== '' ? f.plaetze : String(Math.max(D.plaetze || 0, D.mitglieder || 1)),
+    pKasse: () => kaufen(f.tarif),
+    pWechsel: (P.angebot || []).filter(k => P.laeuft && k !== P.tarif).map(k => ({ label: 'Zu ' + NAME[k] + ' wechseln (' + E[k] + ' €)', go: () => {
+      if (!window.confirm('Zu ' + NAME[k] + ' wechseln? Der Unterschied wird anteilig sofort verrechnet.')) return;
+      aendern({ ziel: 'privat', tarif: k }, '✓ Jetzt ' + NAME[k] + '.');
+    } })),
+    pPortal: () => portal('privat'),
+    hatFirma: !!F, keineFirma: !F, fText, fWarn, hatFWarn: !!fWarn, fNurLesen: !!F && !F.admin,
+    bizPreis: preis('business'), bizWas: WAS.business,
+    fBuchen: !!F && F.admin && !fLaeuft && !!D.kasse && (F.angebot || []).length > 0, fVerwalten: !!F && F.admin && fLaeuft,
+    plaetze: f.plaetze !== '' ? f.plaetze : String(Math.max((F && F.plaetze) || 0, (F && F.mitglieder) || 1)),
     setPlaetze: e => setF({ plaetze: e && e.target ? e.target.value : '' }),
     unternehmer: f.ok ? 'true' : 'false', unternehmerZeichen: f.ok ? '✓' : '', toggleU: () => setF({ ok: !f.ok }),
-    kasse: () => {
+    fKasse: () => {
       if (!f.ok) return set({ msg: 'Bitte bestätigen, dass du für eine Firma bestellst.' });
-      set({ msg: 'Kasse wird vorbereitet …' });
-      call('POST', '/kasse', { tarif: f.tarif, zyklus: f.zyklus, plaetze: Number(f.plaetze || D.mitglieder || 1), unternehmer: true })
-        .then(([ok, j]) => (ok ? weiter(j.url) : set({ msg: fehler(j) })), () => set({ msg: 'Server nicht erreichbar.' }));
+      kaufen('business', { plaetze: Number(f.plaetze || (F && F.mitglieder) || 1), unternehmer: true });
     },
-    wechsel: (D.angebot || []).filter(k => k !== D.tarif).map(k => ({ label: 'Zu ' + NAME[k] + ' wechseln', go: () => {
-      if (!window.confirm('Zu ' + NAME[k] + ' wechseln? Der Unterschied wird anteilig sofort verrechnet.')) return;
-      call('POST', '/aendern', { tarif: k }).then(([ok, j]) => (ok ? set({ d: j, msg: '✓ Tarif gewechselt.' }) : set({ msg: fehler(j) })));
-    } })),
-    aendern: () => {
-      const n = Number(f.plaetze || D.plaetze);
+    fAendern: () => {
+      const n = Number(f.plaetze || F.plaetze);
       if (!(n >= 1)) return set({ msg: 'Bitte eine Zahl ab 1 eingeben.' });
-      if (n === D.plaetze) return set({ msg: 'Die Zahl der Plätze ist unverändert.' });
+      if (n === F.plaetze) return set({ msg: 'Die Zahl der Plätze ist unverändert.' });
       if (!window.confirm('Auf ' + n + ' Plätze ändern? Der Unterschied wird anteilig sofort verrechnet.')) return;
-      call('POST', '/aendern', { plaetze: n }).then(([ok, j]) => (ok ? set({ d: j, form: Object.assign({}, f, { plaetze: '' }), msg: '✓ Jetzt ' + j.plaetze + ' Plätze.' }) : set({ msg: fehler(j) })));
+      aendern({ ziel: 'firma', plaetze: n }, '✓ Jetzt ' + n + ' Plätze.');
     },
-    portal: () => { set({ msg: 'Kundenportal wird geöffnet …' }); call('POST', '/portal').then(([ok, j]) => (ok ? weiter(j.url) : set({ msg: fehler(j) }))); }
+    fPortal: () => portal('firma')
   };
 }
 

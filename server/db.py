@@ -178,7 +178,16 @@ SCHEMA = [
     """ALTER TABLE firma ADD COLUMN IF NOT EXISTS abo_stand TIMESTAMP NULL""",
     """ALTER TABLE firma ADD COLUMN IF NOT EXISTS plaetze INT NULL""",
     """ALTER TABLE firma ADD COLUMN IF NOT EXISTS paddle_kunde VARCHAR(60) NULL""",
+    # Abo je Firma (Business) bzw. je Person (Pro, Pro Plus): gleiche Spalten in firma und benutzer
     """ALTER TABLE firma ADD COLUMN IF NOT EXISTS paddle_abo VARCHAR(60) NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS tarif VARCHAR(20) NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS abo_status VARCHAR(20) NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS abo_zyklus VARCHAR(10) NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS abo_bis TIMESTAMP NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS abo_kuendigung TIMESTAMP NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS abo_stand TIMESTAMP NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS paddle_kunde VARCHAR(60) NULL""",
+    """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS paddle_abo VARCHAR(60) NULL""",
 ]
 
 
