@@ -27,7 +27,7 @@
                 <label style="font-size: 12px; font-weight: 600; color: {{t.muted}}">Berufsbezeichnung<input type="text" value="{{prf.title}}" onInput="{{prf.setTitle}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
                 <label style="font-size: 12px; font-weight: 600; color: {{t.muted}}">Telefon<input type="tel" value="{{prf.phone}}" onInput="{{prf.setPhone}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
                 <div class="ec-firm-only" style="display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; font-size: 13px"><sc-for list="{{prf.facts}}" as="pfa" hint-placeholder-count="3"><span style="color: {{t.muted}}">{{pfa.k}}</span><span>{{pfa.v}}</span></sc-for></div>
-                <div style="font-size: 11px; color: {{t.muted}}"><span class="ec-firm-only">Team und Vorgesetzter kommen aus dem Organigramm und werden in der Verwaltung gepflegt.</div>
+                <div style="font-size: 11px; color: {{t.muted}}"><span class="ec-firm-only">Team und Vorgesetzter kommen aus dem Organigramm und werden in der Verwaltung gepflegt.</span></div>
               </section></sc-if>
               <sc-if value="{{pcat.is.konto}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 14px">
                 <h2 style="margin: 0; font-size: 16px">Konto und Anmeldung</h2>
@@ -160,14 +160,6 @@
                   <input type="text" aria-label="Name der Firma" placeholder="Name der Firma, z. B. Muster Anlagenbau GmbH" value="{{fgr.wert}}" onInput="{{fgr.setWert}}" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; max-width: 420px">
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px"><button onClick="{{fgr.go}}" style="height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Firmenbereich anlegen</button><span role="status" style="font-size: 13px; color: #B42318">{{fgr.msg}}</span></div>
                 </sc-if>
-                  <sc-if value="{{abv.verwalten}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
-                    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px">Plätze<input type="number" min="1" max="1000" aria-label="Anzahl Plätze" value="{{abv.plaetze}}" onChange="{{abv.setPlaetze}}" style="width: 84px; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
-                    <button onClick="{{abv.aendern}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Plätze ändern</button>
-                    <sc-for list="{{abv.wechsel}}" as="abw" hint-placeholder-count="1"><button onClick="{{abw.go}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">{{abw.label}}</button></sc-for>
-                    <button onClick="{{abv.portal}}" style="height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Rechnungen, Zahlungsart, Kündigen ↗</button>
-                  </div></sc-if>
-                  <span role="status" style="font-size: 13px; color: {{t.muted}}">{{abv.msg}}</span>
-                </div></sc-if>
               </section></sc-if>
               <sc-if value="{{pcat.is.abo}}" hint-placeholder-val="{{false}}"><section style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 14px">
                 <h2 style="margin: 0; font-size: 16px">Abo</h2>
