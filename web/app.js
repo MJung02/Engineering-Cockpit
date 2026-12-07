@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-07 14:22 */
+/* Engineering Cockpit – App, Stand 2026-12-07 18:10 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1042,7 +1042,7 @@ class Component extends DCLogic {
     if (VNODE[n.id]) { VNODE[n.id].start = n.start; VNODE[n.id].end = n.end; } if (c) (n.children || []).forEach(k => this.fitInto(k, n));
     return d || c ? ' In den Zeitraum von „' + p.name + '“ (' + fmt(D(p.start)) + ' – ' + fmt(D(p.end)) + ') gelegt.' : ''; }
   shiftNode(id, mode, days) {
-    const n = NODE[id]; if (!n || !days) return; const o0 = [n.start, n.end]; const point = n.type === 'gate'; if (point && mode !== 'move') return;
+    const n = NODE[id]; if (!n || !days) return; this.planSnap(id); const o0 = [n.start, n.end]; const point = n.type === 'gate'; if (point && mode !== 'move') return;
     const B = this.nodeBounds(id), add = (a, d) => this.isoAdd(a, d), lim = x => ' Grenze: „' + B.pn + '“ ' + x + '.'; let note = '', d = days;
     if (mode === 'move') {
       if (B.lo && add(n.start, d) < B.lo) { d = this.dayDiff(B.lo, n.start); note = lim('beginnt am ' + fmt(D(B.lo))); }
@@ -1052,7 +1052,7 @@ class Component extends DCLogic {
       if (d) this.moveNodeBy(n, d);
     } else if (mode === 'end') { let ne = add(n.end, d); if (ne < n.start) ne = n.start; if (B.hi && ne > B.hi) { ne = B.hi; note = lim('endet am ' + fmt(D(B.hi))); } if (B.ce && ne < B.ce) { ne = B.ce; note = ' Kürzer geht nicht: Darin liegt etwas bis ' + fmt(D(B.ce)) + '.'; } d = this.dayDiff(ne, n.end); n.end = ne; if (VNODE[id]) VNODE[id].end = n.end; }
     else { let ns = add(n.start, d); if (ns > n.end) ns = n.end; if (B.lo && ns < B.lo) { ns = B.lo; note = lim('beginnt am ' + fmt(D(B.lo))); } if (B.need && ns < B.need) { ns = B.need; note = ' Früher geht nicht: beginnt nach „' + B.needN + '“ (Abhängigkeit, im Detail mit ✕ lösbar).'; } if (B.cs && ns > B.cs) { ns = B.cs; note = ' Kürzer geht nicht: Darin beginnt etwas am ' + fmt(D(B.cs)) + '.'; } d = this.dayDiff(ns, n.start); n.start = ns; if (VNODE[id]) VNODE[id].start = n.start; }
-    if (!d) { const m0 = '„' + n.name + '“ bleibt, wo es ist.' + note; return this.setState({ mvMsg: m0, pnMsg: m0 }); }
+    if (!d) { this.planSnapDrop(id); const m0 = '„' + n.name + '“ bleibt, wo es ist.' + note; return this.setState({ mvMsg: m0, pnMsg: m0 }); }
     this.logH('n:' + id, n.type === 'gate' ? 'Termin' : (mode === 'start' ? 'Start' : 'Ende'), fmt(D(mode === 'start' ? o0[0] : o0[1])), fmt(D(mode === 'start' ? n.start : n.end)));
     days = d;
     const txt = mode === 'end' ? (days > 0 ? 'Ende ' + days + ' Tage später, länger' : 'Ende ' + (-days) + ' Tage früher, kürzer') : mode === 'start' ? (days > 0 ? 'Start ' + days + ' Tage später, kürzer' : 'Start ' + (-days) + ' Tage früher, länger') : (days > 0 ? days + ' Tage später' : (-days) + ' Tage früher');
@@ -1067,8 +1067,18 @@ class Component extends DCLogic {
     if (kind === 'm') return this.setState({ meetDay: Object.assign({}, this.state.meetDay, { [ref]: iso }), weekMsg: '„' + ref + '“ auf ' + label + ' verschoben. Die Teilnehmer bekommen einen neuen Terminvorschlag.' });
     if (kind === 'n') { const n = NODE[ref]; if (!n) return; const days = Math.round((D(iso) - D(n.end)) / 86400000); if (days) this.shiftNode(ref, 'move', days); this.setState({ weekMsg: '„' + n.name + '“ auf ' + label + ' verschoben. Im Gantt und für alle Beteiligten sofort sichtbar.' }); }
   }
+  planSnapOf(id) { const snap = { d: {}, deps: JSON.stringify(this.state.deps || {}) }; this.projNodes(id).forEach(n => { snap.d[n.id] = [n.start, n.end]; }); return snap; }
+  planSnap(id) { const pk = this.projPk(id); if (!pk) return; const U = this._undo || (this._undo = {}), R = this._redo || (this._redo = {}); (U[pk] = U[pk] || []).push(this.planSnapOf(id)); if (U[pk].length > 50) U[pk].shift(); R[pk] = []; }
+  planSnapDrop(id) { const pk = this.projPk(id), U = this._undo || {}; if (pk && U[pk] && U[pk].length) U[pk].pop(); }
+  planCan(pk) { return { undo: !!((this._undo || {})[pk] || []).length, redo: !!((this._redo || {})[pk] || []).length, nU: ((this._undo || {})[pk] || []).length, nR: ((this._redo || {})[pk] || []).length }; }
+  planStep(pk, back) { const U = this._undo || (this._undo = {}), R = this._redo || (this._redo = {}), from = back ? U : R, to = back ? R : U, st = from[pk] || [];
+    if (!st.length) return this.setState({ pnMsg: back ? 'Nichts zum Rückgängigmachen.' : 'Nichts zum Wiederholen.' });
+    const snap = st.pop(), cur = { d: {}, deps: JSON.stringify(this.state.deps || {}) }; let n0 = 0;
+    Object.keys(snap.d).forEach(id => { const n = NODE[id]; if (!n) return; cur.d[id] = [n.start, n.end]; if (n.start !== snap.d[id][0] || n.end !== snap.d[id][1]) n0++; n.start = snap.d[id][0]; n.end = snap.d[id][1]; if (VNODE[id]) { VNODE[id].start = n.start; VNODE[id].end = n.end; } });
+    (to[pk] = to[pk] || []).push(cur);
+    this.setState({ deps: JSON.parse(snap.deps), rev: (this.state.rev || 0) + 1, pnMsg: (back ? '↶ Rückgängig: ' : '↷ Wiederholt: ') + (n0 ? n0 + (n0 === 1 ? ' Termin' : ' Termine') + ' zurückgesetzt' : 'Abhängigkeiten wiederhergestellt') + '.' + (st.length ? ' Noch ' + st.length + ' Schritt' + (st.length === 1 ? '' : 'e') + (back ? ' zurück möglich.' : ' vorwärts möglich.') : '') }); }
   setNodeDate(id, which, iso) {
-    const n = NODE[id]; if (!n || !/^\d{4}-\d\d-\d\d$/.test(iso || '')) return; const B = this.nodeBounds(id); let note = '', v = iso;
+    const n = NODE[id]; if (!n || !/^\d{4}-\d\d-\d\d$/.test(iso || '')) return; this.planSnap(id); const B = this.nodeBounds(id); let note = '', v = iso;
     if (B.lo && v < B.lo) { v = B.lo; note = ' Das Datum lag vor „' + B.pn + '“, darum ' + fmt(D(v)) + '.'; }
     if (B.hi && v > B.hi) { v = B.hi; note = ' Das Datum lag nach „' + B.pn + '“, darum ' + fmt(D(v)) + '.'; }
     if (B.need && v < B.need && (n.type === 'gate' || which === 'start')) { v = B.need; note = ' Früher geht nicht: „' + n.name + '“ beginnt nach „' + B.needN + '“ (Abhängigkeit, im Detail mit ✕ lösbar).'; }
@@ -3137,7 +3147,7 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
     const WN_VER = '2026-11-18b', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['07.12.', 'Scrum: Stories in Tasks zerlegen', 'An jeder Story „+ Tasks“: Das Entwicklungsteam zerlegt sie im Sprint Planning in Tasks, übernimmt und hakt sie ab; der Product Owner pflegt die Akzeptanzkriterien. Done geht erst, wenn alles erledigt ist.', null], ['07.12.', 'Scrum: Definition of Ready', 'In eigenen Scrum-Projekten zeigt das Product Backlog an jeder Story „DoR 3/5“. Abhaken per Klick; ist die DoR Pflicht (Planung › DoD & DoR), kommen nur bereite Einträge in den Sprint.', null], ['07.12.', 'Mehrere Aufgaben auf einmal ändern', 'In der Liste „☐ Mehrere bearbeiten“ antippen, Aufgaben markieren (oder „Alle sichtbaren“) und dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle gemeinsam. Die Leiste zeigt immer, wie viele Aufgaben betroffen sind.', () => this.setState({ screen: 'arbeit', panel: null, wnOpen: false })], ['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
+    const WN = [['07.12.', 'Gantt: Zoom, Verknüpfen, Rückgängig', 'In der Planung eigener Projekte: Zoom von Tag bis Jahr, „🔗 Verknüpfen“ legt Abhängigkeiten direkt im Diagramm an (Vorgänger, dann Nachfolger antippen), ↶ ↷ bzw. Strg+Z/Strg+Y nehmen Planänderungen zurück.', null], ['07.12.', 'Scrum: Stories in Tasks zerlegen', 'An jeder Story „+ Tasks“: Das Entwicklungsteam zerlegt sie im Sprint Planning in Tasks, übernimmt und hakt sie ab; der Product Owner pflegt die Akzeptanzkriterien. Done geht erst, wenn alles erledigt ist.', null], ['07.12.', 'Scrum: Definition of Ready', 'In eigenen Scrum-Projekten zeigt das Product Backlog an jeder Story „DoR 3/5“. Abhaken per Klick; ist die DoR Pflicht (Planung › DoD & DoR), kommen nur bereite Einträge in den Sprint.', null], ['07.12.', 'Mehrere Aufgaben auf einmal ändern', 'In der Liste „☐ Mehrere bearbeiten“ antippen, Aufgaben markieren (oder „Alle sichtbaren“) und dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle gemeinsam. Die Leiste zeigt immer, wie viele Aufgaben betroffen sind.', () => this.setState({ screen: 'arbeit', panel: null, wnOpen: false })], ['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
       ['18.11.', 'Word-Berichte', 'Status, Abnahme, Abschluss und Besprechung als .docx, auch aus deiner Word-Vorlage mit Platzhaltern.', goP('status', { wordOpen: true })],
       ['18.11.', 'Plan gegen Ist mit Prognose', 'Geplant, erreicht und Kosten im Vergleich, mit Prognose für Ende und Gesamtkosten.', goP('status')],
       ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null)))],
@@ -4514,10 +4524,45 @@ class Component extends DCLogic {
         rows: tasks.slice().sort(byDue2).map(x => { const dn = this.isDone(x), o = this.ownerOf(x); return { title: x.title, checked: dn ? 'true' : 'false', mark: dn ? '✓' : '', fill: dn ? GREEN : 'transparent', ring: dn ? GREEN : t.strong, strike: dn ? 'line-through' : 'none', toggle: () => this.toggleDone(x.id), open: () => this.openTask(x.id, 'pn'), bucket: this.bucketName(x, this.bucketOf(x)), owner: nm(o), ini: ini(o), av: AV[o] || accent, due: fmt(D(x.due)), dueIso: x.due, setDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v) && +v.slice(0, 4) >= 2020) { this.setDue(x.id, v); this.setState({ pnMsg: '„' + x.title + '“ ist jetzt am ' + fmt(D(v)) + ' fällig.' }); } } }; }),
         noPhases: flat.length === 0, todayLeft: pct(Math.max(0, Math.min(100, dd(D(p0), TODAY) / span * 100))),
         pmonths: (() => { const out = []; let d0 = D(p0); d0 = new Date(d0.getFullYear(), d0.getMonth(), 1); const end = D(p1); while (d0 <= end && out.length < 14) { const nx = new Date(d0.getFullYear(), d0.getMonth() + 1, 1), a0 = d0 < D(p0) ? D(p0) : d0, b0 = nx > end ? end : nx; out.push({ label: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][d0.getMonth()] + ' ' + String(d0.getFullYear()).slice(2), flex: String(Math.max(1, dd(a0, b0))) }); d0 = nx; } return out; })(),
-        ...(() => { const gw = (s.pnGWin || {})[u.key] || [0, 0], f0 = D(p0) < TODAY ? D(p0) : TODAY, G0 = new Date(f0.getFullYear(), f0.getMonth() - 1 - gw[0], 1); let G1 = new Date(D(p1).getFullYear(), D(p1).getMonth() + 2 + gw[1], 0); if (dd(G0, G1) < 120) G1 = new Date(G0.getFullYear(), G0.getMonth() + 4, 0);
+        ...(() => { const gw = (s.pnGWin || {})[u.key] || [0, 0], f0 = D(p0) < TODAY ? D(p0) : TODAY, ZM = (s.pnZoom || {})[u.key] || 'monat', addD = (d, k) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + k), monOf = d => addD(d, -((d.getDay() + 6) % 7)), anc = D(p0) > TODAY ? D(p0) : TODAY;
+          let G0, G1;
+          if (ZM === 'tag') { G0 = addD(monOf(anc), -7 - gw[0] * 7); G1 = addD(monOf(anc), 20 + gw[1] * 7); }
+          else if (ZM === 'woche') { G0 = addD(monOf(anc), -14 - gw[0] * 28); const wE = Math.min(26, Math.max(10, Math.ceil(dd(monOf(anc), D(p1)) / 7) + 1)); G1 = addD(monOf(anc), 7 * wE - 1 + gw[1] * 28); }
+          else if (ZM === 'quartal') { G0 = new Date(f0.getFullYear(), Math.floor(f0.getMonth() / 3) * 3 - gw[0] * 3, 1); G1 = new Date(D(p1).getFullYear(), Math.floor(D(p1).getMonth() / 3) * 3 + 3 + gw[1] * 3, 0); if (dd(G0, G1) < 360) G1 = new Date(G0.getFullYear(), G0.getMonth() + 12, 0); }
+          else if (ZM === 'jahr') { G0 = new Date(f0.getFullYear() - gw[0], 0, 1); G1 = new Date(D(p1).getFullYear() + gw[1], 11, 31); if (dd(G0, G1) < 700) G1 = new Date(G0.getFullYear() + 1, 11, 31); }
+          else { G0 = new Date(f0.getFullYear(), f0.getMonth() - 1 - gw[0], 1); G1 = new Date(D(p1).getFullYear(), D(p1).getMonth() + 2 + gw[1], 0); if (dd(G0, G1) < 120) G1 = new Date(G0.getFullYear(), G0.getMonth() + 4, 0); }
           const canP = this.canPlan(u.key), setW = w => this.setState({ pnGWin: Object.assign({}, s.pnGWin, { [u.key]: w }) });
           const GS = dd(G0, G1) + 1, MNL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], gMonths = [], gLines = [];
-          for (let m = new Date(G0); m <= G1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) { const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); gMonths.push({ label: MNL[m.getMonth()] + (m.getMonth() === 0 || !gMonths.length ? ' ' + m.getFullYear() : ''), flex: String(days) }); if (m > G0) gLines.push({ left: pct(dd(G0, m) / GS * 100) }); }
+          const gWeekends = [], kw = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), wd = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - wd); const y0 = new Date(Date.UTC(x.getUTCFullYear(), 0, 1)); return Math.ceil(((x - y0) / 864e5 + 1) / 7); }, at = d => pct(dd(G0, d) / GS * 100);
+          if (ZM === 'tag' || ZM === 'woche') { for (let d = new Date(G0); d <= G1; d = addD(d, 1)) { if (d.getDay() === 6) gWeekends.push({ left: at(d), width: pct(Math.min(2, dd(d, G1) + 1) / GS * 100) }); } }
+          if (ZM === 'tag') { for (let d = new Date(G0); d <= G1; d = addD(d, 1)) { gMonths.push({ label: String(d.getDate()), tip: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()] + ' ' + d.getDate() + '. ' + MNL[d.getMonth()] + ' ' + d.getFullYear(), flex: '1' }); if (d > G0 && d.getDay() === 1) gLines.push({ left: at(d) }); } }
+          else if (ZM === 'woche') { for (let d = new Date(G0); d <= G1; d = addD(d, 7)) { gMonths.push({ label: String(kw(d)), tip: 'KW ' + kw(d) + ' ab ' + d.getDate() + '. ' + MNL[d.getMonth()], flex: String(Math.min(7, dd(d, G1) + 1)) }); if (d > G0) gLines.push({ left: at(d) }); } }
+          else if (ZM === 'quartal') { for (let m = new Date(G0); m <= G1; m = new Date(m.getFullYear(), m.getMonth() + 3, 1)) { const e0 = new Date(m.getFullYear(), m.getMonth() + 3, 0); gMonths.push({ label: 'Q' + (Math.floor(m.getMonth() / 3) + 1) + ' ' + m.getFullYear(), tip: (Math.floor(m.getMonth() / 3) + 1) + '. Quartal ' + m.getFullYear(), flex: String(dd(m, e0 > G1 ? G1 : e0) + 1) }); }
+            for (let m = new Date(G0.getFullYear(), G0.getMonth() + 1, 1); m <= G1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) gLines.push({ left: at(m) }); }
+          else if (ZM === 'jahr') { for (let y = G0.getFullYear(); y <= G1.getFullYear(); y++) gMonths.push({ label: String(y), tip: 'Jahr ' + y, flex: String(dd(new Date(y, 0, 1), new Date(y, 11, 31)) + 1) });
+            for (let m = new Date(G0.getFullYear(), G0.getMonth() + 3, 1); m <= G1; m = new Date(m.getFullYear(), m.getMonth() + 3, 1)) gLines.push({ left: at(m) }); }
+          else { for (let m = new Date(G0); m <= G1; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) { const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(); gMonths.push({ label: !gMonths.length ? MNL[m.getMonth()].slice(0, 3) + ' ' + m.getFullYear() : MNL[m.getMonth()] + (m.getMonth() === 0 ? ' ' + m.getFullYear() : ''), tip: MNL[m.getMonth()] + ' ' + m.getFullYear(), flex: String(days) }); if (m > G0) gLines.push({ left: at(m) }); } }
+          // Abhängigkeit im Diagramm: Vorgänger antippen, dann Nachfolger
+          const LK = s.gLink && s.gLink.pk === u.key ? s.gLink : null, lkFrom = LK && LK.from && NODE[LK.from] ? NODE[LK.from] : null;
+          const isAnc = (a, b) => { let r = PARENT[b]; while (r) { if (r === a) return true; r = PARENT[r]; } return false; };
+          const lkClick = n => { if (!lkFrom) return this.setState({ gLink: { pk: u.key, from: n.id }, pnMsg: 'Vorgänger: „' + n.name + '“. Jetzt den Nachfolger antippen (Zeile oder Balken).' });
+            if (lkFrom.id === n.id) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: 'Auswahl aufgehoben. Erst den Vorgänger antippen.' });
+            const deps = this.depsOf();
+            if ((deps[n.id] || []).includes(lkFrom.id)) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: '„' + n.name + '“ hängt schon von „' + lkFrom.name + '“ ab.' });
+            if (isAnc(lkFrom.id, n.id) || isAnc(n.id, lkFrom.id)) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: 'Geht nicht: „' + (isAnc(lkFrom.id, n.id) ? n.name : lkFrom.name) + '“ liegt innerhalb von „' + (isAnc(lkFrom.id, n.id) ? lkFrom.name : n.name) + '“. Abhängigkeiten verbinden nur Elemente, die nicht ineinander liegen.' });
+            if (this.dependsOn(lkFrom.id, n.id, deps)) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: 'Geht nicht: „' + lkFrom.name + '“ hängt schon (auch indirekt) von „' + n.name + '“ ab. Das ergäbe einen Kreis.' });
+            this.planSnap(n.id); const nd = Object.assign({}, deps, { [n.id]: (deps[n.id] || []).concat([lkFrom.id]) }); this.setState({ deps: nd });
+            const note = this.pushNote(lkFrom.id, nd);
+            this.setState({ gLink: { pk: u.key, from: null }, rev: (this.state.rev || 0) + 1, pnMsg: '🔗 „' + n.name + '“ beginnt jetzt nach „' + lkFrom.name + '“ (Ende → Anfang).' + note + ' Nächsten Vorgänger antippen oder „Fertig“. ↶ macht es rückgängig.' }); };
+          const pc = this.planCan(u.key);
+          if (!window._ecPlanKeys) { window._ecPlanKeys = true; const me = this; document.addEventListener('keydown', e => { const st = me.state; if (!(e.ctrlKey || e.metaKey) || st.screen !== 'projekt' || st.ptab !== 'planung') return; const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+            const k = String(e.key).toLowerCase(); if (k === 'z' && !e.shiftKey) { e.preventDefault(); me.planStep(st.proj, true); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); me.planStep(st.proj, false); } }); }
+          const gTools = { zooms: [['tag', 'Tag'], ['woche', 'Woche'], ['monat', 'Monat'], ['quartal', 'Quartal'], ['jahr', 'Jahr']].map(([k, l]) => ({ label: l, pressed: ZM === k ? 'true' : 'false', ring: ZM === k ? accent : t.border, bg: ZM === k ? t.soft : t.surface,
+              go: () => this.setState({ pnZoom: Object.assign({}, s.pnZoom, { [u.key]: k }), pnGWin: Object.assign({}, s.pnGWin, { [u.key]: [0, 0] }) }) })),
+            canEdit: canP, linkOn: !!LK, linkA: LK ? 'true' : 'false', linkLabel: LK ? '✓ Fertig verknüpfen' : '🔗 Verknüpfen', linkRing: LK ? accent : t.border, linkBg: LK ? t.soft : t.surface,
+            linkToggle: () => this.setState({ gLink: LK ? null : { pk: u.key, from: null }, pnMsg: LK ? '' : 'Verknüpfen: erst den Vorgänger antippen, dann den Nachfolger. Der Nachfolger beginnt nach dem Ende des Vorgängers und rückt bei Bedarf nach.' }),
+            undo: () => this.planStep(u.key, true), redo: () => this.planStep(u.key, false), undoOp: pc.undo ? '1' : '0.45', redoOp: pc.redo ? '1' : '0.45',
+            hasMsg: !!s.pnMsg, msg: s.pnMsg || '', clearMsg: () => this.setState({ pnMsg: '' }), undoTitle: pc.undo ? 'Letzte Planänderung zurücknehmen (Strg+Z) · ' + pc.nU + ' Schritt' + (pc.nU === 1 ? '' : 'e') : 'Noch nichts geändert', redoTitle: pc.redo ? 'Wiederholen (Strg+Y)' : 'Nichts zum Wiederholen' };
           const amp = s.pnAmpel || 'alle', ex = s.pnExp || {}, isOpen = n => ex[n.id] !== false, blU = (s.blBy || {})[u.key] || null, blM = blU ? blU.map : {}, blOn = s.blOn !== false, raw = [];
           const walkG = (list, depth) => list.forEach(n => { const st = this.nodeStatus(n); if (amp === 'alle') { raw.push({ n, depth, st }); if (n.children && n.children.length && isOpen(n)) walkG(n.children, depth + 1); } else { if (st === amp) raw.push({ n, depth: 0, st }); if (n.children) walkG(n.children, depth + 1); } });
           walkG(u.tree || [], 0);
@@ -4544,14 +4589,14 @@ class Component extends DCLogic {
                 fw: n.type === 'phase' ? 700 : 500, indent: (8 + depth * 22) + 'px', dates: point ? fmt(b1) : fmt(a1) + ' – ' + fmt(b1),
                 hasKids, noKids: !hasKids, expanded: op ? 'true' : 'false', chev: op ? 'rotate(90deg)' : 'none', toggleLabel: (op ? 'Zuklappen: ' : 'Aufklappen: ') + n.name,
                 toggle: () => this.setState({ pnExp: Object.assign({}, ex, { [n.id]: !op }) }),
-                open: () => this.setState({ panel: { kind: 'node', id: n.id, from: 'pn' }, pSub: 'details', akMsg: '' }),
+                open: LK ? () => lkClick(n) : () => this.setState({ panel: { kind: 'node', id: n.id, from: 'pn' }, pSub: 'details', akMsg: '' }),
                 hasHint: hint > 0 && st !== 'ueberfaellig', hint: hint + ' überfällig', chip: ch,
                 left: pct(dd(G0, a1) / GS * 100), width: point ? '16px' : pct(Math.max((dd(a1, b1) + 1) / GS * 100, 0.8)),
                 barH: point ? '16px' : (n.type === 'phase' ? '22px' : '16px'), barMt: point ? '-8px' : (n.type === 'phase' ? '-11px' : '-8px'),
                 transform: point ? (n.msPoint ? 'translateX(-50%) rotate(45deg)' : 'translateX(-50%)') : 'none', radius: point ? (n.msPoint ? '3px' : '4px') : '6px',
                 shadow: critU.has(n.id) ? '0 0 0 3px rgba(197,15,31,0.55)' : '0 1px 2px rgba(0,0,0,0.12)', ...depLbl(n),
                 barText: point ? (n.msPoint ? '' : 'G') : (st === 'erledigt' ? ' ✓' : (st === 'ueberfaellig' ? ' !' : '')), aria: (n.kindLabel || KIND[n.type] || '') + ' ' + n.name + ', ' + ch.label,
-                rowBg: s.panel && s.panel.id === n.id ? t.hl : 'transparent' }, bl); }); })() }; })(),
+                rowBg: lkFrom && lkFrom.id === n.id ? t.soft : (s.panel && s.panel.id === n.id ? t.hl : 'transparent') }, bl); }); })(), gWeekends, gTools }; })(),
         trows: flat.map(({ n, d }) => { const st = this.nodeStatus(n), ch = this.chip(st, t, accent), gr = gres[n.id], isPt = n.type === 'gate', isG = isPt && !n.msPoint, a0 = D(n.start), b0 = D(n.end);
           return { name: n.name, icon: n.type === 'phase' ? (d ? '▭' : '▬') : (isG ? '◈' : '◆'), iconColor: isG ? '#5B2D90' : (n.type === 'phase' ? accent : t.text), indent: (8 + d * 20) + 'px', fw: n.type === 'phase' && !d ? '700' : '500',
             dates: isPt ? fmt(b0) : fmt(a0) + ' – ' + fmt(b0), st: gr ? ({ ok: '✓ bestanden', auflage: '✓ mit Auflage', nein: '✗ nicht bestanden', bestanden: '✓ bestanden', nicht: '✗ nicht bestanden' })[gr.r || gr] || ch.label : ch.label, stBg: ch.bg, stFg: ch.fg, stBd: ch.bd,

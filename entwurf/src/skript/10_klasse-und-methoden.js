@@ -243,7 +243,7 @@ class Component extends DCLogic {
     if (VNODE[n.id]) { VNODE[n.id].start = n.start; VNODE[n.id].end = n.end; } if (c) (n.children || []).forEach(k => this.fitInto(k, n));
     return d || c ? ' In den Zeitraum von „' + p.name + '“ (' + fmt(D(p.start)) + ' – ' + fmt(D(p.end)) + ') gelegt.' : ''; }
   shiftNode(id, mode, days) {
-    const n = NODE[id]; if (!n || !days) return; const o0 = [n.start, n.end]; const point = n.type === 'gate'; if (point && mode !== 'move') return;
+    const n = NODE[id]; if (!n || !days) return; this.planSnap(id); const o0 = [n.start, n.end]; const point = n.type === 'gate'; if (point && mode !== 'move') return;
     const B = this.nodeBounds(id), add = (a, d) => this.isoAdd(a, d), lim = x => ' Grenze: „' + B.pn + '“ ' + x + '.'; let note = '', d = days;
     if (mode === 'move') {
       if (B.lo && add(n.start, d) < B.lo) { d = this.dayDiff(B.lo, n.start); note = lim('beginnt am ' + fmt(D(B.lo))); }
@@ -253,7 +253,7 @@ class Component extends DCLogic {
       if (d) this.moveNodeBy(n, d);
     } else if (mode === 'end') { let ne = add(n.end, d); if (ne < n.start) ne = n.start; if (B.hi && ne > B.hi) { ne = B.hi; note = lim('endet am ' + fmt(D(B.hi))); } if (B.ce && ne < B.ce) { ne = B.ce; note = ' Kürzer geht nicht: Darin liegt etwas bis ' + fmt(D(B.ce)) + '.'; } d = this.dayDiff(ne, n.end); n.end = ne; if (VNODE[id]) VNODE[id].end = n.end; }
     else { let ns = add(n.start, d); if (ns > n.end) ns = n.end; if (B.lo && ns < B.lo) { ns = B.lo; note = lim('beginnt am ' + fmt(D(B.lo))); } if (B.need && ns < B.need) { ns = B.need; note = ' Früher geht nicht: beginnt nach „' + B.needN + '“ (Abhängigkeit, im Detail mit ✕ lösbar).'; } if (B.cs && ns > B.cs) { ns = B.cs; note = ' Kürzer geht nicht: Darin beginnt etwas am ' + fmt(D(B.cs)) + '.'; } d = this.dayDiff(ns, n.start); n.start = ns; if (VNODE[id]) VNODE[id].start = n.start; }
-    if (!d) { const m0 = '„' + n.name + '“ bleibt, wo es ist.' + note; return this.setState({ mvMsg: m0, pnMsg: m0 }); }
+    if (!d) { this.planSnapDrop(id); const m0 = '„' + n.name + '“ bleibt, wo es ist.' + note; return this.setState({ mvMsg: m0, pnMsg: m0 }); }
     this.logH('n:' + id, n.type === 'gate' ? 'Termin' : (mode === 'start' ? 'Start' : 'Ende'), fmt(D(mode === 'start' ? o0[0] : o0[1])), fmt(D(mode === 'start' ? n.start : n.end)));
     days = d;
     const txt = mode === 'end' ? (days > 0 ? 'Ende ' + days + ' Tage später, länger' : 'Ende ' + (-days) + ' Tage früher, kürzer') : mode === 'start' ? (days > 0 ? 'Start ' + days + ' Tage später, kürzer' : 'Start ' + (-days) + ' Tage früher, länger') : (days > 0 ? days + ' Tage später' : (-days) + ' Tage früher');
@@ -268,8 +268,18 @@ class Component extends DCLogic {
     if (kind === 'm') return this.setState({ meetDay: Object.assign({}, this.state.meetDay, { [ref]: iso }), weekMsg: '„' + ref + '“ auf ' + label + ' verschoben. Die Teilnehmer bekommen einen neuen Terminvorschlag.' });
     if (kind === 'n') { const n = NODE[ref]; if (!n) return; const days = Math.round((D(iso) - D(n.end)) / 86400000); if (days) this.shiftNode(ref, 'move', days); this.setState({ weekMsg: '„' + n.name + '“ auf ' + label + ' verschoben. Im Gantt und für alle Beteiligten sofort sichtbar.' }); }
   }
+  planSnapOf(id) { const snap = { d: {}, deps: JSON.stringify(this.state.deps || {}) }; this.projNodes(id).forEach(n => { snap.d[n.id] = [n.start, n.end]; }); return snap; }
+  planSnap(id) { const pk = this.projPk(id); if (!pk) return; const U = this._undo || (this._undo = {}), R = this._redo || (this._redo = {}); (U[pk] = U[pk] || []).push(this.planSnapOf(id)); if (U[pk].length > 50) U[pk].shift(); R[pk] = []; }
+  planSnapDrop(id) { const pk = this.projPk(id), U = this._undo || {}; if (pk && U[pk] && U[pk].length) U[pk].pop(); }
+  planCan(pk) { return { undo: !!((this._undo || {})[pk] || []).length, redo: !!((this._redo || {})[pk] || []).length, nU: ((this._undo || {})[pk] || []).length, nR: ((this._redo || {})[pk] || []).length }; }
+  planStep(pk, back) { const U = this._undo || (this._undo = {}), R = this._redo || (this._redo = {}), from = back ? U : R, to = back ? R : U, st = from[pk] || [];
+    if (!st.length) return this.setState({ pnMsg: back ? 'Nichts zum Rückgängigmachen.' : 'Nichts zum Wiederholen.' });
+    const snap = st.pop(), cur = { d: {}, deps: JSON.stringify(this.state.deps || {}) }; let n0 = 0;
+    Object.keys(snap.d).forEach(id => { const n = NODE[id]; if (!n) return; cur.d[id] = [n.start, n.end]; if (n.start !== snap.d[id][0] || n.end !== snap.d[id][1]) n0++; n.start = snap.d[id][0]; n.end = snap.d[id][1]; if (VNODE[id]) { VNODE[id].start = n.start; VNODE[id].end = n.end; } });
+    (to[pk] = to[pk] || []).push(cur);
+    this.setState({ deps: JSON.parse(snap.deps), rev: (this.state.rev || 0) + 1, pnMsg: (back ? '↶ Rückgängig: ' : '↷ Wiederholt: ') + (n0 ? n0 + (n0 === 1 ? ' Termin' : ' Termine') + ' zurückgesetzt' : 'Abhängigkeiten wiederhergestellt') + '.' + (st.length ? ' Noch ' + st.length + ' Schritt' + (st.length === 1 ? '' : 'e') + (back ? ' zurück möglich.' : ' vorwärts möglich.') : '') }); }
   setNodeDate(id, which, iso) {
-    const n = NODE[id]; if (!n || !/^\d{4}-\d\d-\d\d$/.test(iso || '')) return; const B = this.nodeBounds(id); let note = '', v = iso;
+    const n = NODE[id]; if (!n || !/^\d{4}-\d\d-\d\d$/.test(iso || '')) return; this.planSnap(id); const B = this.nodeBounds(id); let note = '', v = iso;
     if (B.lo && v < B.lo) { v = B.lo; note = ' Das Datum lag vor „' + B.pn + '“, darum ' + fmt(D(v)) + '.'; }
     if (B.hi && v > B.hi) { v = B.hi; note = ' Das Datum lag nach „' + B.pn + '“, darum ' + fmt(D(v)) + '.'; }
     if (B.need && v < B.need && (n.type === 'gate' || which === 'start')) { v = B.need; note = ' Früher geht nicht: „' + n.name + '“ beginnt nach „' + B.needN + '“ (Abhängigkeit, im Detail mit ✕ lösbar).'; }
