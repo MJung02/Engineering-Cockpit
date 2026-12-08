@@ -421,7 +421,13 @@ function ecScrum2(app, key, t, accent) {
     marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })), open: !!s.scTie, toggle: () => app.setState({ scTie: !app.state.scTie }), btn: s.scTie ? 'Weniger' : 'Was ist aktiv?' };
   // ---------- Product Backlog ----------
   const bl = all.filter(x => !x.usOf && !x.sprint && !done(x)).sort((a, b) => ((a.rank || 1e9) - (b.rank || 1e9)) || (a.title < b.title ? -1 : 1));
-  const reorder = (x, d) => { const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
+  // Rechte nach Scrum-Rolle (sobald ein Product Owner eingetragen ist): PO ordnet und nimmt ab, Entwicklungsteam schätzt und zerlegt, Planning: PO + Team
+  const rlo = sc.rollen || {}, rPo = rlo.po || '', rSm = rlo.sm || '', rMem = (u.members || ['Du']).slice(0, 12), rDevs = rMem.filter(m => m && m !== rPo && m !== rSm);
+  const rOn = F.roles && !!rPo, rNm = m => (m === 'Du' ? 'du' : m), meDev = !rDevs.length || rDevs.includes('Du'), mePo = rPo === 'Du', meSm = rSm === 'Du';
+  const rMy = !rOn ? '' : [mePo ? 'Product Owner' : '', meSm ? 'Scrum Master' : '', rDevs.includes('Du') || (!rDevs.length && !mePo && !meSm) ? 'Entwicklungsteam' : ''].filter(Boolean).join(' und ') || 'Stakeholder (nur lesen)';
+  const RR = { po: !rOn || mePo, dev: !rOn || meDev, plan: !rOn || mePo || rDevs.includes('Du') || (!rDevs.length && !meSm) };
+  const rDeny = (ok, k) => { if (ok) return false; msg(({ po: 'Das macht der Product Owner (' + rNm(rPo) + '): Backlog ordnen, Akzeptanzkriterien formulieren, Ergebnis abnehmen.', dev: 'Das macht das Entwicklungsteam (' + (rDevs.map(rNm).join(', ') || '–') + '): schätzen, in Tasks zerlegen, umsetzen.', plan: 'Sprint Planning machen Product Owner und Entwicklungsteam. Als Scrum Master moderierst du es und räumst Hindernisse aus dem Weg.' })[k] + ' Deine Rolle: ' + rMy + '.'); return true; };
+  const reorder = (x, d) => { if (rDeny(RR.po, 'po')) return; const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
   const pick = s.scPick || {}, picked = bl.filter(x => pick[x.id]), pickedSP = picked.reduce((a, x) => a + spOf(x), 0);
   const veloL = closed.slice(-3).map(z => z.doneSP || 0), avg = veloL.length ? Math.round(veloL.reduce((a, b) => a + b, 0) / veloL.length) : null;
   const NB = s.scNew || {}, setNB = k => e => app.setState({ scNew: Object.assign({}, app.state.scNew, { [k]: e && e.target ? e.target.value : '' }) });
@@ -438,27 +444,27 @@ function ecScrum2(app, key, t, accent) {
       ring: (subs.length && dn === subs.length) || (ak.length && akOk === ak.length && !subs.length) ? GR : t.border, openA: open ? 'true' : 'false',
       hint: x.sprint ? 'Entwicklungsteam: Story in Tasks zerlegen, Tasks übernehmen und abhaken. Done geht erst, wenn alle Tasks erledigt und alle Akzeptanzkriterien erfüllt sind.' : 'Im Sprint Planning zerlegt das Entwicklungsteam die Story in Tasks. Die Akzeptanzkriterien formuliert der Product Owner.',
       tasks: subs.map(y => { const d = done(y); return { title: y.title, who: y.owner === 'Team' || !y.owner ? 'noch niemand' : (y.owner === 'Du' ? 'du' : y.owner), checked: d ? 'true' : 'false', mark: d ? '✓' : '', bd: d ? GR : t.strong, strike: d ? 'line-through' : 'none',
-        toggle: () => { app.toggleDone(y.id); touch(); }, canTake: (y.owner === 'Team' || !y.owner) && !d, take: () => { y.owner = 'Du'; y.mine = true; touch('Du übernimmst „' + y.title + '“. Er steht jetzt auch in Meine Arbeit.'); },
-        open: () => app.openTask(y.id, 'projekt'), del: () => { app.trashTask(y.id); touch('Task „' + y.title + '“ liegt im Papierkorb.'); } }; }),
+        toggle: () => { if (rDeny(RR.dev, 'dev')) return; app.toggleDone(y.id); touch(); }, canTake: (y.owner === 'Team' || !y.owner) && !d, take: () => { if (rDeny(RR.dev, 'dev')) return; y.owner = 'Du'; y.mine = true; touch('Du übernimmst „' + y.title + '“. Er steht jetzt auch in Meine Arbeit.'); },
+        open: () => app.openTask(y.id, 'projekt'), del: () => { if (rDeny(RR.dev, 'dev')) return; app.trashTask(y.id); touch('Task „' + y.title + '“ liegt im Papierkorb.'); } }; }),
       none: !subs.length, newT: s.scTk || '', setNew: e => app.setState({ scTk: val(e) }),
-      add: () => { const v = (app.state.scTk || '').trim(); if (!v) return msg('Task kurz beschreiben, z. B. „Schnittstelle zur SPS anlegen“.');
+      add: () => { if (rDeny(RR.dev, 'dev')) return; const v = (app.state.scTk || '').trim(); if (!v) return msg('Task kurz beschreiben, z. B. „Schnittstelle zur SPS anlegen“.');
         const id = app.quickTask({ title: v, proj: u.name, owner: 'Du' }), y = TASK[id]; const z = x.sprint && sprints.find(q => q.id === x.sprint);
         Object.assign(y, { owner: 'Team', mine: false, usOf: x.id, sprint: null, rank: null, due: z ? z.end : '', desc: 'Task zur Story „' + x.title + '“' });
         app.setState({ scTk: '' }); touch('Task „' + v + '“ zu „' + x.title + '“ angelegt' + (z ? '' : ' (fällig, sobald die Story im Sprint ist)') + '.'); },
       aks: ak.map((a, i) => ({ text: a.t, checked: a.ok ? 'true' : 'false', mark: a.ok ? '✓' : '', bd: a.ok ? GR : t.strong,
-        go: () => { x.ak = ak.map((b, k) => (k === i ? { t: b.t, ok: !b.ok } : b)); touch(); }, del: () => { x.ak = ak.filter((b, k) => k !== i); touch(); } })),
+        go: () => { if (rDeny(RR.po, 'po')) return; x.ak = ak.map((b, k) => (k === i ? { t: b.t, ok: !b.ok } : b)); touch(); }, del: () => { if (rDeny(RR.po, 'po')) return; x.ak = ak.filter((b, k) => k !== i); touch(); } })),
       akNone: !ak.length, akT: s.scAk || '', setAk: e => app.setState({ scAk: val(e) }),
-      addAk: () => { const v = (app.state.scAk || '').trim(); if (!v) return msg('Akzeptanzkriterium formulieren, z. B. „Drehmoment wird in Nm mit einer Nachkommastelle angezeigt“.'); x.ak = ak.concat([{ t: v, ok: false }]); app.setState({ scAk: '' }); touch(); } }; };
+      addAk: () => { if (rDeny(RR.po, 'po')) return; const v = (app.state.scAk || '').trim(); if (!v) return msg('Akzeptanzkriterium formulieren, z. B. „Drehmoment wird in Nm mit einer Nachkommastelle angezeigt“.'); x.ak = ak.concat([{ t: v, ok: false }]); app.setState({ scAk: '' }); touch(); } }; };
   const blItems = bl.map((x, i) => { const est = typeof x.sp === 'number', rd = isReady(x);
     return { title: x.title, nr: String(i + 1), desc: x.us ? (x.desc || '') : '', hasDesc: !!(x.us && x.desc), sp: est ? x.sp + ' SP' : '?', spBg: est ? t.surface2 : '#FFF4CE', unest: F.sp && !est,
-      chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { x.sp = v; touch(); } })),
-      spBtn: est ? x.sp + ' SP' : '? SP', spRing: est ? t.border : '#C19C00', spNext: () => { const i = EC_SP.indexOf(x.sp); x.sp = i < 0 ? EC_SP[0] : (i === EC_SP.length - 1 ? null : EC_SP[i + 1]); touch(); },
+      chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { if (rDeny(RR.dev, 'dev')) return; x.sp = v; touch(); } })),
+      spBtn: est ? x.sp + ' SP' : '? SP', spRing: est ? t.border : '#C19C00', spNext: () => { if (rDeny(RR.dev, 'dev')) return; const i = EC_SP.indexOf(x.sp); x.sp = i < 0 ? EC_SP[0] : (i === EC_SP.length - 1 ? null : EC_SP[i + 1]); touch(); },
       tb: tbox(x), dorHas: F.dor && dorL.length > 0, dorTxt: (rd ? '✓ ' : '') + 'DoR ' + dorN(x) + '/' + dorL.length, dorRing: rd ? GR : '#C19C00', dorFg: rd ? GR : '#8A6100', dorGo: () => app.setState({ scDor: app.state.scDor === x.id ? null : x.id }),
-      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); if (dorPfl && !isReady(x)) return msg(notReady(x)); x.sprint = cur.id; x.due = cur.end; subDue(x);
+      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (rDeny(RR.plan, 'plan')) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); if (dorPfl && !isReady(x)) return msg(notReady(x)); x.sprint = cur.id; x.due = cur.end; subDue(x);
         ecSaveU(app, key, y => { y.scrum.sprints = y.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { added: (z.added || 0) + spOf(x) }) : z)); return y; }, { rev: (app.state.rev || 0) + 1, scMsg: '„' + x.title + '“ ist jetzt in Sprint ' + cur.nr + '.' + (F.L >= 3 ? ' Achtung: Nachträgliche Einträge dürfen das Sprintziel nicht gefährden.' : '') }); },
       up: () => reorder(x, -1), down: () => reorder(x, 1), open: () => app.openTask(x.id, 'projekt'),
       picked: pick[x.id] ? 'true' : 'false', pickMark: pick[x.id] ? '✓' : '', pickBg: pick[x.id] ? t.soft : t.surface, pickRing: pick[x.id] ? accent : t.border,
-      togglePick: () => app.setState({ scPick: Object.assign({}, app.state.scPick, { [x.id]: !pick[x.id] }) }) }; });
+      togglePick: () => rDeny(RR.plan, 'plan') || app.setState({ scPick: Object.assign({}, app.state.scPick, { [x.id]: !pick[x.id] }) }) }; });
   const addStory = () => { const N = app.state.scNew || {}, r = (N.r || '').trim(), z = (N.z || '').trim(), n2 = (N.n || '').trim(), tt = (N.t || '').trim();
     let title = tt, desc = '';
     if (F.usFormat || r || z) { if (!r || !z) return msg('User Story im Format: „Als …“ und „möchte ich …“ ausfüllen' + (F.usFormat ? ' (Pflicht bei Lehrbuch-Scrum).' : '.'));
@@ -469,7 +475,7 @@ function ecScrum2(app, key, t, accent) {
     app.setState({ scNew: { sp: N.sp }, scMsg: '„' + title + '“ steht im Product Backlog (Platz ' + (bl.length + 1) + ').', rev: (app.state.rev || 0) + 1 }); };
   // ---------- Sprint Planning ----------
   const LENS = [[7, '1 Woche'], [14, '2 Wochen'], [21, '3 Wochen'], [28, '4 Wochen']], len = s.scLen || sc.len || 14;
-  const startSprint = () => {
+  const startSprint = () => { if (rDeny(RR.plan, 'plan')) return;
     if (cur) return msg('Es läuft schon ' + 'Sprint ' + cur.nr + '. Erst abschließen, dann den nächsten planen.');
     if (!picked.length) return msg('Im Product Backlog die Einträge für den Sprint anhaken (Sprint Planning).');
     if (F.estReq && picked.some(x => typeof x.sp !== 'number')) return msg('Lehrbuch-Scrum: Alle Einträge im Sprint brauchen Story Points (Refinement).');
@@ -485,11 +491,11 @@ function ecScrum2(app, key, t, accent) {
   const colOf = x => (done(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog'));
   const notDone = x => { const o = subsOf(x).filter(y => !done(y)).length, a = akOf(x).filter(z => !z.ok).length;
     return o || a ? '„' + x.title + '“ ist noch nicht Done: ' + [o ? o + (o === 1 ? ' Task offen' : ' Tasks offen') : '', a ? a + (a === 1 ? ' Akzeptanzkriterium' : ' Akzeptanzkriterien') + ' nicht erfüllt' : ''].filter(Boolean).join(', ') + '. Auf der Karte „Tasks“ öffnen.' : ''; };
-  const moveTo = (x, b) => { if (b === 'Erledigt' && !done(x) && notDone(x)) return msg(notDone(x)); if (b === 'Erledigt' && F.dodCheck && !done(x)) return app.setState({ scDod: { id: x.id, ok: {} } }); app.bucketTo(x.id, b); };
+  const moveTo = (x, b) => { if (b === 'Erledigt' && !done(x) && rDeny(RR.po, 'po')) return; if (b === 'Erledigt' && !done(x) && notDone(x)) return msg(notDone(x)); if (b === 'Erledigt' && F.dodCheck && !done(x)) return app.setState({ scDod: { id: x.id, ok: {} } }); app.bucketTo(x.id, b); };
   const cols = COLS.map(([b, l], ci) => { const it = inS.filter(x => colOf(x) === b);
     return { name: l, n: String(it.length), sp: F.sp ? it.reduce((a, x) => a + spOf(x), 0) + ' SP' : '', empty: !it.length,
       items: it.map(x => ({ title: x.title, sp: F.sp && typeof x.sp === 'number' ? x.sp + ' SP' : '', hasSp: F.sp && typeof x.sp === 'number', who: x.owner === 'Team' ? 'noch niemand' : (x.owner === 'Du' ? 'du' : x.owner),
-        mine: x.owner === 'Team' && !done(x), take: () => { x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
+        mine: x.owner === 'Team' && !done(x), take: () => { if (rDeny(RR.dev, 'dev')) return; x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
         canL: ci > 0, canR: ci < COLS.length - 1, left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt'),
         tb: tbox(x), drag: app.dragStart('sc:' + x.id), back: () => { x.sprint = null; x.rank = 0; touch('„' + x.title + '“ ist zurück im Product Backlog (oben).'); }, canBack: !done(x) })),
       over: app.dragOver('sc|' + b), drop: app.dropOn('sc|' + b, id => { const x = typeof id === 'string' && id.indexOf('sc:') === 0 ? TASK[id.slice(3)] : null; if (x && colOf(x) !== b) moveTo(x, b); }), hot: s.dragOver === 'sc|' + b ? accent : t.border }; });
@@ -557,7 +563,7 @@ function ecScrum2(app, key, t, accent) {
   return {
     none: false, F, tie, legacy: legacy.length > 0, legacyTxt: legacy.length + (legacy.length === 1 ? ' Phase' : ' Phasen') + ' („' + legacy.map(p => p.name).slice(0, 3).join('“, „') + '“)', migrate, msg: s.scMsg || '', hasMsg: !!s.scMsg,
     roles: [rolle('po', 'Product Owner (ordnet das Backlog, nimmt ab)'), rolle('sm', 'Scrum Master (Prozess, beseitigt Hindernisse)')], devs: 'Developers: ' + (mem.filter(m => m !== (sc.rollen || {}).po && m !== (sc.rollen || {}).sm).join(', ') || mem.join(', ') + ' (im kleinen Team übernimmt eine Person auch eine zweite Rolle)'),
-    pgoal: sc.ziel || '', setPgoal: e => ecSaveU(app, key, x => { x.scrum.ziel = e && e.target ? e.target.value : ''; return x; }),
+    pgoal: sc.ziel || '', setPgoal: e => rDeny(RR.po, 'po') || ecSaveU(app, key, x => { x.scrum.ziel = e && e.target ? e.target.value : ''; return x; }),
     bl: { items: blItems, none: !blItems.length, count: blItems.length + (blItems.length === 1 ? ' Eintrag' : ' Einträge'), spSum: F.sp ? blItems.length ? bl.reduce((a, x) => a + spOf(x), 0) + ' SP gesamt' + (bl.some(x => typeof x.sp !== 'number') ? ' · ' + bl.filter(x => typeof x.sp !== 'number').length + ' noch nicht geschätzt (Refinement)' : '') : '' : '',
       t: NB.t || '', r: NB.r || '', z: NB.z || '', n: NB.n || '', setT: setNB('t'), setR: setNB('r'), setZ: setNB('z'), setN: setNB('n'), add: addStory,
       spNew: EC_SP.map(v => ({ label: String(v), pressed: String(NB.sp) === String(v) ? 'true' : 'false', ring: String(NB.sp) === String(v) ? accent : t.border, bg: String(NB.sp) === String(v) ? t.soft : t.surface, go: () => app.setState({ scNew: Object.assign({}, app.state.scNew, { sp: String(NB.sp) === String(v) ? null : v }) }) })) },
@@ -570,7 +576,9 @@ function ecScrum2(app, key, t, accent) {
       dodTxt: F.dod ? 'Done heißt: ' + sc.dod.join(' · ') : '', daily, noDaily: !daily.length, dailyIn: s.scDaily || '', setDaily: e => app.setState({ scDaily: e && e.target ? e.target.value : '' }), addDaily: addDaily(false), addHind: addDaily(true),
       endOpen: !!E, endBtn: () => app.setState({ scEnd: E ? null : {} }), review: (E || {}).review || '', gut: (E || {}).gut || '', besser: (E || {}).besser || '', mass: (E || {}).mass || '',
       setReview: setE('review'), setGut: setE('gut'), setBesser: setE('besser'), setMass: setE('mass'), end: endSprint, openN: String(inS.filter(x => !done(x)).length) },
-    dodQ, hasDodQ: !!dodQ, velo, dod, dor, dorQ, hasDorQ: !!dorQ
+    dodQ, hasDodQ: !!dodQ, velo, dod, dor, dorQ, hasDorQ: !!dorQ,
+    rr: { on: rOn, my: 'Deine Rolle: ' + rMy, what: !rOn ? '' : [mePo ? 'Du ordnest das Backlog, formulierst Akzeptanzkriterien und nimmst ab.' : 'Backlog und Abnahme: ' + rNm(rPo) + '.', meDev ? 'Du schätzt, zerlegst Stories in Tasks und setzt um.' : 'Schätzen und Tasks: ' + (rDevs.map(rNm).join(', ') || '–') + '.', meSm ? 'Du moderierst Daily, Review und Retro und räumst Hindernisse aus dem Weg.' : ''].filter(Boolean).join(' '),
+      ordOp: RR.po ? '1' : '0.4', devOp: RR.dev ? '1' : '0.5', planOp: RR.plan ? '1' : '0.5' }
   };
 }
 
