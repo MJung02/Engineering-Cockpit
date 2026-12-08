@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 08.12.2026 09:16 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 08.12.2026 13:09 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -5925,7 +5925,7 @@ function ecScrum2(app, key, t, accent) {
   // ---------- Methodentreue ----------
   const LV = [[1, 'Leicht', 'Product Backlog und Sprints mit Board.'], [2, 'Mittel', '+ Sprintziel, Story Points, Velocity.'], [3, 'Fortgeschritten', '+ Produktziel, Burndown, Daily, Review und Retrospektive, Definition of Done.'], [4, 'Lehrbuch', '+ Rollen (PO, SM, Developers), User-Story-Format Pflicht, nur geschätzte Stories im Sprint, Done erst nach abgehakter DoD, feste Timebox.']];
   const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '),
-    set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); ecSaveU(app, key, x => Object.assign(x, { tiefe: v })); },
+    set: e => { if (rDeny(RR.lead, 'lead')) return; const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); ecSaveU(app, key, x => Object.assign(x, { tiefe: v })); },
     marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })), open: !!s.scTie, toggle: () => app.setState({ scTie: !app.state.scTie }), btn: s.scTie ? 'Weniger' : 'Was ist aktiv?' };
   // ---------- Product Backlog ----------
   const bl = all.filter(x => !x.usOf && !x.sprint && !done(x)).sort((a, b) => ((a.rank || 1e9) - (b.rank || 1e9)) || (a.title < b.title ? -1 : 1));
@@ -5933,8 +5933,8 @@ function ecScrum2(app, key, t, accent) {
   const rlo = sc.rollen || {}, rPo = rlo.po || '', rSm = rlo.sm || '', rMem = (u.members || ['Du']).slice(0, 12), rDevs = rMem.filter(m => m && m !== rPo && m !== rSm);
   const rOn = F.roles && !!rPo, rNm = m => (m === 'Du' ? 'du' : m), meDev = !rDevs.length || rDevs.includes('Du'), mePo = rPo === 'Du', meSm = rSm === 'Du';
   const rMy = !rOn ? '' : [mePo ? 'Product Owner' : '', meSm ? 'Scrum Master' : '', rDevs.includes('Du') || (!rDevs.length && !mePo && !meSm) ? 'Entwicklungsteam' : ''].filter(Boolean).join(' und ') || 'Stakeholder (nur lesen)';
-  const RR = { po: !rOn || mePo, dev: !rOn || meDev, plan: !rOn || mePo || rDevs.includes('Du') || (!rDevs.length && !meSm) };
-  const rDeny = (ok, k) => { if (ok) return false; msg(({ po: 'Das macht der Product Owner (' + rNm(rPo) + '): Backlog ordnen, Akzeptanzkriterien formulieren, Ergebnis abnehmen.', dev: 'Das macht das Entwicklungsteam (' + (rDevs.map(rNm).join(', ') || '–') + '): schätzen, in Tasks zerlegen, umsetzen.', plan: 'Sprint Planning machen Product Owner und Entwicklungsteam. Als Scrum Master moderierst du es und räumst Hindernisse aus dem Weg.' })[k] + ' Deine Rolle: ' + rMy + '.'); return true; };
+  const RR = { po: !rOn || mePo, dev: !rOn || meDev, plan: !rOn || mePo || rDevs.includes('Du') || (!rDevs.length && !meSm), lead: !rOn || mePo || (PL_OF[key] || 'Du') === 'Du' };
+  const rDeny = (ok, k) => { if (ok) return false; msg(({ po: 'Das macht der Product Owner (' + rNm(rPo) + '): Backlog ordnen, Akzeptanzkriterien formulieren, Ergebnis abnehmen.', dev: 'Das macht das Entwicklungsteam (' + (rDevs.map(rNm).join(', ') || '–') + '): schätzen, in Tasks zerlegen, umsetzen.', lead: 'Scrum-Rollen und Methodentreue ändern der Product Owner (' + rNm(rPo) + ') oder die Projektleitung.', plan: 'Sprint Planning machen Product Owner und Entwicklungsteam. Als Scrum Master moderierst du es und räumst Hindernisse aus dem Weg.' })[k] + ' Deine Rolle: ' + rMy + '.'); return true; };
   const reorder = (x, d) => { if (rDeny(RR.po, 'po')) return; const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
   const pick = s.scPick || {}, picked = bl.filter(x => pick[x.id]), pickedSP = picked.reduce((a, x) => a + spOf(x), 0);
   const veloL = closed.slice(-3).map(z => z.doneSP || 0), avg = veloL.length ? Math.round(veloL.reduce((a, b) => a + b, 0) / veloL.length) : null;
@@ -6057,7 +6057,7 @@ function ecScrum2(app, key, t, accent) {
     pflTxt: dorPfl ? 'Pflicht: Nur Einträge mit erfüllter DoR kommen in den Sprint.' : 'Nur Hinweis: Die DoR wird angezeigt, der Sprint startet auch ohne.',
     togglePfl: () => ecSaveU(app, key, x => { x.scrum.dorPflicht = !dorPfl; return x; }, { scMsg: !dorPfl ? 'Definition of Ready ist jetzt Pflicht für die Sprint-Planung.' : 'Definition of Ready ist jetzt nur ein Hinweis.' }) };
   const mem = (u.members || ['Du']).slice(0, 12), rolle = (k, lbl) => ({ label: lbl, opts: [''].concat(mem).map(m => ({ label: m || '–', pressed: (sc.rollen || {})[k] === m ? 'true' : 'false', ring: (sc.rollen || {})[k] === m ? accent : t.border, bg: (sc.rollen || {})[k] === m ? t.soft : t.surface,
-    go: () => ecSaveU(app, key, x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
+    go: () => rDeny(RR.lead, 'lead') || ecSaveU(app, key, x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
   const legacy = !u.scrum ? (u.tree || []).filter(n => n.type === 'phase') : [];
   const migrate = () => { const ph = legacy.slice().sort((a, b) => (a.start < b.start ? -1 : 1)), sub2 = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
     const out = []; let nr = 0;

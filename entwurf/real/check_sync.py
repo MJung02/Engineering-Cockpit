@@ -64,7 +64,7 @@ NUR_ANZEIGE = set("""
     mood mtF mtMsg mtSel mvMsg mvfOpen mxF mxMsg nDelAsk navOpen newP nkKind nkName nkWho nt ntText ntWho ntfF ntfOpen nwQ oplF order orgHist orgMove
     orgOf orgSel ovEdit pInv pInvF pInvMsg pInvMsgK pInvOpen pMsg pSub  pTabMeOpen  panel panelMax panelMsg plan5 planF pnAmpel pnAs
     pnExp pnGWin pnMsg pplOpen pplQ pptBusy pptMsg pptOpen pptSel pptTpl profMsg proj propOpen pstEd ptab pthemeOv q qa qaDue qaText qaWho rAuto rCfg
-    rFilter rMsg raci raciT rb rcMsg rem reqTxt result retroAdd retroMsg retroT retroWho retroX rev rview s5 screen setMsg setSub sp5Msg stEd sview sx
+    rFilter rMsg raci raciT rb rcMsg rem reqTxt retroAdd retroMsg retroT retroWho retroX rev rview s5 screen setMsg setSub sp5Msg stEd sview sx
     sy tabMore tdKi tdPlan tdSel team tl3 tmEd tmMsg tmSk tpH tpKi tpMsg tpSel tpW tpZoom tplMgr trMsg trNew trOpen trashOpen txt upAddK upCoA upCoT
     upDur upMsD upMsE upMsN upPar upRk upRq upSel upTab upView v2Keys v2Msg v2Paste v2Raw vtBy vtSet wEd wKi wLastTask wMsg wSide waitAsk waitDraft
     waitEdit wcat weekMsg wkSel  wnOpen wordBusy wordKind wordMsg wordOpen wtag zt ztOpen

@@ -8,6 +8,9 @@ Bisher galten sie nur im Browser; über die API ließen sie sich umgehen. Hier p
   Mitglieder        Mitgliederliste und Rollen ändert nur die Projektleitung.
   Projektplan       Phasen, Meilensteine, Termine (Objekt „proj“): Owner und Bearbeiter; Projektleitung wechseln
                     oder Projekt löschen nur die Projektleitung.
+  Scrum-Rollen      Lehrbuch-Scrum mit Product Owner: Akzeptanzkriterien, Abnahme (Done) und Produktziel nur der PO;
+                    Story Points und Tasks einer Story nur das Entwicklungsteam; Sprint Planning PO + Team;
+                    Rollen und Methodentreue ändern PO oder Projektleitung.
 
 pruefen() gibt None (erlaubt) oder einen verständlichen Grund zurück.
 """
@@ -78,11 +81,93 @@ def _tag(v):
         return None
 
 
+class ScrumRollen:
+    """Scrum-Rollen eines Projekts (Lehrbuch-Stufe, Methodentreue > 75 %, sobald ein Product Owner eingetragen ist).
+    Gelesen wird immer der gespeicherte Stand – wer sich im selben Speichervorgang selbst zum PO macht, gewinnt nichts."""
+
+    def __init__(self, proj, kuerzel):
+        sc = proj.get('scrum') if isinstance(proj.get('scrum'), dict) else {}
+        ro = sc.get('rollen') if isinstance(sc.get('rollen'), dict) else {}
+        t = proj.get('tiefe')
+        tiefe = t if isinstance(t, (int, float)) and 5 <= t <= 100 else 50
+        self.po, self.sm = ro.get('po') or '', ro.get('sm') or ''
+        self.an = tiefe > 75 and bool(self.po)
+        mem = [m for m in (proj.get('members') or []) if isinstance(m, str) and m][:12]
+        self.devs = [m for m in mem if m not in (self.po, self.sm)]
+        self.ich = kuerzel or ''
+        self.ist_po = not self.an or self.ich == self.po
+        self.ist_dev = not self.an or not self.devs or self.ich in self.devs
+        self.plant = not self.an or self.ist_po or self.ich in self.devs or (not self.devs and self.ich != self.sm)
+
+
+SCRUM_GRUND = {'po': 'Das macht der Product Owner (%s): Backlog ordnen, Akzeptanzkriterien formulieren, Ergebnis abnehmen.',
+               'dev': 'Das macht das Entwicklungsteam (%s): schätzen, in Tasks zerlegen, umsetzen.',
+               'plan': 'Sprint Planning machen Product Owner und Entwicklungsteam.',
+               'lead': 'Scrum-Rollen und Methodentreue ändern Product Owner (%s) oder Projektleitung.'}
+
+
+def _scrum(cur, user, typ, oid, p, daten, alt, hat_alt):
+    """Rechte nach Scrum-Rolle (REQ-SCRUM-014): PO formuliert Akzeptanzkriterien, nimmt ab, setzt das Produktziel;
+    das Entwicklungsteam schätzt und zerlegt Stories in Tasks; Sprint Planning (in den Sprint holen, Sprint starten) PO + Team."""
+    if typ not in ('task', 'st_done', 'proj'):
+        return None
+    r = ScrumRollen(p.daten, user.get('kuerzel'))
+    if not r.an:
+        return None
+    po = lambda: SCRUM_GRUND['po'] % r.po
+    dev = lambda: SCRUM_GRUND['dev'] % (', '.join(r.devs) or '–')
+    a = alt if isinstance(alt, dict) else {}
+    n = daten if isinstance(daten, dict) else {}
+
+    if typ == 'proj':
+        if not hat_alt or not n:
+            return None
+        sa = a.get('scrum') if isinstance(a.get('scrum'), dict) else {}
+        sn = n.get('scrum') if isinstance(n.get('scrum'), dict) else {}
+        if (sa.get('rollen') != sn.get('rollen') or a.get('tiefe') != n.get('tiefe')) and not (r.ist_po or p.leitung):
+            return SCRUM_GRUND['lead'] % r.po
+        if (sa.get('ziel') or '') != (sn.get('ziel') or '') and not r.ist_po:
+            return po()
+        if len(sn.get('sprints') or []) > len(sa.get('sprints') or []) and not r.plant:
+            return SCRUM_GRUND['plan']
+        return None
+
+    if typ == 'st_done':
+        if daten == alt:
+            return None
+        task = _obj(cur, 'task', oid)
+        if not isinstance(task, dict):
+            return None
+        if task.get('usOf'):
+            return None if r.ist_dev else dev()
+        if task.get('sprint') and daten is True and not r.ist_po:
+            return po()
+        return None
+
+    # Aufgaben: Tasks einer Story (usOf) gehören dem Entwicklungsteam
+    t = n or a
+    if t.get('usOf'):
+        neu_oder_weg = not hat_alt or daten is None
+        if (neu_oder_weg or a.get('owner') != n.get('owner')) and not r.ist_dev:
+            return dev()
+        return None
+    if daten is not None and (a.get('ak') or []) != (n.get('ak') or []) and not r.ist_po:
+        return po()
+    if hat_alt and daten is not None and a.get('sp') != n.get('sp') and not r.ist_dev:
+        return dev()
+    if hat_alt and not a.get('sprint') and n.get('sprint') and not r.plant:
+        return SCRUM_GRUND['plan']
+    return None
+
+
 def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
     """daten = neuer Stand (None = löschen), alt = bisheriger Stand (dict/Wert oder None), hat_alt = Eintrag existiert."""
     if not pk:
         return None
     p = Projekt(cur, pk, user)
+    grund = _scrum(cur, user, typ, oid, p, daten, alt, hat_alt)
+    if grund:
+        return grund
 
     if typ == 'pmem':
         if hat_alt and daten != alt and not p.leitung:
