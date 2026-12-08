@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 08.12.2026 13:09 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 08.12.2026 13:18 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -5928,7 +5928,10 @@ function ecScrum2(app, key, t, accent) {
     set: e => { if (rDeny(RR.lead, 'lead')) return; const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); ecSaveU(app, key, x => Object.assign(x, { tiefe: v })); },
     marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })), open: !!s.scTie, toggle: () => app.setState({ scTie: !app.state.scTie }), btn: s.scTie ? 'Weniger' : 'Was ist aktiv?' };
   // ---------- Product Backlog ----------
-  const bl = all.filter(x => !x.usOf && !x.sprint && !done(x)).sort((a, b) => ((a.rank || 1e9) - (b.rank || 1e9)) || (a.title < b.title ? -1 : 1));
+  const rkOf = x => (typeof x.rank === 'number' ? x.rank : 1e9);
+  const bl = all.filter(x => !x.usOf && !x.sprint && !done(x)).sort((a, b) => (rkOf(a) - rkOf(b)) || (a.title < b.title ? -1 : 1));
+  // „oben im Backlog“: Rang vor dem ersten Eintrag – die übrige Reihenfolge (Sache des PO) bleibt unangetastet
+  const topRank = () => Math.min(1, ...bl.map(rkOf).filter(v => v < 1e9)) - 1;
   // Rechte nach Scrum-Rolle (sobald ein Product Owner eingetragen ist): PO ordnet und nimmt ab, Entwicklungsteam schätzt und zerlegt, Planning: PO + Team
   const rlo = sc.rollen || {}, rPo = rlo.po || '', rSm = rlo.sm || '', rMem = (u.members || ['Du']).slice(0, 12), rDevs = rMem.filter(m => m && m !== rPo && m !== rSm);
   const rOn = F.roles && !!rPo, rNm = m => (m === 'Du' ? 'du' : m), meDev = !rDevs.length || rDevs.includes('Du'), mePo = rPo === 'Du', meSm = rSm === 'Du';
@@ -6005,7 +6008,7 @@ function ecScrum2(app, key, t, accent) {
       items: it.map(x => ({ title: x.title, sp: F.sp && typeof x.sp === 'number' ? x.sp + ' SP' : '', hasSp: F.sp && typeof x.sp === 'number', who: x.owner === 'Team' ? 'noch niemand' : (x.owner === 'Du' ? 'du' : x.owner),
         mine: x.owner === 'Team' && !done(x), take: () => { if (rDeny(RR.dev, 'dev')) return; x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
         canL: ci > 0, canR: ci < COLS.length - 1, left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt'),
-        tb: tbox(x), drag: app.dragStart('sc:' + x.id), back: () => { x.sprint = null; x.rank = 0; touch('„' + x.title + '“ ist zurück im Product Backlog (oben).'); }, canBack: !done(x) })),
+        tb: tbox(x), drag: app.dragStart('sc:' + x.id), back: () => { x.sprint = null; x.rank = topRank(); touch('„' + x.title + '“ ist zurück im Product Backlog (oben).'); }, canBack: !done(x) })),
       over: app.dragOver('sc|' + b), drop: app.dropOn('sc|' + b, id => { const x = typeof id === 'string' && id.indexOf('sc:') === 0 ? TASK[id.slice(3)] : null; if (x && colOf(x) !== b) moveTo(x, b); }), hot: s.dragOver === 'sc|' + b ? accent : t.border }; });
   const totalSP = inS.reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0), doneNow = inS.filter(done).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0);
   // Burndown: Ideal (gerade Linie) und Ist (Rest am Tagesende, bis heute)
@@ -6027,9 +6030,9 @@ function ecScrum2(app, key, t, accent) {
   const endSprint = () => { const E2 = app.state.scEnd || {};
     if (F.retro && !(E2.gut || E2.besser)) return msg('Retrospektive: Was lief gut, was verbessern wir? Mindestens eins ausfüllen.');
     const open = inS.filter(x => !done(x)), dSP = inS.filter(done).reduce((a, x) => a + spOf(x), 0);
-    open.forEach((x, i) => { x.sprint = null; x.rank = i + 1; }); bl.forEach((x, i) => { x.rank = open.length + i + 1; });
+    const top = topRank(); open.forEach((x, i) => { x.sprint = null; x.rank = top - open.length + 1 + i; });
     open.forEach(x => subDue(x));
-    if (E2.mass) { const id = app.quickTask({ title: 'Retro-Maßnahme: ' + E2.mass, proj: u.name, owner: 'Du' }); Object.assign(TASK[id], { rank: 0, desc: 'Aus der Retrospektive von Sprint ' + cur.nr }); }
+    if (E2.mass) { const id = app.quickTask({ title: 'Retro-Maßnahme: ' + E2.mass, proj: u.name, owner: 'Du' }); Object.assign(TASK[id], { rank: topRank() - open.length, desc: 'Aus der Retrospektive von Sprint ' + cur.nr }); }
     ecSaveU(app, key, x => { x.scrum.sprints = x.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { status: 'abgeschlossen', end: z.end > iso ? iso : z.end, doneSP: F.sp ? dSP : inS.filter(done).length, doneN: inS.filter(done).length, review: E2.review || '', retro: { gut: E2.gut || '', besser: E2.besser || '', mass: E2.mass || '' } }) : z)); return x; },
       { scEnd: null, rev: (app.state.rev || 0) + 1, upPlanV: Object.assign({}, app.state.upPlanV, { [key]: 'backlog' }), scMsg: 'Sprint ' + cur.nr + ' abgeschlossen' + (F.sp ? ': ' + dSP + ' Story Points erledigt' : '') + '.' + (open.length ? ' ' + open.length + ' unfertige Einträge sind zurück im Product Backlog (oben).' : '') + ' Jetzt den nächsten Sprint planen.' }); };
   // DoD-Prüfung (Lehrbuch)

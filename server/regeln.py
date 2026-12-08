@@ -153,6 +153,11 @@ def _scrum(cur, user, typ, oid, p, daten, alt, hat_alt):
         return None
     if daten is not None and (a.get('ak') or []) != (n.get('ak') or []) and not r.ist_po:
         return po()
+    # Backlog-Reihenfolge: nur der PO; erlaubt bleibt der erste Rang (Umstellung auf Scrum) und „zurück aus dem Sprint“
+    rk_a, rk_n = a.get('rank'), n.get('rank')
+    if (hat_alt and daten is not None and isinstance(rk_a, (int, float)) and rk_a != rk_n
+            and not (a.get('sprint') and not n.get('sprint')) and not r.ist_po):
+        return po()
     if hat_alt and daten is not None and a.get('sp') != n.get('sp') and not r.ist_dev:
         return dev()
     if hat_alt and not a.get('sprint') and n.get('sprint') and not r.plant:

@@ -107,3 +107,19 @@ def test_ohne_lehrbuch_stufe_keine_rollenpruefung(team):
     assert sync(team['po'][0], {'typ': 'proj', 'id': 'PSCR', 'daten': p})['abgelehnt'] == 0
     aktuell = lesen(team['po'][0], 'task', 'TSTORY')
     assert sync(team['sm'][0], {'typ': 'task', 'id': 'TSTORY', 'projekt': 'PSCR', 'daten': dict(aktuell, sp=8)})['abgelehnt'] == 0
+
+
+def test_backlog_reihenfolge_nur_po(team):
+    po, dev = team['po'][0], team['dev'][0]
+    p = copy.deepcopy(lesen(po, 'proj', 'PSCR'))
+    p['tiefe'] = 100
+    assert sync(po, {'typ': 'proj', 'id': 'PSCR', 'daten': p})['abgelehnt'] == 0
+    t = {'typ': 'task', 'id': 'TRANG', 'projekt': 'PSCR', 'daten': {'title': 'Zweite Story', 'us': True, 'sprint': None}}
+    assert sync(dev, t)['abgelehnt'] == 0                                              # anlegen: frei
+    assert sync(dev, dict(t, daten=dict(t['daten'], rank=2)))['abgelehnt'] == 0         # erster Rang: frei
+    r = sync(dev, dict(t, daten=dict(t['daten'], rank=1)))
+    assert r['abgelehnt'] == 1 and 'Product Owner' in r['gruende'][0]
+    assert sync(po, dict(t, daten=dict(t['daten'], rank=1)))['abgelehnt'] == 0
+    # zurück aus dem Sprint (Sprint-Ende): neuer Rang oben, darf jeder aus dem Team
+    assert sync(po, dict(t, daten=dict(t['daten'], rank=1, sprint='sp9')))['abgelehnt'] == 0
+    assert sync(dev, dict(t, daten=dict(t['daten'], rank=-1, sprint=None)))['abgelehnt'] == 0
