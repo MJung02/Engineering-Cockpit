@@ -249,6 +249,8 @@
     if (!statusEl) { statusEl = document.createElement('div'); statusEl.setAttribute('role', 'status'); statusEl.style.cssText = 'position:fixed;left:12px;bottom:10px;z-index:9999;padding:3px 10px;border-radius:999px;font:12px Segoe UI,system-ui,sans-serif;pointer-events:none;transition:opacity .4s'; document.body.appendChild(statusEl); }
     statusEl.textContent = ok ? '● gespeichert' : '● nicht gespeichert – ' + lastErr;
     statusEl.style.background = ok ? '#DFF6DD' : '#FDE7E9'; statusEl.style.color = ok ? '#0E4F0E' : '#A4262C'; statusEl.style.opacity = ok ? '0.75' : '1';
+    // „gespeichert“ nur kurz zeigen, damit es keinen Inhalt verdeckt; Fehler bleiben sichtbar
+    clearTimeout(setStatus._t); if (ok) setStatus._t = setTimeout(function () { if (online) statusEl.style.opacity = '0'; }, 2000);
   }
 
   // Dateien beim Anhängen auf den Server laden

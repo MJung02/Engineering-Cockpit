@@ -4632,8 +4632,10 @@ input,textarea,select{font-size:16px!important}
                   <span style="flex: 1"></span>
                   <span style="font-size: 13px; color: {{t.muted}}">Ebenen = Phasen des Projekts.</span><button onClick="{{upv.addLevel}}" style="height: 34px; padding: 0 12px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">+ Ebene</button>
                 </div>
+                <sc-if value="{{vmx.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600"><span style="flex: 1; min-width: 0">{{vmx.msg}}</span><button onClick="{{vmx.clearMsg}}" aria-label="Meldung schließen" style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; cursor: pointer">✕</button></div></sc-if>
+                <sc-if value="{{vmx.has}}" hint-placeholder-val="{{false}}"><div role="list" aria-label="Status der Ebenen" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12px"><sc-for list="{{vmx.legend}}" as="vlg" hint-placeholder-count="6"><span role="listitem" style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 14px; border-radius: 4px; border: 2px solid {{vlg.col}}; box-sizing: border-box"></span><span style="font-weight: 600; color: {{vlg.col}}">{{vlg.label}}</span></span></sc-for></div></sc-if>
                 <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
-                  <div style="position: relative; min-width: 940px; height: 520px">
+                  <div style="position: relative; min-width: 940px; height: 600px">
                     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%">
                       <polyline points="{{vpoly}}" fill="none" stroke="{{t.strong}}" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
                     </svg>
@@ -4646,14 +4648,28 @@ input,textarea,select{font-size:16px!important}
                     <div style="position: absolute; left: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">Spezifikation ↓</div>
                     <div style="position: absolute; right: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">↑ Integration und Test</div>
                     <sc-for list="{{vnodes}}" as="vn" hint-placeholder-count="9">
-                      <button onClick="{{vn.open}}" aria-label="{{vn.aria}}" style="position: absolute; left: {{vn.left}}; top: {{vn.top}}; width: 20%; height: 13%; box-sizing: border-box; transform: translate(-50%, -50%); padding: 6px 10px; border-radius: 10px; border: 2px solid {{vn.bd}}; background: {{vn.bg}}; color: {{vn.fg}}; cursor: pointer; text-align: left; box-shadow: {{vn.shadow}}; display: flex; flex-direction: column; justify-content: center; gap: 2px">
-                        <span style="font-weight: 700; font-size: 13px; line-height: 1.2">{{vn.name}}</span>
+                      <button onClick="{{vn.open}}" aria-label="{{vn.aria}}" style="position: absolute; left: {{vn.left}}; top: {{vn.top}}; width: 20%; min-height: 13%; box-sizing: border-box; transform: translate(-50%, -50%); padding: 6px 10px; border-radius: 10px; border: 2px solid {{vn.bd}}; background: {{vn.bg}}; color: {{vn.fg}}; cursor: pointer; text-align: left; box-shadow: {{vn.shadow}}; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+                        <span style="font-weight: 700; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere">{{vn.name}}</span>
+                        <sc-if value="{{vn.hasSt}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; color: {{vn.stColor}}">{{vn.stLabel}}</span></sc-if>
                         <span style="font-size: 11px; opacity: 0.92">{{vn.sub}}</span>
                       </button>
                     </sc-for>
                   </div>
                 </div>
                 <div style="font-size: 13px; color: {{t.muted}}">Klick auf eine Ebene öffnet ihre Untermeilensteine, Aufgaben und die Gegenebene. Gestrichelte Linien zeigen, welche Testebene welche Spezifikationsebene verifiziert, mit Testabdeckung.</div>
+                <sc-if value="{{vmx.has}}" hint-placeholder-val="{{false}}"><section aria-label="Verifikation je Ebene" style="padding: 14px 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 8px">
+                  <h2 style="margin: 0; font-size: 16px">Verifikation je Ebene</h2><div style="font-size: 12px; color: {{t.muted}}">Jede Spezifikationsebene links wird von der gegenüberliegenden Testebene rechts geprüft. Abdeckung = erledigte Prüfungen der Testebene. Unter „Einzelheiten“: Unterelemente, Gates und „Quality Gate am Ende der Ebene“.</div>
+                  <sc-for list="{{vmx.rows}}" as="vmr" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-top: 1px solid {{t.border}}">
+                    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px">
+                      <sc-if value="{{vmr.hasL}}" hint-placeholder-val="{{true}}"><div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; color: {{t.muted}}; text-transform: uppercase; letter-spacing: .04em">Spezifikation</span><button onClick="{{vmr.L.go}}" style="padding: 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere">{{vmr.L.name}}</button><span style="font-size: 12px; font-weight: 700; color: {{vmr.L.col}}">{{vmr.L.st}}</span><span style="font-size: 12px; color: {{t.muted}}">{{vmr.L.when}} · {{vmr.L.tasks}}</span>
+<sc-if value="{{vmr.open}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: {{t.surface2}}"><sc-if value="{{vmr.L.noKids}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">Keine Unterelemente.</span></sc-if><sc-for list="{{vmr.L.kids}}" as="vk" hint-placeholder-count="2"><button onClick="{{vk.go}}" style="display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 3px 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-size: 13px; text-align: left; cursor: pointer"><span style="flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere">{{vk.name}}</span><span style="font-size: 12px; font-weight: 600; color: {{vk.col}}">{{vk.st}}</span></button></sc-for><sc-if value="{{vmr.L.canGate}}" hint-placeholder-val="{{false}}"><button onClick="{{vmr.L.addGate}}" style="align-self: flex-start; margin-top: 4px; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px dashed #5B2D90; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">◈ Quality Gate am Ende der Ebene</button></sc-if></div></sc-if></div></sc-if>
+                      <span style="flex: 0 0 auto; align-self: center; padding: 3px 10px; border-radius: 999px; border: 1px solid {{vmr.covCol}}; color: {{vmr.covCol}}; font-size: 12px; font-weight: 700; white-space: nowrap">⇄ {{vmr.cov}}</span>
+                      <sc-if value="{{vmr.hasR}}" hint-placeholder-val="{{true}}"><div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 11px; font-weight: 700; color: {{t.muted}}; text-transform: uppercase; letter-spacing: .04em">Test</span><button onClick="{{vmr.R.go}}" style="padding: 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere">{{vmr.R.name}}</button><span style="font-size: 12px; font-weight: 700; color: {{vmr.R.col}}">{{vmr.R.st}}</span><span style="font-size: 12px; color: {{t.muted}}">{{vmr.R.when}} · {{vmr.R.tasks}}</span>
+<sc-if value="{{vmr.open}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: {{t.surface2}}"><sc-if value="{{vmr.R.noKids}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">Keine Unterelemente.</span></sc-if><sc-for list="{{vmr.R.kids}}" as="vk" hint-placeholder-count="2"><button onClick="{{vk.go}}" style="display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 3px 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-size: 13px; text-align: left; cursor: pointer"><span style="flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere">{{vk.name}}</span><span style="font-size: 12px; font-weight: 600; color: {{vk.col}}">{{vk.st}}</span></button></sc-for><sc-if value="{{vmr.R.canGate}}" hint-placeholder-val="{{false}}"><button onClick="{{vmr.R.addGate}}" style="align-self: flex-start; margin-top: 4px; height: 30px; padding: 0 10px; border-radius: 6px; border: 1px dashed #5B2D90; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">◈ Quality Gate am Ende der Ebene</button></sc-if></div></sc-if></div></sc-if>
+                    </div>
+                    <button onClick="{{vmr.toggle}}" aria-expanded="{{vmr.openA}}" style="align-self: flex-start; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: {{accentText}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vmr.tLabel}}</button>
+                  </div></sc-for>
+                </section></sc-if>
               </div>
             </sc-if>
               <sc-if value="{{upv.isScrum}}" hint-placeholder-val="{{false}}">
@@ -7601,8 +7617,8 @@ input,textarea,select{font-size:16px!important}
 </div>
 </template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
-<script src="dc-runtime.js?v=07.12.2026_1810"></script>
-<script src="app.js?v=07.12.2026_1810"></script>
+<script src="dc-runtime.js?v=08.12.2026_0736"></script>
+<script src="app.js?v=08.12.2026_0736"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};

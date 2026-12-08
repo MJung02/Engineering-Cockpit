@@ -297,11 +297,11 @@ Alle Ansichten zeigen dieselben Arbeitsobjekte. Eine Änderung in einer Ansicht 
 | REQ-VMOD-001 | Das V-Modell wird als **V-Diagramm** dargestellt: linker Ast Spezifikation, Spitze Umsetzung, rechter Ast Integration und Test. | M | 2 | 🔧 |
 | REQ-VMOD-002 | Die Ebenen sind frei konfigurierbar: hinzufügen, umbenennen, löschen, Reihenfolge ändern. Standardvorlage: Anforderungsdefinition ↔ Abnahmetest, Systementwurf ↔ Systemtest, Architektur/Grobentwurf ↔ Integrationstest, Modul-/Feinentwurf ↔ Modultest, Spitze Implementierung. | M | 2 | 🆕 |
 | REQ-VMOD-003 | Jede Ebene ist ein Meilenstein (bzw. eine Phase) mit Untermeilensteinen und Tasks. Ein Klick auf eine Ebene öffnet deren Inhalt; Untergliederungen werden im Diagramm aufklappbar angezeigt. | M | 2 | 🆕 |
-| REQ-VMOD-004 | Gegenüberliegende Ebenen sind durch eine horizontale **Verifikationsbeziehung** verbunden. Weitere Beziehungen können per Ziehen zwischen Ebenen oder einzelnen Elementen angelegt werden. | M | 2 | 🆕 |
+| REQ-VMOD-004 | Gegenüberliegende Ebenen sind durch eine horizontale **Verifikationsbeziehung** verbunden. Weitere Beziehungen können per Ziehen zwischen Ebenen oder einzelnen Elementen angelegt werden. *Umgesetzt (eigene V-Projekte): Unter dem V „Verifikation je Ebene“: Spezifikation ↔ Test mit Status, Abdeckung und aufklappbaren Unterelementen (Klick öffnet das Element). Weitere Beziehungen per Ziehen folgen.* | M | 2 | 🔧 |
 | REQ-VMOD-005 | Zeitliche Abhängigkeiten zwischen Ebenen und Elementen werden wie im Gantt gepflegt (REQ-GANTT-004) und sind in beiden Ansichten identisch. Ein Umschalter wechselt zwischen V-Ansicht und Gantt-Ansicht desselben Projekts. | M | 2 | 🆕 |
-| REQ-VMOD-006 | Am Ende jeder Ebene kann ein Quality Gate gesetzt werden (REQ-GANTT-007/008). | M | 2 | 🔧 |
+| REQ-VMOD-006 | Am Ende jeder Ebene kann ein Quality Gate gesetzt werden (REQ-GANTT-007/008). *Umgesetzt (eigene V-Projekte): „◈ Quality Gate am Ende der Ebene“ in der Verifikationsübersicht; Entscheidung im Gate-Detail, ein nicht bestandenes Gate färbt die Ebene rot.* | M | 2 | ✅ |
 | REQ-VMOD-007 | Anforderungen auf dem linken Ast werden mit Testfällen auf dem rechten Ast verknüpft. Jede Ebene zeigt die Testabdeckung (Anteil der Anforderungen mit mindestens einem bestandenen Testfall). | S | 5 | 🆕 |
-| REQ-VMOD-008 | Farbliche Statusanzeige je Ebene: nicht begonnen, in Arbeit, abgeschlossen, Gate offen, Gate nicht bestanden. | M | 2 | 🆕 |
+| REQ-VMOD-008 | Farbliche Statusanzeige je Ebene: nicht begonnen, in Arbeit, abgeschlossen, Gate offen, Gate nicht bestanden. *Umgesetzt (eigene V-Projekte): Rahmen und Text je Ebene: ○ nicht begonnen, ▶ in Arbeit, ◈ Gate offen, ✗ Gate nicht bestanden, ! überfällig, ✓ abgeschlossen (erst wenn alle Gates der Ebene entschieden sind); Legende über dem V.* | M | 2 | ✅ |
 
 ### 6.4 Scrum (REQ-SCRUM)
 
