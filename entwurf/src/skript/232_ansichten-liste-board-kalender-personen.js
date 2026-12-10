@@ -19,6 +19,7 @@
       pd: ['liste', 'board', 'kalender', 'personen'], pdp: ['vmodel', 'gantt', 'psp', 'ms', 'trace'],
       rl2: ['board', 'liste', 'kalender', 'personen'], rl2p: ['scrum', 'gantt', 'ms', 'trace'],
       ih: ['kanban', 'liste', 'kalender', 'personen'], ihp: ['gantt', 'ms', 'personen'] }; (this.state.uprojs || []).forEach(u => { if (!MV_BY[u.key]) { MV_BY[u.key] = (/Kanban|Scrum/.test(u.model || '') ? ['board', 'liste', 'kalender', 'personen'] : (/Liste/.test(u.model || '') && typeof ecLstViews === 'function' ? ecLstViews(u) : ['liste', 'board', 'kalender', 'personen'])); if (MV_BY[u.key].includes('board')) MV_BY[u.key] = MV_BY[u.key].concat(['rel']); MV_BY[u.key + 'p'] = (/V-Modell/.test(u.model || '') ? ['vmodel'] : []).concat(['gantt', 'psp', 'ms', 'trace']); } });
+    (this.state.uprojs || []).forEach(u => { const kb = []; (function w(l) { (l || []).forEach(n => { if (n.arbeit === 'kanban') kb.push(n); w(n.children); }); })(u.tree); if (kb.length && MV_BY[u.key] && !MV_BY[u.key].includes('board')) MV_BY[u.key] = MV_BY[u.key].concat(['board']); });
     const mvTabsK = MV_BY[mvCtx];
     const mvView = mvTabsK.includes(s.mview[mvCtx]) ? s.mview[mvCtx] : mvTabsK[0];
     const mvSet = v => () => { const o = Object.assign({}, s.mview); o[mvCtx] = v; this.setState({ mview: o }); };
@@ -27,10 +28,10 @@
     const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     const ownerOf = x => this.ownerOf(x);
     const ctxAll = (mvProj ? TASKS.filter(x => x.proj === PNAME) : TASKS.filter(x => x.mine)).filter(x => !x.kb || s.kb[x.kb] !== 'neu').filter(x => !this.isDone(x) || String(x.doneAt || x.due || '') >= this.isoAdd(TODAY_ISO_EC(), -61));
-    const mvf_MF0 = { who: null, prio: null, due: null, lbl: null, art: null, q: '' }, mvf_mf = Object.assign({}, mvf_MF0, (s.mvf || {})[mvCtx] || {}), mvf_setMf = patch => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_mf, patch) }) });
+    const mvf_MF0 = { who: null, prio: null, due: null, lbl: null, art: null, q: '', el: null }, mvf_mf = Object.assign({}, mvf_MF0, (s.mvf || {})[mvCtx] || {}), mvf_setMf = patch => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_mf, patch) }) });
     const mvf_DUEF = { ueber: ['Überfällig', x => this.taskStatus(x) === 'ueberfaellig'], heute: ['Heute', x => x.due === TODAY_ISO], woche: ['Diese Woche', x => x.due >= ecPlus((7 - TODAY.getDay()) % 7 - 6) && x.due <= ecPlus((7 - TODAY.getDay()) % 7)], naechste: ['Nächste Woche', x => x.due > ecPlus((7 - TODAY.getDay()) % 7) && x.due <= ecPlus((7 - TODAY.getDay()) % 7 + 7)], spaeter: ['Später', x => (!x.due || x.due > ecPlus((7 - TODAY.getDay()) % 7 + 7))] };
     const mvf_lblsOf = x => (s.lbl || {})[x.id] || LBL_SEED[x.id] || [];
-    const mvf_fPass = x => (!mvf_mf.who || this.ownerOf(x) === mvf_mf.who || this.coOf(x).includes(mvf_mf.who)) && (!mvf_mf.prio || x.prio === mvf_mf.prio) && (!mvf_mf.art || ecArt(x) === mvf_mf.art) && (!mvf_mf.due || mvf_DUEF[mvf_mf.due][1](x)) && (!mvf_mf.lbl || mvf_lblsOf(x).includes(mvf_mf.lbl)) && (!mvf_mf.q || x.title.toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0 || (x.kid || '').toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0);
+    const mvf_fPass = x => (!mvf_mf.el || (typeof ecInNode === 'function' && ecInNode(x, mvf_mf.el))) && (!mvf_mf.who || this.ownerOf(x) === mvf_mf.who || this.coOf(x).includes(mvf_mf.who)) && (!mvf_mf.prio || x.prio === mvf_mf.prio) && (!mvf_mf.art || ecArt(x) === mvf_mf.art) && (!mvf_mf.due || mvf_DUEF[mvf_mf.due][1](x)) && (!mvf_mf.lbl || mvf_lblsOf(x).includes(mvf_mf.lbl)) && (!mvf_mf.q || x.title.toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0 || (x.kid || '').toLowerCase().indexOf(mvf_mf.q.toLowerCase()) >= 0);
     const ctxTasks = ctxAll.filter(mvf_fPass);
     const wkEnd0 = ecPlus((7 - TODAY.getDay()) % 7 + 7), wkMon0 = ecPlus(-((TODAY.getDay() + 6) % 7));
     const ctxWeek = (!mvProj && !s.arbMore && s.filter !== 'erledigt') ? ctxTasks.filter(x => (this.isDone(x) ? String(x.doneAt || '') >= wkMon0 : (!x.due || x.due <= wkEnd0))) : ctxTasks;

@@ -232,6 +232,16 @@
         noPreds: !predsN.length, depSuccs: succN.map(id => ({ label: NODE[id].name, go: () => this.openNode(id, 'planung') })), hasSuccs: succN.length > 0,
         depOpen: s.depOpen === n.id, depToggle: () => this.setState({ depOpen: s.depOpen === n.id ? null : n.id }), depBtn: s.depOpen === n.id ? 'Fertig' : '+ Vorgänger',
         depPool: poolN.slice(0, 14).map(x => ({ label: (x.type === 'phase' ? '▭ ' : (x.type === 'gate' ? (x.msPoint ? '◆ ' : '▣ ') : '▬ ')) + x.name, go: () => setDeps(Object.assign({}, depsN, { [n.id]: predsN.concat([x.id]) }), '„' + n.name + '“ beginnt jetzt nach „' + x.name + '“.') })) });
+      // Hybrid: Arbeitsweise je Element (Liste, Kanban, Scrum, Wasserfall-Unterplan) – nur eigene Projekte, nicht für Stichtage
+      { const ownA = typeof ecArbOf === 'function' && this.nodeOwner(n.id), okA = ownA && !(n.type === 'gate' && (n.msPoint || !(n.children || []).length) && n.start === n.end);
+        if (okA) { const a = ecArbOf(n), pkA = ownA.key, canA = this.canPlan(pkA), pr = ecArbProg(this, n.id), K = Object.keys(EC_ARB);
+          Object.assign(p, { arbShow: true, arbCan: canA, arbInfo: (a.own ? '' : (a.from ? 'geerbt von „' + a.from.name + '“ · ' : 'Standard · ')) + EC_ARB[a.k][2],
+            arbOpts: K.map(k => ({ label: EC_ARB[k][0] + ' ' + EC_ARB[k][1], pressed: a.k === k ? 'true' : 'false', ring: a.k === k ? accent : t.border, bg: a.k === k ? t.soft : t.surface, fw: a.k === k ? '700' : '500',
+              go: () => { if (!canA) return this.setState({ akMsg: 'Die Arbeitsweise legen Projektleitung und Bearbeiter fest.' }); n.arbeit = k; if (k === 'scrum' && !n.scrum) { n.scrum = ecScDefault(); n.scrum.len = Math.max(7, Math.min(14, this.dayDiff(n.end, n.start) + 1 || 14)); }
+                this.setState({ uprojs: (this.state.uprojs || []).slice(), rev: (this.state.rev || 0) + 1, akMsg: '„' + n.name + '“ arbeitet jetzt mit ' + EC_ARB[k][1] + '. Die Aufgaben bleiben erhalten.' + (k === 'scrum' ? ' Unten „Öffnen“: Backlog und Sprints nur für dieses Element.' : '') }); } })),
+            arbProg: pr.txt + (pr.sub ? ' · ' + pr.sub : ''), arbPct: pr.pct + '%', arbPctTxt: pr.pct + ' %',
+            arbOpenLabel: ({ liste: '☰ Liste öffnen', kanban: '▥ Board öffnen', scrum: '⟳ Scrum öffnen', wasserfall: '▬ Im Gantt öffnen' })[a.k], arbOpen: () => ecArbOpen(this, pkA, n.id) }); }
+        else Object.assign(p, { arbShow: false }); }
       Object.assign(p, { msModeShow: isMsN && !hasKidsN, msModes: [[true, '◆ Termin (Stichtag)'], [false, '▬ Zeitraum (von–bis)']].map(([pt, l]) => ({ label: l, pressed: isPt === pt ? 'true' : 'false', ring: isPt === pt ? accent : t.border, bg: isPt === pt ? t.soft : t.surface, go: () => { if (isPt !== pt) msTo(!pt); } })),
         nodeDateEdit: !hasKidsN, nodeDateFixed: hasKidsN, nodeIsPoint: n.type === 'gate', nodeStartIso: n.start, nodeEndIso: n.end, notPoint: n.type !== 'gate',
         setNodeStart: e => this.setNodeDate(n.id, 'start', e && e.target ? e.target.value : ''), setNodeEnd: e => this.setNodeDate(n.id, 'end', e && e.target ? e.target.value : '') });

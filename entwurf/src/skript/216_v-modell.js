@@ -17,9 +17,9 @@
       const stv = this.vStatus(v), ch = this.chip(stv, t, accent), done = v.kids.filter(k => k[2]).length;
       const sub = v.side === 'R' ? 'Abdeckung ' + v.cov + ' % · ' + done + '/' + v.kids.length + ' Tests' : done + '/' + v.kids.length + ' erledigt · bis ' + fmt(D(v.end));
       const selV = s.panel && s.panel.id === v.id;
-      const lk = vOwn ? lvSt(NODE[v.id]) : null, L0 = lk ? VST[lk] : null;
+      const lk = vOwn ? lvSt(NODE[v.id]) : null, L0 = lk ? VST[lk] : null, vA = vOwn && NODE[v.id] && NODE[v.id].arbeit && typeof EC_ARB !== 'undefined' ? EC_ARB[NODE[v.id].arbeit] : null;
       return { name: v.name, sub, left: v.x + '%', top: v.y + '%', bg: L0 ? t.surface : ch.bg, fg: L0 ? t.text : ch.fg, bd: selV ? accent : (L0 ? L0[1] : ch.bd), shadow: selV ? '0 0 0 3px ' + accent : '0 1px 3px rgba(0,0,0,0.12)',
-        hasSt: !!L0, stLabel: L0 ? L0[0] : '', stColor: L0 ? L0[1] : t.text, edge: L0 ? L0[1] : 'transparent',
+        hasSt: !!L0, stLabel: L0 ? L0[0] + (vA ? ' · ' + vA[0] + ' ' + vA[1] + ' ' + ecArbProg(this, v.id).pct + ' %' : '') : '', stColor: L0 ? L0[1] : t.text, edge: L0 ? L0[1] : 'transparent',
         aria: v.name + ', ' + (L0 ? L0[0] : ch.label) + ', ' + sub, open: () => (v.nodeId ? this.openNode(v.nodeId, 'planung') : this.setState({ panel: { kind: 'vnode', id: v.id, from: 'vmodel' } })) };
     });
     const vmx = (() => { if (!vOwn || !VNx.length) return { has: false, rows: [], legend: [] };
