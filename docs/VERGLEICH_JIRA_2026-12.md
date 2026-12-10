@@ -171,7 +171,7 @@ Embedded-, SPS-, Firmware- und Automatisierungs-Teams (Maschinenbau, Automotive,
 
 ### 7.3 Was Entwickler sonst überzeugt
 - **Selbst hosten mit einem Befehl** (Docker, Image auf GHCR): DevOps-Teams lieben das; Jira gibt es selbst betrieben nur als teures Data Center.
-- **KI lokal, keine Credits**, dazu REST-API, OpenAPI-Doku (`/api/v1/docs`) und MCP – Claude/Copilot arbeiten mit den Projekten.
+- **KI lokal, keine Credits**, dazu REST-API, OpenAPI-Doku (`/api/v1/docs`, nach Anmeldung) und MCP – Claude/Copilot arbeiten mit den Projekten.
 - **Einfacher Preis:** kostenlos für kleine Teams (großzügiger als Jira Free), danach ein Preis pro Nutzer, alles inklusive.
 - **Schnell:** Bereichswechsel in Millisekunden statt Ladekreise.
 

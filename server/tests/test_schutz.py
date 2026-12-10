@@ -79,11 +79,12 @@ def test_anmelden_wird_gedrosselt(monkeypatch):
 
 def test_proxy_ip_nur_wenn_eingeschaltet(monkeypatch):
     class R:
-        headers = {'x-forwarded-for': '203.0.113.7, 10.0.0.1'}
+        headers = {'x-forwarded-for': '1.2.3.4, 203.0.113.7'}  # links vom Client gefälscht, rechts vom eigenen Proxy
         client = type('C', (), {'host': '10.0.0.1'})()
     monkeypatch.setitem(CFG, 'proxy', '0')
     assert schutz.ip(R) == '10.0.0.1'
     monkeypatch.setitem(CFG, 'proxy', '1')
+    monkeypatch.setitem(CFG, 'ip_header', '')
     assert schutz.ip(R) == '203.0.113.7'
 
 

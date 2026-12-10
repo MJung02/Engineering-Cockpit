@@ -25,10 +25,16 @@ def aktiv():
 
 
 def ip(request: Request):
+    """IP für die Bremse. Nie den ersten X-Forwarded-For-Eintrag nehmen: den schreibt der Client selbst und könnte ihn
+    bei jedem Versuch wechseln. Vertrauenswürdig ist nur, was der eigene Proxy anhängt (rechts) bzw. ein Header, den der
+    vorderste Proxy immer selbst setzt (ip_header, z. B. cf-connecting-ip)."""
     if CFG.get('proxy') == '1':
-        xf = request.headers.get('x-forwarded-for', '')
-        if xf:
-            return xf.split(',')[0].strip()
+        h = (CFG.get('ip_header') or '').strip().lower()
+        if h and request.headers.get(h):
+            return request.headers[h].split(',')[0].strip()
+        kette = [x.strip() for x in request.headers.get('x-forwarded-for', '').split(',') if x.strip()]
+        if kette:
+            return kette[-1]
     return request.client.host if request.client else '?'
 
 

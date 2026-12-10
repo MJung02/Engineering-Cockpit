@@ -42,7 +42,7 @@ VERSION = '1.0.0'
 WEB = os.path.join(ROOT, 'web')
 MAX_FILE = 50 * 1024 * 1024
 
-app = FastAPI(title='Engineering Cockpit', version=VERSION, docs_url='/api/v1/docs', openapi_url='/api/v1/openapi.json')
+app = FastAPI(title='Engineering Cockpit', version=VERSION, docs_url=None, redoc_url=None, openapi_url=None)  # API-Doku nur angemeldet, siehe api_doku()
 app.add_middleware(GZipMiddleware, minimum_size=1000)  # app.js 1 MB -> ca. 250 KB
 
 
@@ -898,7 +898,15 @@ def datei_holen(fid: str, u=Depends(current_user)):
     p = os.path.join(FILES_DIR, os.path.basename(fid))
     if not r or not os.path.exists(p):
         raise HTTPException(404, 'Datei nicht gefunden.')
-    return FileResponse(p, media_type=r[1] or 'application/octet-stream', filename=r[0], content_disposition_type='inline')
+    # Nur Bilder und PDF im Browser anzeigen; alles andere (HTML, SVG, Skripte …) als Download – sonst liefe hochgeladener
+    # Code im Ursprung der App (Stored XSS). nosniff sorgt dafür, dass der Browser den gespeicherten Typ nicht „errät“.
+    mime = (r[1] or 'application/octet-stream').split(';')[0].strip().lower()
+    inline = mime in DATEI_INLINE
+    return FileResponse(p, media_type=mime if inline else 'application/octet-stream', filename=r[0], content_disposition_type='inline' if inline else 'attachment',
+                        headers={'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; sandbox"} if inline and mime != 'application/pdf' else {'X-Content-Type-Options': 'nosniff'})
+
+
+DATEI_INLINE = {'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf'}
 
 
 # ---------- Verwaltung ----------
@@ -1432,10 +1440,38 @@ def index():
     return FileResponse(os.path.join(WEB, 'index.html'), headers={'Cache-Control': 'no-cache'})
 
 
+# Sicherheits-Header für jede Antwort (auf Render gibt es kein Caddy davor). Inline-Skripte braucht die Oberfläche;
+# Paddle nur für die Kasse. frame-ancestors 'self': die App bettet die Verwaltung (admin.html) selbst ein.
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.paddle.com; style-src 'self' 'unsafe-inline'; "
+       "img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.paddle.com; "
+       "frame-src 'self' https://*.paddle.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'self'")
+SICHER = {'Content-Security-Policy': CSP, 'X-Frame-Options': 'SAMEORIGIN', 'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'}
+
+
+@app.get('/api/v1/openapi.json', include_in_schema=False)
+def api_schema(u=Depends(current_user)):
+    return app.openapi()
+
+
+@app.get('/api/v1/docs', include_in_schema=False)
+def api_doku(u=Depends(current_user)):
+    from fastapi.openapi.docs import get_swagger_ui_html
+    r = get_swagger_ui_html(openapi_url='/api/v1/openapi.json', title='Engineering Cockpit – API')
+    r.headers['Content-Security-Policy'] = CSP.replace("script-src 'self' 'unsafe-inline'", "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net").replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net")
+    return r
+
+
 @app.middleware('http')
 async def kein_altes_programm(request: Request, call_next):
     """Oberfläche nach jedem Update sofort neu: der Browser fragt nach (ETag), lädt aber nur Geändertes."""
     resp = await call_next(request)
+    for k, v in SICHER.items():
+        if k.lower() not in resp.headers:
+            resp.headers[k] = v
+    https = request.url.scheme == 'https' or (CFG.get('proxy') == '1' and request.headers.get('x-forwarded-proto', '').split(',')[0].strip() == 'https')
+    if https and 'strict-transport-security' not in resp.headers:
+        resp.headers['Strict-Transport-Security'] = 'max-age=31536000'
     if 'cache-control' not in resp.headers:
         # API-Antworten (persönliche Daten) nie zwischenspeichern; Oberfläche nach jedem Update neu prüfen
         resp.headers['Cache-Control'] = 'no-store' if request.url.path.startswith('/api/') else 'no-cache'

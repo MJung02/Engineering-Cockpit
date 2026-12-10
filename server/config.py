@@ -37,6 +37,9 @@ _DEFAULTS = {
     'cookie_secure': '0',
     # 1 = hinter Reverse Proxy (Caddy): echte IP aus X-Forwarded-For; 0 = Anfragen kommen direkt
     'proxy': '0',
+    # Header, den der vorderste Proxy selbst setzt und den kein Client fälschen kann (z. B. cf-connecting-ip hinter Cloudflare).
+    # Leer: Eintrag ganz rechts in X-Forwarded-For (den hängt der eigene Proxy an). Auf Render automatisch cf-connecting-ip.
+    'ip_header': '',
     # Schutz vor Durchprobieren bei Anmeldung, Registrierung, Passwort (0 = aus, nur für Tests)
     'rate_limit': '1',
     # öffentliche Adresse für Links in Mails, z. B. https://cockpit.firma.de
@@ -89,6 +92,8 @@ def _load():
         out['database_url'] = os.environ['DATABASE_URL']
     if os.environ.get('PORT'):
         out['port'] = os.environ['PORT']
+    if not out['ip_header'] and os.environ.get('RENDER'):  # Render: Cloudflare davor, setzt CF-Connecting-IP immer selbst
+        out['ip_header'] = 'cf-connecting-ip'
     if not out['basis_url'] and os.environ.get('RENDER_EXTERNAL_URL'):
         out['basis_url'] = os.environ['RENDER_EXTERNAL_URL']
     return out
