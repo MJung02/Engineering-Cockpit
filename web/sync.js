@@ -5,7 +5,7 @@
   'use strict';
   var API = 'api/v1/';
   // gemeinsame Sammlungen im Zustand (je Eintrag gespeichert)
-  var SHARED_MAPS = ['rel', 'akvTx', 'pTabRole', 'ownerOv', 'coOv', 'lnk', 'sbAuto', 'absDone', 'deps', 'depT', 'mtgBy', 'standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
+  var SHARED_MAPS = ['rel', 'akvTx', 'pTabRole', 'ownerOv', 'coOv', 'lnk', 'sbAuto', 'absDone', 'deps', 'depT', 'vTrace', 'mtgBy', 'standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
     'mbrAkv', 'mtNotes', 'mtProt', 'nodeCo', 'psetBy', 'raciBy', 'raciX', 'rightsBy', 'riskBy', 'rolesExtra', 'rulesBy', 'sbBy', 'siteBy', 'testsBy', 'tplan', 'upAkv', 'upGate', 'upRaci', 'upRole', 'wait',
     'abwBy', 'audBy', 'ktBy', 'oplBy', 'wzBy', 'llTaken', 'lpaChg', 'claimed', 'reqAns', 'reqObj', 'ntDueBy', 'wordTpl', 'ckPlan', 'git'];
   // gemeinsame Listen (als Ganzes)

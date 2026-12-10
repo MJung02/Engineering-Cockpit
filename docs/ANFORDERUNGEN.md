@@ -252,7 +252,7 @@ Alle Ansichten zeigen dieselben Arbeitsobjekte. Eine Änderung in einer Ansicht 
 
 | ID | Anforderung | Prio | Phase | Stand |
 |---|---|---|---|---|
-| REQ-VM-001 | Jedes Projekt ab Stufe 2 hat ein Vorgehensmodell: **Wasserfall**, **V-Modell**, **Scrum**, **Kanban**, **Hybrid** (Phasen mit Sprints innerhalb einer Phase). | M | 1 | 🔧 |
+| REQ-VM-001 | Jedes Projekt ab Stufe 2 hat ein Vorgehensmodell: **Wasserfall**, **V-Modell**, **Scrum**, **Kanban**, **Spiralmodell** (Abschnitt 6.9), **Hybrid** (klassischer Rahmenplan, je Phase oder Meilenstein Scrum, Kanban oder Liste; Abschnitt 6.10). | M | 1 | 🔧 |
 | REQ-VM-002 | Planung, Durchführung und Verlaufsauswertung unterscheiden sich je Modell (Tabelle unten). Das System zeigt pro Modell die passende Standardansicht. | M | 2 | 🆕 |
 | REQ-VM-003 | Alle Ansichten arbeiten auf denselben Daten. Eine Änderung im Gantt ist sofort im V-Diagramm, in der Liste und im Board sichtbar. | M | 2 | 🆕 |
 | REQ-VM-004 | Das Vorgehensmodell kann während des Projekts gewechselt werden. Ein Assistent zeigt, welche Strukturen umgedeutet werden (z. B. Phasen → Sprints). | C | 5 | 🆕 |
@@ -263,7 +263,8 @@ Alle Ansichten zeigen dieselben Arbeitsobjekte. Eine Änderung in einer Ansicht 
 | V-Modell | V-Diagramm mit Spezifikations- und Testebenen | Umsetzung je Ebene, Tests gegen die Gegenebene | Testabdeckung je Ebene, offene Verifikationen, Gate-Status |
 | Scrum | Product Backlog, Refinement, Sprint Planning | Sprint-Board, Daily-Ansicht | Burndown, Burnup, Velocity, Sprint Review, Retrospektive |
 | Kanban | Board mit Spalten, WIP-Limits, Swimlanes | Board | Cumulative Flow Diagram, Durchlauf- und Zykluszeit, Durchsatz |
-| Hybrid | Gantt für Phasen, Backlog und Sprints innerhalb der Umsetzungsphase | Kombination | Kennzahlen beider Seiten |
+| Spiralmodell | Spirale aus Zyklen mit je vier Quadranten (Ziele, Risikoanalyse, Entwicklung und Test, Planung des nächsten Zyklus) | Arbeit im aktuellen Quadranten, Prototypen, Review am Zyklusende | Risiken offen/reduziert je Zyklus, kumulierte Kosten, Zyklusentscheidungen |
+| Hybrid | Gantt (oder V/Spirale) als Rahmenplan; je Phase oder Meilenstein eine eigene Ausführungsart | Liste, Kanban-Board oder Sprints innerhalb der Phase | Rahmen: Meilensteine, MTA, Gates; innen: Velocity, Burndown, Durchsatz – rollt in den Phasenfortschritt hoch |
 
 ### 6.2 Wasserfall und Gantt (REQ-GANTT)
 
@@ -297,10 +298,10 @@ Alle Ansichten zeigen dieselben Arbeitsobjekte. Eine Änderung in einer Ansicht 
 | REQ-VMOD-001 | Das V-Modell wird als **V-Diagramm** dargestellt: linker Ast Spezifikation, Spitze Umsetzung, rechter Ast Integration und Test. | M | 2 | 🔧 |
 | REQ-VMOD-002 | Die Ebenen sind frei konfigurierbar: hinzufügen, umbenennen, löschen, Reihenfolge ändern. Standardvorlage: Anforderungsdefinition ↔ Abnahmetest, Systementwurf ↔ Systemtest, Architektur/Grobentwurf ↔ Integrationstest, Modul-/Feinentwurf ↔ Modultest, Spitze Implementierung. | M | 2 | 🆕 |
 | REQ-VMOD-003 | Jede Ebene ist ein Meilenstein (bzw. eine Phase) mit Untermeilensteinen und Tasks. Ein Klick auf eine Ebene öffnet deren Inhalt; Untergliederungen werden im Diagramm aufklappbar angezeigt. | M | 2 | 🆕 |
-| REQ-VMOD-004 | Gegenüberliegende Ebenen sind durch eine horizontale **Verifikationsbeziehung** verbunden. Weitere Beziehungen können per Ziehen zwischen Ebenen oder einzelnen Elementen angelegt werden. *Umgesetzt (eigene V-Projekte): Unter dem V „Verifikation je Ebene“: Spezifikation ↔ Test mit Status, Abdeckung und aufklappbaren Unterelementen (Klick öffnet das Element). Weitere Beziehungen per Ziehen folgen.* | M | 2 | 🔧 |
-| REQ-VMOD-005 | Zeitliche Abhängigkeiten zwischen Ebenen und Elementen werden wie im Gantt gepflegt (REQ-GANTT-004) und sind in beiden Ansichten identisch. Ein Umschalter wechselt zwischen V-Ansicht und Gantt-Ansicht desselben Projekts. | M | 2 | 🆕 |
+| REQ-VMOD-004 | Gegenüberliegende Ebenen sind durch eine horizontale **Verifikationsbeziehung** verbunden. Weitere Beziehungen können per Ziehen zwischen Ebenen oder einzelnen Elementen angelegt werden. *Umgesetzt (eigene V-Projekte): Unter dem V „Verifikation je Ebene“: Spezifikation ↔ Test mit Status, Abdeckung und aufklappbaren Unterelementen (Klick öffnet das Element). Darunter „Nachweise: Spezifikation → Test“: einzelne Spezifikationselemente (Ebenen und Unterelemente des linken Asts) per Ziehen auf einen Test des rechten Asts verknüpfen, am Handy per 🔗 und Antippen; lösen mit ✕, auch über Ebenen hinweg.* | M | 2 | ✅ |
+| REQ-VMOD-005 | Zeitliche Abhängigkeiten zwischen Ebenen und Elementen werden wie im Gantt gepflegt (REQ-GANTT-004) und sind in beiden Ansichten identisch. ~~Ein Umschalter wechselt zwischen V-Ansicht und Gantt-Ansicht desselben Projekts.~~ *Entschieden am 10.12.2026: kein Umschalter auf eine Gantt-Ansicht im V-Modell; Termine und Abhängigkeiten werden im Detail der Ebene gepflegt.* | M | 2 | 🔧 |
 | REQ-VMOD-006 | Am Ende jeder Ebene kann ein Quality Gate gesetzt werden (REQ-GANTT-007/008). *Umgesetzt (eigene V-Projekte): „◈ Quality Gate am Ende der Ebene“ in der Verifikationsübersicht; Entscheidung im Gate-Detail, ein nicht bestandenes Gate färbt die Ebene rot.* | M | 2 | ✅ |
-| REQ-VMOD-007 | Anforderungen auf dem linken Ast werden mit Testfällen auf dem rechten Ast verknüpft. Jede Ebene zeigt die Testabdeckung (Anteil der Anforderungen mit mindestens einem bestandenen Testfall). | S | 5 | 🆕 |
+| REQ-VMOD-007 | Anforderungen auf dem linken Ast werden mit Testfällen auf dem rechten Ast verknüpft. Jede Ebene zeigt die Testabdeckung (Anteil der Anforderungen mit mindestens einem bestandenen Testfall). *Umgesetzt (eigene V-Projekte, auf Elementebene): Kennzahl „x von y Spezifikationselementen durch erledigte Tests belegt“; je Element ✓ nachgewiesen / ◷ Test offen / ○ ohne Test. Offen: Anforderungen aus dem Anforderungsmanagement (REQ-ANF) statt Planelementen.* | S | 5 | 🔧 |
 | REQ-VMOD-008 | Farbliche Statusanzeige je Ebene: nicht begonnen, in Arbeit, abgeschlossen, Gate offen, Gate nicht bestanden. *Umgesetzt (eigene V-Projekte): Rahmen und Text je Ebene: ○ nicht begonnen, ▶ in Arbeit, ◈ Gate offen, ✗ Gate nicht bestanden, ! überfällig, ✓ abgeschlossen (erst wenn alle Gates der Ebene entschieden sind); Legende über dem V.* | M | 2 | ✅ |
 
 ### 6.4 Scrum (REQ-SCRUM)
@@ -385,6 +386,37 @@ Alle Analysen sind **grafisch und tabellarisch** umschaltbar. Änderungen in der
 | REQ-ANA-009 | Die KI-Analyse für Scope, Kontext und Umfeld (`analysiere_scope_kontext_umfeld`) befüllt die Diagramme als Vorschlag, den der Nutzer übernimmt oder verwirft. | S | 3 | 🔧 |
 
 ---
+
+### 6.9 Spiralmodell (REQ-SPIRAL)
+
+Risikogetriebenes, iteratives Vorgehen nach Boehm: Das Projekt durchläuft mehrere Zyklen (Umläufe); jeder Umlauf hat vier Quadranten und endet mit einem Review, in dem über den nächsten Umlauf entschieden wird. Geeignet für neuartige Entwicklungen mit hohem technischem Risiko (z. B. neue Fügetechnik, erste Anlage ihrer Art).
+
+| ID | Anforderung | Prio | Phase | Stand |
+|---|---|---|---|---|
+| REQ-SPIRAL-001 | **Spiralmodell als Vorgehensmodell** wählbar (Assistent und Projekteinstellungen). Ein Projekt besteht aus nummerierten **Zyklen**; jeder Zyklus hat die vier Quadranten *1 Ziele, Alternativen, Randbedingungen* · *2 Risiken analysieren und reduzieren (Prototyp, Simulation, Versuch)* · *3 Entwickeln und testen* · *4 Review und nächsten Zyklus planen*. Quadranten sind Phasen mit Terminen, Aufgaben und Verantwortlichen. | S | 4 | 🆕 |
+| REQ-SPIRAL-002 | **Spirale grafisch:** Die Zyklen werden als Spirale von innen nach außen gezeichnet; der aktuelle Quadrant ist hervorgehoben, erledigte Abschnitte sind gefüllt. Antippen eines Abschnitts öffnet dessen Inhalt. Umschalter auf Gantt (dieselben Daten, Zyklen als Phasen, Quadranten als Unterphasen). Auf dem Handy als senkrechte Zyklusliste. | S | 4 | 🆕 |
+| REQ-SPIRAL-003 | **Risikoanalyse je Zyklus:** Im Quadranten 2 werden Risiken aus der Risikoliste des Projekts zugeordnet oder neu angelegt, bewertet (Eintrittswahrscheinlichkeit × Auswirkung) und mit Maßnahme versehen (Prototyp, Simulation, Versuch, Kauf, Verzicht). Am Zyklusende wird die Bewertung erneut erfasst; die Entwicklung je Risiko ist sichtbar. | S | 4 | 🆕 |
+| REQ-SPIRAL-004 | **Review am Zyklusende** als Gate mit den Ergebnissen *weiter mit nächstem Zyklus*, *Zyklus wiederholen bzw. anpassen*, *in die Umsetzung übergehen* (Rest des Projekts klassisch oder hybrid, Abschnitt 6.10) und *abbrechen*. Begründung Pflicht; der nächste Zyklus wird aus dem vorigen vorbelegt (Ziele, offene Risiken). | S | 4 | 🆕 |
+| REQ-SPIRAL-005 | **Kennzahlen:** Anzahl Zyklen, Aufwand und Kosten je Zyklus und kumuliert (in der Spirale als Radius), Risiken offen / reduziert / eingetreten, Dauer je Zyklus. | C | 5 | 🆕 |
+| REQ-SPIRAL-006 | Optional **Ankerpunkt-Meilensteine** (LCO – Ziele der Lösung festgelegt, LCA – Architektur festgelegt, IOC – erste einsatzfähige Version) mit Gate-Checkliste. | C | 5 | 🆕 |
+| REQ-SPIRAL-007 | **Methodentreue-Regler** wie bei Scrum und V-Modell: leicht (Zyklen und Quadranten als Struktur), mittel (+ Risikobewertung je Zyklus), fortgeschritten (+ Review-Gate mit Entscheidung), Lehrbuch (+ Quadrant 3 erst nach bewerteten Risiken, Ankerpunkte Pflicht). | C | 5 | 🆕 |
+
+### 6.10 Hybride Vorgehen (REQ-HYB)
+
+Klassisch planen, agil umsetzen: Der **Rahmenplan** ist klassisch (Wasserfall, V-Modell oder Spiralmodell) mit Phasen, Meilensteinen und Quality Gates. Innerhalb einer Phase oder eines Meilensteins wird so gearbeitet, wie es dort passt: mit **Scrum** (Sprints), **Kanban** (Board) oder einer einfachen **Liste**. Bekannte Ausprägungen: „Water-Scrum-Fall“, Stage-Gate mit agilen Sprints, V-Modell mit agiler Softwareentwicklung.
+
+| ID | Anforderung | Prio | Phase | Stand |
+|---|---|---|---|---|
+| REQ-HYB-001 | **Ausführungsart je Phase/Meilenstein:** Für jede Phase und jeden Meilenstein mit Zeitraum im Rahmenplan ist wählbar: *Liste* (Standard), *Kanban*, *Scrum*, *Wasserfall* (Unterplan mit eigenen Untermeilensteinen). Die Wahl steht im Detail des Elements und als Symbol am Gantt-Balken. Untergeordnete Elemente erben die Art, sofern nicht anders gewählt. | M | 3 | 🆕 |
+| REQ-HYB-002 | **Dieselben Daten:** Aufgaben eines Elements bleiben beim Wechsel der Ausführungsart erhalten (Liste ↔ Board-Spalten ↔ Backlog und Sprints). Ein Hinweis zeigt, was umgedeutet wird (z. B. „Aufgaben ohne Story Points kommen unten ins Backlog“). | M | 3 | 🆕 |
+| REQ-HYB-003 | **Scrum im Meilenstein:** Eigenes Backlog je Phase (oder ein gemeinsames Projekt-Backlog mit Filter auf die Phase), Sprints liegen im Zeitraum der Phase. Ein Sprint darf nicht über das Phasenende bzw. das Gate hinaus geplant werden; die Sprintlänge wird beim letzten Sprint passend gekürzt oder es wird gewarnt. Rollen und Methodentreue wie in Abschnitt 6.4, je Phase einstellbar. | M | 3 | 🆕 |
+| REQ-HYB-004 | **Kanban im Meilenstein:** Board mit den Buckets dieser Phase (Vorlage aus dem Projekt), WIP-Limits und „Warten auf“ wie in Abschnitt 6.5. | M | 3 | 🆕 |
+| REQ-HYB-005 | **Fortschritt rollt hoch:** Der Fertigstellungsgrad der Phase im Gantt ergibt sich aus der Ausführungsart: erledigte Story Points (Scrum), erledigte Karten (Kanban) bzw. Aufgaben (Liste), gewichtet nach Aufwand, falls gepflegt. Meilenstein-Trendanalyse und Ampel nutzen diesen Wert. | M | 3 | 🆕 |
+| REQ-HYB-006 | **Prognose gegen den Meilenstein:** Aus Velocity (Scrum) bzw. Durchsatz (Kanban) wird hochgerechnet, ob der offene Umfang bis zum Meilenstein schaffbar ist. Reicht es nicht, erscheint eine Warnung am Meilenstein („bei aktueller Velocity 2 Sprints zu wenig“) mit Vorschlägen: Umfang kürzen, Termin verschieben (Antrag nach REQ-GANTT-Toleranz), Kapazität erhöhen. | S | 4 | 🆕 |
+| REQ-HYB-007 | **Gate am Phasenende:** Das Quality Gate prüft zusätzlich: Sprints der Phase abgeschlossen, keine offenen Karten in *in Arbeit*. Offene Einträge müssen vor der Gate-Entscheidung entschieden werden: in die nächste Phase übernehmen, ins Projekt-Backlog zurück oder verwerfen. | S | 4 | 🆕 |
+| REQ-HYB-008 | **Darstellung im Gantt:** Sprints erscheinen als Unterbalken innerhalb ihrer Phase (Nummer, Ziel als Tooltip, Fortschritt), Kanban-Phasen zeigen Durchsatz statt Balkenfortschritt. Aus dem Balken springt man direkt ins Board bzw. Sprint-Board der Phase. | S | 4 | 🆕 |
+| REQ-HYB-009 | **Rollen und Rechte:** Rahmenplan, Meilensteine und Gates verantwortet die Projektleitung; innerhalb einer Scrum-Phase gelten die Scrum-Rollen (REQ-SCRUM-014). Die Projektleitung sieht alle Phasen, ändert aber nicht das Sprint Backlog. | S | 4 | 🆕 |
+| REQ-HYB-010 | **Vorlagen:** „Wasserfall + Scrum in der Umsetzung“, „V-Modell + Kanban in der Inbetriebnahme“, „Stage-Gate + Scrum“, „Spirale (Prototyp) + Wasserfall (Serie)“; im Assistenten auswählbar und als eigene Vorlage speicherbar. | C | 5 | 🆕 |
 
 ## 7. Zeit, Kapazität und Priorität
 

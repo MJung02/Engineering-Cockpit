@@ -34,5 +34,29 @@
         const rv = VNx.find(z => z.id === (r && r.id)), cov = rv ? rv.cov : 0;
         return { bottom: v.side === 'B', pair: v.side === 'L', L: side(l), R: side(r), hasL: !!l, hasR: !!r, cov: v.side === 'L' && r ? 'Abdeckung ' + cov + ' %' : (v.side === 'B' ? 'Umsetzung' : ''), covCol: cov >= 100 ? GREEN : (cov > 0 ? accentText : t.muted),
           open: op, openA: op ? 'true' : 'false', toggle: () => this.setState({ vmxOpen: Object.assign({}, this.state.vmxOpen, { [key]: !op }) }), tLabel: op ? '▾ Einzelheiten' : '▸ Einzelheiten' }; });
-      return { has: true, hasMsg: !!s.pnMsg, msg: s.pnMsg || '', clearMsg: () => this.setState({ pnMsg: '' }), rows, legend: Object.keys(VST).map(k => ({ label: VST[k][0], col: VST[k][1] })) }; })();
+      // Nachweise: einzelne Spezifikationselemente (linker Ast) → Testelemente (rechter Ast), state.vTrace[specId] = [testIds]
+      const tr = (() => { const isQG = k => k.type === 'gate' && !k.msPoint, ofSide = sd => { const out = []; VNx.filter(v => v.side === sd).forEach(v => { const n = NODE[v.id]; if (!n) return; out.push([n, 0, n.name]); (n.children || []).filter(k => !isQG(k)).forEach(k => out.push([k, 1, n.name])); }); return out; };
+        const SP = ofSide('L'), TS = ofSide('R'), TR = s.vTrace || {}, tIds = new Set(TS.map(x => x[0].id)), linksOf = id => (TR[id] || []).filter(x => tIds.has(x) && NODE[x]);
+        const testOk = n => { if (this.nodeStatus(n) === 'erledigt') return true; const gs = (n.children || []).filter(isQG); return gs.length > 0 && gs.every(g => { const r = vGr(g.id); return r && !/nicht|nein/.test(r); }); };
+        const sel = s.vtSel && SP.some(x => x[0].id === s.vtSel) ? s.vtSel : null, can = this.canPlan(s.proj);
+        const link = (sid, tid) => { if (!can) return this.setState({ pnMsg: 'Nachweise verknüpfen dürfen Projektleitung und Bearbeiter.' }); const cur = linksOf(sid);
+          if (cur.includes(tid)) return this.setState({ vtSel: null, pnMsg: '„' + NODE[sid].name + '“ ist schon mit „' + NODE[tid].name + '“ verknüpft.' });
+          this.setState({ vTrace: Object.assign({}, this.state.vTrace, { [sid]: cur.concat([tid]) }), vtSel: null, pnMsg: '🔗 „' + NODE[tid].name + '“ prüft jetzt „' + NODE[sid].name + '“.' }); };
+        const unlink = (sid, tid) => () => { if (!can) return; this.setState({ vTrace: Object.assign({}, this.state.vTrace, { [sid]: linksOf(sid).filter(x => x !== tid) }), pnMsg: 'Verknüpfung „' + NODE[sid].name + '“ → „' + NODE[tid].name + '“ gelöst.' }); };
+        const fromDrag = id => (typeof id === 'string' && id.indexOf('vt:') === 0 ? id.slice(3) : null);
+        let belegt = 0;
+        const specs = SP.map(([n, lv, lvl]) => { const L = linksOf(n.id), ok = L.some(x => testOk(NODE[x])); if (ok) belegt++; const on = sel === n.id;
+          return { name: n.name, sub: lv ? lvl : 'Ebene', pad: lv ? '18px' : '0', fw: lv ? '500' : '700', drag: can ? this.dragStart('vt:' + n.id) : null, draggable: can ? 'true' : 'false',
+            st: ok ? '✓ nachgewiesen' : (L.length ? '◷ Test offen' : '○ ohne Test'), col: ok ? GREEN : (L.length ? accentText : t.muted), ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+            pick: () => this.setState({ vtSel: on ? null : n.id, pnMsg: on ? '' : '„' + n.name + '“ gewählt – jetzt rechts den Test antippen, der sie prüft.' }), pickLabel: on ? '✕' : '🔗', pickAria: on ? 'Auswahl aufheben' : '„' + n.name + '“ mit einem Test verknüpfen', canPick: can,
+            links: L.map(x => ({ label: NODE[x].name, ok: testOk(NODE[x]) ? '✓ ' : '', rm: unlink(n.id, x), rmAria: 'Verknüpfung mit ' + NODE[x].name + ' lösen', canRm: can })), noLinks: !L.length, open: () => this.openNode(n.id, 'planung') }; });
+        const tests = TS.map(([n, lv, lvl]) => { const by = SP.filter(([sp]) => linksOf(sp.id).includes(n.id)).map(([sp]) => sp.name), ok = testOk(n), hot = s.dragOver === 'vt|' + n.id;
+          return { name: n.name, sub: lv ? lvl : 'Ebene', pad: lv ? '18px' : '0', fw: lv ? '500' : '700', st: ok ? '✓ bestanden/erledigt' : 'offen', col: ok ? GREEN : t.muted,
+            prueft: by.length ? 'prüft: ' + by.join(', ') : 'prüft noch nichts', ring: hot || sel ? accent : t.border, bg: hot ? t.soft : t.surface, bdS: sel ? 'dashed' : 'solid',
+            over: this.dragOver('vt|' + n.id), drop: this.dropOn('vt|' + n.id, id => { const sid = fromDrag(id); if (sid && NODE[sid]) link(sid, n.id); }),
+            tap: () => (sel ? link(sel, n.id) : this.openNode(n.id, 'planung')), aria: sel ? '„' + n.name + '“ als Test für „' + NODE[sel].name + '“ wählen' : n.name + ' öffnen' }; });
+        const pct = SP.length ? Math.round(belegt / SP.length * 100) : 0;
+        return { has: SP.length > 0 && TS.length > 0, specs, tests, sum: belegt + ' von ' + SP.length + ' Spezifikationselementen durch erledigte Tests belegt (' + pct + ' %)', sumCol: pct >= 100 ? GREEN : (pct > 0 ? accentText : t.muted),
+          hint: sel ? 'Gewählt: „' + NODE[sel].name + '“. Jetzt rechts den prüfenden Test antippen (oder links ✕).' : (can ? 'Spezifikation links auf den prüfenden Test rechts ziehen – oder 🔗 antippen und dann den Test.' : 'Nur ansehen: Verknüpfen dürfen Projektleitung und Bearbeiter.') }; })();
+      return { has: true, tr, hasMsg: !!s.pnMsg, msg: s.pnMsg || '', clearMsg: () => this.setState({ pnMsg: '' }), rows, legend: Object.keys(VST).map(k => ({ label: VST[k][0], col: VST[k][1] })) }; })();
     const vlinks = VNx.filter(v => v.side === 'L' && v.pair).map(v => { const r = VNx.find(z => z.id === v.pair) || VNODE[v.pair]; return { left: (v.x + 10) + '%', width: (100 - 2 * (v.x + 10)) + '%', top: v.y + '%', cov: r.cov + ' %' }; });

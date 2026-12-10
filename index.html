@@ -4670,6 +4670,25 @@ input,textarea,select{font-size:16px!important}
                     <button onClick="{{vmr.toggle}}" aria-expanded="{{vmr.openA}}" style="align-self: flex-start; height: 28px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: {{accentText}}; font-size: 12px; font-weight: 600; cursor: pointer">{{vmr.tLabel}}</button>
                   </div></sc-for>
                 </section></sc-if>
+                <sc-if value="{{vmx.tr.has}}" hint-placeholder-val="{{false}}"><section aria-label="Nachweise Spezifikation zu Test" style="padding: 14px 16px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+                  <h2 style="margin: 0; font-size: 16px">Nachweise: Spezifikation → Test</h2>
+                  <div style="font-size: 13px; font-weight: 700; color: {{vmx.tr.sumCol}}">{{vmx.tr.sum}}</div>
+                  <div role="status" style="font-size: 12px; color: {{t.muted}}">{{vmx.tr.hint}}</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+                    <div role="list" aria-label="Spezifikation" style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; font-weight: 700; color: {{t.muted}}; text-transform: uppercase; letter-spacing: .04em">Spezifikation (linker Ast)</span>
+                      <sc-for list="{{vmx.tr.specs}}" as="vs" hint-placeholder-count="3"><div role="listitem" draggable="{{vs.draggable}}" onDragStart="{{vs.drag}}" style="margin-left: {{vs.pad}}; padding: 6px 8px; border-radius: 8px; border: 1px solid {{vs.ring}}; background: {{vs.bg}}; display: flex; flex-direction: column; gap: 4px; min-width: 0; cursor: grab">
+                        <div style="display: flex; align-items: flex-start; gap: 6px; min-width: 0"><button onClick="{{vs.open}}" style="flex: 1 1 auto; min-width: 0; padding: 0; border: 0; background: none; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: {{vs.fw}}; text-align: left; cursor: pointer; overflow-wrap: anywhere">{{vs.name}}</button><span style="flex: 0 0 auto; font-size: 12px; font-weight: 600; color: {{vs.col}}; white-space: nowrap">{{vs.st}}</span><sc-if value="{{vs.canPick}}" hint-placeholder-val="{{true}}"><button onClick="{{vs.pick}}" aria-label="{{vs.pickAria}}" title="{{vs.pickAria}}" style="flex: 0 0 auto; width: 30px; height: 30px; padding: 0; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 14px; cursor: pointer">{{vs.pickLabel}}</button></sc-if></div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 4px; font-size: 12px"><sc-if value="{{vs.noLinks}}" hint-placeholder-val="{{false}}"><span style="color: {{t.muted}}">noch kein Test</span></sc-if><sc-for list="{{vs.links}}" as="vl" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; gap: 2px; padding: 1px 2px 1px 8px; border-radius: 999px; background: {{t.surface2}}; border: 1px solid {{t.border}}; max-width: 100%"><span style="min-width: 0; overflow-wrap: anywhere">{{vl.ok}}{{vl.label}}</span><sc-if value="{{vl.canRm}}" hint-placeholder-val="{{true}}"><button onClick="{{vl.rm}}" aria-label="{{vl.rmAria}}" style="width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: {{t.muted}}; cursor: pointer">✕</button></sc-if></span></sc-for></div>
+                      </div></sc-for>
+                    </div>
+                    <div role="list" aria-label="Tests" style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 11px; font-weight: 700; color: {{t.muted}}; text-transform: uppercase; letter-spacing: .04em">Test (rechter Ast)</span>
+                      <sc-for list="{{vmx.tr.tests}}" as="vt" hint-placeholder-count="3"><button role="listitem" onClick="{{vt.tap}}" onDragOver="{{vt.over}}" onDrop="{{vt.drop}}" aria-label="{{vt.aria}}" style="margin-left: {{vt.pad}}; padding: 6px 8px; border-radius: 8px; border: 1px {{vt.bdS}} {{vt.ring}}; background: {{vt.bg}}; color: {{t.text}}; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+                        <span style="display: flex; flex-wrap: wrap; gap: 2px 8px; width: 100%"><span style="flex: 1 1 140px; min-width: 0; font-size: 13px; font-weight: {{vt.fw}}; overflow-wrap: anywhere">{{vt.name}}</span><span style="font-size: 12px; font-weight: 600; color: {{vt.col}}">{{vt.st}}</span></span>
+                        <span style="font-size: 12px; color: {{t.muted}}; overflow-wrap: anywhere">{{vt.prueft}}</span>
+                      </button></sc-for>
+                    </div>
+                  </div>
+                </section></sc-if>
               </div>
             </sc-if>
               <sc-if value="{{upv.isScrum}}" hint-placeholder-val="{{false}}">
@@ -7618,8 +7637,8 @@ input,textarea,select{font-size:16px!important}
 </div>
 </template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
-<script src="dc-runtime.js?v=10.12.2026_1727"></script>
-<script src="app.js?v=10.12.2026_1727"></script>
+<script src="dc-runtime.js?v=10.12.2026_1743"></script>
+<script src="app.js?v=10.12.2026_1743"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};
