@@ -788,7 +788,7 @@
       await load('./'); await until(() => !D().getElementById('login').hidden, 8000);
       const vis = id => !D().getElementById(id).hidden, go = () => D().getElementById('lg-go').click(), msg = () => D().getElementById('lg-msg').textContent;
       ok('Schritt 1: nur E-Mail', vis('lg-email-row') && !vis('lg-pw-row') && D().getElementById('lg-go').textContent === 'Weiter' && /noch kein Konto/.test(D().getElementById('lg-switch-row').textContent));
-      ok('Anbieter mit Logo: Google, Apple, Facebook', D().querySelectorAll('.lg-sso-btn svg').length === 3 && /Google/.test(D().getElementById('lg-sso').textContent) && /Apple/.test(D().getElementById('lg-sso').textContent) && /Facebook/.test(D().getElementById('lg-sso').textContent), D().querySelectorAll('.lg-sso-btn').length);
+      ok('nicht eingerichtete Anbieter ausgeblendet', !D().querySelectorAll('.lg-sso-btn').length && D().getElementById('lg-sso').hidden, D().getElementById('lg-sso').textContent);
       ok('kein allgemeiner Microsoft-Knopf', !/Microsoft/.test(D().getElementById('lg-sso').textContent));
       D().getElementById('lg-email').value = 'kein-at-zeichen'; go(); await wait(50);
       ok('ungültige E-Mail abgefangen', /gültige E-Mail/.test(msg()));
@@ -800,8 +800,6 @@
       ok('„Bearbeiten“ zurück zur E-Mail', vis('lg-email-row') && !vis('lg-pw-row'));
       D().getElementById('lg-switch').click(); await wait(50);
       ok('Registrieren-Ansicht', /Konto erstellen/.test(D().getElementById('lg-title').textContent) && vis('lg-name-row') && vis('lg-pw2-row'));
-      D().querySelector('[data-off="google"]').click(); await wait(30);
-      ok('nicht eingerichteter Anbieter erklärt sich', /noch nicht eingerichtet/.test(msg()), msg());
       D().getElementById('lg-name').value = 'Paula Privat'; D().getElementById('lg-email').value = 'paula@privat.de'; D().getElementById('lg-pw').value = 'Privat12345'; D().getElementById('lg-pw2').value = 'Privat12345'; go();
       ok('Privatkonto angelegt, ohne Einladung', await appUp(), msg());
       await wait(1500);
@@ -822,10 +820,10 @@
       ok('Abgeschlossene/Abgebrochene zuschaltbar', names().some(n => /abgeschlossen|abgebrochen/.test(n)), JSON.stringify(names()));
       ok('Auswahl wird gemerkt', await saved());
     } else if (step === 'ssoui') {
-      // Anmeldeseite zeigt alle Wege; Admin richtet Google in der Verwaltung ein; danach ist der Knopf aktiv
-      await load('./'); await until(() => !D().getElementById('login').hidden && D().querySelectorAll('.lg-sso-btn').length, 8000);
+      // Anmeldeseite zeigt nur eingerichtete Wege; Admin richtet Google in der Verwaltung ein; danach erscheint nur dieser Knopf
+      await load('./'); await until(() => !D().getElementById('login').hidden, 8000); await wait(300);
       const btns = () => Array.from(D().querySelectorAll('.lg-sso-btn')).map(b => (b.classList.contains('off') ? '[aus] ' : '[an] ') + b.textContent.replace(/\s+/g, ' ').trim());
-      ok('vier Anmeldewege sichtbar, alle aus', btns().length === 4 && btns().every(b => b.startsWith('[aus]')), JSON.stringify(btns()));
+      ok('nichts eingerichtet: keine Anbieter-Knöpfe', btns().length === 0, JSON.stringify(btns()));
       ok('Login Admin', await login('admin@test.de'));
       await load('./admin.html'); await until(() => D().querySelector('[data-sso="google"][data-f="client_id"]'), 8000);
       ok('Verwaltung: Bereich Anmeldung (SSO)', /Anmeldung \(SSO\)/.test(D().body.innerText) && /Rückruf-Adresse/.test(D().body.innerText));
@@ -840,7 +838,7 @@
       await fetch('api/v1/auth/abmelden', { method: 'POST', credentials: 'same-origin' });
       await load('./'); await until(() => !D().getElementById('login').hidden && D().querySelectorAll('.lg-sso-btn').length, 8000);
       const g = Array.from(D().querySelectorAll('a.lg-sso-btn')).find(a => /Google/.test(a.textContent));
-      ok('Anmeldeseite: Google aktiv, Rest aus', !!g && btns().filter(b => b.startsWith('[an]')).length === 1, JSON.stringify(btns()));
+      ok('Anmeldeseite: nur Google sichtbar', !!g && btns().length === 1, JSON.stringify(btns()));
       const r = g ? await fetch(g.href, { redirect: 'manual', credentials: 'same-origin' }) : null;
       ok('Knopf führt zu Google', !!r && (r.type === 'opaqueredirect' || r.status === 303), r && (r.type + ' ' + r.status));
     } else if (step === 'art') {

@@ -49,16 +49,15 @@
     $('lg-switch').textContent = forgot || reset ? 'Zurück zur Anmeldung' : (reg ? 'Anmelden' : 'Registrieren');
     $('lg-switch-row').hidden = !!st.ersterStart && !forgot && !reset;
     $('lg-msg').textContent = ''; $('lg-msg').className = ''; $('lg-go').disabled = false;
-    // Anbieter: alle zeigen; nicht eingerichtete sagen beim Klick, dass ein Admin sie einrichten muss
+    // Anbieter: nur die, die ein Admin unter Verwaltung › Anmeldung (SSO) eingeschaltet und vollständig eingerichtet hat
     var sb = $('lg-sso'), all = st.ssoAlle || (st.sso || []).map(function (p) { return { id: p.id, label: p.label, bereit: true }; });
-    var list = ORDER.map(function (k) { return all.find(function (p) { return p.id === k; }); }).filter(Boolean);
+    var list = ORDER.map(function (k) { return all.find(function (p) { return p.id === k && p.bereit; }); }).filter(Boolean);
     sb.hidden = forgot || reset || !list.length;
+    if ($('lg-via')) $('lg-via').textContent = list.length ? ' (auch über ' + list.map(function (p) { return NAME[p.id] || p.label; }).join(', ') + ')' : '';
     sb.innerHTML = '<div class="lg-or">oder</div>' + list.map(function (p) {
       var inner = '<span class="lg-ic">' + (LOGO[p.id] || '') + '</span><span>Weiter mit ' + (NAME[p.id] || p.label) + '</span>';
-      return p.bereit ? '<a class="lg-sso-btn" href="api/v1/auth/sso/' + p.id + '/start' + (inv ? '?einladung=' + encodeURIComponent(inv.code) : '') + '">' + inner + '</a>'
-        : '<button type="button" class="lg-sso-btn" data-off="' + p.id + '">' + inner + '</button>';
+      return '<a class="lg-sso-btn" href="api/v1/auth/sso/' + p.id + '/start' + (inv ? '?einladung=' + encodeURIComponent(inv.code) : '') + '">' + inner + '</a>';
     }).join('');
-    Array.prototype.forEach.call(sb.querySelectorAll('[data-off]'), function (b) { b.onclick = function () { $('lg-msg').className = ''; $('lg-msg').textContent = 'Die Anmeldung mit ' + (NAME[b.getAttribute('data-off')] || '') + ' ist hier noch nicht eingerichtet. Ein Admin richtet sie unter Verwaltung › Anmeldung (SSO) ein.'; }; });
     $('lg-form').onsubmit = function (e) {
       e.preventDefault();
       var email = $('lg-email').value.trim(), pw = $('lg-pw').value, msg = $('lg-msg');
