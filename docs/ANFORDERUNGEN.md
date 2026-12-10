@@ -256,6 +256,7 @@ Alle Ansichten zeigen dieselben Arbeitsobjekte. Eine Änderung in einer Ansicht 
 | REQ-VM-002 | Planung, Durchführung und Verlaufsauswertung unterscheiden sich je Modell (Tabelle unten). Das System zeigt pro Modell die passende Standardansicht. | M | 2 | 🆕 |
 | REQ-VM-003 | Alle Ansichten arbeiten auf denselben Daten. Eine Änderung im Gantt ist sofort im V-Diagramm, in der Liste und im Board sichtbar. | M | 2 | 🆕 |
 | REQ-VM-004 | Das Vorgehensmodell kann während des Projekts gewechselt werden. Ein Assistent zeigt, welche Strukturen umgedeutet werden (z. B. Phasen → Sprints). | C | 5 | 🆕 |
+| REQ-VM-005 | **Methodentreue** (wie streng das Vorgehen nach Lehrbuch läuft: Leicht, Mittel, Fortgeschritten, Lehrbuch) wird beim Anlegen im Assistenten und danach unter Projekteinstellungen › Vorgehensmodell eingestellt, nicht in der Planung. Die Planung zeigt den Stand mit „Was ist aktiv?“ und „In Einstellungen ändern“. *Umgesetzt (eigene Projekte), entschieden am 10.12.2026.* | M | 2 | ✅ |
 
 | Modell | Planung | Durchführung | Verlauf und Bewertung |
 |---|---|---|---|

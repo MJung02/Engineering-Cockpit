@@ -426,6 +426,13 @@ function ecArbOpen(app, pk, nid) { const a = ecArbOf(NODE[nid]), s = app.state;
     app.openProject(pk); app.setState({ ptab: 'aufgaben', mview: Object.assign({}, app.state.mview, { [pk]: a.k === 'kanban' ? 'board' : 'liste' }), mvf: Object.assign({}, app.state.mvf, { [pk]: Object.assign({}, MF0, { el: nid }) }), boardMsg: '„' + NODE[nid].name + '“ als ' + EC_ARB[a.k][1] + ' – Filter „Element“ oben wieder entfernen, um alle Aufgaben zu sehen.' }); return; }
   if (a.k === 'scrum') { app.openProject(pk); app.setState({ ptab: 'planung', upArb: { pk, nid: a.from ? a.from.id : nid }, upPlanV: Object.assign({}, app.state.upPlanV, { [pk]: 'backlog' }) }); return; }
   app.openProject(pk); app.setState({ ptab: 'planung', upArb: null, upPlanV: Object.assign({}, app.state.upPlanV, { [pk]: 'gantt' }), pnExp: Object.assign({}, app.state.pnExp, { [nid]: true }) }); }
+// ---------- Methodentreue: eingestellt in Projekteinstellungen › Vorgehensmodell oder beim Anlegen, in der Planung nur angezeigt ----------
+function ecTieEdit(app) { app.setState({ panel: { kind: 'settings', id: 'settings', from: 'projekt' }, setSub: 'modell', setMsg: '' }); }
+function ecTieFor(app, pk, t, accent) { const u = (app.state.uprojs || []).find(x => x.key === pk), m = (u && u.model) || ''; if (!u) return null;
+  const f = /Scrum/.test(m) ? ecScrum2 : (/V-Modell/.test(m) ? ecVxt : (/Wasserfall/.test(m) ? ecWf : (/Kanban/.test(m) ? ecKb : (/Liste/.test(m) ? ecLst : null))));
+  try { const r = f ? f(app, pk, t, accent) : null; if (!(r && r.tie && r.tie.set)) return null; const L = ecScLevel(+r.tie.val || 50);
+    return Object.assign({ marks: EC_TIE_LV.map(([n], i) => ({ label: n, fw: i + 1 === L ? '700' : '500', fg: i + 1 <= L ? t.text : t.muted })) }, r.tie); } catch (e) { return null; } }
+const EC_TIE_LV = [['Leicht', 'Nur das Nötigste, wenig Pflichtschritte.'], ['Mittel', 'Die üblichen Werkzeuge des Vorgehens.'], ['Fortgeschritten', 'Fast vollständig, mit Prüfschritten.'], ['Lehrbuch', 'Streng nach Lehrbuch, mit Pflichtprüfungen und Rollen.']];
 function ecInNode(x, nid) { if (!x) return false; const n = NODE[nid]; if (n && (n.tasks || []).includes(x.id)) return true; let m = x.ms; while (m) { if (m === nid) return true; m = PARENT[m]; } return false; }
 // nid: Scrum nur innerhalb eines Plan-Elements (hybrides Vorgehen, REQ-HYB-003) – Daten am Element (n.scrum, n.tiefe), nur dessen Aufgaben
 function ecScrum2(app, key, t, accent, nid) {
@@ -444,7 +451,7 @@ function ecScrum2(app, key, t, accent, nid) {
   const touch = (m) => app.setState({ rev: (app.state.rev || 0) + 1, scMsg: m || '' });
   // ---------- Methodentreue ----------
   const LV = [[1, 'Leicht', 'Product Backlog und Sprints mit Board.'], [2, 'Mittel', '+ Sprintziel, Story Points, Velocity.'], [3, 'Fortgeschritten', '+ Produktziel, Burndown, Daily, Review und Retrospektive, Definition of Done.'], [4, 'Lehrbuch', '+ Rollen (PO, SM, Developers), User-Story-Format Pflicht, nur geschätzte Stories im Sprint, Done erst nach abgehakter DoD, feste Timebox.']];
-  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '),
+  const tie = { edit: () => ecTieEdit(app), val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '),
     set: e => { if (rDeny(RR.lead, 'lead')) return; const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); },
     marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })), open: !!s.scTie, toggle: () => app.setState({ scTie: !app.state.scTie }), btn: s.scTie ? 'Weniger' : 'Was ist aktiv?' };
   // ---------- Product Backlog ----------
@@ -649,7 +656,7 @@ function ecVxt(app, key, t, accent) {
   const msg = m => app.setState({ vxMsg: m });
   const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '');
   const LV = [[1, 'Leicht', 'V-Darstellung mit Ebenen und Zeitplan.'], [2, 'Mittel', '+ Produkte (Ergebnisse) mit Zustand und Verantwortlichen.'], [3, 'Fortgeschritten', '+ Entscheidungspunkte (Freigabe erst mit fertigen Produkten), Rollen.'], [4, 'Lehrbuch', '+ Tailoring (Projektmerkmale → Vorgehensbausteine → Produkte und Rollen), Kernbausteine Pflicht, Entscheidungspunkte der Reihe nach, fertiggestellt nur über „vorgelegt“ (QS).']];
-  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.vxTie, toggle: () => app.setState({ vxTie: !app.state.vxTie }), btn: s.vxTie ? 'Weniger' : 'Was ist aktiv?',
+  const tie = { edit: () => ecTieEdit(app), val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.vxTie, toggle: () => app.setState({ vxTie: !app.state.vxTie }), btn: s.vxTie ? 'Weniger' : 'Was ist aktiv?',
     set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
   const vbs = ecVxtVB(vx, F), active = {}; vbs.forEach(b => b.prod.forEach(([pid, n]) => { active[pid] = { n, vb: b.name }; }));
   const stOf = pid => ((vx.prod || {})[pid] || {}).st || 'offen', isF = pid => stOf(pid) === 'fertig';
@@ -708,7 +715,7 @@ function ecWf(app, key, t, accent) {
   const msg = m => app.setState({ wfMsg: m });
   const dm = d => (d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '–');
   const LV = [[1, 'Leicht', 'Gantt mit Phasen.'], [2, 'Mittel', '+ Phasen mit Status und förmlicher Abnahme.'], [3, 'Fortgeschritten', '+ Lasten- und Pflichtenheft mit Freigabe, Baseline-Vergleich; Abnahme erst mit erledigten Aufgaben und Gates, Phasen der Reihe nach.'], [4, 'Lehrbuch', '+ Pflichtenheft erst nach freigegebenem Lastenheft, Abnahme ab Phase 2 nur mit beiden Dokumenten und Abnahmeprotokoll, Änderungen an freigegebenen Dokumenten und Terminen nur mit genehmigtem Change Request.']];
-  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.wfTie, toggle: () => app.setState({ wfTie: !app.state.wfTie }), btn: s.wfTie ? 'Weniger' : 'Was ist aktiv?',
+  const tie = { edit: () => ecTieEdit(app), val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.wfTie, toggle: () => app.setState({ wfTie: !app.state.wfTie }), btn: s.wfTie ? 'Weniger' : 'Was ist aktiv?',
     set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
   // Change Requests des Projekts (Modul „Change Requests“)
   const CR = ((s.crBy || {})[key]) || [], crOk = CR.filter(c => c.st === 'genehmigt').length, crOpen = CR.filter(c => c.st === 'eingereicht').length, crFree = Math.max(0, crOk - (wf.crUsed || 0));
@@ -775,7 +782,7 @@ function ecLst(app, key, t, accent) {
   const tiefe = ecTiefe(u), F = ecLstLevel(tiefe), iso = ecIso(TODAY), lst = Object.assign({ review: '' }, u.lst || {});
   const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { lst: Object.assign({ review: '' }, x.lst || {}) })) : x)) }, extra || {}));
   const LV = [[1, 'Leicht', 'Liste zum Abhaken.'], [2, 'Mittel', '+ Kalender, Termine und Verantwortliche.'], [3, 'Fortgeschritten', '+ Board, Personen-Ansicht, Etiketten und Filter.'], [4, 'Lehrbuch', '+ Eisenhower-Matrix (wichtig/dringend), Fälligkeit und Verantwortliche Pflicht, wöchentliche Durchsicht.']];
-  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.lsTie, toggle: () => app.setState({ lsTie: !app.state.lsTie }), btn: s.lsTie ? 'Weniger' : 'Was ist aktiv?',
+  const tie = { edit: () => ecTieEdit(app), val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.lsTie, toggle: () => app.setState({ lsTie: !app.state.lsTie }), btn: s.lsTie ? 'Weniger' : 'Was ist aktiv?',
     set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
   const days = lst.review ? Math.round((TODAY - D(lst.review)) / 864e5) : null, due = F.review && (days === null || days >= 7);
   const T = TASKS.filter(x => x.proj === u.name && !app.isDone(x)), dringend = x => !!x.due && Math.round((D(x.due) - TODAY) / 864e5) <= 3, wichtig = x => x.wichtig === true || (x.wichtig === undefined && x.prio === 'Hoch');
@@ -808,7 +815,7 @@ function ecKb(app, key, t, accent) {
   const tiefe = ecTiefe(u), F = ecKbLevel(tiefe), iso = ecIso(TODAY), kbx = Object.assign({ regeln: {}, nachschub: '' }, u.kbx || {});
   const save = (fn, extra) => app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { kbx: Object.assign({ regeln: {}, nachschub: '' }, x.kbx || {}) })) : x)) }, extra || {}));
   const LV = [[1, 'Leicht', 'Board mit Spalten, ohne Limits.'], [2, 'Mittel', '+ WIP-Limits (volle Spalte nimmt nichts mehr an).'], [3, 'Fortgeschritten', '+ Fluss-Kennzahlen (Durchlaufzeit, Durchsatz, Alter in Arbeit) und kumulatives Flussdiagramm.'], [4, 'Lehrbuch', '+ Service-Klassen (Expedite höchstens 1), Spaltenregeln, Service-Level-Ziel, wöchentliches Nachschub-Meeting.']];
-  const tie = { val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.kbTie, toggle: () => app.setState({ kbTie: !app.state.kbTie }), btn: s.kbTie ? 'Weniger' : 'Was ist aktiv?',
+  const tie = { edit: () => ecTieEdit(app), val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '), open: !!s.kbTie, toggle: () => app.setState({ kbTie: !app.state.kbTie }), btn: s.kbTie ? 'Weniger' : 'Was ist aktiv?',
     set: e => { const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); } };
   const T = TASKS.filter(x => x.proj === u.name), dd = (a, b) => Math.max(0, Math.round((D(b) - D(a)) / 864e5));
   const done = T.filter(x => app.isDone(x) && x.doneAt), lead = done.map(x => dd(x.created || (x.kbIn || {}).Backlog || x.doneAt, x.doneAt)), cyc = done.filter(x => (x.kbIn || {}).Fokus).map(x => dd(x.kbIn.Fokus, x.doneAt));

@@ -2,8 +2,8 @@
               <!-- ═════ Wasserfall (eigene Projekte): Methodentreue, Phasen & Abnahmen, Lasten-/Pflichtenheft, Baseline ═════ -->
               <sc-if value="{{upv.isWfAny}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 14px">
                 <section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
-                  <label for="wf-tiefe" style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</label>
-                  <input id="wf-tiefe" type="range" min="5" max="100" step="5" value="{{wfx.tie.val}}" onInput="{{wfx.tie.set}}" aria-valuetext="{{wfx.tie.pct}} {{wfx.tie.level}}" style="flex: 1 1 200px; max-width: 420px; accent-color: {{accent}}">
+                  <span style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}">Methodentreue</span>
+                  <button onClick="{{wfx.tie.edit}}" title="Methodentreue in den Projekteinstellungen ändern" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{accentText}}; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap">In Einstellungen ändern</button>
                   <b style="font-size: 13px; white-space: nowrap">{{wfx.tie.pct}} · {{wfx.tie.level}}</b>
                   <button onClick="{{wfx.tie.toggle}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font-size: 12px; cursor: pointer">{{wfx.tie.btn}}</button>
                   <sc-if value="{{wfx.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (Wasserfall). Aktiv: {{wfx.tie.desc}}</div></sc-if>
