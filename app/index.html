@@ -1085,8 +1085,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
                   <b style="font-size: 14px">Neuer Schlüssel</b>
                   <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><input type="text" aria-label="Name des Schlüssels" value="{{apiK.name}}" onInput="{{apiK.setName}}" placeholder="Wofür? z. B. Claude Desktop, Excel-Auswertung" style="flex: 1 1 240px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box">
-                    <div role="group" aria-label="Rechte" style="display: flex; gap: 4px"><sc-for list="{{apiK.rechte}}" as="akr" hint-placeholder-count="2"><button onClick="{{akr.go}}" aria-pressed="{{akr.pressed}}" style="padding: 6px 12px; border-radius: 999px; border: 2px solid {{akr.ring}}; background: {{akr.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{akr.label}}</button></sc-for></div>
+                    <div role="group" aria-label="Rechte" style="display: flex; flex-wrap: wrap; gap: 4px; min-width: 0"><sc-for list="{{apiK.rechte}}" as="akr" hint-placeholder-count="2"><button onClick="{{akr.go}}" aria-pressed="{{akr.pressed}}" style="padding: 6px 12px; border-radius: 999px; border: 2px solid {{akr.ring}}; background: {{akr.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{akr.label}}</button></sc-for></div>
                     <button onClick="{{apiK.create}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Schlüssel erzeugen</button></div>
+                  <sc-if value="{{apiK.hasFirmHint}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: {{t.muted}}; padding: 6px 8px; border-left: 3px solid #5B2D90">{{apiK.firmHint}}</div></sc-if>
                 </div>
                 <sc-if value="{{apiK.hasNeu}}" hint-placeholder-val="{{false}}"><div role="status" style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: 2px solid #107C10; background: {{t.soft}}"><b style="font-size: 13px">Dein neuer Schlüssel „{{apiK.neuName}}“ – jetzt kopieren, er wird nur dieses eine Mal angezeigt:</b><div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><code style="flex: 1 1 300px; padding: 8px 10px; border-radius: 6px; background: {{t.surface}}; border: 1px solid {{t.border}}; font-size: 12px; word-break: break-all">{{apiK.neuTok}}</code><button onClick="{{apiK.copy}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{apiK.copyLabel}}</button><button onClick="{{apiK.hideNeu}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; cursor: pointer">Fertig</button></div></div></sc-if>
                 <sc-if value="{{apiK.hasMsg}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 13px; font-weight: 600">{{apiK.msg}}</div></sc-if>
@@ -7694,9 +7695,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-10_1811"></script>
-<script src="app.js?v=2026-12-10_1811"></script>
-<script src="sync.js?v=2026-12-10_1811"></script>
-<script src="boot.js?v=2026-12-10_1811"></script>
+<script src="dc-runtime.js?v=2026-12-10_2104"></script>
+<script src="app.js?v=2026-12-10_2104"></script>
+<script src="sync.js?v=2026-12-10_2104"></script>
+<script src="boot.js?v=2026-12-10_2104"></script>
 </body>
 </html>

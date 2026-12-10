@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 10.12.2026 18:11 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 10.12.2026 21:04 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -5799,6 +5799,8 @@ function ecApiLoad(app) {
     .then(([ok, j]) => { ecApiLaedt = false; app.setState(ok ? { apiKeys: j } : { apiKeys: [], apiMsg: j.fehler || j.detail || 'Schlüssel konnten nicht geladen werden.' }); })
     .catch(() => { ecApiLaedt = false; app.setState({ apiKeys: [], apiMsg: 'Server nicht erreichbar.' }); });
 }
+// Firmen-Admin (Rolle aus /auth/ich): darf Schlüssel für die ganze Firma anlegen
+function ecFirmAdmin() { return typeof window !== 'undefined' && !!(window.EC_FIRMA_CFG && window.EC_FIRMA_CFG.rolle === 'admin'); }
 function ecApiVals(app, t, accent) {
   const s = app.state, base = location.origin + location.pathname.replace(/[^/]*$/, '');
   if (s.prfCat === 'api' && s.screen === 'profil' && s.apiKeys === undefined) setTimeout(() => ecApiLoad(app), 0);
@@ -5808,7 +5810,7 @@ function ecApiVals(app, t, accent) {
   const neu = s.apiNeu || null, tok = neu ? neu.schluessel : 'ec_DEIN_SCHLUESSEL';
   return {
     name: s.apiName || '', setName: e => app.setState({ apiName: e && e.target ? e.target.value : '' }),
-    rechte: [['lesen', 'nur lesen'], ['schreiben', 'lesen und schreiben']].map(([k, l]) => ({ label: l, pressed: recht === k ? 'true' : 'false', ring: recht === k ? accent : t.border, bg: recht === k ? t.soft : t.surface, go: () => app.setState({ apiRecht: k }) })),
+    rechte: [['lesen', 'nur lesen'], ['schreiben', 'lesen und schreiben']].concat(ecFirmAdmin() ? [['firma', 'ganze Firma lesen (Admin)']] : []).map(([k, l]) => ({ label: l, pressed: recht === k ? 'true' : 'false', ring: recht === k ? accent : t.border, bg: recht === k ? t.soft : t.surface, go: () => app.setState({ apiRecht: k }) })),
     create: () => { const n = (app.state.apiName || '').trim(); if (!n) return app.setState({ apiMsg: 'Erst einen Namen eingeben, z. B. „Claude Desktop“.' });
       call('POST', 'schluessel', { name: n, rechte: app.state.apiRecht || 'lesen' }).then(([ok, j]) => { if (!ok) return app.setState({ apiMsg: j.fehler || j.detail || 'Fehler beim Erzeugen.' }); app.setState({ apiNeu: j, apiName: '', apiMsg: '', apiCopied: false, apiKeys: undefined }); })
         .catch(() => app.setState({ apiMsg: 'Server nicht erreichbar.' })); },
@@ -5817,7 +5819,8 @@ function ecApiVals(app, t, accent) {
     hideNeu: () => app.setState({ apiNeu: null, apiCopied: false }),
     hasMsg: !!s.apiMsg, msg: s.apiMsg || '',
     none: keys.length === 0, noneText: s.apiKeys === undefined ? 'Lädt …' : 'Noch keine Schlüssel.',
-    list: keys.map(k => ({ name: k.name, rechte: k.rechte === 'schreiben' ? 'lesen und schreiben' : 'nur lesen', chipBg: k.rechte === 'schreiben' ? '#A33F06' : '#107C10',
+    firmHint: recht === 'firma' ? 'Ganze Firma: liest alles, was die Mitglieder deiner Firma sehen – Firmenbereich, ihre Projekte und Aufgaben. Nie private Einträge anderer und keine Nachrichten zwischen anderen. Nur lesen; gilt nur, solange du Firmen-Admin bist.' : '', hasFirmHint: recht === 'firma',
+    list: keys.map(k => ({ name: k.name, rechte: k.rechte === 'schreiben' ? 'lesen und schreiben' : (k.rechte === 'firma' ? 'ganze Firma lesen' : 'nur lesen'), chipBg: k.rechte === 'schreiben' ? '#A33F06' : (k.rechte === 'firma' ? '#5B2D90' : '#107C10'),
       sub: k.anfang + '… · erstellt ' + dm(k.erstellt) + ' · ' + (k.zuletzt ? 'zuletzt genutzt ' + dm(k.zuletzt) : 'noch nie genutzt'),
       del: () => call('DELETE', 'schluessel/' + k.id).then(([ok, j]) => app.setState(ok ? { apiKeys: undefined, apiMsg: 'Schlüssel „' + k.name + '“ widerrufen.' } : { apiMsg: j.fehler || j.detail || 'Fehler.' })) })),
     mcpUrl: base + 'mcp',

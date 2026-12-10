@@ -15,7 +15,9 @@ import db
 import store
 
 PRAEFIX = 'ec_'
-RECHTE = ('lesen', 'schreiben')
+RECHTE = ('lesen', 'schreiben', 'firma')
+# 'firma': nur für Firmen-Admins, nur lesen – liefert alles, was die Mitglieder der Firma sehen (Firmenbereich, ihre Projekte,
+# Aufgaben ohne Projekt). Nie: private Einträge anderer und Nachrichten zwischen anderen (OP-03). Privatpersonen: nur die eigenen.
 MAX_SCHLUESSEL = 10
 
 
@@ -49,7 +51,9 @@ def erzeugen(uid, name, rechte):
     if not name:
         raise SchnittstellenFehler(400, 'Bitte einen Namen angeben, z. B. „Excel-Auswertung“ oder „Claude Desktop“.')
     if rechte not in RECHTE:
-        raise SchnittstellenFehler(400, 'Rechte: lesen oder schreiben.')
+        raise SchnittstellenFehler(400, 'Rechte: lesen, schreiben oder firma.')
+    if rechte == 'firma' and not _firmen_admin_von(uid):
+        raise SchnittstellenFehler(403, 'Schlüssel für die ganze Firma dürfen nur Firmen-Admins anlegen.')
     if len(liste(uid)) >= MAX_SCHLUESSEL:
         raise SchnittstellenFehler(400, 'Höchstens %d Schlüssel je Person. Bitte erst einen alten widerrufen.' % MAX_SCHLUESSEL)
     tok = PRAEFIX + secrets.token_urlsafe(32)
@@ -89,12 +93,53 @@ def nutzer_zum_schluessel(header):
         cur.execute('UPDATE api_schluessel SET zuletzt = jetzt_utc() WHERE id = ?', rs[0]['kid'])
     r = rs[0]
     rechte = r.pop('rechte'); r.pop('kid')
+    # Firmenumfang nur, solange die Person noch Admin ihrer Firma ist (sonst wie ein normaler Leseschlüssel)
+    if rechte == 'firma' and r.get('firma_id') and r.get('firma_rolle') == 'admin':
+        r['_firma'] = r['firma_id']
     return r, rechte
+
+
+def _firmen_admin_von(uid):
+    with db.tx() as cur:
+        r = cur.execute('SELECT firma_id, firma_rolle FROM benutzer WHERE id = ? AND aktiv = 1', uid).fetchone()
+    return r[0] if r and r[0] and r[1] == 'admin' else None
 
 
 # ---------- Fachliche Funktionen (für REST und MCP gleich) ----------
 
+def _firmenweit(user, typen):
+    """Alles, was die aktiven Mitglieder der Firma sehen – ohne private Einträge anderer und ohne Nachrichten zwischen anderen."""
+    uid, fid = user['id'], user['_firma']
+    with db.tx() as cur:
+        leute = [r[0] for r in cur.execute('SELECT id FROM benutzer WHERE firma_id = ? AND aktiv = 1', fid).fetchall()]
+        projekte = set()
+        for m in leute:
+            projekte |= store.projekte_von(cur, m)
+        cur.execute('''SELECT typ, id, daten, privat, besitzer, empfaenger, ersteller, projekt, bereich FROM objekte WHERE geloescht = 0 AND typ = ANY(?) AND (
+                         (privat = 1 AND besitzer = ?)
+                         OR (privat = 0 AND projekt IS NOT NULL AND projekt = ANY(?))
+                         OR (privat = 0 AND projekt IS NULL AND empfaenger IS NOT NULL AND (empfaenger = ANY(?) OR ersteller = ANY(?)))
+                         OR (privat = 0 AND projekt IS NULL AND empfaenger IS NULL AND bereich = ?))''',
+                    list(typen), uid, list(projekte), leute, leute, fid)
+        rs = db.rows(cur)
+    out = []
+    for r in rs:
+        if r['privat'] and r['besitzer'] != uid:
+            continue
+        if r['typ'] == 'msg' and uid not in (r['empfaenger'], r['ersteller']):
+            continue
+        try:
+            r['d'] = json.loads(r['daten']) if r['daten'] else None
+        except ValueError:
+            continue
+        if r['d'] is not None:
+            out.append(r)
+    return out
+
+
 def _sichtbare(user, typen):
+    if user.get('_firma'):
+        return _firmenweit(user, typen)
     uid = user['id']
     with db.tx() as cur:
         meine = store.projekte_von(cur, uid)
@@ -337,7 +382,8 @@ def mcp(user, rechte, msg):
                    'capabilities': {'tools': {'listChanged': False}},
                    'serverInfo': {'name': 'engineering-cockpit', 'title': 'Engineering Cockpit', 'version': '3.0'},
                    'instructions': 'Projekte und Aufgaben aus dem Engineering Cockpit von ' + user['name'] + '. Daten auf Deutsch. '
-                                   + ('Lesen und Schreiben erlaubt.' if rechte == 'schreiben' else 'Nur Lesen erlaubt.')})
+                                   + ('Lesen und Schreiben erlaubt.' if rechte == 'schreiben' else 'Nur Lesen erlaubt.')
+                                   + (' Umfang: ganze Firma (alle Mitglieder, ohne private Einträge und fremde Nachrichten).' if user.get('_firma') else '')})
     if meth == 'ping':
         return ok({})
     if meth == 'tools/list':

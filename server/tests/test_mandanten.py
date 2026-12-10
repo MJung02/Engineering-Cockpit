@@ -24,7 +24,7 @@ def welt(admin):
     for c in (b1, p1):
         code = a1.post('/api/v1/einladungen', json={'projekt': 'PGEM', 'tage': 7, 'max': 1}).json()['code']
         assert c.post('/api/v1/einladungen/%s/annehmen' % code).status_code == 200
-    return dict(a1=a1, a2=a2, b1=b1, p1=p1, ua1=ua1, ub1=ub1)
+    return dict(a1=a1, a2=a2, b1=b1, p1=p1, ua1=ua1, ua2=ua2, ub1=ub1)
 
 
 def test_gemeinsames_projekt_sehen_alle(welt):
@@ -88,3 +88,37 @@ def test_rest_schnittstelle_respektiert_bereich(welt):
     import main
     r = TestClient(main.app).get('/api/v1/ext/aufgaben', headers={'Authorization': 'Bearer ' + tok})
     assert r.status_code == 200 and {t['id'] for t in r.json()} >= {'TGEM'}
+
+
+def test_firmenschluessel_nur_fuer_firmen_admins_und_ohne_private(welt):
+    """Firmen-Admin: Schlüssel „firma“ liest alles der Firma, aber nie Privates anderer und keine fremden Nachrichten.
+    Mitglieder und Privatpersonen bekommen keinen; andere Firmen sehen nichts davon."""
+    from fastapi.testclient import TestClient
+    import main
+    import schnittstelle as sst
+    a1, a2, b1, p1, u2 = welt['a1'], welt['a2'], welt['b1'], welt['p1'], welt['ua2']
+    assert a2.post('/api/v1/schluessel', json={'name': 'Versuch', 'rechte': 'firma'}).status_code == 403   # Mitglied
+    assert p1.post('/api/v1/schluessel', json={'name': 'Versuch', 'rechte': 'firma'}).status_code == 403   # Privatperson
+    r = a2.post('/api/v1/sync', json={'aenderungen': [
+        {'typ': 'task', 'id': 'TFA-OFFEN', 'an': u2['id'], 'daten': {'title': 'Angebot prüfen', 'owner': u2['kuerzel']}},
+        {'typ': 'task', 'id': 'TFA-PRIV', 'privat': True, 'daten': {'title': 'Arzttermin', 'owner': u2['kuerzel']}},
+        {'typ': 'msg', 'id': 'MFA-1', 'an': u2['id'], 'daten': {'titel': 'Nur für Ada', 'an': u2['kuerzel']}}]})
+    assert r.status_code == 200 and r.json()['abgelehnt'] == 0, r.text
+    c = TestClient(main.app)
+    def titel(key):
+        r = c.get('/api/v1/ext/aufgaben?nur_offen=false&limit=500', headers={'Authorization': 'Bearer ' + key})
+        assert r.status_code == 200, r.text
+        return [t['titel'] for t in r.json()]
+    fk = a1.post('/api/v1/schluessel', json={'name': 'Firmenauswertung', 'rechte': 'firma'})
+    assert fk.status_code == 200, fk.text
+    fk = fk.json()['schluessel']
+    t = titel(fk)
+    assert 'Angebot prüfen' in t and 'gemeinsame Aufgabe' in t and 'Arzttermin' not in t
+    user, _ = sst.nutzer_zum_schluessel('Bearer ' + fk)
+    assert user.get('_firma') and not [x for x in sst._sichtbare(user, ['msg']) if x['id'] == 'MFA-1']
+    assert c.post('/api/v1/ext/aufgaben', headers={'Authorization': 'Bearer ' + fk}, json={'titel': 'x'}).status_code == 403   # nur lesen
+    # normaler Schlüssel des Admins: Aufgabe von Ada ohne Projekt nicht sichtbar
+    assert 'Angebot prüfen' not in titel(a1.post('/api/v1/schluessel', json={'name': 'Eigen', 'rechte': 'lesen'}).json()['schluessel'])
+    # Admin der anderen Firma: nichts von Alpha außerhalb des gemeinsamen Projekts
+    tb = titel(b1.post('/api/v1/schluessel', json={'name': 'Beta', 'rechte': 'firma'}).json()['schluessel'])
+    assert 'Angebot prüfen' not in tb and 'Arzttermin' not in tb and 'gemeinsame Aufgabe' in tb
