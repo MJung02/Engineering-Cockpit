@@ -74,7 +74,7 @@ Wer für welche Daten verantwortlich ist, hängt davon ab, wie du das Cockpit nu
 - Anmeldung mit Google, Apple, Facebook oder Microsoft (nur wenn du das wählst): Kennung, Name und E-Mail-Adresse beim jeweiligen Anbieter.
 - Verknüpfte Dienste (nur wenn du oder dein Admin sie einrichtet):
 - Git-Dienste (GitHub, GitLab): Commits, Branches und Pull Requests, die eine Aufgaben-Kennung enthalten.
-- Google Kalender: Lesezugriff, um Abwesenheiten zu übernehmen. Wir speichern einen verschlüsselten Zugangsschlüssel und übernehmen nur Zeitraum und Art von Terminen, die nach Abwesenheit aussehen. Die Verbindung trennst du jederzeit.
+- Google Kalender: Lesezugriff, um Abwesenheiten zu übernehmen. Wir speichern einen verschlüsselten Zugangsschlüssel und übernehmen nur Zeitraum und Art von Terminen, die nach Abwesenheit aussehen. Die Verbindung trennst du jederzeit. Die Nutzung und Weitergabe von Informationen, die wir über Google-APIs erhalten, hält sich an die Google API Services User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use): Wir verwenden diese Daten nur für die beschriebene Abwesenheitsübernahme, geben sie nicht weiter, nutzen sie nicht für Werbung und nicht zum Training von KI-Modellen.
 - Desktop-App: liest Termine und – nur wenn du „KI-Hilfe mit Outlook“ einschaltest – ungelesene Mails aus Outlook sowie Abwesenheiten aus Outlook oder dem Apple Kalender auf deinem Rechner. An uns geht nur, was du übernimmst oder wofür du einen Entwurf anforderst.
 
 ## 3. Wofür und auf welcher Rechtsgrundlage
