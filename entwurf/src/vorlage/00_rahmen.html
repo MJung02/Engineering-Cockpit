@@ -15,6 +15,9 @@ section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[d
 .ec-body>*{min-width:0;max-width:100%}
 [role=tablist]{max-width:100%;box-sizing:border-box}
 @media (max-width: 999px){[role=separator][aria-orientation=vertical]{display:none!important}}
+/* Spirale: schmal (Handy) statt Grafik nur die senkrechte Zyklusliste */
+.ec-sp{container-type:inline-size;container-name:sp}
+@container sp (max-width: 599px){.ec-sp-graf{display:none!important}}
 /* Einstellungen: Rubriken-Menü klebt nur, solange es neben dem Inhalt steht; wird es zu eng, wird es eine Leiste oben (nie über dem Inhalt) */
 .ec-prf{container-type:inline-size;container-name:prf}
 @container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;flex-direction:row!important;overflow-x:auto;padding-bottom:4px}.ec-prf-nav button{white-space:nowrap;flex:0 0 auto}}

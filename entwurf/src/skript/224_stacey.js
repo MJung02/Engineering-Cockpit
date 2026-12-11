@@ -10,5 +10,5 @@
       stacey.push({ mark: selC ? '●' : (corner ? z : ''), zone: z, bg: ZC[z], sel: selC, showZone: !selC && corner, ring: selC ? accent : 'transparent', aria: 'Anforderungen ' + (y + 1) + ' von 5 unklar, Lösung ' + (x + 1) + ' von 5 unsicher, ' + z, pick: () => this.setState({ sx: x, sy: y }) });
     }
     const staceyZone = zoneOf(s.sx, s.sy);
-    let staceyRec = s.sy < 2 && s.sx < 2 ? 'Wasserfall' : (s.sy < 2 ? 'V-Modell' : (s.sx < 2 ? 'Inkrementell' : 'Scrum'));
+    let staceyRec = s.sy < 2 && s.sx < 2 ? 'Gantt (Wasserfall)' : (s.sy < 2 ? 'V-Modell' : (s.sx < 2 ? 'Inkrementell' : 'Scrum'));
     if (staceyZone === 'Chaotisch') staceyRec = 'Erst Klarheit schaffen (Prototyp), dann Scrum';

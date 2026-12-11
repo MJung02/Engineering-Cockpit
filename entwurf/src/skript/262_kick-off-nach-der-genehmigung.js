@@ -2,10 +2,10 @@
     // Kick-off nach der Genehmigung
     const KS = s.ko, koSet = (patch, msg) => this.setState({ ko: Object.assign({}, this.state.ko, patch), koMsg: msg === undefined ? '' : msg, koErr: '' });
     const koSetF = (k) => e => this.setState({ [k]: e && e.target ? e.target.value : '' });
-    const KO_AG = [['Projekt erklären', 'Ziel, Hintergrund und Nutzen aus dem Antrag'], ['Umfang und Abgrenzung', 'Was gehört dazu, was ausdrücklich nicht'], ['User Stories und Anforderungen', 'Wer will was und warum'], ['Erfolgsfaktoren und Abnahmekriterien', 'Woran messen wir, dass es geklappt hat'], ['Vorgehensmodell und Vorlage', 'Wie wir arbeiten: Scrum, Wasserfall, V-Modell, Kanban'], ['Rollen und Zuständigkeiten', 'RACI, Ansprechpartner, Vertretung'], ['Risiken', 'Was kann schiefgehen, was tun wir dagegen'], ['Termine und nächste Schritte', 'Meilensteine, erste Aufgaben, nächstes Treffen']];
+    const KO_AG = [['Projekt erklären', 'Ziel, Hintergrund und Nutzen aus dem Antrag'], ['Umfang und Abgrenzung', 'Was gehört dazu, was ausdrücklich nicht'], ['User Stories und Anforderungen', 'Wer will was und warum'], ['Erfolgsfaktoren und Abnahmekriterien', 'Woran messen wir, dass es geklappt hat'], ['Vorgehensmodell und Vorlage', 'Wie wir arbeiten: Scrum, Gantt (Wasserfall), V-Modell, Kanban'], ['Rollen und Zuständigkeiten', 'RACI, Ansprechpartner, Vertretung'], ['Risiken', 'Was kann schiefgehen, was tun wir dagegen'], ['Termine und nächste Schritte', 'Meilensteine, erste Aufgaben, nächstes Treffen']];
     const KO_PPL = ['M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung'), 'S. Keller', 'J. Novak', 'E. Lang', 'F. Roth', 'Du', 'Qualität', 'Kunde'];
     const KO_REQ = KS ? [KS.pl, 'M. Yilmaz', (window.EC_CHEF || 'Geschäftsleitung')] : [];
-    const KO_MOD = [['Scrum', 'sw', 'Scrum Standard'], ['Wasserfall', 'sm', 'Sondermaschine mit 4 Gates'], ['V-Modell', 'v', 'Sicherheitsfunktion (V-Modell)'], ['Kanban', 'klein', 'Board (Kanban)']];
+    const KO_MOD = [['Scrum', 'sw', 'Scrum Standard'], ['Gantt (Wasserfall)', 'sm', 'Sondermaschine mit 4 Gates'], ['V-Modell', 'v', 'Sicherheitsfunktion (V-Modell)'], ['Kanban', 'klein', 'Board (Kanban)']];
     let ko = { has: false, none: true, back: () => this.setState({ screen: 'eingang' }), status: 'nicht genehmigt', stBg: t.strong, sub: '' };
     if (KS) {
       const koDone = KS.status === 'durchgefuehrt', checks = [[KS.invited, 'Termin eingeladen'], [KS.ef.length > 0, 'mindestens ein Erfolgsfaktor'], [KS.us.length > 0, 'mindestens eine User Story'], [!!KS.model, 'Vorgehensmodell gewählt']];

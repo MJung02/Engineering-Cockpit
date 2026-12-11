@@ -114,7 +114,7 @@ function ecPortSync(app) { const s = app.state;
     const pst = Object.assign({}, (s.psetBy || {})[k]).pstatus || null;
     const demand = {}; if (!pst) (PMEMBERS[k] || []).forEach(m => { const t0 = teamKeyOf(m[0]), p = pctNum(m[3]); if (t0 && p) demand[t0] = (demand[t0] || 0) + Math.round(p / 100 * CAP_WEEK_H); });
     const d0 = flat.length ? flat.reduce((a, n) => (n.start < a ? n.start : a), flat[0].start) : (u.start || iso), d1 = flat.length ? flat.reduce((a, n) => (n.end > a ? n.end : a), flat[0].end) : (u.end && u.end > d0 ? u.end : app.isoAdd(d0, 60));
-    const x = { key: k, code: u.code, name: u.name, color: u.color, model: (u.model || '').split(' ')[0], pl: PL_OF[k] || 'Du', status: pst && pst.s === 'pausiert' ? 'pausiert' : 'laufend', pgrund: pst ? pst.grund : '', start: d0, end: d1, ec: true,
+    const x = { key: k, code: u.code, name: u.name, color: u.color, model: ecModelShort(u), pl: PL_OF[k] || 'Du', status: pst && pst.s === 'pausiert' ? 'pausiert' : 'laufend', pgrund: pst ? pst.grund : '', start: d0, end: d1, ec: true,
       budget: [Math.round(cost / 1000), Math.round(bud / 1000)], amp: [lateN ? 'rot' : 'gruen', bud ? (cost > bud ? 'rot' : 'gruen') : 'weiss', 'weiss'],
       next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
       stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',
@@ -321,7 +321,7 @@ function ecProjFakten(app, u) {
   let R = []; try { R = app.risksOf(u.key) || []; } catch (e) { R = u.risks || []; }
   const Rh = R.filter(r => r.st !== 'geschlossen' && (r.w || 0) * (r.a || 0) >= 12);
   const pl = (typeof PL_OF !== 'undefined' && PL_OF[u.key]) || (u.members || [])[0] || '';
-  const L = ['Projekt: ' + u.name + (u.code ? ' (' + u.code + ')' : '') + ', Vorgehen ' + (u.model || '–') + (pl ? ', Projektleitung ' + (pl === 'Du' ? 'die fragende Person' : pl) : '') + (u.archived ? ', archiviert' : ''),
+  const L = ['Projekt: ' + u.name + (u.code ? ' (' + u.code + ')' : '') + ', Vorgehen ' + (ecModelLabel(u) || '–') + (pl ? ', Projektleitung ' + (pl === 'Du' ? 'die fragende Person' : pl) : '') + (u.archived ? ', archiviert' : ''),
     'Heute ist der ' + dmy(heute) + '.' + (phase ? ' Aktuelle Phase: ' + phase.name + ' (bis ' + dmy(phase.end) + ').' : ''),
     'Aufgaben: ' + T.length + ' insgesamt, ' + (T.length - offen.length) + ' erledigt, ' + offen.length + ' offen, davon ' + ueber.length + ' überfällig.'];
   if (ueber.length) L.push('Überfällige Aufgaben: ' + ueber.slice(0, 6).map(x => '„' + x.title + '“ (fällig ' + dmy(x.due) + ', ' + (app.ownerOf(x) === 'Du' ? 'du' : app.ownerOf(x)) + ')').join('; ') + '.');
@@ -410,21 +410,83 @@ function ecSaveU(app, key, fn, extra) {
   app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { scrum: Object.assign({}, x.scrum || ecScDefault()) })) : x)) }, extra || {}));
 }
 // ---------- Hybrid: Arbeitsweise je Plan-Element (REQ-HYB-001/002/005) ----------
-// n.arbeit = 'liste' | 'kanban' | 'scrum' | 'wasserfall'; ohne Angabe erbt das Element vom Eltern-Element, sonst Liste
-const EC_ARB = { liste: ['☰', 'Liste', 'Aufgaben als Liste abhaken – einfach und schnell.'], kanban: ['▥', 'Kanban', 'Board mit Spalten (Backlog, In Arbeit, Warten, Erledigt).'],
-  scrum: ['⟳', 'Scrum', 'Backlog, Sprints und Board nur für dieses Element; Sprints liegen im Zeitraum des Elements.'], wasserfall: ['▬', 'Wasserfall', 'Unterplan mit eigenen Untermeilensteinen im Gantt.'] };
+// n.arbeit = 'liste' | 'kanban' | 'scrum' | 'spirale'; ohne Angabe erbt das Element vom Eltern-Element, sonst Liste.
+// EC_ARB steht in 00_konstanten.js (gilt auch in der Vorschau). Alte Daten mit arbeit: 'wasserfall' zählen als nicht gesetzt.
 function ecArbOf(n) { let x = n; while (x) { if (x.arbeit && EC_ARB[x.arbeit]) return { k: x.arbeit, own: x === n, from: x }; x = NODE[PARENT[x.id]]; } return { k: 'liste', own: false, from: null }; }
 function ecArbTasks(nid) { return TASKS.filter(x => ecInNode(x, nid)); }
+// Wer die Arbeitsweise festlegt: nur die Projektleitung (Owner oder eingetragene Projektleitung), nicht Bearbeiter
+function ecArbLeitung(pk) { const r = (PMEMBERS[pk] || []).find(x => x[0] === 'Du'); return (PL_OF[pk] || 'Du') === 'Du' || !!(r && r[1] === 'Owner'); }
+// Läuft das Element schon? Dann ist die Arbeitsweise gesperrt (nur Korrektur einer Fehlauswahl)
+function ecArbStarted(app, n) { return !!n && (n.start <= TODAY_ISO || ecArbTasks(n.id).some(x => app.isDone(x) || app.catOf(x, app.bucketOf(x)) === 'aktiv')); }
+// Spirale: Zyklen eines Elements (oder oberste Ebene des Projekts), jeder Zyklus mit seinen vier Schritten
+function ecSpScope(app, pk, nid) { const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u) return null;
+  const list = nid ? ((NODE[nid] && NODE[nid].children) || []) : (u.tree || []), cyc = list.filter(n => n.spz).sort((a, b) => (a.spz - b.spz));
+  const state = n => app.nodeStatus(n), cur = cyc.find(z => state(z) !== 'erledigt') || null;
+  return { u, host: nid ? NODE[nid] : null, cycles: cyc.map(z => { const q = (z.children || []).filter(k => k.spq).sort((a, b) => a.spq - b.spq); const act = z === cur ? (q.find(k => state(k) !== 'erledigt') || null) : null;
+    return { z, q, act, done: state(z) === 'erledigt' }; }), cur }; }
+function ecSpNext(app, pk, nid, quiet) { const sc = ecSpScope(app, pk, nid); if (!sc) return;
+  const cyc = sc.cycles.map(x => x.z), last = cyc[cyc.length - 1], host = sc.host, nr = (last ? last.spz : 0) + 1, prefix = host ? host.id : pk;
+  let a, b; if (last) { const len = Math.max(7, dd(D(last.start), D(last.end)) + 1); a = ecAddIso(last.end, 1); b = ecAddIso(a, len - 1); } else { a = host ? host.start : sc.u.start; b = host ? host.end : ecAddIso(a, 27); }
+  const z = ecSpZyklus(prefix, nr, a, b); let ext = '';
+  if (host) { z.children.forEach(k => { k.owner = host.owner || 'Du'; }); z.owner = host.owner || 'Du'; host.children = (host.children || []).concat([z]);
+    for (let p = host; p; p = NODE[PARENT[p.id]]) if (p.end < b) { p.end = b; ext = ' Der Zeitraum von „' + host.name + '“ reicht jetzt bis ' + fmt(D(b)) + D(b).getFullYear() + '.'; } }
+  else { sc.u.tree.push(z); sc.u.tree.sort((x, y) => (x.start < y.start ? -1 : 1)); }
+  (function reg(n, par) { NODE[n.id] = n; PARENT[n.id] = par; (n.children || []).forEach(k => reg(k, n.id)); })(z, host ? host.id : null);
+  const msg = 'Zyklus ' + nr + ' mit vier Schritten angelegt: ' + fmt(D(a)) + ' – ' + fmt(D(b)) + ext;
+  if (quiet) return msg;
+  app.setState({ uprojs: (app.state.uprojs || []).slice(), rev: (app.state.rev || 0) + 1, pnMsg: msg, akMsg: msg }); }
+// Spiralgrafik (einfach): Zyklen von innen nach außen, vier Quadranten je Umlauf (links oben beginnend, im Uhrzeigersinn).
+// erledigt = gefüllt, aktueller Quadrant = Rahmen in Akzentfarbe; Antippen öffnet das Element. Schmal (Handy): senkrechte Zyklusliste statt Grafik.
+function ecSpiralUI(app, pk, nid, t, accent) {
+  const sc = ecSpScope(app, pk, nid), none = { none: true, hasCyc: false, segs: [], btns: [], labs: [], cycles: [], title: '', sub: '', intro: '', canAdd: false, add: () => {}, addLabel: '', cur: '', curStep: '' };
+  if (!sc) return none;
+  const cyc = sc.cycles, n = cyc.length, can = app.canPlan(pk), W = 500, C = 250, R0 = 46, bw = Math.max(18, Math.min(38, (C - 12 - R0) / Math.max(n, 1)));
+  const pt = (r, a) => [C + r * Math.cos(a * Math.PI / 180), C + r * Math.sin(a * Math.PI / 180)], f = v => Math.round(v * 10) / 10;
+  const arc = (r1, r2, a1, a2) => { const [x1, y1] = pt(r2, a1), [x2, y2] = pt(r2, a2), [x3, y3] = pt(r1, a2), [x4, y4] = pt(r1, a1); return 'M' + f(x1) + ' ' + f(y1) + ' A' + f(r2) + ' ' + f(r2) + ' 0 0 1 ' + f(x2) + ' ' + f(y2) + ' L' + f(x3) + ' ' + f(y3) + ' A' + f(r1) + ' ' + f(r1) + ' 0 0 0 ' + f(x4) + ' ' + f(y4) + ' Z'; };
+  const segs = [], btns = [], labs = [], dm = d => fmt(D(d)), pc = v => f(v / W * 100) + '%';
+  const stateOf = (z, q) => (app.nodeStatus(q) === 'erledigt' ? 'fertig' : (sc.cur === z.z && z.act === q ? 'jetzt' : 'offen'));
+  const SL = { fertig: '✓ erledigt', jetzt: '● jetzt', offen: '○ offen' };
+  cyc.forEach((z, i) => { const r1 = R0 + i * bw, r2 = r1 + bw - 3;
+    labs.push({ x: pc(C), y: pc(C - (r1 + r2) / 2), label: 'Z' + z.z.spz, title: z.z.name });
+    z.q.forEach((q, k) => { const a1 = 180 + k * 90 + 1.5, a2 = 180 + (k + 1) * 90 - 1.5, st = stateOf(z, q), mid = pt((r1 + r2) / 2, 180 + k * 90 + 45), sz = Math.max(18, Math.min(28, bw - 5));
+      segs.push({ d: arc(r1, r2, a1, a2), fill: st === 'fertig' ? GREEN : (st === 'jetzt' ? t.soft : t.surface2), stroke: st === 'jetzt' ? accent : (st === 'fertig' ? GREEN : t.strong), sw: st === 'jetzt' ? '3' : '1' });
+      btns.push({ x: pc(mid[0]), y: pc(mid[1]), sz: sz + 'px', fs: Math.round(sz * 0.5) + 'px', n: String(q.spq), fg: st === 'fertig' ? '#FFFFFF' : t.text, bd: st === 'jetzt' ? accent : 'transparent', aria: 'Zyklus ' + z.z.spz + ', ' + q.name + ', ' + SL[st].slice(2), go: () => app.openNode(q.id, 'planung') }); }); });
+  const cur = sc.cycles.find(z => z.z === sc.cur), curQ = cur && cur.act ? cur.act : null;
+  const list = cyc.map(z => { const zs = z.done ? 'fertig' : (sc.cur === z.z ? 'jetzt' : 'folgt'), col = zs === 'fertig' ? GREEN : (zs === 'jetzt' ? accent : t.muted);
+    return { name: z.z.name, when: dm(z.z.start) + ' – ' + dm(z.z.end), st: zs === 'fertig' ? '✓ fertig' : (zs === 'jetzt' ? '● läuft' : '○ folgt'), col, bd: zs === 'jetzt' ? accent : t.border, open: () => app.openNode(z.z.id, 'planung'), openAria: z.z.name + ' öffnen',
+      steps: z.q.map(q => { const st = stateOf(z, q); return { n: String(q.spq), name: q.name.replace(/^\d\s/, ''), when: dm(q.start) + ' – ' + dm(q.end), mark: SL[st].slice(0, 1), col: st === 'fertig' ? GREEN : (st === 'jetzt' ? accent : t.muted), bg: st === 'jetzt' ? t.soft : 'transparent', fw: st === 'jetzt' ? '700' : '500', open: () => app.openNode(q.id, 'planung'), aria: z.z.name + ', ' + q.name + ', ' + SL[st].slice(2) }; }) }; });
+  const host = sc.host;
+  return { none: false, hasCyc: n > 0, noCyc: n === 0, segs, btns, labs, cycles: list, vb: '0 0 ' + W + ' ' + W, title: host ? 'Spirale in „' + host.name + '“' : 'Spiralmodell', cur: cur ? cur.z.name : (n ? 'alle Zyklen fertig' : '—'), curStep: curQ ? curQ.name : '',
+    sub: n ? n + (n === 1 ? ' Zyklus' : ' Zyklen') + (cur ? ' · jetzt ' + cur.z.name + (curQ ? ', Schritt ' + curQ.name : '') : ' · alle fertig') : 'Noch kein Zyklus.',
+    intro: 'Jeder Umlauf ist ein Zyklus mit vier Schritten: Ziele, Risiken, Entwickeln, Review. Antippen öffnet das Element.', canAdd: can, add: () => ecSpNext(app, pk, nid), addLabel: n ? '+ Nächster Zyklus' : '+ Ersten Zyklus anlegen' };
+}
+// Arbeitsweise eines Elements ändern (nur Projektleitung; nach dem Start nur als Korrektur mit Begründung)
+function ecArbSet(app, n, k, grund) { const pk = (app.nodeOwner(n.id) || {}).key, a = ecArbOf(n), von = EC_ARB[a.k][1], msg = m => app.setState({ akMsg: m });
+  if (!pk) return;
+  if (!ecArbLeitung(pk)) return msg('Die Arbeitsweise legt die Projektleitung fest.');
+  if (a.k === k && a.own) return msg('„' + n.name + '“ arbeitet schon mit ' + EC_ARB[k][1] + '.');
+  const started = ecArbStarted(app, n);
+  if (started && !(grund || '').trim()) return msg('Dieses Element läuft schon. Für die Korrektur einer Fehlauswahl bitte eine kurze Begründung eintragen.');
+  if (k === 'spirale' && (n.children || []).length) return msg('Die Spirale braucht ein Element ohne Unterelemente: „' + n.name + '“ hat schon ' + n.children.length + '. Wähle ein anderes Element oder entferne zuerst dessen Unterelemente.');
+  n.arbeit = k; const extra = k === 'spirale' ? ' ' + ecSpNext(app, pk, n.id, true) : '';
+  if (k === 'scrum' && !n.scrum) { n.scrum = ecScDefault(); n.scrum.len = Math.max(7, Math.min(14, app.dayDiff(n.end, n.start) + 1 || 14)); }
+  if (started) { n.arbeitKorr = (n.arbeitKorr || []).concat([{ von: a.k, nach: k, grund: grund.trim(), am: TODAY_ISO, wer: 'Du' }]); }
+  app.setState({ uprojs: (app.state.uprojs || []).slice(), rev: (app.state.rev || 0) + 1, arbKorr: null, arbKorrTxt: '',
+    akMsg: started ? 'Fehlauswahl korrigiert: „' + n.name + '“ arbeitet jetzt mit ' + EC_ARB[k][1] + ' statt ' + von + '. Grund: ' + grund.trim().replace(/[.!?]+$/, '') + '. Die Aufgaben bleiben erhalten.' + extra : '„' + n.name + '“ arbeitet jetzt mit ' + EC_ARB[k][1] + (a.k !== k ? ' (vorher ' + von + ')' : '') + '. Die Aufgaben bleiben erhalten.' + (k === 'scrum' ? ' Unten „Öffnen“: Backlog und Sprints nur für dieses Element.' : '') + extra });
+}
 function ecArbProg(app, nid) { const n = NODE[nid], a = ecArbOf(n), L = ecArbTasks(nid);
   if (a.k === 'scrum') { const st = L.filter(x => !x.usOf), sp = x => (typeof x.sp === 'number' ? x.sp : 1), tot = st.reduce((q, x) => q + sp(x), 0), dn = st.filter(x => app.isDone(x)).reduce((q, x) => q + sp(x), 0);
     const sprints = ((n && n.scrum && n.scrum.sprints) || []), cur = sprints.find(z => z.status === 'laufend');
     return { pct: tot ? Math.round(dn / tot * 100) : 0, txt: tot ? dn + '/' + tot + ' SP' : 'noch keine Stories', sub: cur ? 'Sprint ' + cur.nr + ' läuft' : (sprints.length ? sprints.length + ' Sprints' : 'noch kein Sprint') }; }
   const w = x => (+x.est > 0 ? +x.est : 1), tot = L.reduce((q, x) => q + w(x), 0), dn = L.filter(x => app.isDone(x)).reduce((q, x) => q + w(x), 0), nd = L.filter(x => app.isDone(x)).length;
+  if (a.k === 'spirale') { const host = a.from, cyc = ((host && host.children) || []).filter(z => z.spz), qs = [].concat(...cyc.map(z => (z.children || []).filter(k => k.spq))), qd = qs.filter(k => app.nodeStatus(k) === 'erledigt').length, cur = cyc.find(z => app.nodeStatus(z) !== 'erledigt');
+    return { pct: tot ? Math.round(dn / tot * 100) : (qs.length ? Math.round(qd / qs.length * 100) : 0), txt: L.length ? nd + '/' + L.length + ' erledigt' : (qs.length ? qd + '/' + qs.length + ' Schritte' : 'noch kein Zyklus'), sub: cyc.length ? (cur ? 'Zyklus ' + cur.spz : 'alle ' + cyc.length + ' Zyklen fertig') + ' von ' + cyc.length : '' }; }
   return { pct: tot ? Math.round(dn / tot * 100) : 0, txt: L.length ? nd + '/' + L.length + ' erledigt' : 'noch keine Aufgaben', sub: '' }; }
 function ecArbOpen(app, pk, nid) { const a = ecArbOf(NODE[nid]), s = app.state;
   if (a.k === 'liste' || a.k === 'kanban') { const MF0 = { who: null, prio: null, due: null, lbl: null, art: null, q: '' };
     app.openProject(pk); app.setState({ ptab: 'aufgaben', mview: Object.assign({}, app.state.mview, { [pk]: a.k === 'kanban' ? 'board' : 'liste' }), mvf: Object.assign({}, app.state.mvf, { [pk]: Object.assign({}, MF0, { el: nid }) }), boardMsg: '„' + NODE[nid].name + '“ als ' + EC_ARB[a.k][1] + ' – Filter „Element“ oben wieder entfernen, um alle Aufgaben zu sehen.' }); return; }
   if (a.k === 'scrum') { app.openProject(pk); app.setState({ ptab: 'planung', upArb: { pk, nid: a.from ? a.from.id : nid }, upPlanV: Object.assign({}, app.state.upPlanV, { [pk]: 'backlog' }) }); return; }
+  if (a.k === 'spirale') { app.openProject(pk); app.setState({ ptab: 'planung', upArb: { pk, nid: a.from ? a.from.id : nid }, upPlanV: Object.assign({}, app.state.upPlanV, { [pk]: 'spirale' }) }); return; }
   app.openProject(pk); app.setState({ ptab: 'planung', upArb: null, upPlanV: Object.assign({}, app.state.upPlanV, { [pk]: 'gantt' }), pnExp: Object.assign({}, app.state.pnExp, { [nid]: true }) }); }
 // ---------- Methodentreue: eingestellt in Projekteinstellungen › Vorgehensmodell oder beim Anlegen, in der Planung nur angezeigt ----------
 function ecTieEdit(app) { app.setState({ panel: { kind: 'settings', id: 'settings', from: 'projekt' }, setSub: 'modell', setMsg: '' }); }

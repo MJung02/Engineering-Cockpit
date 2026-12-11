@@ -8,6 +8,8 @@ Bisher galten sie nur im Browser; über die API ließen sie sich umgehen. Hier p
   Mitglieder        Mitgliederliste und Rollen ändert nur die Projektleitung.
   Projektplan       Phasen, Meilensteine, Termine (Objekt „proj“): Owner und Bearbeiter; Projektleitung wechseln
                     oder Projekt löschen nur die Projektleitung.
+  Arbeitsweise      Je Plan-Element (Liste, Kanban, Scrum, Spirale; Feld „arbeit“ im Baum des Projekts) legt nur die Projektleitung fest;
+                    Bearbeiter ändern sie nicht (Oberfläche: nach dem Start gesperrt, Korrektur mit Begründung durch die Projektleitung).
   Scrum-Rollen      Lehrbuch-Scrum mit Product Owner: Akzeptanzkriterien, Abnahme (Done) und Produktziel nur der PO;
                     Story Points und Tasks einer Story nur das Entwicklungsteam; Sprint Planning PO + Team;
                     Rollen und Methodentreue ändern PO oder Projektleitung.
@@ -72,6 +74,23 @@ class Projekt:
                         return t
             return None
         return such(self.daten.get('tree')) if node_id else None
+
+
+ARBEITSWEISEN = ('liste', 'kanban', 'scrum', 'spirale')
+
+
+def _arbeit_je_element(tree):
+    """Arbeitsweise je Element-ID im Plan; unbekannte Werte (z. B. das frühere „wasserfall“) zählen als nicht gesetzt."""
+    out = {}
+
+    def lauf(liste):
+        for n in liste if isinstance(liste, list) else []:
+            if isinstance(n, dict):
+                a = n.get('arbeit')
+                out[str(n.get('id'))] = a if a in ARBEITSWEISEN else None
+                lauf(n.get('children'))
+    lauf(tree)
+    return out
 
 
 def _tag(v):
@@ -180,6 +199,10 @@ def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
         return None
 
     if typ == 'proj' and hat_alt:
+        if isinstance(alt, dict) and isinstance(daten, dict) and not p.leitung:
+            vorher, nachher = _arbeit_je_element(alt.get('tree')), _arbeit_je_element(daten.get('tree'))
+            if any(a != vorher.get(i) for i, a in nachher.items()):
+                return 'Die Arbeitsweise legt die Projektleitung fest.'
         if daten is None:
             return None if p.leitung else 'Projekte löscht nur die Projektleitung.'
         if isinstance(alt, dict) and isinstance(daten, dict) and alt.get('pl') != daten.get('pl') and not p.leitung:

@@ -6,6 +6,12 @@ const WEB = process.argv[2] || 'web';
 global.window = global; global.EC_REAL = true; global.EC_TODAY = '2026-11-18'; global.addEventListener = () => {};
 const users = [{ id: 'u1', name: 'Anna Admin', kuerzel: 'A. Admin', email: 'a@x.de', rolle: 'admin' }, { id: 'u2', name: 'Bernd Bauer', kuerzel: 'B. Bauer', email: 'b@x.de', rolle: 'nutzer' }];
 window.EC_USERS = users.map(u => Object.assign({ ich: u.id === 'u1' }, u));
+// Ohne Browser: Platzhalter für document, location und Co., damit die Berechnung der Bildschirme läuft
+const stub = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => '' : stub()), apply: () => stub() });
+if (typeof document === 'undefined') global.document = { querySelector: () => null, querySelectorAll: () => [], getElementById: () => null, addEventListener() {}, createElement: () => stub(), body: stub(), documentElement: stub() };
+if (typeof location === 'undefined') global.location = { href: 'http://x/', origin: 'http://x', search: '', hash: '', pathname: '/' };
+if (typeof MutationObserver === 'undefined') global.MutationObserver = class { observe() {} disconnect() {} };
+if (typeof localStorage === 'undefined') global.localStorage = { getItem: () => null, setItem() {} };
 global.DCLogic = class { constructor(p) { this.props = p || {}; } setState(o) { Object.assign(this.state, typeof o === 'function' ? o(this.state) : o); } };
 vm.runInThisContext(fs.readFileSync(path.join(WEB, 'app.js'), 'utf8'), { filename: 'app.js' });
 // Template-Platzhalter wie im Browser auswerten
@@ -68,6 +74,23 @@ go({ upTab: 'aufgaben', upView: 'liste' }, 'pn/liste');
 // Aufgabe öffnen
 const x = window.__ec.TASKS[0];
 if (x) { try { c.openTask(x.id, 'pn'); R('aufgabe'); ['details', 'dateien', 'zeit', 'kosten', 'verlauf'].forEach(p => go({ pSub: p }, 'aufgabe/' + p)); } catch (e) { fails++; errs.add('Aufgabe: ' + e.message); } }
+// Spiralmodell (einfach) und Hybrid über den Assistenten
+const chk = (name, ok) => { if (!ok) { fails++; errs.add('Prüfung fehlgeschlagen: ' + name); } };
+const neu = (fam, name, pre) => { let w = go({ screen: 'projekte' }, 'projekte/' + name); w.pnw.open(); w = R('pnew/' + name); const i = w.pnw.fams.findIndex(f => fam.test(f.name)); chk('Kachel ' + fam, i >= 0); w.pnw.fams[i].go(); w = R('pnew/' + name + '/kachel');
+  if (pre) { w = pre(w) || w; } w.pnw.setName({ target: { value: name } }); w = R('pnew/' + name + '/name'); w.pnw.create(); R('angelegt/' + name); return (c.state.uprojs || []).find(u => u.name === name); };
+try {
+  const sp = neu(/^Spiral/, 'Spiralanlage');
+  chk('Spirale angelegt', !!sp && /Spiral/.test(sp.model) && sp.tree.length === 1 && sp.tree[0].children.length === 4);
+  let w = go({ screen: 'projekt', proj: sp.key, ptab: 'planung' }, 'spirale/planung'); chk('Spiralansicht', w.upv.isSpirale && w.spiral.segs.length === 4 && w.spiral.canAdd);
+  w.spiral.add(); w = R('spirale/zyklus2'); chk('Nächster Zyklus', sp.tree.length === 2 && w.spiral.cycles.length === 2);
+  const noRahmen = neu(/^Hybrid/, 'Hybridohne'); chk('Hybrid ohne Rahmen wird nicht angelegt', !noRahmen && /Rahmen/.test((c.state.newP || {}).err || ''));
+  const hy = neu(/^Hybrid/, 'Hybridanlage', w0 => { w0.pnw.hy.rahmen[1].go(); return R('hybrid/rahmen'); });
+  chk('Hybrid mit V-Modell als Rahmen', !!hy && hy.model === 'V-Modell' && hy.hybrid && hy.hybrid.rahmen === 'v' && hy.tree.some(n => n.arbeit === 'kanban'));
+  const hg = neu(/^Hybrid/, 'Hybridgantt', w0 => { w0.pnw.hy.rahmen[0].go(); w0 = R('hybrid/rahmen2'); w0.pnw.hy.arb[4].go(); return R('hybrid/spirale'); });
+  chk('Hybrid Gantt mit Spirale in allen Phasen', !!hg && /Wasserfall/.test(hg.model) && hg.tree.every(n => n.arbeit === 'spirale' && n.children.some(k => k.spz === 1)));
+  const m1 = go({ screen: 'projekt', proj: hy.key, ptab: 'uebersicht' }, 'hybrid/meta1').pj.meta, m2 = go({ screen: 'projekt', proj: hg.key, ptab: 'uebersicht' }, 'hybrid/meta2').pj.meta;
+  chk('Anzeige Hybrid', /^Hybrid: V-Modell mit Kanban/.test(m1) && /^Hybrid: Gantt \(Wasserfall\) mit Spirale/.test(m2));
+} catch (e) { fails++; errs.add('Spirale/Hybrid: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 go({ panel: null, screen: 'start' }, 'start2');
 ['tag', 'aufgaben'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit2/' + t));
 console.log('Aufgaben:', window.__ec.TASKS.length, '| Projekte:', (c.state.uprojs || []).length);

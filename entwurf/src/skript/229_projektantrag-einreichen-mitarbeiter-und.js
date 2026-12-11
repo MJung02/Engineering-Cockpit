@@ -9,7 +9,7 @@
     const aClar = CLAR.map((l, i) => opt(s.aClar, i, l, 'aClar'));
     const aTech = TECH.map((l, i) => opt(s.aTech, i, l, 'aTech'));
     const zoneA = s.aClar === 2 && s.aTech === 2 ? 'chaotisch' : (s.aClar === 2 || s.aTech === 2 ? 'komplex' : (s.aClar + s.aTech === 0 ? 'einfach' : 'kompliziert'));
-    const ZA = { einfach: ['Einfach', 'Wasserfall', 'Stufe 1 bis 2: Aufgabenliste mit Meilensteinen reicht.'], kompliziert: ['Kompliziert', 'Wasserfall mit Quality Gates oder V-Modell', 'Stufe 3: Gantt, Gates und Risiken.'], komplex: ['Komplex', 'Scrum', 'Stufe 3: Backlog, Sprints und Reviews.'], chaotisch: ['Chaotisch', 'erst Machbarkeitsstudie, dann Scrum', 'Stufe 2: kurze Studie mit festem Zeitrahmen.'] }[zoneA];
+    const ZA = { einfach: ['Einfach', 'Gantt (Wasserfall)', 'Stufe 1 bis 2: Aufgabenliste mit Meilensteinen reicht.'], kompliziert: ['Kompliziert', 'Gantt (Wasserfall) mit Quality Gates oder V-Modell', 'Stufe 3: Gantt, Gates und Risiken.'], komplex: ['Komplex', 'Scrum', 'Stufe 3: Backlog, Sprints und Reviews.'], chaotisch: ['Chaotisch', 'erst Machbarkeitsstudie, dann Scrum', 'Stufe 2: kurze Studie mit festem Zeitrahmen.'] }[zoneA];
     const aZone = { name: ZA[0], model: ZA[1], text: ZA[2] };
     const aTeams = CAP_TEAMS.map(([tk, tn]) => { const on = !!s.aTeams[tk]; return { label: tn, mark: on ? '✓ ' : '', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => { const o = Object.assign({}, s.aTeams); o[tk] = !o[tk]; this.setState({ aTeams: o }); } }; });
     const aEff = EFF.map((l, i) => opt(s.aEff, i, l, 'aEff'));
