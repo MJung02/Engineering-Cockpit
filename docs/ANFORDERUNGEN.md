@@ -777,6 +777,18 @@ Wer eine Aufgabe für eine andere Person anlegt, durchläuft je nach Herkunft ei
 
 ---
 
+### 12.2 Rückmeldungen und Feedback (REQ-FB)
+
+| ID | Anforderung | Prio | Phase | Stand |
+|---|---|---|---|---|
+| REQ-FB-001 | **Feedback kommt an:** „💬 Feedback geben“ speichert die Meldung auf dem Server (Art Fehler, Verbesserung, Frage, Lob; Titel, was gemacht, erwartet, passiert; Ort, Gerät und Version schreibt das Cockpit selbst dazu). Mail und Kopieren bleiben als Nebenoption. Höchstens 20 Meldungen je Person und Stunde, Texte sind in der Länge begrenzt. Ein Bildschirmfoto wird nicht gespeichert (bleibt über Mail). | M | 1 | ✅ |
+| REQ-FB-002 | **Doppelte vermeiden:** Beim Tippen (ab 8 Zeichen) zeigt der Dialog bis zu 5 ähnliche offene Meldungen (Wortüberlappung und Trigramme). „👍 Das meine ich auch“ zählt eine Stimme statt einer neuen Meldung; je Person nur einmal. | M | 1 | ✅ |
+| REQ-FB-003 | **Datenschutz der Vorschläge:** Vorschläge und Stimmen nur auf eigenen Meldungen, Meldungen der eigenen Firma und Meldungen, die der Haupt-Admin als öffentlich markiert hat. Geliefert werden nur Titel, Art, Stimmen und Status, nie Absender oder Firma. Meldungen anderer Firmen sind nie sichtbar. | M | 1 | ✅ |
+| REQ-FB-004 | **Status zurückmelden:** „Meine Rückmeldungen“ im Dialog zeigt Status (Neu, Geprüft, Geplant, Umgesetzt, Abgelehnt, Doppelt) und die Antwort. Bei einer Antwort kommt zusätzlich eine Nachricht in die Glocke (und per Mail, wenn eingestellt). | M | 1 | ✅ |
+| REQ-FB-005 | **Auswertung durch den Plattform-Admin:** Verwaltung › Rückmeldungen mit Filtern (Status, Art, Firma), Sortierung nach Stimmen oder Datum, Detail (Status, Priorität P1 bis P3, Thema, Doppelt von, Antwort, öffentlich), Mehrfachauswahl („als doppelt von …“, Status, Thema, Priorität) und Gruppierung nach Thema mit Summe der Stimmen. Bei „doppelt“ gehen die Stimmen auf das Original über. | M | 1 | ✅ |
+| REQ-FB-006 | **Schnittstelle für die KI-gestützte Bündelung:** nur für den Haupt-Admin, auch mit dessen API-Schlüssel: `GET /api/v1/admin/feedback/export` (offene Meldungen kompakt, ohne Personen- und Firmendaten, E-Mail-Adressen im Text geschwärzt), `POST /api/v1/admin/feedback/sammel` (bis 200 Änderungen auf einmal), `PATCH /api/v1/admin/feedback/{id}`, `GET /api/v1/admin/feedback`. Ablauf in docs/BETRIEB.md. | S | 1 | ✅ |
+| REQ-FB-007 | **DSGVO:** Die eigenen Meldungen stehen im Datenexport. Bei Kontolöschung bleibt der Text anonym (Bezug zu Person und Firma entfällt, Stimmen der Person entfallen). | M | 1 | ✅ |
+
 ## 13. Nicht funktionale Anforderungen (REQ-NF)
 
 | ID | Anforderung | Prio | Phase |

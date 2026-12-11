@@ -100,3 +100,23 @@ python server\passwort_link.py vorname.nachname@firma.de
 ```
 
 Das Skript gibt den Link direkt aus.
+
+## Feedback auswerten
+
+Rückmeldungen der Nutzer landen in der Tabelle `feedback`. Auswerten darf nur der Haupt-Admin der Plattform, in der Verwaltung unter „Rückmeldungen“ oder über die Schnittstelle (damit Claude große Mengen bündeln kann).
+
+1. **Schlüssel anlegen:** als Haupt-Admin unter Profil › Schnittstellen einen API-Schlüssel mit Recht „schreiben“ erzeugen (nur lesen reicht für den Export). Header: `Authorization: Bearer ec_…`.
+2. **Export holen:** `GET /api/v1/admin/feedback/export` liefert alle offenen Meldungen (Status neu, geprüft, geplant) als JSON: `id, art, titel, was, erwartet, passiert, ort, stimmen, erstellt` sowie `status, prio, thema, doppelt_von`. Ohne Personen- und Firmendaten; E-Mail-Adressen im Freitext sind geschwärzt.
+3. **Bündeln und bewerten:** den Export an Claude geben, mit der Bitte: gleiche Anliegen zu Themen bündeln, Doppelte benennen (welche Nummer ist das Original), Priorität P1 bis P3 vorschlagen, Antworttext für erledigte oder abgelehnte Meldungen entwerfen.
+4. **Zurückschreiben:** `POST /api/v1/admin/feedback/sammel` mit
+   ```json
+   {"aenderungen": [
+     {"id": 12, "thema": "Einladen per Link", "prio": "P2", "status": "geplant"},
+     {"id": 15, "doppelt_von": 12, "antwort": "Das gibt es schon als Wunsch, danke!"}
+   ]}
+   ```
+   Höchstens 200 Änderungen je Aufruf. Möglich sind `status` (neu, geprueft, geplant, umgesetzt, abgelehnt, doppelt), `prio` (P1, P2, P3 oder null), `thema`, `doppelt_von`, `antwort`, `oeffentlich`. Bei `doppelt_von` gehen die Stimmen auf das Original über, der Status wird „doppelt“. Die Antwort enthält `ok` (Anzahl) und `fehler` (je Eintrag). Einzeln: `PATCH /api/v1/admin/feedback/{id}`.
+5. **Absender erfahren es:** Hat eine Meldung eine `antwort` und ändert sich Status oder Antwort, bekommt die Person eine Nachricht in die Glocke und sieht sie unter „Meine Rückmeldungen“.
+6. **Öffentlich:** Mit `oeffentlich: true` erscheint eine Meldung (nur Titel, Art, Stimmen, Status) als Vorschlag bei allen Nutzern, auch anderer Firmen. Vorher prüfen, dass im Titel keine Firmeninterna stehen.
+
+Datenschutz: Meldungen sind für andere Nutzer nur in der eigenen Firma (oder öffentlich markiert) sichtbar, nie mit Absender. Bei Kontolöschung bleibt der Text anonym.

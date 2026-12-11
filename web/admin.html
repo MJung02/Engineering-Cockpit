@@ -33,6 +33,11 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:60
 .chip.a{background:var(--soft);border-color:var(--ac);color:var(--ac)}.chip.g{color:var(--gr);border-color:var(--gr)}.chip.r{color:var(--rd);border-color:var(--rd)}
 .pill{height:32px;padding:0 12px;border-radius:999px;border:2px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.pill[aria-pressed=true]{border-color:var(--ac);background:var(--soft)}
 code{background:var(--sf2);padding:2px 6px;border-radius:6px;word-break:break-all;font-size:12px}
+.fbr{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px;border:1px solid var(--bd);border-radius:10px;margin-top:8px;background:var(--sf)}
+.fbr .t{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.fbr .m{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mu)}
+.fbd{padding:12px;border:1px solid var(--ac);border-radius:10px;margin-top:6px;background:var(--sf2)}.fbd dl{margin:0 0 10px;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;font-size:13px}.fbd dt{font-size:12px;font-weight:700;color:var(--mu)}.fbd dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.fbbulk{position:sticky;bottom:8px;margin-top:10px;padding:10px;border:1px solid var(--ac);border-radius:10px;background:var(--soft);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.fbbulk[hidden]{display:none}.fbbulk input,.fbbulk select{max-width:100%}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:10px 16px;border-radius:10px;background:var(--tx);color:var(--bg);font-weight:600;display:none;z-index:9;max-width:90vw}
 .card{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-top:10px}
 html.dk{--bg:#1F1F1F;--sf:#292929;--sf2:#242424;--tx:#F0F0F0;--mu:#ADADAD;--bd:#3D3D3D;--st:#6E6E6E;--ac:#479EF5;--soft:#1F3349;--rd:#F1707B;--gr:#54B054}
@@ -64,7 +69,7 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
   const SEC = {};
   function navBuild() {
     const g = [];
-    if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['ki', '🧠', 'KI auf dem Server'], ['betrieb', '🛠', 'Betrieb und Sicherung'], ['recht', '§', 'Impressum und Datenschutz']]]);
+    if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['ki', '🧠', 'KI auf dem Server'], ['feedback', '💬', 'Rückmeldungen'], ['betrieb', '🛠', 'Betrieb und Sicherung'], ['recht', '§', 'Impressum und Datenschutz']]]);
     if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_org', '🧭', 'Organigramm und Vertretung'], ['f_urlaub', '🏖', 'Urlaub, KI und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
     $('nav').innerHTML = g.map(([t, items]) => '<div class="grp">' + esc(t) + '</div>' + items.map(([k, ic, l]) => '<button data-k="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + ic + '</span>' + esc(l) + '<span class="n" data-n="' + k + '" hidden></span></button>').join('')).join('');
     document.querySelectorAll('nav [data-k]').forEach(b => b.onclick = () => go(b.dataset.k));
@@ -234,6 +239,65 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
     $('g-go').onclick = () => api('POST', 'firma', { einstellungen: { freigeber: $('g-p').value } }).then(() => say('Gespeichert.')).catch(e => say(e.message, 1));
   });
 
+  // ---------- Rückmeldungen auswerten ----------
+  const FB_ST = { neu: 'Neu', geprueft: 'Geprüft', geplant: 'Geplant', umgesetzt: 'Umgesetzt', abgelehnt: 'Abgelehnt', doppelt: 'Doppelt' };
+  const FB_ART = { fehler: '🐞 Fehler', verb: '💡 Verbesserung', frage: '❓ Frage', lob: '👍 Lob' };
+  const FB_CHIP = { neu: 'a', geplant: 'a', umgesetzt: 'g', abgelehnt: 'r' };
+  const FB_OPT = (o, v, leer) => (leer != null ? '<option value="">' + leer + '</option>' : '') + Object.keys(o).map(k => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + o[k] + '</option>').join('');
+  SEC.feedback = () => api('GET', 'admin/firmen').then(fs => {
+    const S = SEC._fb = SEC._fb || { status: 'offen', art: '', firma: '', sort: 'stimmen', ansicht: 'liste', q: '', sel: {}, open: null };
+    let items = [], gesamt = 0;
+    const qs = () => { const p = new URLSearchParams(), sv = S.status === 'offen' ? 'neu,geprueft,geplant' : S.status; if (sv) p.set('status', sv); if (S.art) p.set('art', S.art); if (S.firma) p.set('firma', S.firma); p.set('sort', S.sort); p.set('limit', '500'); return p.toString(); };
+    const load = () => api('GET', 'admin/feedback?' + qs()).then(r => { items = r.eintraege; gesamt = r.gesamt; S.sel = {}; draw(); }).catch(e => say(e.message, 1));
+    const shown = () => { const q = S.q.toLowerCase(); return items.filter(x => !q || (x.titel + ' ' + (x.was || '') + ' ' + (x.thema || '') + ' ' + (x.antwort || '')).toLowerCase().includes(q)); };
+    const row = x => '<div class="fbr"><input type="checkbox" data-sel="' + x.id + '" aria-label="Auswählen"' + (S.sel[x.id] ? ' checked' : '') + ' style="height:auto"><div class="t"><b>#' + x.id + '</b> ' + esc(x.titel) + '</div>' +
+      '<div class="m"><span class="chip">' + FB_ART[x.art] + '</span><span class="chip ' + (FB_CHIP[x.status] || '') + '">' + FB_ST[x.status] + '</span>' + (x.prio ? '<span class="chip r">' + x.prio + '</span>' : '') + '<span>👍 ' + x.stimmen + '</span>' +
+      (x.thema ? '<span class="chip">' + esc(x.thema) + '</span>' : '') + '<span>' + esc(x.firma || 'Privat') + '</span><span>' + dt(x.erstellt) + '</span><button class="b" data-open="' + x.id + '" style="height:30px">' + (S.open === x.id ? 'Schließen' : 'Öffnen') + '</button></div></div>' + (S.open === x.id ? detail(x) : '');
+    const detail = x => '<div class="fbd"><dl><dt>Was</dt><dd>' + esc(x.was || '–') + '</dd>' + (x.erwartet ? '<dt>Erwartet</dt><dd>' + esc(x.erwartet) + '</dd>' : '') + (x.passiert ? '<dt>Passiert</dt><dd>' + esc(x.passiert) + '</dd>' : '') +
+      '<dt>Ort · Gerät · Version</dt><dd>' + esc([x.ort, x.geraet, x.version].filter(Boolean).join(' · ') || '–') + '</dd><dt>Absender</dt><dd>' + esc(x.absender_name ? x.absender_name + ' (' + x.absender_kuerzel + ')' : 'gelöscht/anonym') + ' · ' + esc(x.firma || 'Privatperson') + '</dd>' + (x.doppelt_von ? '<dt>Doppelt von</dt><dd>#' + x.doppelt_von + '</dd>' : '') + '</dl>' +
+      '<div class="row"><label class="f">Status<select data-f="status">' + FB_OPT(FB_ST, x.status) + '</select></label><label class="f">Priorität<select data-f="prio">' + FB_OPT({ P1: 'P1 – sofort', P2: 'P2 – bald', P3: 'P3 – später' }, x.prio, '–') + '</select></label>' +
+      '<label class="f">Thema<input data-f="thema" list="fb-themen" maxlength="120" value="' + esc(x.thema || '') + '"></label><label class="f">Doppelt von (Nr.)<input data-f="doppelt_von" type="number" min="1" value="' + (x.doppelt_von || '') + '"></label></div>' +
+      '<label class="f" style="margin-top:8px">Antwort an die Person (kommt in die Glocke)<textarea data-f="antwort" rows="3" maxlength="2000">' + esc(x.antwort || '') + '</textarea></label>' +
+      '<div class="row" style="margin-top:8px"><label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-f="oeffentlich" style="height:auto"' + (x.oeffentlich ? ' checked' : '') + '> Für alle als Vorschlag sichtbar (nur Titel)</label><button class="b p" data-save="' + x.id + '" style="margin-left:auto">Speichern</button></div></div>';
+    const themen = () => [...new Set(items.map(x => x.thema).filter(Boolean))].sort();
+    const gruppen = () => { const g = {}; shown().forEach(x => { const k = x.thema || ''; (g[k] = g[k] || []).push(x); }); return Object.keys(g).map(k => ({ k, l: g[k], sum: g[k].reduce((a, x) => a + x.stimmen, 0) })).sort((a, b) => (a.k === '') - (b.k === '') || b.sum - a.sum); };
+    const body = () => {
+      const l = shown();
+      if (!l.length) return '<p class="mu">Keine Meldungen mit diesen Filtern.</p>';
+      if (S.ansicht === 'liste') return l.map(row).join('');
+      return gruppen().map(g => '<h3>' + (g.k ? esc(g.k) : 'Ohne Thema') + ' <span class="mu">· ' + g.l.length + ' Meldung' + (g.l.length === 1 ? '' : 'en') + ' · 👍 ' + g.sum + '</span></h3>' + g.l.map(row).join('')).join('');
+    };
+    const nSel = () => Object.keys(S.sel).filter(k => S.sel[k]).map(Number);
+    const bulk = () => { const n = nSel().length; $('fb-bulk').hidden = !n; if (!n) return; $('fb-bulk').innerHTML = '<b>' + n + ' ausgewählt</b>' +
+      '<select id="b-st" aria-label="Status">' + FB_OPT(FB_ST, '', 'Status …') + '</select><input id="b-th" list="fb-themen" placeholder="Thema" maxlength="120" aria-label="Thema"><select id="b-pr" aria-label="Priorität">' + FB_OPT({ P1: 'P1', P2: 'P2', P3: 'P3' }, '', 'Prio …') + '</select><button class="b p" id="b-go">Setzen</button>' +
+      '<input id="b-dup" type="number" min="1" placeholder="Nr. des Originals" aria-label="Nummer des Originals" style="width:150px"><button class="b" id="b-dgo">Als doppelt von …</button>';
+      const send = (mk, ok) => api('POST', 'admin/feedback/sammel', { aenderungen: nSel().map(mk).filter(Boolean) }).then(r => { say(r.ok + ' geändert' + (r.fehler.length ? ', ' + r.fehler.length + ' Fehler: ' + r.fehler[0].fehler : '.'), r.fehler.length > 0); load(); }).catch(e => say(e.message, 1));
+      $('b-go').onclick = () => { const f = {}; if ($('b-st').value) f.status = $('b-st').value; if ($('b-th').value.trim()) f.thema = $('b-th').value.trim(); if ($('b-pr').value) f.prio = $('b-pr').value; if (!Object.keys(f).length) return say('Bitte Status, Thema oder Priorität wählen.', 1); send(id => Object.assign({ id }, f)); };
+      $('b-dgo').onclick = () => { const o = parseInt($('b-dup').value, 10); if (!o) return say('Bitte die Nummer des Originals eintragen.', 1); send(id => id === o ? null : { id, doppelt_von: o }); }; };
+    const draw = () => {
+      $('main').innerHTML = '<section><h2>Rückmeldungen</h2><p class="mu">Alle Meldungen der Nutzer, ' + gesamt + ' mit diesen Filtern. Auswerten mit Claude: Export holen, bündeln, Sammel-Änderung zurückschreiben (Anleitung: docs/BETRIEB.md, „Feedback auswerten“).</p>' +
+        '<div class="row"><label class="f">Status<select id="fb-st"><option value="offen"' + (S.status === 'offen' ? ' selected' : '') + '>Offen (neu, geprüft, geplant)</option><option value=""' + (S.status === '' ? ' selected' : '') + '>Alle</option>' + FB_OPT(FB_ST, S.status) + '</select></label><label class="f">Art<select id="fb-art">' + FB_OPT(FB_ART, S.art, 'Alle') + '</select></label>' +
+        '<label class="f">Firma<select id="fb-fi"><option value="">Alle</option><option value="-"' + (S.firma === '-' ? ' selected' : '') + '>Privatpersonen</option>' + fs.map(f => '<option value="' + f.id + '"' + (S.firma === f.id ? ' selected' : '') + '>' + esc(f.name) + '</option>').join('') + '</select></label>' +
+        '<label class="f">Sortieren<select id="fb-so"><option value="stimmen"' + (S.sort === 'stimmen' ? ' selected' : '') + '>Meiste Stimmen</option><option value="datum"' + (S.sort === 'datum' ? ' selected' : '') + '>Neueste zuerst</option></select></label></div>' +
+        '<div class="row" style="margin-top:8px"><input id="fb-q" placeholder="Suchen in Titel, Text, Thema" value="' + esc(S.q) + '" style="flex:1 1 220px"><button class="pill" data-an="liste" aria-pressed="' + (S.ansicht === 'liste') + '">Liste</button><button class="pill" data-an="thema" aria-pressed="' + (S.ansicht === 'thema') + '">Nach Thema</button><button class="b" id="fb-all">Alle markieren</button></div>' +
+        '<datalist id="fb-themen">' + themen().map(t => '<option value="' + esc(t) + '">').join('') + '</datalist><div id="fb-list">' + body() + '</div><div class="fbbulk" id="fb-bulk" hidden></div></section>';
+      ['fb-st:status', 'fb-art:art', 'fb-fi:firma', 'fb-so:sort'].forEach(z => { const [id, k] = z.split(':'); $(id).onchange = () => { S[k] = $(id).value; load(); }; });
+      $('fb-q').oninput = () => { S.q = $('fb-q').value; $('fb-list').innerHTML = body(); wire(); };
+      document.querySelectorAll('[data-an]').forEach(b => b.onclick = () => { S.ansicht = b.dataset.an; draw(); });
+      $('fb-all').onclick = () => { shown().forEach(x => { S.sel[x.id] = true; }); $('fb-list').innerHTML = body(); wire(); bulk(); };
+      wire(); bulk();
+    };
+    const wire = () => {
+      document.querySelectorAll('[data-sel]').forEach(c => c.onchange = () => { S.sel[c.dataset.sel] = c.checked; bulk(); });
+      document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { const id = +b.dataset.open; S.open = S.open === id ? null : id; $('fb-list').innerHTML = body(); wire(); });
+      document.querySelectorAll('[data-save]').forEach(b => b.onclick = () => { const d = b.closest('.fbd'), v = k => { const e = d.querySelector('[data-f="' + k + '"]'); return e.type === 'checkbox' ? e.checked : e.value.trim(); };
+        const dup = parseInt(v('doppelt_von'), 10), x = items.find(z => z.id === +b.dataset.save) || {}, neuDup = dup && dup !== x.doppelt_von && v('status') === x.status;
+        api('PATCH', 'admin/feedback/' + b.dataset.save, { status: neuDup ? 'doppelt' : v('status'), prio: v('prio') || null, thema: v('thema'), doppelt_von: dup || null, antwort: v('antwort'), oeffentlich: v('oeffentlich') })
+          .then(() => { say('Gespeichert.'); load(); }).catch(e => say(e.message, 1)); });
+    };
+    load();
+  });
+
   // ---------- Start ----------
   api('GET', 'auth/ich').then(r => {
     me = r.benutzer;
@@ -244,6 +308,7 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
     go(saved && SEC[saved] && document.querySelector('nav [data-k="' + saved + '"]') ? saved : first);
     // offene Passwort-Anfragen als Zahl in der Rubrik
     api('GET', 'admin/passwort-anfragen').then(l => { badge('pw', l.length); badge('f_pw', l.length); }).catch(() => {});
+    if (me.hauptadmin) api('GET', 'admin/feedback?status=neu&limit=1').then(r => badge('feedback', r.gesamt)).catch(() => {});
   }).catch(() => { location.href = './'; });
 })();
 </script>

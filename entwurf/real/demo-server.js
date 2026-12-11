@@ -21,6 +21,22 @@
     });
     db.ver = v; save(db); return { version: v, n: n, abgelehnt: 0 };
   }
+  // Rückmeldungen (Feedback) nachgestellt: nur im localStorage dieses Browsers, ohne Server
+  function feedbackVorschau(u, p, method, body, qs) {
+    db.feedback = db.feedback || []; var L = db.feedback;
+    var w = function (t) { return new Set(String(t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').split(' ').filter(function (x) { return x.length >= 3; }).map(function (x) { return x.slice(0, 6); })); };
+    if (method === 'POST' && p === 'feedback') {
+      var id = L.reduce(function (m, x) { return Math.max(m, x.id); }, 0) + 1;
+      L.push({ id: id, uid: u.id, art: body.art || 'verb', titel: String(body.titel || body.was || '').slice(0, 120), was: body.was || '', status: 'neu', stimmen: 1, voter: [u.id], antwort: '', erstellt: new Date().toISOString() }); save(db); return { ok: true, id: id };
+    }
+    if (method === 'GET' && p === 'feedback/aehnlich') {
+      var q = w(qs.get('q'));
+      return L.filter(function (x) { return x.uid === u.id && ['neu', 'geprueft', 'geplant'].indexOf(x.status) >= 0; }).map(function (x) { var t = w(x.titel + ' ' + x.was), n = 0; q.forEach(function (k) { if (t.has(k)) n++; }); return { x: x, sc: q.size ? n / Math.min(q.size, t.size || 1) : 0 }; })
+        .filter(function (o) { return o.sc >= 0.4; }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 5).map(function (o) { return { id: o.x.id, titel: o.x.titel, art: o.x.art, stimmen: o.x.stimmen, status: o.x.status, eigene: true, gestimmt: true }; });
+    }
+    if (method === 'GET' && p === 'feedback/meine') return L.filter(function (x) { return x.uid === u.id; }).reverse().map(function (x) { return { id: x.id, erstellt: x.erstellt, art: x.art, titel: x.titel, was: x.was, status: x.status, antwort: x.antwort, stimmen: x.stimmen }; });
+    return { ok: true, neu: false, stimmen: 1 };
+  }
   function handle(path, method, body) {
     var u = me(), q = path.split('?'), p = q[0], qs = new URLSearchParams(q[1] || '');
     if (p === 'status') return res(200, { version: 'Vorschau', ersterStart: false, heute: new Date().toISOString().slice(0, 10), firma: '', freigeber: '', sso: [], ssoAlle: [] });
@@ -47,6 +63,7 @@
     }
     if ((p === 'sync' || p === 'sync-beacon') && method === 'POST') return res(200, apply(u, (body || {}).aenderungen));
     if (p === 'clientfehler') return res(200, { ok: true });
+    if (p === 'feedback' || p.indexOf('feedback/') === 0) return res(200, feedbackVorschau(u, p, method, body, qs));
     if (/^(ki\/|schluessel|firma|admin\/|einladungen|import\/|ext\/|massnahmen|tasks)/.test(p)) return res(503, { fehler: NA, detail: NA });
     return res(404, { fehler: NA });
   }

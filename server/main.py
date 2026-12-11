@@ -28,6 +28,7 @@ import db  # noqa: E402
 import datenschutz  # noqa: E402
 import downloads  # noqa: E402
 import kalender  # noqa: E402
+import feedback  # noqa: E402
 import firmen  # noqa: E402
 import mail  # noqa: E402
 import recht  # noqa: E402
@@ -202,6 +203,85 @@ def ich_loeschen(resp: Response, body: dict = Body(...), u=Depends(current_user)
     except datenschutz.DatenschutzFehler as e:
         raise HTTPException(400, str(e))
     resp.delete_cookie(auth.COOKIE, path='/')
+    return r
+
+
+# ---------- Rückmeldungen (Feedback): Nutzer ----------
+
+def _fb(fn, *a, **kw):
+    try:
+        return fn(*a, **kw)
+    except feedback.FeedbackFehler as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.post('/api/v1/feedback')
+def feedback_neu(body: dict = Body(...), u=Depends(current_user)):
+    return _fb(feedback.anlegen, u, body)
+
+
+@app.get('/api/v1/feedback/aehnlich')
+def feedback_aehnlich(q: str = '', u=Depends(current_user)):
+    schutz.pruefen('feedback_suche', u['id'])
+    return _fb(feedback.aehnliche, u, q[:500])
+
+
+@app.get('/api/v1/feedback/meine')
+def feedback_meine(u=Depends(current_user)):
+    return feedback.meine(u)
+
+
+@app.post('/api/v1/feedback/{fid}/stimme')
+def feedback_stimme(fid: int, u=Depends(current_user)):
+    return _fb(feedback.stimme, u, fid)
+
+
+# ---------- Rückmeldungen: Plattform-Admin (Anmeldung oder API-Schlüssel des Haupt-Admins) ----------
+
+def feedback_admin(request: Request):
+    """Haupt-Admin per Sitzung oder per API-Schlüssel (Authorization: Bearer ec_…). Schlüssel mit „lesen“ dürfen nur lesen."""
+    if (request.headers.get('authorization') or '').lower().startswith('bearer '):
+        try:
+            u, rechte = sst.nutzer_zum_schluessel(request.headers.get('authorization'))
+        except sst.SchnittstellenFehler as e:
+            raise HTTPException(e.status, str(e), headers={'WWW-Authenticate': 'Bearer'})
+        if not auth.ist_hauptadmin(u):
+            raise HTTPException(403, 'Nur für den Haupt-Admin der Plattform.')
+        return u, rechte
+    u = current_user(request)
+    if not auth.ist_hauptadmin(u):
+        raise HTTPException(403, 'Nur für den Haupt-Admin der Plattform.')
+    return u, 'schreiben'
+
+
+def feedback_admin_schreiben(ur=Depends(feedback_admin)):
+    if ur[1] != 'schreiben':
+        raise HTTPException(403, 'Dieser Schlüssel darf nur lesen.')
+    return ur[0]
+
+
+@app.get('/api/v1/admin/feedback')
+def admin_feedback(status: str = '', art: str = '', seit: str = '', firma: str = '', thema: str = '', sort: str = 'datum', limit: int = 100, offset: int = 0, ur=Depends(feedback_admin)):
+    return _fb(feedback.admin_liste, status, art, seit, firma, thema, sort, limit, offset)
+
+
+@app.get('/api/v1/admin/feedback/export')
+def admin_feedback_export(ur=Depends(feedback_admin)):
+    return feedback.admin_export()
+
+
+@app.post('/api/v1/admin/feedback/sammel')
+def admin_feedback_sammel(body: dict = Body(...), u=Depends(feedback_admin_schreiben)):
+    return _fb(feedback.sammel, u, body.get('aenderungen'))
+
+
+@app.patch('/api/v1/admin/feedback/{fid}')
+def admin_feedback_aendern(fid: int, body: dict = Body(...), u=Depends(feedback_admin_schreiben)):
+    nachrichten = []
+    r = _fb(feedback.aendern, u, fid, body, nachrichten)
+    if nachrichten:
+        import benachrichtigung
+        benachrichtigung.neue_nachrichten(nachrichten)
     return r
 
 

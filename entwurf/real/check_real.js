@@ -38,6 +38,10 @@ let v = go({ screen: 'start', team: 'alle', inSel: null, proj: null, porder: [],
 ['tag', 'aufgaben', 'besprechung', 'abwesenheit'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit/' + t));
 ['projekte', 'teams', 'eingang', 'berichte', 'wissen', 'profil', 'antrag', 'import', 'mobil', 'kickoff', 'papierkorb'].forEach(s => go({ screen: s }, s));
 ['msg', 'anf', 'ent'].forEach(k => go({ screen: 'eingang', inTab: k }, 'eingang/' + k));
+// Feedback-Dialog: neue Rückmeldung mit ähnlichen Meldungen, Meine Rückmeldungen mit Antwort
+go({ screen: 'start', fbOpen: true, fbTab: 'neu', fbF: { k: 'verb', was: 'Einladen per Link' }, fbSim: [{ id: 1, titel: 'Einladen per Link', art: 'verb', stimmen: 2, status: 'neu', eigene: false, gestimmt: false }, { id: 2, titel: 'Eigene', art: 'fehler', stimmen: 1, status: 'geplant', eigene: true, gestimmt: true }] }, 'feedback/neu');
+go({ fbTab: 'meine', fbMine: [{ id: 3, titel: 'Test', art: 'lob', stimmen: 1, status: 'umgesetzt', antwort: 'Danke', erstellt: '2026-12-11T10:00:00Z' }], fbMineLoading: false }, 'feedback/meine');
+go({ fbMine: [] }, 'feedback/leer'); go({ fbOpen: false, fbTab: 'neu', fbSim: [], fbMine: null }, 'feedback/zu');
 // Besprechung anlegen
 v = go({ screen: 'arbeit', arbTab: 'besprechung' }, 'mt0');
 if (v && v.mt && v.mt.new) { try { v.mt.new.toggle(); v = R('mt-neu'); v.mt.new.setTitle({ target: { value: 'Abstimmung Test' } }); v = R('x'); v.mt.new.setAgenda({ target: { value: '- Punkt A\nPunkt B' } }); v = R('x'); (v.mt.new.people[1] || { go() {} }).go(); v = R('x'); v.mt.new.save(); v = R('mt-gespeichert');

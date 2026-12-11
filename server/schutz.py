@@ -15,6 +15,7 @@ GRENZEN = {
     'anmelden_ip': (30, 300), 'anmelden_mail': (8, 300),
     'registrieren_ip': (20, 3600),
     'passwort_ip': (10, 3600), 'passwort_mail': (3, 3600),
+    'feedback_suche': (120, 600),
 }
 _log = defaultdict(deque)
 _sperre = threading.Lock()

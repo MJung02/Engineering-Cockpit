@@ -213,6 +213,55 @@ class Component extends DCLogic {
   erStartPatch(invite) { const s = this.state, keys = ['quick', 'heute', 'ueber', 'woche', 'kal', 'proj', 'ms', 'notiz', 'tipps'], hide = {}; keys.forEach(k => { hide[k] = true; });
     return { erst: { stage: 'login', tasks: [], projects: [], tiles: [], note: '', baseU: (s.uprojs || []).map(u => u.key), invite: invite || null, pend: {} }, erVia: null, erF: {}, erMsg: '', panel: null, wnOpen: false, fbOpen: false, navOpen: false, invOpen: false, lay: Object.assign({}, s.lay, { erstart: { hide } }), layOpen: null }; }
   invEncode(o) { if ((typeof EC_REAL !== 'undefined' && EC_REAL) && window.ecSync) window.ecSync.invite(o); try { return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); } catch (e) { return ''; } }
+  // ---------- Rückmeldungen (Feedback): auf dem Server sammeln, Ähnliche zeigen, Stimmen, Stand zurückmelden ----------
+  fbApi(method, path, body) {
+    if (!(typeof EC_REAL !== 'undefined' && EC_REAL)) return Promise.resolve(this.fbLokal(method, path, body)); // Entwurf ohne Server: lokal nachgestellt
+    return fetch('api/v1/' + path, { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      .then(r => r.json().catch(() => ({})).then(j => { if (!r.ok) { const e = new Error(j.fehler || ('Fehler ' + r.status)); e.status = r.status; throw e; } return j; }));
+  }
+  fbLokal(method, path, body) {
+    let L = []; try { L = JSON.parse(localStorage.getItem('ecFbLokal') || '[]'); } catch (e) { L = []; }
+    const save = () => { try { localStorage.setItem('ecFbLokal', JSON.stringify(L)); } catch (e) { /* Speicher nicht verfügbar */ } };
+    const w = t => new Set((t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').split(' ').filter(x => x.length >= 3).map(x => x.slice(0, 6)));
+    if (method === 'POST' && path === 'feedback') {
+      const id = L.reduce((m, x) => Math.max(m, x.id), 0) + 1;
+      L.push({ id, art: body.art, titel: String(body.titel || body.was || '').slice(0, 120), was: body.was || '', status: 'neu', stimmen: 1, antwort: '', erstellt: new Date().toISOString() }); save(); return { ok: true, id };
+    }
+    if (method === 'GET' && path.indexOf('feedback/aehnlich') === 0) {
+      const q = w(decodeURIComponent(path.split('q=')[1] || ''));
+      return L.filter(x => ['neu', 'geprueft', 'geplant'].includes(x.status)).map(x => { const t = w(x.titel + ' ' + x.was); let n = 0; q.forEach(k => { if (t.has(k)) n++; }); return { x, sc: q.size ? n / Math.min(q.size, t.size || 1) : 0 }; })
+        .filter(o => o.sc >= 0.4).sort((a, b) => b.sc - a.sc).slice(0, 5).map(o => ({ id: o.x.id, titel: o.x.titel, art: o.x.art, stimmen: o.x.stimmen, status: o.x.status, eigene: true, gestimmt: true }));
+    }
+    if (method === 'GET' && path === 'feedback/meine') return L.slice().reverse();
+    if (method === 'POST' && /^feedback\/\d+\/stimme$/.test(path)) return { ok: true, neu: false, stimmen: (L.find(x => String(x.id) === path.split('/')[1]) || { stimmen: 1 }).stimmen };
+    return {};
+  }
+  fbSuche() {
+    clearTimeout(this._fbT);
+    this._fbT = setTimeout(() => {
+      const f = this.state.fbF || {}, q = [f.was, f.pas, f.erw].filter(Boolean).join(' ').trim(), my = (this._fbQ = (this._fbQ || 0) + 1);
+      if (q.length < 8) { if ((this.state.fbSim || []).length) this.setState({ fbSim: [] }); return; }
+      this.fbApi('GET', 'feedback/aehnlich?q=' + encodeURIComponent(q.slice(0, 300))).then(l => { if (my === this._fbQ && Array.isArray(l)) this.setState({ fbSim: l }); }).catch(() => { /* Vorschläge sind nur eine Hilfe */ });
+    }, 500);
+  }
+  fbStimme(id) {
+    this.fbApi('POST', 'feedback/' + id + '/stimme').then(r => this.setState({ fbSim: (this.state.fbSim || []).map(x => (x.id === id ? Object.assign({}, x, { gestimmt: true, stimmen: r.stimmen }) : x)), fbMsg: 'Danke, deine Stimme zählt. Du musst nichts weiter schreiben.' }))
+      .catch(e => this.setState({ fbMsg: 'Das hat nicht geklappt: ' + e.message }));
+  }
+  fbLade() {
+    this.setState({ fbMineLoading: true });
+    this.fbApi('GET', 'feedback/meine').then(l => this.setState({ fbMine: Array.isArray(l) ? l : [], fbMineLoading: false })).catch(() => this.setState({ fbMine: this.state.fbMine || [], fbMineLoading: false }));
+  }
+  fbSenden(c) {
+    const s = this.state, f = s.fbF || {};
+    if (s.fbBusy) return;
+    if (!c.ok) return this.setState({ fbMsg: 'Bitte kurz beschreiben, was du gemacht hast oder was passiert ist.' });
+    const erste = [f.was, f.pas, f.erw].map(x => (x || '').trim()).find(Boolean).split('\n')[0];
+    this.setState({ fbBusy: true, fbMsg: '' });
+    this.fbApi('POST', 'feedback', { art: f.k || 'fehler', titel: erste.slice(0, 100), was: (f.was || '').trim(), erwartet: (f.erw || '').trim(), passiert: (f.pas || '').trim(), ort: c.ort, geraet: c.geraet, version: c.version })
+      .then(() => { this.setState({ fbBusy: false, fbF: { k: f.k }, fbSim: [], fbMsg: 'Danke! Deine Rückmeldung ist angekommen. Den Stand siehst du unter Meine Rückmeldungen.' + ((typeof EC_REAL !== 'undefined' && EC_REAL) ? '' : ' (Entwurf ohne Server: nur in diesem Browser gespeichert.)'), fbN: (this.state.fbN || 0) + 1 }); this.fbLade(); })
+      .catch(e => this.setState({ fbBusy: false, fbMsg: (e.status === 429 ? e.message : 'Das Senden hat nicht geklappt (' + e.message + '). Dein Text bleibt erhalten. Du kannst ihn auch als Mail öffnen oder kopieren.') }));
+  }
   invDecode(tok) { try { let b = String(tok).replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '='; return JSON.parse(decodeURIComponent(escape(atob(b)))); } catch (e) { return null; } }
   invBase() { try { return location.origin + location.pathname.replace(/index\.html$/, ''); } catch (e) { return 'https://engineering-cockpit.onrender.com/'; } }
   invCheck(iv) { if (!iv) return 'Dieser Einladungslink ist ungültig.'; const own = (this.state.invites || []).find(x => x.code === iv.c);

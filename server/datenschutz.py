@@ -2,7 +2,7 @@
 
 Löschen entfernt: private Einträge, den Privatbereich, Nachrichten an die Person, Sitzungen, Anmeldeverknüpfungen,
 API-Schlüssel, eigene Dateien ohne Projekt und Projekte, in denen die Person allein war.
-Gemeinsame Projektarbeit bleibt dem Team erhalten; das Konto wird anonymisiert (Name, E-Mail, Passwort).
+Rückmeldungen (Feedback) bleiben als anonymer Text ohne Bezug zur Person und Firma. Gemeinsame Projektarbeit bleibt dem Team erhalten; das Konto wird anonymisiert (Name, E-Mail, Passwort).
 """
 import json
 import os
@@ -11,6 +11,7 @@ import uuid
 
 import auth
 import db
+import feedback
 from config import FILES_DIR
 
 
@@ -34,18 +35,19 @@ def export(uid):
         schluessel = db.rows(cur.execute('SELECT name, anfang, rechte, erstellt, zuletzt, widerrufen FROM api_schluessel WHERE benutzer_id = ?', uid))
         einl = db.rows(cur.execute('SELECT code, rolle, projekt, ablauf, genutzt, widerrufen FROM einladungen WHERE erstellt_von = ?', uid))
         aenderungen = cur.execute('SELECT COUNT(*) FROM verlauf WHERE benutzer_id = ?', uid).fetchone()[0]
+        rueckmeldungen = feedback.export_eigene(cur, uid)
     for r in obj:
         try:
             r['daten'] = json.loads(r['daten']) if r['daten'] else None
         except ValueError:
             pass
-    alle = [u, *mitglied, *obj, *dateien, *sso, *schluessel, *einl]
+    alle = [u, *mitglied, *obj, *dateien, *sso, *schluessel, *einl, *rueckmeldungen]
     for r in alle:
         for k, v in list(r.items()):
             r[k] = _iso(v)
     return {'hinweis': 'Export deiner Daten aus dem Engineering Cockpit (Art. 15 und 20 DSGVO). Gemeinsame Projektdaten anderer sind nicht enthalten.',
             'konto': u, 'projekt_mitgliedschaften': mitglied, 'eintraege': obj, 'dateien': dateien, 'anmeldungen_ueber': sso,
-            'api_schluessel': schluessel, 'erstellte_einladungen': einl, 'aenderungen_im_verlauf': aenderungen}
+            'api_schluessel': schluessel, 'erstellte_einladungen': einl, 'aenderungen_im_verlauf': aenderungen, 'rueckmeldungen': rueckmeldungen}
 
 
 def loeschen(u, bestaetigung):
@@ -74,6 +76,7 @@ def loeschen(u, bestaetigung):
         for t in ('sitzungen', 'benutzer_sso', 'api_schluessel', 'pw_reset'):
             cur.execute('DELETE FROM %s WHERE benutzer_id = ?' % t, uid)
         cur.execute('DELETE FROM mail_warteschlange WHERE an = ?', uid)
+        feedback.anonymisieren(cur, uid)  # Rückmeldungen bleiben als anonymer Text
         cur.execute('DELETE FROM einstellungen WHERE schluessel = ?', 'gcal_' + uid)  # Zugang zum Google Kalender
         cur.execute('UPDATE einladungen SET widerrufen = 1 WHERE erstellt_von = ?', uid)
         cur.execute("UPDATE benutzer SET name = 'Gelöschte Person', email = ?, pw_hash = ?, aktiv = 0, firma_id = NULL, firma_rolle = NULL, letzter_login = NULL WHERE id = ?",
