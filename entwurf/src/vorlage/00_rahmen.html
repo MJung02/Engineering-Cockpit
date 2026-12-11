@@ -18,6 +18,9 @@ section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[d
 /* Spirale: schmal (Handy) statt Grafik nur die senkrechte Zyklusliste */
 .ec-sp{container-type:inline-size;container-name:sp}
 @container sp (max-width: 599px){.ec-sp-graf{display:none!important}}
+/* Rechte nach Rolle (Scrum): breit eine Tabelle, schmal (Handy) je Rolle eine Karte mit der Liste der Aktionen */
+.ec-rt{container-type:inline-size;container-name:rt}.ec-rt-karten{display:none}
+@container rt (max-width: 600px){.ec-rt-tab{display:none!important}.ec-rt-karten{display:flex!important}}
 /* Einstellungen: Rubriken-Menü klebt nur, solange es neben dem Inhalt steht; wird es zu eng, wird es eine Leiste oben (nie über dem Inhalt) */
 .ec-prf{container-type:inline-size;container-name:prf}
 @container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;flex-direction:row!important;overflow-x:auto;padding-bottom:4px}.ec-prf-nav button{white-space:nowrap;flex:0 0 auto}}

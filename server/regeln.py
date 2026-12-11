@@ -10,9 +10,10 @@ Bisher galten sie nur im Browser; über die API ließen sie sich umgehen. Hier p
                     oder Projekt löschen nur die Projektleitung.
   Arbeitsweise      Je Plan-Element (Liste, Kanban, Scrum, Spirale; Feld „arbeit“ im Baum des Projekts) legt nur die Projektleitung fest;
                     Bearbeiter ändern sie nicht (Oberfläche: nach dem Start gesperrt, Korrektur mit Begründung durch die Projektleitung).
-  Scrum-Rollen      Lehrbuch-Scrum mit Product Owner: Akzeptanzkriterien, Abnahme (Done) und Produktziel nur der PO;
-                    Story Points und Tasks einer Story nur das Entwicklungsteam; Sprint Planning PO + Team;
-                    Rollen und Methodentreue ändern PO oder Projektleitung.
+  Scrum-Rollen      Rechtetabelle „Rechte nach Rolle“ (scrum.rechte: Aktion → Rollen po/sm/dev/andere); ohne Tabelle die Vorgabe
+                    Lehrbuch (PO: ordnen, Akzeptanzkriterien, Produktziel, Abnahme, Rollen; Team: schätzen, Tasks; Planning PO + Team;
+                    Sprint beenden PO + SM). Sie gilt, sobald ein Product Owner eingetragen ist und die Tabelle gespeichert ist
+                    oder die Methodentreue über 75 % liegt. Die Projektleitung darf immer alles.
 
 pruefen() gibt None (erlaubt) oder einen verständlichen Grund zurück.
 """
@@ -100,9 +101,43 @@ def _tag(v):
         return None
 
 
+SCRUM_AKTIONEN = ('ordnen', 'story', 'ak', 'schaetzen', 'tasks', 'planen', 'ziel', 'abnehmen', 'beenden', 'rollen')
+SCRUM_ROLLEN = ('po', 'sm', 'dev', 'andere')
+# Vorgabe „Lehrbuch“; fehlt die Tabelle (oder eine Aktion darin), gilt sie. Die Projektleitung steht nie in der Tabelle: sie darf immer.
+SCRUM_LEHRBUCH = {'ordnen': ['po'], 'story': ['po', 'dev'], 'ak': ['po'], 'schaetzen': ['dev'], 'tasks': ['dev'], 'planen': ['po', 'dev'],
+                  'ziel': ['po'], 'abnehmen': ['po'], 'beenden': ['po', 'sm'], 'rollen': ['po']}
+SCRUM_NAME = {'po': 'Product Owner', 'sm': 'Scrum Master', 'dev': 'Entwicklungsteam', 'andere': 'übrige Mitglieder'}
+SCRUM_GRUND = {'ordnen': 'Das Product Backlog ordnen',
+               'story': 'Stories anlegen und bearbeiten',
+               'ak': 'Akzeptanzkriterien pflegen',
+               'schaetzen': 'Story Points schätzen',
+               'tasks': 'Stories in Tasks zerlegen und Tasks übernehmen',
+               'planen': 'Sprint Planning (Story in den Sprint holen, Sprint anlegen und starten)',
+               'ziel': 'Produkt- und Sprintziel setzen',
+               'abnehmen': 'Abnehmen (Done)',
+               'beenden': 'Den Sprint beenden (Review)',
+               'rollen': 'Scrum-Rollen, Rechte und Methodentreue ändern'}
+
+
+def scrum_rechte_fehler(rechte):
+    """None = gültig (Aktion → Liste aus po/sm/dev/andere); sonst ein verständlicher Grund."""
+    if rechte is None:
+        return None
+    if not isinstance(rechte, dict):
+        return 'Die Rechtetabelle ist ungültig.'
+    for aktion, rollen in rechte.items():
+        if aktion not in SCRUM_AKTIONEN:
+            return 'Die Rechtetabelle enthält eine unbekannte Aktion („%s“).' % str(aktion)[:40]
+        if not isinstance(rollen, list) or any(r not in SCRUM_ROLLEN for r in rollen):
+            return 'Die Rechtetabelle enthält eine unbekannte Rolle bei „%s“.' % aktion
+    return None
+
+
 class ScrumRollen:
-    """Scrum-Rollen eines Projekts (Lehrbuch-Stufe, Methodentreue > 75 %, sobald ein Product Owner eingetragen ist).
-    Gelesen wird immer der gespeicherte Stand – wer sich im selben Speichervorgang selbst zum PO macht, gewinnt nichts."""
+    """Scrum-Rollen und Rechtetabelle eines Projekts (REQ-SCRUM-014).
+    Sie gilt, sobald ein Product Owner eingetragen ist UND (die Tabelle gespeichert ist ODER die Methodentreue über 75 % liegt).
+    Gelesen wird immer der gespeicherte Stand – wer sich im selben Speichervorgang selbst zum PO macht, gewinnt nichts.
+    Die Projektleitung prüft der Aufrufer vorher: sie darf immer alles."""
 
     def __init__(self, proj, kuerzel):
         sc = proj.get('scrum') if isinstance(proj.get('scrum'), dict) else {}
@@ -110,45 +145,82 @@ class ScrumRollen:
         t = proj.get('tiefe')
         tiefe = t if isinstance(t, (int, float)) and 5 <= t <= 100 else 50
         self.po, self.sm = ro.get('po') or '', ro.get('sm') or ''
-        self.an = tiefe > 75 and bool(self.po)
+        rt = sc.get('rechte')
+        self.explizit = isinstance(rt, dict) and scrum_rechte_fehler(rt) is None
+        self.rechte = dict(SCRUM_LEHRBUCH)
+        if self.explizit:
+            self.rechte.update({k: list(v) for k, v in rt.items()})
+        self.an = bool(self.po) and (self.explizit or tiefe > 75)
         mem = [m for m in (proj.get('members') or []) if isinstance(m, str) and m][:12]
         self.devs = [m for m in mem if m not in (self.po, self.sm)]
         self.ich = kuerzel or ''
-        self.ist_po = not self.an or self.ich == self.po
-        self.ist_dev = not self.an or not self.devs or self.ich in self.devs
-        self.plant = not self.an or self.ist_po or self.ich in self.devs or (not self.devs and self.ich != self.sm)
+        # Rollen dieser Person: ohne eigenes Entwicklungsteam zählt jeder außer dem Scrum Master als Team
+        self.meine = set()
+        if self.ich and self.ich == self.po:
+            self.meine.add('po')
+        if self.ich and self.ich == self.sm:
+            self.meine.add('sm')
+        if self.ich in self.devs or (not self.devs and self.ich != self.sm):
+            self.meine.add('dev')
+        if not self.meine:
+            self.meine.add('andere')
 
+    def darf(self, aktion):
+        if not self.an:
+            return True
+        return any(r in self.meine for r in self.rechte.get(aktion, []))
 
-SCRUM_GRUND = {'po': 'Das macht der Product Owner (%s): Backlog ordnen, Akzeptanzkriterien formulieren, Ergebnis abnehmen.',
-               'dev': 'Das macht das Entwicklungsteam (%s): schätzen, in Tasks zerlegen, umsetzen.',
-               'plan': 'Sprint Planning machen Product Owner und Entwicklungsteam.',
-               'lead': 'Scrum-Rollen und Methodentreue ändern Product Owner (%s) oder Projektleitung.'}
+    def grund(self, aktion):
+        """Wer es darf, mit Namen – steht in der Ablehnung, damit die Person weiß, wen sie fragen kann."""
+        wer = []
+        for r in SCRUM_ROLLEN:
+            if r not in self.rechte.get(aktion, []):
+                continue
+            namen = {'po': [self.po], 'sm': [self.sm], 'dev': self.devs, 'andere': []}[r]
+            namen = [n for n in namen if n]
+            wer.append(SCRUM_NAME[r] + (' (' + ', '.join(namen) + ')' if namen else ''))
+        wer.append('die Projektleitung')
+        return '%s dürfen: %s.' % (SCRUM_GRUND[aktion], ', '.join(wer))
 
 
 def _scrum(cur, user, typ, oid, p, daten, alt, hat_alt):
-    """Rechte nach Scrum-Rolle (REQ-SCRUM-014): PO formuliert Akzeptanzkriterien, nimmt ab, setzt das Produktziel;
-    das Entwicklungsteam schätzt und zerlegt Stories in Tasks; Sprint Planning (in den Sprint holen, Sprint starten) PO + Team."""
+    """Rechte nach Scrum-Rolle (REQ-SCRUM-014): welche Rolle welche Aktion darf, steht in der Rechtetabelle des Projekts
+    (scrum.rechte; fehlt sie: Vorgabe Lehrbuch). Die Projektleitung darf immer alles. Ohne Product Owner gibt es keine Einschränkung."""
     if typ not in ('task', 'st_done', 'proj'):
         return None
-    r = ScrumRollen(p.daten, user.get('kuerzel'))
-    if not r.an:
-        return None
-    po = lambda: SCRUM_GRUND['po'] % r.po
-    dev = lambda: SCRUM_GRUND['dev'] % (', '.join(r.devs) or '–')
     a = alt if isinstance(alt, dict) else {}
     n = daten if isinstance(daten, dict) else {}
 
     if typ == 'proj':
-        if not hat_alt or not n:
-            return None
         sa = a.get('scrum') if isinstance(a.get('scrum'), dict) else {}
         sn = n.get('scrum') if isinstance(n.get('scrum'), dict) else {}
-        if (sa.get('rollen') != sn.get('rollen') or a.get('tiefe') != n.get('tiefe')) and not (r.ist_po or p.leitung):
-            return SCRUM_GRUND['lead'] % r.po
-        if (sa.get('ziel') or '') != (sn.get('ziel') or '') and not r.ist_po:
-            return po()
-        if len(sn.get('sprints') or []) > len(sa.get('sprints') or []) and not r.plant:
-            return SCRUM_GRUND['plan']
+        if sn.get('rechte') != sa.get('rechte'):
+            fehler = scrum_rechte_fehler(sn.get('rechte'))
+            if fehler:
+                return fehler
+    r = ScrumRollen(p.daten, user.get('kuerzel'))
+    if not r.an or p.leitung:
+        return None
+    nein = lambda aktion: r.grund(aktion)
+
+    if typ == 'proj':
+        if not hat_alt or not n:
+            return None
+        if (sa.get('rollen') != sn.get('rollen') or sa.get('rechte') != sn.get('rechte') or a.get('tiefe') != n.get('tiefe')) and not r.darf('rollen'):
+            return nein('rollen')
+        if (sa.get('ziel') or '') != (sn.get('ziel') or '') and not r.darf('ziel'):
+            return nein('ziel')
+        alt_sp = {z.get('id'): z for z in (sa.get('sprints') or []) if isinstance(z, dict)}
+        for z in sn.get('sprints') or []:
+            if not isinstance(z, dict) or z.get('id') not in alt_sp:
+                continue
+            vor = alt_sp[z.get('id')]
+            if (vor.get('ziel') or '') != (z.get('ziel') or '') and not r.darf('ziel'):
+                return nein('ziel')
+            if vor.get('status') == 'laufend' and z.get('status') == 'abgeschlossen' and not r.darf('beenden'):
+                return nein('beenden')
+        if len(sn.get('sprints') or []) > len(sa.get('sprints') or []) and not r.darf('planen'):
+            return nein('planen')
         return None
 
     if typ == 'st_done':
@@ -158,29 +230,33 @@ def _scrum(cur, user, typ, oid, p, daten, alt, hat_alt):
         if not isinstance(task, dict):
             return None
         if task.get('usOf'):
-            return None if r.ist_dev else dev()
-        if task.get('sprint') and daten is True and not r.ist_po:
-            return po()
+            return None if r.darf('tasks') else nein('tasks')
+        if task.get('sprint') and daten is True and not r.darf('abnehmen'):
+            return nein('abnehmen')
         return None
 
-    # Aufgaben: Tasks einer Story (usOf) gehören dem Entwicklungsteam
+    # Aufgaben: Tasks einer Story (usOf)
     t = n or a
     if t.get('usOf'):
         neu_oder_weg = not hat_alt or daten is None
-        if (neu_oder_weg or a.get('owner') != n.get('owner')) and not r.ist_dev:
-            return dev()
+        if (neu_oder_weg or a.get('owner') != n.get('owner')) and not r.darf('tasks'):
+            return nein('tasks')
         return None
-    if daten is not None and (a.get('ak') or []) != (n.get('ak') or []) and not r.ist_po:
-        return po()
-    # Backlog-Reihenfolge: nur der PO; erlaubt bleibt der erste Rang (Umstellung auf Scrum) und „zurück aus dem Sprint“
+    # Stories anlegen, umbenennen (Titel, Beschreibung), löschen
+    if t.get('us') and not r.darf('story'):
+        if daten is None or not hat_alt or (a.get('title') != n.get('title') or (a.get('desc') or '') != (n.get('desc') or '')):
+            return nein('story')
+    if daten is not None and (a.get('ak') or []) != (n.get('ak') or []) and not r.darf('ak'):
+        return nein('ak')
+    # Backlog-Reihenfolge; erlaubt bleibt der erste Rang (Umstellung auf Scrum) und „zurück aus dem Sprint“
     rk_a, rk_n = a.get('rank'), n.get('rank')
     if (hat_alt and daten is not None and isinstance(rk_a, (int, float)) and rk_a != rk_n
-            and not (a.get('sprint') and not n.get('sprint')) and not r.ist_po):
-        return po()
-    if hat_alt and daten is not None and a.get('sp') != n.get('sp') and not r.ist_dev:
-        return dev()
-    if hat_alt and not a.get('sprint') and n.get('sprint') and not r.plant:
-        return SCRUM_GRUND['plan']
+            and not (a.get('sprint') and not n.get('sprint')) and not r.darf('ordnen')):
+        return nein('ordnen')
+    if hat_alt and daten is not None and a.get('sp') != n.get('sp') and not r.darf('schaetzen'):
+        return nein('schaetzen')
+    if hat_alt and not a.get('sprint') and n.get('sprint') and not r.darf('planen'):
+        return nein('planen')
     return None
 
 

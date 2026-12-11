@@ -406,6 +406,64 @@ function ecScSprints(u) {
   if (u.scrum) return (u.scrum.sprints || []).map(sp => ({ id: sp.id, sc: true, name: 'Sprint ' + sp.nr, start: sp.start, end: sp.end, desc: sp.ziel || '', status: sp.status }));
   return (u.tree || []).filter(n => n.type === 'phase').slice().sort((a, b) => (a.start < b.start ? -1 : 1));
 }
+// ---------- Rechte nach Rolle (REQ-SCRUM-014) ----------
+// u.scrum.rechte = { aktion: ['po'|'sm'|'dev'|'andere', …] }; fehlt sie, gilt „Lehrbuch“. Die Projektleitung steht nie darin: sie darf immer alles.
+// Dieselbe Logik wie server/regeln.py (ScrumRollen): Die Tabelle gilt, sobald ein Product Owner eingetragen ist UND (Tabelle gespeichert ODER Methodentreue > 75 %).
+const EC_SC_AKT = [['ordnen', 'Backlog ordnen', 'ordnen'], ['story', 'Stories anlegen und bearbeiten', 'Stories pflegen'], ['ak', 'Akzeptanzkriterien pflegen', 'Akzeptanzkriterien'], ['schaetzen', 'Story Points schätzen', 'schätzen'],
+  ['tasks', 'Stories in Tasks zerlegen, Tasks übernehmen', 'Tasks'], ['planen', 'Story in den Sprint holen, Sprint anlegen und starten', 'Sprint planen'], ['ziel', 'Produkt- und Sprintziel setzen', 'Ziele setzen'],
+  ['abnehmen', 'Abnehmen (Done)', 'abnehmen'], ['beenden', 'Sprint beenden (Review)', 'Sprint beenden'], ['rollen', 'Rollen und Rechte ändern', 'Rechte ändern']];
+const EC_SC_ROL = [['po', 'Product Owner'], ['sm', 'Scrum Master'], ['dev', 'Entwicklungsteam'], ['andere', 'Übrige Mitglieder']];
+const EC_SC_LEHRBUCH = { ordnen: ['po'], story: ['po', 'dev'], ak: ['po'], schaetzen: ['dev'], tasks: ['dev'], planen: ['po', 'dev'], ziel: ['po'], abnehmen: ['po'], beenden: ['po', 'sm'], rollen: ['po'] };
+const EC_SC_GRUND = { ordnen: 'Das Product Backlog ordnen', story: 'Stories anlegen und bearbeiten', ak: 'Akzeptanzkriterien pflegen', schaetzen: 'Story Points schätzen', tasks: 'Stories in Tasks zerlegen und Tasks übernehmen',
+  planen: 'Sprint Planning (Story in den Sprint holen, Sprint anlegen und starten)', ziel: 'Produkt- und Sprintziel setzen', abnehmen: 'Abnehmen (Done)', beenden: 'Den Sprint beenden (Review)', rollen: 'Scrum-Rollen, Rechte und Methodentreue ändern' };
+function ecScRechteOK(r) { return !!r && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).every(k => EC_SC_AKT.some(a => a[0] === k) && Array.isArray(r[k]) && r[k].every(x => EC_SC_ROL.some(q => q[0] === x))); }
+function ecScTab(sc) { const t = {}; EC_SC_AKT.forEach(([k]) => { t[k] = EC_SC_LEHRBUCH[k].slice(); }); if (sc && ecScRechteOK(sc.rechte)) Object.keys(sc.rechte).forEach(k => { t[k] = sc.rechte[k].slice(); }); return t; }
+function ecScLocker() { const t = {}; EC_SC_AKT.forEach(([k]) => { t[k] = EC_SC_ROL.map(q => q[0]); }); return t; }
+function ecScLeitung(u, kz) { if (!u || !u.key) return false; return kz === 'Du' ? ecArbLeitung(u.key) : (PL_OF[u.key] || 'Du') === kz; }
+// u = Projekt (oder Plan-Element als Projekt verkleidet: scrum, tiefe, members); kz = 'Du' oder Kürzel
+function ecScCtx(u, kz) {
+  const sc = (u && u.scrum) || {}, ro = sc.rollen || {}, po = ro.po || '', sm = ro.sm || '', mem = ((u && u.members) || ['Du']).filter(m => typeof m === 'string' && m).slice(0, 12), devs = mem.filter(m => m !== po && m !== sm);
+  const expl = ecScRechteOK(sc.rechte), tie = ecTiefe(u), meine = [];
+  if (kz && kz === po) meine.push('po');
+  if (kz && kz === sm) meine.push('sm');
+  if (devs.includes(kz) || (!devs.length && kz !== sm)) meine.push('dev');
+  if (!meine.length) meine.push('andere');
+  return { po, sm, devs, expl, tab: ecScTab(sc), an: !!po && (expl || tie > 75), meine, lead: ecScLeitung(u, kz) };
+}
+function ecScDarf(u, kz, aktion) { const c = ecScCtx(u, kz); if (!c.an || c.lead) return true; return (c.tab[aktion] || []).some(r => c.meine.includes(r)); }
+// „Das dürfen: …“ – nennt Rollen und Personen, damit klar ist, wen man fragen kann
+function ecScGrund(u, aktion) {
+  const c = ecScCtx(u, 'Du'), nm = m => (m === 'Du' ? 'du' : m), wer = [];
+  EC_SC_ROL.forEach(([r, l]) => { if (!(c.tab[aktion] || []).includes(r)) return; const n = ({ po: [c.po], sm: [c.sm], dev: c.devs, andere: [] })[r].filter(Boolean).map(nm); wer.push(l + (n.length ? ' (' + n.join(', ') + ')' : '')); });
+  wer.push('die Projektleitung');
+  return EC_SC_GRUND[aktion] + ' dürfen: ' + wer.join(', ') + '.';
+}
+// Tabelle „Rechte nach Rolle“: Zeilen = Aktionen, Spalten = Rollen (Projektleitung fest ✓); schmal als Karte je Rolle. Bearbeiten nur mit dem Recht „Rollen und Rechte ändern“.
+function ecScRechteUI(app, uu, t, accent, save, wer, hybrid, openSettings) {
+  const c = ecScCtx(uu, 'Du'), edit = ecScDarf(uu, 'Du', 'rollen'), tab = c.tab, nm = m => (m === 'Du' ? 'du' : m), key = hybrid ? 'scMsg' : 'setMsg';
+  const names = { po: c.po ? nm(c.po) : 'noch niemand', sm: c.sm ? nm(c.sm) : 'noch niemand', dev: c.devs.map(nm).join(', ') || 'alle außer dem Scrum Master', andere: 'alle übrigen Mitglieder' };
+  const order = EC_SC_ROL.map(q => q[0]);
+  const speichern = (neu, m) => save(x => { if (neu === null) delete x.scrum.rechte; else x.scrum.rechte = neu; return x; }, { [key]: m });
+  const sperre = () => app.setState({ [key]: ecScGrund(uu, 'rollen') + ' Du kannst die Tabelle nur lesen.' });
+  const kopie = () => { const k = {}; EC_SC_AKT.forEach(([a]) => { k[a] = tab[a].slice(); }); return k; };
+  const zelle = (aktion, label, rolle) => { const on = tab[aktion].includes(rolle), rl = EC_SC_ROL.find(q => q[0] === rolle)[1];
+    return { aria: rl + ': ' + label, pressed: on ? 'true' : 'false', mark: on ? '✓' : '', bg: on ? t.soft : t.surface, bd: on ? accent : t.strong, dis: edit ? 'false' : 'true', op: edit ? '1' : '0.7',
+      go: () => { if (!edit) return sperre(); const next = on ? tab[aktion].filter(r => r !== rolle) : tab[aktion].concat([rolle]), k = kopie(); k[aktion] = order.filter(r => next.includes(r));
+        speichern(k, rl + (on ? ' darf nicht mehr: ' : ' darf jetzt: ') + label + '.'); } }; };
+  const fest = (label) => ({ aria: 'Projektleitung: ' + label + ' (immer erlaubt)', pressed: 'true', mark: '✓', bg: t.surface2, bd: t.border, dis: 'true', op: '0.8', go: () => app.setState({ [key]: 'Die Projektleitung darf immer alles. Das lässt sich nicht abschalten.' }) });
+  const rows = EC_SC_AKT.map(([a, l]) => ({ label: l, cells: [zelle(a, l, 'po'), zelle(a, l, 'sm'), zelle(a, l, 'dev'), fest(l), zelle(a, l, 'andere')] }));
+  const cols = [['po', 'Product Owner'], ['sm', 'Scrum Master'], ['dev', 'Entwicklungs­team'], [null, 'Projektleitung'], ['andere', 'Übrige Mitglieder']].map(([r, l]) => ({ label: l, sub: r ? names[r] : 'immer alles' }));
+  const cards = cols.map((col, ci) => ({ label: col.label.replace('­', ''), sub: col.sub, items: rows.map(r => Object.assign({ label: r.label }, r.cells[ci])) }));
+  const gilt = c.an ? 'Die Tabelle gilt jetzt.' : (!c.po ? 'Die Tabelle gilt, sobald ein Product Owner eingetragen ist (Planung › Scrum Team).' : 'Ohne eigene Tabelle gilt Lehrbuch erst ab Methodentreue über 75 %. Sobald du hier etwas änderst, gilt die Tabelle sofort.');
+  const vorgabe = (lbl, aria, neu, m) => ({ label: lbl, aria, go: () => (edit ? speichern(neu, m) : sperre()), dis: edit ? 'false' : 'true', op: edit ? '1' : '0.6' });
+  return { has: true, hybrid: !!hybrid, showHere: !!hybrid, showLink: !hybrid, canEdit: edit, cols, rows, cards, gilt,
+    intro: wer + ': Wer darf was? ' + (hybrid ? 'Hat dieses Element keine eigene Tabelle, gilt die des Projekts, sonst Lehrbuch. ' : '') + 'Die Projektleitung darf immer alles.',
+    hint: edit ? '' : ecScGrund(uu, 'rollen') + ' Du kannst die Tabelle nur lesen.', hasHint: !edit,
+    presets: [vorgabe('Lehrbuch', 'Vorgabe Lehrbuch übernehmen', Object.fromEntries(EC_SC_AKT.map(([a]) => [a, EC_SC_LEHRBUCH[a].slice()])), 'Vorgabe Lehrbuch übernommen.'),
+      vorgabe('Locker', 'Vorgabe Locker übernehmen: alle dürfen alles', ecScLocker(), 'Vorgabe Locker übernommen: alle Mitglieder dürfen alles.'),
+      vorgabe('Zurücksetzen', 'Zurücksetzen auf Lehrbuch', null, 'Zurückgesetzt: Es gilt wieder Lehrbuch' + (hybrid ? ' (oder die Tabelle des Projekts).' : '.'))],
+    openSettings, openLabel: 'Rechte nach Rolle: Projekteinstellungen › Vorgehensmodell' };
+}
 function ecSaveU(app, key, fn, extra) {
   app.setState(Object.assign({ uprojs: (app.state.uprojs || []).map(x => (x.key === key ? fn(Object.assign({}, x, { scrum: Object.assign({}, x.scrum || ecScDefault()) })) : x)) }, extra || {}));
 }
@@ -490,6 +548,8 @@ function ecArbOpen(app, pk, nid) { const a = ecArbOf(NODE[nid]), s = app.state;
   app.openProject(pk); app.setState({ ptab: 'planung', upArb: null, upPlanV: Object.assign({}, app.state.upPlanV, { [pk]: 'gantt' }), pnExp: Object.assign({}, app.state.pnExp, { [nid]: true }) }); }
 // ---------- Methodentreue: eingestellt in Projekteinstellungen › Vorgehensmodell oder beim Anlegen, in der Planung nur angezeigt ----------
 function ecTieEdit(app) { app.setState({ panel: { kind: 'settings', id: 'settings', from: 'projekt' }, setSub: 'modell', setMsg: '' }); }
+function ecRechteFor(app, pk, t, accent) { const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u || u.hybrid || !/Scrum/.test(u.model || '')) return null;
+  try { const r = ecScrum2(app, pk, t, accent); return r && r.rechte ? Object.assign({}, r.rechte, { openSettings: null }) : null; } catch (e) { return null; } }
 function ecTieFor(app, pk, t, accent) { const u = (app.state.uprojs || []).find(x => x.key === pk), m = (u && u.model) || ''; if (!u) return null;
   const f = /Scrum/.test(m) ? ecScrum2 : (/V-Modell/.test(m) ? ecVxt : (/Wasserfall/.test(m) ? ecWf : (/Kanban/.test(m) ? ecKb : (/Liste/.test(m) ? ecLst : null))));
   try { const r = f ? f(app, pk, t, accent) : null; if (!(r && r.tie && r.tie.set)) return null; const L = ecScLevel(+r.tie.val || 50);
@@ -500,7 +560,8 @@ function ecInNode(x, nid) { if (!x) return false; const n = NODE[nid]; if (n && 
 function ecScrum2(app, key, t, accent, nid) {
   const s = app.state, U0 = (s.uprojs || []).find(x => x.key === key); if (!U0) return { none: true };
   const EN = nid ? NODE[nid] : null; if (nid && !EN) return { none: true };
-  const u = EN ? Object.assign({}, U0, { scrum: EN.scrum, tiefe: EN.tiefe || U0.tiefe, tree: [] }) : U0;
+  // Hybrid: hat das Element eine eigene Rechtetabelle, gilt sie; sonst die des Projekts, sonst Lehrbuch
+  const u = EN ? Object.assign({}, U0, { scrum: EN.scrum && !ecScRechteOK(EN.scrum.rechte) && U0.scrum && ecScRechteOK(U0.scrum.rechte) ? Object.assign({}, EN.scrum, { rechte: U0.scrum.rechte }) : EN.scrum, tiefe: EN.tiefe || U0.tiefe, tree: [] }) : U0;
   const inEl = x => !EN || ecInNode(x, nid);
   const save = (fn, extra) => { if (!EN) return ecSaveU(app, key, fn, extra);
     const x = fn({ scrum: Object.assign({}, EN.scrum || ecScDefault()), tiefe: EN.tiefe || U0.tiefe }); EN.scrum = x.scrum; if (x.tiefe) EN.tiefe = x.tiefe;
@@ -514,20 +575,22 @@ function ecScrum2(app, key, t, accent, nid) {
   // ---------- Methodentreue ----------
   const LV = [[1, 'Leicht', 'Product Backlog und Sprints mit Board.'], [2, 'Mittel', '+ Sprintziel, Story Points, Velocity.'], [3, 'Fortgeschritten', '+ Produktziel, Burndown, Daily, Review und Retrospektive, Definition of Done.'], [4, 'Lehrbuch', '+ Rollen (PO, SM, Developers), User-Story-Format Pflicht, nur geschätzte Stories im Sprint, Done erst nach abgehakter DoD, feste Timebox.']];
   const tie = { edit: () => ecTieEdit(app), val: String(tiefe), pct: tiefe + ' %', level: LV[F.L - 1][1], desc: LV.filter(l => l[0] <= F.L).map(l => l[2]).join(' '),
-    set: e => { if (rDeny(RR.lead, 'lead')) return; const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); },
+    set: e => { if (rDeny(RR.rollen, 'rollen')) return; const v = Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)); save(x => Object.assign(x, { tiefe: v })); },
     marks: LV.map(([l, n]) => ({ label: n, fw: l === F.L ? '700' : '500', fg: l <= F.L ? t.text : t.muted })), open: !!s.scTie, toggle: () => app.setState({ scTie: !app.state.scTie }), btn: s.scTie ? 'Weniger' : 'Was ist aktiv?' };
   // ---------- Product Backlog ----------
   const rkOf = x => (typeof x.rank === 'number' ? x.rank : 1e9);
   const bl = all.filter(x => !x.usOf && !x.sprint && !done(x)).sort((a, b) => (rkOf(a) - rkOf(b)) || (a.title < b.title ? -1 : 1));
   // „oben im Backlog“: Rang vor dem ersten Eintrag – die übrige Reihenfolge (Sache des PO) bleibt unangetastet
   const topRank = () => Math.min(1, ...bl.map(rkOf).filter(v => v < 1e9)) - 1;
-  // Rechte nach Scrum-Rolle (sobald ein Product Owner eingetragen ist): PO ordnet und nimmt ab, Entwicklungsteam schätzt und zerlegt, Planning: PO + Team
-  const rlo = sc.rollen || {}, rPo = rlo.po || '', rSm = rlo.sm || '', rMem = (u.members || ['Du']).slice(0, 12), rDevs = rMem.filter(m => m && m !== rPo && m !== rSm);
-  const rOn = F.roles && !!rPo, rNm = m => (m === 'Du' ? 'du' : m), meDev = !rDevs.length || rDevs.includes('Du'), mePo = rPo === 'Du', meSm = rSm === 'Du';
-  const rMy = !rOn ? '' : [mePo ? 'Product Owner' : '', meSm ? 'Scrum Master' : '', rDevs.includes('Du') || (!rDevs.length && !mePo && !meSm) ? 'Entwicklungsteam' : ''].filter(Boolean).join(' und ') || 'Stakeholder (nur lesen)';
-  const RR = { po: !rOn || mePo, dev: !rOn || meDev, plan: !rOn || mePo || rDevs.includes('Du') || (!rDevs.length && !meSm), lead: !rOn || mePo || (PL_OF[key] || 'Du') === 'Du' };
-  const rDeny = (ok, k) => { if (ok) return false; msg(({ po: 'Das macht der Product Owner (' + rNm(rPo) + '): Backlog ordnen, Akzeptanzkriterien formulieren, Ergebnis abnehmen.', dev: 'Das macht das Entwicklungsteam (' + (rDevs.map(rNm).join(', ') || '–') + '): schätzen, in Tasks zerlegen, umsetzen.', lead: 'Scrum-Rollen und Methodentreue ändern der Product Owner (' + rNm(rPo) + ') oder die Projektleitung.', plan: 'Sprint Planning machen Product Owner und Entwicklungsteam. Als Scrum Master moderierst du es und räumst Hindernisse aus dem Weg.' })[k] + ' Deine Rolle: ' + rMy + '.'); return true; };
-  const reorder = (x, d) => { if (rDeny(RR.po, 'po')) return; const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
+  // Rechte nach Rolle (Tabelle, Vorgabe Lehrbuch; sobald ein Product Owner eingetragen ist): ecScDarf = dieselbe Logik wie der Server
+  const uu = Object.assign({}, u, { scrum: sc }), RC = ecScCtx(uu, 'Du'), rPo = RC.po, rSm = RC.sm, rDevs = RC.devs, rNm = m => (m === 'Du' ? 'du' : m);
+  const rOn = RC.an, mePo = RC.meine.includes('po'), meDev = RC.meine.includes('dev'), meSm = RC.meine.includes('sm');
+  const rMy = !rOn ? '' : (RC.lead ? ['Projektleitung'] : []).concat(RC.meine.map(r => ({ po: 'Product Owner', sm: 'Scrum Master', dev: 'Entwicklungsteam', andere: 'Übriges Mitglied' })[r])).join(' und ');
+  const RR = {}; EC_SC_AKT.forEach(([k]) => { RR[k] = ecScDarf(uu, 'Du', k); });
+  const rDeny = (ok, k) => { if (ok) return false; msg(ecScGrund(uu, k) + ' Deine Rolle: ' + rMy + '.'); return true; };
+  // Titel für gesperrte Knöpfe: nennt, wer es darf
+  const rW = k => (RR[k] ? '' : ecScGrund(uu, k)), rO = k => (RR[k] ? '1' : '0.5');
+  const reorder = (x, d) => { if (rDeny(RR.ordnen, 'ordnen')) return; const L = bl.slice(), i = L.indexOf(x), j = i + d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L.forEach((y, k) => { y.rank = k + 1; }); touch(); };
   const pick = s.scPick || {}, picked = bl.filter(x => pick[x.id]), pickedSP = picked.reduce((a, x) => a + spOf(x), 0);
   const veloL = closed.slice(-3).map(z => z.doneSP || 0), avg = veloL.length ? Math.round(veloL.reduce((a, b) => a + b, 0) / veloL.length) : null;
   const NB = s.scNew || {}, setNB = k => e => app.setState({ scNew: Object.assign({}, app.state.scNew, { [k]: e && e.target ? e.target.value : '' }) });
@@ -544,28 +607,28 @@ function ecScrum2(app, key, t, accent, nid) {
       ring: (subs.length && dn === subs.length) || (ak.length && akOk === ak.length && !subs.length) ? GR : t.border, openA: open ? 'true' : 'false',
       hint: x.sprint ? 'Entwicklungsteam: Story in Tasks zerlegen, Tasks übernehmen und abhaken. Done geht erst, wenn alle Tasks erledigt und alle Akzeptanzkriterien erfüllt sind.' : 'Im Sprint Planning zerlegt das Entwicklungsteam die Story in Tasks. Die Akzeptanzkriterien formuliert der Product Owner.',
       tasks: subs.map(y => { const d = done(y); return { title: y.title, who: y.owner === 'Team' || !y.owner ? 'noch niemand' : (y.owner === 'Du' ? 'du' : y.owner), checked: d ? 'true' : 'false', mark: d ? '✓' : '', bd: d ? GR : t.strong, strike: d ? 'line-through' : 'none',
-        toggle: () => { if (rDeny(RR.dev, 'dev')) return; app.toggleDone(y.id); touch(); }, canTake: (y.owner === 'Team' || !y.owner) && !d, take: () => { if (rDeny(RR.dev, 'dev')) return; y.owner = 'Du'; y.mine = true; touch('Du übernimmst „' + y.title + '“. Er steht jetzt auch in Meine Arbeit.'); },
-        open: () => app.openTask(y.id, 'projekt'), del: () => { if (rDeny(RR.dev, 'dev')) return; app.trashTask(y.id); touch('Task „' + y.title + '“ liegt im Papierkorb.'); } }; }),
+        toggle: () => { if (rDeny(RR.tasks, 'tasks')) return; app.toggleDone(y.id); touch(); }, canTake: (y.owner === 'Team' || !y.owner) && !d, take: () => { if (rDeny(RR.tasks, 'tasks')) return; y.owner = 'Du'; y.mine = true; touch('Du übernimmst „' + y.title + '“. Er steht jetzt auch in Meine Arbeit.'); },
+        open: () => app.openTask(y.id, 'projekt'), del: () => { if (rDeny(RR.tasks, 'tasks')) return; app.trashTask(y.id); touch('Task „' + y.title + '“ liegt im Papierkorb.'); } }; }),
       none: !subs.length, newT: s.scTk || '', setNew: e => app.setState({ scTk: val(e) }),
-      add: () => { if (rDeny(RR.dev, 'dev')) return; const v = (app.state.scTk || '').trim(); if (!v) return msg('Task kurz beschreiben, z. B. „Schnittstelle zur SPS anlegen“.');
+      add: () => { if (rDeny(RR.tasks, 'tasks')) return; const v = (app.state.scTk || '').trim(); if (!v) return msg('Task kurz beschreiben, z. B. „Schnittstelle zur SPS anlegen“.');
         const id = app.quickTask({ title: v, proj: u.name, owner: 'Du' }), y = TASK[id]; const z = x.sprint && sprints.find(q => q.id === x.sprint);
         Object.assign(y, { ms: x.ms || nid || y.ms, owner: 'Team', mine: false, usOf: x.id, sprint: null, rank: null, due: z ? z.end : '', desc: 'Task zur Story „' + x.title + '“' });
         app.setState({ scTk: '' }); touch('Task „' + v + '“ zu „' + x.title + '“ angelegt' + (z ? '' : ' (fällig, sobald die Story im Sprint ist)') + '.'); },
       aks: ak.map((a, i) => ({ text: a.t, checked: a.ok ? 'true' : 'false', mark: a.ok ? '✓' : '', bd: a.ok ? GR : t.strong,
-        go: () => { if (rDeny(RR.po, 'po')) return; x.ak = ak.map((b, k) => (k === i ? { t: b.t, ok: !b.ok } : b)); touch(); }, del: () => { if (rDeny(RR.po, 'po')) return; x.ak = ak.filter((b, k) => k !== i); touch(); } })),
+        go: () => { if (rDeny(RR.ak, 'ak')) return; x.ak = ak.map((b, k) => (k === i ? { t: b.t, ok: !b.ok } : b)); touch(); }, del: () => { if (rDeny(RR.ak, 'ak')) return; x.ak = ak.filter((b, k) => k !== i); touch(); } })),
       akNone: !ak.length, akT: s.scAk || '', setAk: e => app.setState({ scAk: val(e) }),
-      addAk: () => { if (rDeny(RR.po, 'po')) return; const v = (app.state.scAk || '').trim(); if (!v) return msg('Akzeptanzkriterium formulieren, z. B. „Drehmoment wird in Nm mit einer Nachkommastelle angezeigt“.'); x.ak = ak.concat([{ t: v, ok: false }]); app.setState({ scAk: '' }); touch(); } }; };
+      addAk: () => { if (rDeny(RR.ak, 'ak')) return; const v = (app.state.scAk || '').trim(); if (!v) return msg('Akzeptanzkriterium formulieren, z. B. „Drehmoment wird in Nm mit einer Nachkommastelle angezeigt“.'); x.ak = ak.concat([{ t: v, ok: false }]); app.setState({ scAk: '' }); touch(); } }; };
   const blItems = bl.map((x, i) => { const est = typeof x.sp === 'number', rd = isReady(x);
     return { title: x.title, nr: String(i + 1), desc: x.us ? (x.desc || '') : '', hasDesc: !!(x.us && x.desc), sp: est ? x.sp + ' SP' : '?', spBg: est ? t.surface2 : '#FFF4CE', unest: F.sp && !est,
-      chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { if (rDeny(RR.dev, 'dev')) return; x.sp = v; touch(); } })),
-      spBtn: est ? x.sp + ' SP' : '? SP', spRing: est ? t.border : '#C19C00', spNext: () => { if (rDeny(RR.dev, 'dev')) return; const i = EC_SP.indexOf(x.sp); x.sp = i < 0 ? EC_SP[0] : (i === EC_SP.length - 1 ? null : EC_SP[i + 1]); touch(); },
+      chips: EC_SP.map(v => ({ label: String(v), pressed: x.sp === v ? 'true' : 'false', ring: x.sp === v ? accent : t.border, bg: x.sp === v ? t.soft : t.surface, go: () => { if (rDeny(RR.schaetzen, 'schaetzen')) return; x.sp = v; touch(); } })),
+      spTitle: RR.schaetzen ? 'Story Points: Klick schaltet weiter (1, 2, 3, 5, 8, 13, ungeschätzt)' : rW('schaetzen'), spBtn: est ? x.sp + ' SP' : '? SP', spRing: est ? t.border : '#C19C00', spNext: () => { if (rDeny(RR.schaetzen, 'schaetzen')) return; const i = EC_SP.indexOf(x.sp); x.sp = i < 0 ? EC_SP[0] : (i === EC_SP.length - 1 ? null : EC_SP[i + 1]); touch(); },
       tb: tbox(x), dorHas: F.dor && dorL.length > 0, dorTxt: (rd ? '✓ ' : '') + 'DoR ' + dorN(x) + '/' + dorL.length, dorRing: rd ? GR : '#C19C00', dorFg: rd ? GR : '#8A6100', dorGo: () => app.setState({ scDor: app.state.scDor === x.id ? null : x.id }),
-      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (rDeny(RR.plan, 'plan')) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); if (dorPfl && !isReady(x)) return msg(notReady(x)); x.sprint = cur.id; x.due = cur.end; subDue(x);
+      toCur: cur ? 'In Sprint ' + cur.nr : '', hasCur: !!cur, pull: () => { if (!cur) return; if (rDeny(RR.planen, 'planen')) return; if (F.estReq && typeof x.sp !== 'number') return msg('Lehrbuch-Scrum: erst schätzen, dann in den Sprint holen.'); if (dorPfl && !isReady(x)) return msg(notReady(x)); x.sprint = cur.id; x.due = cur.end; subDue(x);
         save(y => { y.scrum.sprints = y.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { added: (z.added || 0) + spOf(x) }) : z)); return y; }, { rev: (app.state.rev || 0) + 1, scMsg: '„' + x.title + '“ ist jetzt in Sprint ' + cur.nr + '.' + (F.L >= 3 ? ' Achtung: Nachträgliche Einträge dürfen das Sprintziel nicht gefährden.' : '') }); },
       up: () => reorder(x, -1), down: () => reorder(x, 1), open: () => app.openTask(x.id, 'projekt'),
       picked: pick[x.id] ? 'true' : 'false', pickMark: pick[x.id] ? '✓' : '', pickBg: pick[x.id] ? t.soft : t.surface, pickRing: pick[x.id] ? accent : t.border,
-      togglePick: () => rDeny(RR.plan, 'plan') || app.setState({ scPick: Object.assign({}, app.state.scPick, { [x.id]: !pick[x.id] }) }) }; });
-  const addStory = () => { const N = app.state.scNew || {}, r = (N.r || '').trim(), z = (N.z || '').trim(), n2 = (N.n || '').trim(), tt = (N.t || '').trim();
+      togglePick: () => rDeny(RR.planen, 'planen') || app.setState({ scPick: Object.assign({}, app.state.scPick, { [x.id]: !pick[x.id] }) }) }; });
+  const addStory = () => { if (rDeny(RR.story, 'story')) return; const N = app.state.scNew || {}, r = (N.r || '').trim(), z = (N.z || '').trim(), n2 = (N.n || '').trim(), tt = (N.t || '').trim();
     let title = tt, desc = '';
     if (F.usFormat || r || z) { if (!r || !z) return msg('User Story im Format: „Als …“ und „möchte ich …“ ausfüllen' + (F.usFormat ? ' (Pflicht bei Lehrbuch-Scrum).' : '.'));
       desc = 'Als ' + r + ' möchte ich ' + z + (n2 ? ', damit ' + n2 : '') + '.'; title = tt || (z.charAt(0).toUpperCase() + z.slice(1)); }
@@ -575,7 +638,7 @@ function ecScrum2(app, key, t, accent, nid) {
     app.setState({ scNew: { sp: N.sp }, scMsg: '„' + title + '“ steht im Product Backlog (Platz ' + (bl.length + 1) + ').', rev: (app.state.rev || 0) + 1 }); };
   // ---------- Sprint Planning ----------
   const LENS = [[7, '1 Woche'], [14, '2 Wochen'], [21, '3 Wochen'], [28, '4 Wochen']], len = s.scLen || sc.len || 14;
-  const startSprint = () => { if (rDeny(RR.plan, 'plan')) return;
+  const startSprint = () => { if (rDeny(RR.planen, 'planen')) return;
     if (cur) return msg('Es läuft schon ' + 'Sprint ' + cur.nr + '. Erst abschließen, dann den nächsten planen.');
     if (!picked.length) return msg('Im Product Backlog die Einträge für den Sprint anhaken (Sprint Planning).');
     if (F.estReq && picked.some(x => typeof x.sp !== 'number')) return msg('Lehrbuch-Scrum: Alle Einträge im Sprint brauchen Story Points (Refinement).');
@@ -591,12 +654,12 @@ function ecScrum2(app, key, t, accent, nid) {
   const colOf = x => (done(x) ? 'Erledigt' : (COLS.some(c => c[0] === app.bucketOf(x)) ? app.bucketOf(x) : 'Backlog'));
   const notDone = x => { const o = subsOf(x).filter(y => !done(y)).length, a = akOf(x).filter(z => !z.ok).length;
     return o || a ? '„' + x.title + '“ ist noch nicht Done: ' + [o ? o + (o === 1 ? ' Task offen' : ' Tasks offen') : '', a ? a + (a === 1 ? ' Akzeptanzkriterium' : ' Akzeptanzkriterien') + ' nicht erfüllt' : ''].filter(Boolean).join(', ') + '. Auf der Karte „Tasks“ öffnen.' : ''; };
-  const moveTo = (x, b) => { if (b === 'Erledigt' && !done(x) && rDeny(RR.po, 'po')) return; if (b === 'Erledigt' && !done(x) && notDone(x)) return msg(notDone(x)); if (b === 'Erledigt' && F.dodCheck && !done(x)) return app.setState({ scDod: { id: x.id, ok: {} } }); app.bucketTo(x.id, b); };
+  const moveTo = (x, b) => { if (b === 'Erledigt' && !done(x) && rDeny(RR.abnehmen, 'abnehmen')) return; if (b === 'Erledigt' && !done(x) && notDone(x)) return msg(notDone(x)); if (b === 'Erledigt' && F.dodCheck && !done(x)) return app.setState({ scDod: { id: x.id, ok: {} } }); app.bucketTo(x.id, b); };
   const cols = COLS.map(([b, l], ci) => { const it = inS.filter(x => colOf(x) === b);
     return { name: l, n: String(it.length), sp: F.sp ? it.reduce((a, x) => a + spOf(x), 0) + ' SP' : '', empty: !it.length,
       items: it.map(x => ({ title: x.title, sp: F.sp && typeof x.sp === 'number' ? x.sp + ' SP' : '', hasSp: F.sp && typeof x.sp === 'number', who: x.owner === 'Team' ? 'noch niemand' : (x.owner === 'Du' ? 'du' : x.owner),
-        mine: x.owner === 'Team' && !done(x), take: () => { if (rDeny(RR.dev, 'dev')) return; x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
-        canL: ci > 0, canR: ci < COLS.length - 1, left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt'),
+        mine: x.owner === 'Team' && !done(x), take: () => { if (rDeny(RR.tasks, 'tasks')) return; x.owner = 'Du'; x.mine = true; touch('Du arbeitest an „' + x.title + '“.'); },
+        canL: ci > 0, canR: ci < COLS.length - 1, rightWhy: ci === COLS.length - 2 && !RR.abnehmen ? rW('abnehmen') : 'Weiter', rightOp: ci === COLS.length - 2 ? rO('abnehmen') : '1', left: () => moveTo(x, COLS[ci - 1][0]), right: () => moveTo(x, COLS[ci + 1][0]), open: () => app.openTask(x.id, 'projekt'),
         tb: tbox(x), drag: app.dragStart('sc:' + x.id), back: () => { x.sprint = null; x.rank = topRank(); touch('„' + x.title + '“ ist zurück im Product Backlog (oben).'); }, canBack: !done(x) })),
       over: app.dragOver('sc|' + b), drop: app.dropOn('sc|' + b, id => { const x = typeof id === 'string' && id.indexOf('sc:') === 0 ? TASK[id.slice(3)] : null; if (x && colOf(x) !== b) moveTo(x, b); }), hot: s.dragOver === 'sc|' + b ? accent : t.border }; });
   const totalSP = inS.reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0), doneNow = inS.filter(done).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0);
@@ -616,7 +679,7 @@ function ecScrum2(app, key, t, accent, nid) {
   const addDaily = h => () => { const v = (app.state.scDaily || '').trim(); if (!v) return msg('Kurz notieren: Was hat sich seit gestern bewegt, was blockiert?');
     save(x => { x.scrum.sprints = x.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { daily: (z.daily || []).concat([{ d: iso, text: v, h: !!h }]) }) : z)); return x; }, { scDaily: '', scMsg: h ? 'Hindernis festgehalten. Der Scrum Master kümmert sich darum.' : 'Daily-Notiz gespeichert.' }); };
   const E = s.scEnd || null, setE = k => e => app.setState({ scEnd: Object.assign({}, app.state.scEnd, { [k]: e && e.target ? e.target.value : '' }) });
-  const endSprint = () => { const E2 = app.state.scEnd || {};
+  const endSprint = () => { if (rDeny(RR.beenden, 'beenden')) return; const E2 = app.state.scEnd || {};
     if (F.retro && !(E2.gut || E2.besser)) return msg('Retrospektive: Was lief gut, was verbessern wir? Mindestens eins ausfüllen.');
     const open = inS.filter(x => !done(x)), dSP = inS.filter(done).reduce((a, x) => a + spOf(x), 0);
     const top = topRank(); open.forEach((x, i) => { x.sprint = null; x.rank = top - open.length + 1 + i; });
@@ -649,7 +712,7 @@ function ecScrum2(app, key, t, accent, nid) {
     pflTxt: dorPfl ? 'Pflicht: Nur Einträge mit erfüllter DoR kommen in den Sprint.' : 'Nur Hinweis: Die DoR wird angezeigt, der Sprint startet auch ohne.',
     togglePfl: () => save(x => { x.scrum.dorPflicht = !dorPfl; return x; }, { scMsg: !dorPfl ? 'Definition of Ready ist jetzt Pflicht für die Sprint-Planung.' : 'Definition of Ready ist jetzt nur ein Hinweis.' }) };
   const mem = (u.members || ['Du']).slice(0, 12), rolle = (k, lbl) => ({ label: lbl, opts: [''].concat(mem).map(m => ({ label: m || '–', pressed: (sc.rollen || {})[k] === m ? 'true' : 'false', ring: (sc.rollen || {})[k] === m ? accent : t.border, bg: (sc.rollen || {})[k] === m ? t.soft : t.surface,
-    go: () => rDeny(RR.lead, 'lead') || save(x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
+    go: () => rDeny(RR.rollen, 'rollen') || save(x => { x.scrum.rollen = Object.assign({}, x.scrum.rollen, { [k]: m }); return x; }) })) });
   const legacy = !u.scrum ? (u.tree || []).filter(n => n.type === 'phase') : [];
   const migrate = () => { const ph = legacy.slice().sort((a, b) => (a.start < b.start ? -1 : 1)), sub2 = p => { const ids = new Set([p.id]); (function w(l) { (l || []).forEach(c => { ids.add(c.id); w(c.children); }); })(p.children); return ids; };
     const out = []; let nr = 0;
@@ -661,9 +724,9 @@ function ecScrum2(app, key, t, accent, nid) {
     all.filter(x => !x.sprint).forEach((x, i) => { x.rank = i + 1; x.ms = null; });
     save(y => { y.scrum = Object.assign(ecScDefault(), { sprints: out }); y.tree = []; y.tiefe = y.tiefe || 50; return y; }, { rev: (app.state.rev || 0) + 1, scMsg: 'Umgestellt: ' + out.length + ' Sprint(s) übernommen, Phasen entfernt. Story Points bitte im Backlog schätzen.' }); };
   return {
-    none: false, F, tie, legacy: legacy.length > 0, legacyTxt: legacy.length + (legacy.length === 1 ? ' Phase' : ' Phasen') + ' („' + legacy.map(p => p.name).slice(0, 3).join('“, „') + '“)', migrate, msg: s.scMsg || '', hasMsg: !!s.scMsg,
+    none: false, F: Object.assign({}, F, { roles: F.roles || RC.expl || !!EN }), tie, legacy: legacy.length > 0, legacyTxt: legacy.length + (legacy.length === 1 ? ' Phase' : ' Phasen') + ' („' + legacy.map(p => p.name).slice(0, 3).join('“, „') + '“)', migrate, msg: s.scMsg || '', hasMsg: !!s.scMsg,
     roles: [rolle('po', 'Product Owner (ordnet das Backlog, nimmt ab)'), rolle('sm', 'Scrum Master (Prozess, beseitigt Hindernisse)')], devs: 'Developers: ' + (mem.filter(m => m !== (sc.rollen || {}).po && m !== (sc.rollen || {}).sm).join(', ') || mem.join(', ') + ' (im kleinen Team übernimmt eine Person auch eine zweite Rolle)'),
-    pgoal: sc.ziel || '', setPgoal: e => rDeny(RR.po, 'po') || save(x => { x.scrum.ziel = e && e.target ? e.target.value : ''; return x; }),
+    pgoal: sc.ziel || '', setPgoal: e => rDeny(RR.ziel, 'ziel') || save(x => { x.scrum.ziel = e && e.target ? e.target.value : ''; return x; }),
     bl: { items: blItems, none: !blItems.length, count: blItems.length + (blItems.length === 1 ? ' Eintrag' : ' Einträge'), spSum: F.sp ? blItems.length ? bl.reduce((a, x) => a + spOf(x), 0) + ' SP gesamt' + (bl.some(x => typeof x.sp !== 'number') ? ' · ' + bl.filter(x => typeof x.sp !== 'number').length + ' noch nicht geschätzt (Refinement)' : '') : '' : '',
       t: NB.t || '', r: NB.r || '', z: NB.z || '', n: NB.n || '', setT: setNB('t'), setR: setNB('r'), setZ: setNB('z'), setN: setNB('n'), add: addStory,
       spNew: EC_SP.map(v => ({ label: String(v), pressed: String(NB.sp) === String(v) ? 'true' : 'false', ring: String(NB.sp) === String(v) ? accent : t.border, bg: String(NB.sp) === String(v) ? t.soft : t.surface, go: () => app.setState({ scNew: Object.assign({}, app.state.scNew, { sp: String(NB.sp) === String(v) ? null : v }) }) })) },
@@ -677,8 +740,10 @@ function ecScrum2(app, key, t, accent, nid) {
       endOpen: !!E, endBtn: () => app.setState({ scEnd: E ? null : {} }), review: (E || {}).review || '', gut: (E || {}).gut || '', besser: (E || {}).besser || '', mass: (E || {}).mass || '',
       setReview: setE('review'), setGut: setE('gut'), setBesser: setE('besser'), setMass: setE('mass'), end: endSprint, openN: String(inS.filter(x => !done(x)).length) },
     dodQ, hasDodQ: !!dodQ, velo, dod, dor, dorQ, hasDorQ: !!dorQ,
-    rr: { on: rOn, my: 'Deine Rolle: ' + rMy, what: !rOn ? '' : [mePo ? 'Du ordnest das Backlog, formulierst Akzeptanzkriterien und nimmst ab.' : 'Backlog und Abnahme: ' + rNm(rPo) + '.', meDev ? 'Du schätzt, zerlegst Stories in Tasks und setzt um.' : 'Schätzen und Tasks: ' + (rDevs.map(rNm).join(', ') || '–') + '.', meSm ? 'Du moderierst Daily, Review und Retro und räumst Hindernisse aus dem Weg.' : ''].filter(Boolean).join(' '),
-      ordOp: RR.po ? '1' : '0.4', devOp: RR.dev ? '1' : '0.5', planOp: RR.plan ? '1' : '0.5' }
+    rr: { on: rOn, my: 'Deine Rolle: ' + rMy + ' ·', what: !rOn ? '' : 'du darfst ' + (EC_SC_AKT.every(([k]) => RR[k]) ? 'alles.' : (EC_SC_AKT.filter(([k]) => RR[k]).map(q => q[2]).join(', ') || 'nur lesen') + '.'),
+      ordOp: rO('ordnen'), devOp: rO('schaetzen'), planOp: rO('planen'), endOp: rO('beenden'), storyOp: rO('story'), tasksOp: rO('tasks'), akOp: rO('ak'), zielOp: rO('ziel'),
+      ordWhy: rW('ordnen'), devWhy: rW('schaetzen'), planWhy: rW('planen'), endWhy: rW('beenden'), storyWhy: rW('story'), tasksWhy: rW('tasks'), akWhy: rW('ak'), zielWhy: rW('ziel') },
+    rechte: ecScRechteUI(app, uu, t, accent, save, EN ? 'Dieses Scrum-Element' : 'Dieses Projekt', !!EN, () => ecTieEdit(app))
   };
 }
 

@@ -18,7 +18,7 @@
     const spiral = upv.isSpirale && typeof ecSpiralUI === 'function' ? ecSpiralUI(this, s.proj, arbS ? arbS.id : null, t, accent) : { none: true, hasCyc: false, segs: [], btns: [], labs: [], cycles: [], title: '', sub: '', intro: '', canAdd: false, add: () => {}, addLabel: '', cur: '' };
     const wfx = upv.isWfAny && typeof ecWf === 'function' ? ecWf(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, phases: [], doks: [], bl: { rows: [] } };
     const vx = upv.isVxAny && typeof ecVxt === 'function' ? ecVxt(this, s.proj, t, accent) : { none: true, F: {}, tie: {}, prod: {}, dp: {}, rollen: {}, tail: {} };
-    const sc2 = upv.isScrumAny && typeof ecScrum2 === 'function' ? ecScrum2(this, s.proj, t, accent, arbN ? arbN.id : undefined) : { none: true, F: {}, tie: {}, bl: {}, plan: {}, sp: { bd: {} }, velo: {}, dod: {} };
+    const sc2 = upv.isScrumAny && typeof ecScrum2 === 'function' ? ecScrum2(this, s.proj, t, accent, arbN ? arbN.id : undefined) : { none: true, F: {}, tie: {}, bl: {}, plan: {}, sp: { bd: {} }, velo: {}, dod: {}, rr: {}, rechte: {} };
     const scr = upv.isScrum && typeof ecScrum === 'function' ? ecScrum(this, s.proj, t, accent) : { none: true, sprints: [], cols: [], hasCur: false, curName: '', backlog: '' };
     pt.placeholder = false;
     const pjPlaceholder = { title: tr.tabs[TABK.indexOf(s.ptab)] || '', main: tr.tabs[TABK.indexOf(mainTab)] };
