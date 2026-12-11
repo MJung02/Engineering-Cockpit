@@ -1327,6 +1327,76 @@ def avv_seite():
     return HTMLResponse(recht.seite('avv'), headers={'Cache-Control': 'no-cache'})
 
 
+@app.get('/preise', response_class=HTMLResponse)
+def preise_seite():
+    """Öffentliche Preisübersicht (ohne Anmeldung). Werte aus abo.py, damit sie mit den Tarifen übereinstimmen."""
+    g, e, MB = abo.GRENZEN, abo.EURO, abo.MB
+
+    def sp(s):
+        # Anzeige in dezimalen GB wie in den Tarifen (5000 MB = 5 GB, 10000 MB = 10 GB); unter 1 GB in MB.
+        b = g[s]['speicher']
+        return '%d GB' % (b // (1000 * MB)) if b >= 1000 * MB else '%d MB' % (b // MB)
+
+    tarife = [
+        {'name': 'Free', 'preis': '0 €', 'zusatz': 'dauerhaft kostenlos', 'wer': 'Zum Ausprobieren und für die Arbeit allein',
+         'punkte': ['Nur du', 'Bis zu %d eigene Projekte' % g['frei']['projekte'], sp('frei') + ' Speicher',
+                    'Kanban, Gantt, Aufgaben, Berichte', 'Ohne KI, ohne Git/API']},
+        {'name': 'Pro', 'preis': '%d €' % e['pro'], 'zusatz': 'im Monat · %d € im Jahr' % (e['pro'] * 10),
+         'wer': 'Wenn eine weitere Person mitarbeiten soll', 'hervor': True,
+         'punkte': ['1 weitere Person in deinen Projekten', 'Unbegrenzt Projekte', sp('pro') + ' Speicher',
+                    'KI-Assistent', 'Git, API-Schlüssel, Webhooks']},
+        {'name': 'Pro Plus', 'preis': '%d €' % e['proplus'], 'zusatz': 'im Monat · %d € im Jahr' % (e['proplus'] * 10),
+         'wer': 'Für ein kleines Team',
+         'punkte': ['Bis zu %d eingeladene Personen (zahlen nichts)' % g['proplus']['personen'], 'Unbegrenzt Projekte',
+                    sp('proplus') + ' Speicher', 'KI-Assistent', 'Git, API-Schlüssel, Webhooks']},
+        {'name': 'Business', 'preis': '%d €' % e['business'], 'zusatz': 'je Nutzer/Monat · %d € je Nutzer/Jahr' % (e['business'] * 10),
+         'wer': 'Für Firmen',
+         'punkte': ['Unbegrenzt Personen', 'Unbegrenzt Projekte', sp('business') + ' Speicher je Platz',
+                    'Anmeldung mit Firmenkonto (SSO)', 'Organigramm', '30 Tage kostenlos testen']},
+    ]
+    karten = ''
+    for t in tarife:
+        li = ''.join('<li>' + x + '</li>' for x in t['punkte'])
+        karten += ('<div class="karte' + (' hervor' if t.get('hervor') else '') + '">'
+                   + ('<span class="tag">Beliebt</span>' if t.get('hervor') else '')
+                   + '<h2>' + t['name'] + '</h2><p class="preis">' + t['preis'] + '</p><p class="zusatz">' + t['zusatz'] + '</p>'
+                   + '<p class="wer">' + t['wer'] + '</p><ul>' + li + '</ul></div>')
+    html = ('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<title>Preise – Engineering Cockpit</title><link rel="icon" type="image/png" href="/favicon.png">'
+            '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:960px;margin:0 auto;padding:32px 20px 64px;line-height:1.55;color:#1b1b1b}'
+            'h1{font-size:26px;margin-bottom:4px}nav{margin-bottom:24px;font-size:14px}a{color:#0F6CBD}'
+            '.intro{color:#555;margin:0 0 24px}.gitter{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}'
+            '.karte{border:1px solid #d7d7d7;border-radius:12px;padding:20px 18px;position:relative;background:#fff}'
+            '.karte.hervor{border-color:#0F6CBD;box-shadow:0 2px 12px rgba(15,108,189,.12)}'
+            '.karte h2{font-size:19px;margin:0 0 6px}.preis{font-size:28px;font-weight:700;margin:0}'
+            '.zusatz{color:#555;font-size:13px;margin:2px 0 10px}.wer{font-size:14px;margin:0 0 12px;min-height:40px}'
+            '.karte ul{list-style:none;padding:0;margin:0}.karte li{padding:4px 0 4px 22px;position:relative;font-size:14px}'
+            '.karte li::before{content:"✓";position:absolute;left:0;color:#0F6CBD;font-weight:700}'
+            '.tag{position:absolute;top:-10px;right:14px;background:#0F6CBD;color:#fff;font-size:12px;padding:2px 10px;border-radius:999px}'
+            '.hinweis{color:#555;font-size:13px;margin-top:28px}.hinweis h2{font-size:16px;color:#1b1b1b;margin-top:22px}'
+            '@media (prefers-color-scheme: dark){body{background:#1b1b1b;color:#eee}.intro,.zusatz,.hinweis{color:#bbb}'
+            '.karte{background:#242424;border-color:#3a3a3a}.hinweis h2{color:#eee}a{color:#6cb8f6}.karte li::before,.tag{color:#fff}}'
+            '</style></head><body>'
+            '<nav><a href="/">← Engineering Cockpit</a> · <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a> · <a href="/nutzungsbedingungen">Nutzungsbedingungen</a> · <a href="/avv">AVV für Firmen</a></nav>'
+            '<h1>Preise</h1>'
+            '<p class="intro">Alle Preise verstehen sich je Monat. Jahresabo = 10 Monatsbeiträge (2 Monate geschenkt). '
+            'Preise für Free, Pro und Pro Plus inklusive gesetzlicher Umsatzsteuer (Verbraucher), Business zuzüglich Umsatzsteuer (Firmen).</p>'
+            '<div class="gitter">' + karten + '</div>'
+            '<div class="hinweis">'
+            '<h2>Verkauf und Rechnung</h2>'
+            '<p>Bezahlte Tarife kaufst du bei <strong>Paddle.com Market Ltd</strong>, unserem Wiederverkäufer (Merchant of Record). '
+            'Paddle stellt die Rechnung, zieht die Zahlung ein und führt die Umsatzsteuer ab. Abrechnung im Voraus für den gewählten Zeitraum; '
+            'ein Wechsel von Tarif oder Platzzahl wird anteilig sofort verrechnet.</p>'
+            '<h2>Testphase, Kündigung und Widerruf</h2>'
+            '<p>Jede neue Firma kann <strong>Business 30 Tage kostenlos testen</strong>; danach wird nichts automatisch abgebucht. '
+            'Als Verbraucher kannst du Pro oder Pro Plus innerhalb von 14 Tagen widerrufen – Einzelheiten in den '
+            '<a href="/nutzungsbedingungen">Nutzungsbedingungen</a> (Abschnitt&nbsp;6). Läuft ein Abo aus, bleiben mit anderen geteilte '
+            'Projekte lesbar und exportierbar, aber schreibgeschützt.</p>'
+            '<p>Auf eigenen Firmenservern gelten diese Tarifgrenzen nicht.</p>'
+            '</div></body></html>')
+    return HTMLResponse(html, headers={'Cache-Control': 'public, max-age=300'})
+
+
 @app.get('/api/v1/admin/recht')
 def recht_lesen(u=Depends(admin_user)):
     return {k: {'text': recht.lesen(k), 'vorlage': recht.VORLAGEN[k]} for k in recht.SCHLUESSEL}
