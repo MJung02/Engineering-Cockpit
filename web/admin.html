@@ -70,7 +70,7 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
   function navBuild() {
     const g = [];
     if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['ki', '🧠', 'KI auf dem Server'], ['feedback', '💬', 'Rückmeldungen'], ['betrieb', '🛠', 'Betrieb und Sicherung'], ['recht', '§', 'Impressum und Datenschutz']]]);
-    if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_org', '🧭', 'Organigramm und Vertretung'], ['f_urlaub', '🏖', 'Urlaub, KI und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
+    if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_projekte', '📌', 'Projektleitung'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_org', '🧭', 'Organigramm und Vertretung'], ['f_urlaub', '🏖', 'Urlaub, KI und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
     $('nav').innerHTML = g.map(([t, items]) => '<div class="grp">' + esc(t) + '</div>' + items.map(([k, ic, l]) => '<button data-k="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + ic + '</span>' + esc(l) + '<span class="n" data-n="' + k + '" hidden></span></button>').join('')).join('');
     document.querySelectorAll('nav [data-k]').forEach(b => b.onclick = () => go(b.dataset.k));
     return g.length ? g[0][1][0][0] : null;
@@ -197,6 +197,16 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
       d.mitglieder.map(m => '<tr><td><b>' + esc(m.name) + '</b><div class="mu">' + esc(m.kuerzel) + '</div></td><td>' + esc(m.email) + '</td><td><select data-r="' + m.id + '"><option value="mitglied"' + (m.firma_rolle !== 'admin' ? ' selected' : '') + '>Mitglied</option><option value="admin"' + (m.firma_rolle === 'admin' ? ' selected' : '') + '>Firmen-Admin</option></select></td><td>' + dt(m.letzter_login) + '</td><td><button class="b d" data-x="' + m.id + '">Aus der Firma nehmen</button></td></tr>').join('') + '</tbody></table></section>';
     document.querySelectorAll('[data-r]').forEach(el => el.onchange = () => api('POST', 'firma/mitglieder/' + el.dataset.r, { firma_rolle: el.value }).then(() => say('Rolle geändert.')).catch(e => { say(e.message, 1); go(cur); }));
     document.querySelectorAll('[data-x]').forEach(el => el.onclick = () => { if (!confirm('Aus der Firma nehmen? Die Person behält ihr Konto als Privatperson.')) return; api('POST', 'firma/mitglieder/' + el.dataset.x, { entfernen: true }).then(r => { say(r.hinweis || 'Erledigt.'); go(cur); }).catch(e => say(e.message, 1)); });
+  });
+  // Projektleitung der Firmenprojekte: Firmen-Admins können sie jederzeit neu festlegen (der Server prüft: nur Projekte der eigenen Firma)
+  SEC.f_projekte = () => Promise.all([api('GET', 'firma/projekte'), firma()]).then(([ps, d]) => {
+    const akt = d.mitglieder.filter(m => m.aktiv);
+    $('main').innerHTML = '<section><h2>Projektleitung der Firmenprojekte</h2><p class="mu">Jedes Projekt hat immer eine Projektleitung. Fällt sie weg, übernimmt automatisch jemand aus dem Projekt, sonst der dienstälteste Firmen-Admin. Hier kannst du die Projektleitung jederzeit neu festlegen. Die bisherige Projektleitung wird Bearbeiter.</p>' +
+      (ps.length ? ps.map((p, i) => '<div class="fbr"><div class="t"><b>' + esc(p.name) + '</b><div class="mu">Projektleitung: ' + (p.leitung.length ? p.leitung.map(l => esc(l.name) + (l.aktiv ? '' : ' (gesperrt)')).join(', ') : 'keine') + ' · ' + p.mitglieder + ' Mitglieder</div></div>' +
+        '<select data-pl="' + i + '" aria-label="Neue Projektleitung für ' + esc(p.name) + '">' + akt.map(m => '<option value="' + m.id + '">' + esc(m.name) + '</option>').join('') + '</select><button class="b" data-pg="' + i + '">Festlegen</button></div>').join('')
+        : '<p class="mu">Noch keine Firmenprojekte.</p>') + '</section>';
+    document.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { const i = b.dataset.pg, uid = document.querySelector('[data-pl="' + i + '"]').value;
+      api('POST', 'firma/projekte/' + encodeURIComponent(ps[i].projekt) + '/leitung', { benutzer: uid }).then(r => { say(r.hinweis || 'Erledigt.'); go(cur); }).catch(e => say(e.message, 1)); });
   });
   SEC.f_einladen = () => firma().then(d => {
     $('main').innerHTML = '<section><h2>Mitarbeiter einladen</h2><p class="mu">Wer sich über den Link registriert oder ihn mit bestehendem Konto öffnet, wird Mitglied von ' + esc(d.firma.name) + '. Mit eingerichtetem Microsoft-SSO geht es auch ohne Link: Anmelden mit der Firmenadresse genügt.</p>' +

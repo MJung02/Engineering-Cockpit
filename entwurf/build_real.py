@@ -72,6 +72,7 @@ LOGIN = '''<div id="login" hidden>
     <label id="lg-ok-row" class="lg-ok"><input id="lg-ok" type="checkbox"> <span>Ich habe die <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und die <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a> gelesen und bin einverstanden.</span></label>
     <button id="lg-forgot" type="button" class="lg-link lg-left">Passwort vergessen?</button>
     <div id="lg-msg" role="alert"></div>
+    <div id="lg-sso-out" role="status" hidden></div>
     <button id="lg-go" type="submit">Weiter</button>
     <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
     <p class="lg-alt" style="font-size:12px">Mit der Anmeldung<span id="lg-via"></span> gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a href="avv" target="_blank" rel="noopener">AVV für Firmen</a> · <a href="von-jira" target="_blank" rel="noopener">Von Jira wechseln?</a> · <a class="ec-dl" href="https://engineering-cockpit.onrender.com/download" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
@@ -99,6 +100,7 @@ body{background:#FFFFFF}
 .lg-alt{margin:2px 0 0;text-align:center;font-size:14px;color:#424242}
 .lg-ok{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;text-align:left;cursor:pointer}.lg-ok input{margin-top:2px;width:16px;height:16px;flex-shrink:0}.lg-ok[hidden]{display:none}
 #lg-msg{color:#C50F1F;font-size:14px;font-weight:600}#lg-msg:empty{display:none}#lg-msg.ok{color:#0E700E}
+#lg-sso-out{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid #C2C2C2;border-radius:8px;background:#F5F5F5;font-size:13px;line-height:1.45;text-align:left}#lg-sso-out[hidden]{display:none}.lg-sso-out-t{flex:1;min-width:0;overflow-wrap:anywhere}.lg-sso-out-t a{color:#0F6CBD;font-weight:600}.lg-sso-out-x{flex:none;width:32px;height:32px;margin:-6px -6px -6px 0;border:0;border-radius:6px;background:none;color:#424242;font-size:20px;line-height:1;cursor:pointer}.lg-sso-out-x:hover{background:#E0E0E0}
 #lg-sso{display:flex;flex-direction:column;gap:10px}
 .lg-or{display:flex;align-items:center;gap:12px;color:#616161;font-size:12px;margin:10px 0 4px;text-transform:uppercase}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#D1D1D1}
 .lg-sso-btn{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border:1px solid #C2C2C2;border-radius:8px;color:#1B1B1B;background:#fff;text-decoration:none;font:inherit;box-sizing:border-box;cursor:pointer;width:100%;text-align:left}
@@ -107,7 +109,7 @@ body{background:#FFFFFF}
 .ec-priv .ec-firm-only{display:none!important}
 .ec-no-abs .ec-abs{display:none!important}
 body:not(.ec-is-admin) .ec-admin-only{display:none!important}
-@media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
+@media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sso-out{background:#292929;border-color:#5C5C5C}.lg-sso-out-t a{color:#6CB8F6}.lg-sso-out-x{color:#C8C8C8}.lg-sso-out-x:hover{background:#3A3A3A}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>'''
 CSS = CSS.replace('</style>', '.ec-l1 .ec-thead,.ec-l1 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr)!important}.ec-l1 .ec-thead>:nth-child(n+4),.ec-l1 .ec-trow>:nth-child(n+4){display:none!important}.ec-l1 .ec-tlist,.ec-l2 .ec-tlist{min-width:0!important}.ec-l2 .ec-thead,.ec-l2 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr) 150px 130px!important}.ec-l2 .ec-thead>:nth-child(5),.ec-l2 .ec-thead>:nth-child(6),.ec-l2 .ec-thead>:nth-child(7),.ec-l2 .ec-trow>:nth-child(5),.ec-l2 .ec-trow>:nth-child(6),.ec-l2 .ec-trow>:nth-child(7){display:none!important}</style>', 1)
 CSS = CSS.replace('</style>', '.ec-desktop .ec-dl{display:none!important}</style>')

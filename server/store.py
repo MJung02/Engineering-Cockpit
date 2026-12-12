@@ -136,6 +136,230 @@ def _pmem_abgleichen(cur, projekt, daten, user):
         mitglied_weg(cur, projekt, uid)
 
 
+# ---------- Projektleitung: ein Projekt hat nie keine, und die Projektleitung hat immer alle Rechte ----------
+
+LEITUNG_MELDUNG = 'Ein Projekt braucht immer eine Projektleitung. Übergib die Rolle zuerst an jemand anderen.'
+SYSTEM = {'id': 'system', 'kuerzel': 'System'}  # Absender automatischer Nachrichten
+NACHFOLGE_RANG = {'Bearbeiter': 0, 'Mitwirkender': 1, 'Leser': 2}  # Gast wird nie automatisch Projektleitung
+
+
+def projekt_firma(cur, projekt):
+    """Firma des Projekts oder None (Privatprojekt). Ein Firmenprojekt hat die Firma der Person, die es angelegt hat (Tabelle projekt_firma)."""
+    r = cur.execute('SELECT firma_id FROM projekt_firma WHERE projekt = ?', projekt).fetchone()
+    return r[0] if r else None
+
+
+def projekt_firma_setzen(cur, projekt, firma_id):
+    if firma_id:
+        cur.execute('INSERT INTO projekt_firma (projekt, firma_id) VALUES (?, ?) ON CONFLICT (projekt) DO NOTHING', projekt, firma_id)
+
+
+def projekt_firma_nachtragen():
+    """Altbestand: Projekte von Firmenpersonen bekommen ihre Firma (läuft bei jedem Start, ergänzt nur Fehlendes)."""
+    with db.tx() as cur:
+        cur.execute("""INSERT INTO projekt_firma (projekt, firma_id)
+                       SELECT o.id, b.firma_id FROM objekte o JOIN benutzer b ON b.id = COALESCE(o.ersteller, o.besitzer)
+                       WHERE o.typ = 'proj' AND o.bereich = '' AND b.firma_id IS NOT NULL
+                       ON CONFLICT (projekt) DO NOTHING""")
+        return cur.rowcount
+
+
+def ist_firmen_admin(user, firma_id):
+    return bool(firma_id) and user.get('firma_id') == firma_id and user.get('firma_rolle') == 'admin'
+
+
+def uebernehmen_darf(cur, user, pk, ersteller=None, besitzer=None, gefunden=None):
+    """Ein Projekt ohne Mitglieder übernimmt nur, wer es angelegt hat (oder bei Firmenprojekten ein Firmen-Admin derselben Firma).
+    Gibt None zurück, wenn es erlaubt ist, sonst den Grund. Existiert das Projekt auf dem Server noch gar nicht (gefunden=False),
+    ist es erlaubt: Projektschlüssel entstehen zufällig in der App, nur Mitglieder und Eingeladene kennen sie."""
+    if gefunden is None:
+        r = cur.execute("SELECT ersteller, besitzer FROM objekte WHERE typ = 'proj' AND id = ? AND bereich = '' AND geloescht = 0", pk).fetchone()
+        gefunden = bool(r)
+        ersteller, besitzer = (r[0], r[1]) if r else (None, None)
+    if not gefunden or user['id'] in (ersteller, besitzer) or ist_firmen_admin(user, projekt_firma(cur, pk)):
+        return None
+    return 'Dieses Projekt hat keine Mitglieder mehr. Übernehmen kann es nur, wer es angelegt hat' + (', oder ein Firmen-Admin.' if projekt_firma(cur, pk) else '.')
+
+
+def aktive_leitung(cur, projekt, ausser=()):
+    """Personen mit Rolle Projektleitung (Owner), deren Konto aktiv ist."""
+    return [r[0] for r in cur.execute("SELECT m.benutzer_id FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id "
+                                      "WHERE m.projekt = ? AND m.rolle = 'Owner' AND b.aktiv = 1 AND m.benutzer_id <> ALL(?)", projekt, list(ausser)).fetchall()]
+
+
+def leitung_grund(cur, projekt, daten):
+    """Prüft eine neue Mitgliederliste (pmem) VOR dem Speichern: bliebe das Projekt ohne Projektleitung, kommt der Ablehnungsgrund zurück."""
+    if not isinstance(daten, list):
+        return None
+    cur.execute('SELECT id, kuerzel, aktiv FROM benutzer')
+    bekannt = {k: (i, a) for i, k, a in cur.fetchall()}
+    soll = {}
+    for m in daten:
+        if isinstance(m, list) and m and isinstance(m[0], str) and m[0] in bekannt:
+            soll[bekannt[m[0]][0]] = (m[1] if len(m) > 1 and isinstance(m[1], str) else None, bool(bekannt[m[0]][1]))
+    if not soll:
+        return None  # _pmem_abgleichen ändert bei einer Liste ohne bekannte Personen nichts
+    return None if any(r == 'Owner' and aktiv for r, aktiv in soll.values()) else LEITUNG_MELDUNG
+
+
+def _json_objekt(cur, typ, pk):
+    row = cur.execute("SELECT daten FROM objekte WHERE typ = ? AND id = ? AND bereich = '' AND geloescht = 0", typ, pk).fetchone()
+    try:
+        return json.loads(row[0]) if row and row[0] else None
+    except ValueError:
+        return None
+
+
+def _json_schreiben(cur, typ, pk, daten):
+    ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
+    txt = json.dumps(daten, ensure_ascii=False, separators=(',', ':'))
+    cur.execute("UPDATE objekte SET daten = ?, version = ?, geaendert = jetzt_utc(), geaendert_von = NULL WHERE typ = ? AND id = ? AND bereich = ''", txt, ver, typ, pk)
+    cur.execute("INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES (?, ?, ?, 'aendern', NULL, ?)", typ, pk, ver, txt)
+
+
+def _kuerzel(cur, uid):
+    r = cur.execute('SELECT kuerzel FROM benutzer WHERE id = ?', uid).fetchone()
+    return r[0] if r else None
+
+
+def _pmem_rolle(cur, projekt, uid, rolle):
+    """Rolle einer Person in der Mitgliederliste (pmem) des Projekts setzen; fehlt sie dort, wird sie ergänzt."""
+    kz, liste = _kuerzel(cur, uid), _json_objekt(cur, 'pmem', projekt)
+    if not kz or not isinstance(liste, list):
+        return
+    gefunden = False
+    for m in liste:
+        if isinstance(m, list) and m and m[0] == kz:
+            while len(m) < 2:
+                m.append('')
+            m[1] = rolle; gefunden = True
+    if not gefunden:
+        liste.append([kz, rolle])
+    _json_schreiben(cur, 'pmem', projekt, liste)
+
+
+def pmem_entfernen(cur, projekt, uid):
+    """Person aus der Mitgliederliste (pmem) streichen (Konto gelöscht), damit die nächste Speicherung sie nicht wieder einträgt."""
+    kz, liste = _kuerzel(cur, uid), _json_objekt(cur, 'pmem', projekt)
+    if kz and isinstance(liste, list):
+        neu = [m for m in liste if not (isinstance(m, list) and m and m[0] == kz)]
+        if len(neu) != len(liste):
+            _json_schreiben(cur, 'pmem', projekt, neu)
+
+
+def rolle_setzen(cur, projekt, uid, rolle):
+    """Rolle in Tabelle UND Mitgliederliste ändern (Person wird bei Bedarf Mitglied)."""
+    if not mitglied_dazu(cur, projekt, uid, rolle):
+        cur.execute('UPDATE projekt_mitglied SET rolle = ? WHERE projekt = ? AND benutzer_id = ?', rolle[:30], projekt, uid)
+    _pmem_rolle(cur, projekt, uid, rolle)
+
+
+def _leitung_nachricht(cur, projekt, neu_uid, neu_msg, firma_id):
+    pname = projekt_name(cur, projekt)
+    neu = db.rows(cur.execute('SELECT id, kuerzel, name FROM benutzer WHERE id = ?', neu_uid))
+    if not neu:
+        return
+    neu = neu[0]
+    grund = 'weil die bisherige Projektleitung nicht mehr dabei ist.'
+    _nachricht(cur, SYSTEM, neu, 'projekt', 'Du bist jetzt Projektleitung von „' + pname + '“', 'Du bist jetzt Projektleitung von ' + pname + ', ' + grund, pname, {'proj': projekt}, neu_msg)
+    if firma_id:
+        for a in db.rows(cur.execute("SELECT id, kuerzel, name FROM benutzer WHERE firma_id = ? AND firma_rolle = 'admin' AND aktiv = 1 AND id <> ?", firma_id, neu_uid)):
+            _nachricht(cur, SYSTEM, a, 'projekt', neu['name'] + ' ist jetzt Projektleitung von „' + pname + '“',
+                       neu['name'] + ' ist jetzt Projektleitung von ' + pname + ', ' + grund + ' Du kannst das ändern.', pname, {'proj': projekt}, neu_msg)
+
+
+def _leitung_verlauf(cur, projekt, uid, art, daten=None):
+    ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
+    cur.execute("INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES ('projektleitung', ?, ?, 'aendern', NULL, ?)", projekt, ver,
+                json.dumps(dict(daten or {}, neu=uid, art=art), ensure_ascii=False))
+
+
+def _zur_leitung(cur, projekt, uid, neu_msg, art, melden=True):
+    rolle_setzen(cur, projekt, uid, 'Owner')
+    kz = _kuerzel(cur, uid)
+    p = _json_objekt(cur, 'proj', projekt)
+    if isinstance(p, dict) and kz and p.get('pl') != kz:  # die Anzeige „Projektleitung“ im Projekt folgt
+        p['pl'] = kz
+        _json_schreiben(cur, 'proj', projekt, p)
+    _leitung_verlauf(cur, projekt, uid, art)
+    if melden:
+        _leitung_nachricht(cur, projekt, uid, neu_msg, projekt_firma(cur, projekt))
+
+
+def nachfolger(cur, projekt, ausser=()):
+    """Wer Projektleitung wird, wenn sie fehlt: höchste Rolle zuerst (Bearbeiter, Mitwirkender, Leser; nie Gast), bei Gleichstand wer am längsten Mitglied ist.
+    Firmenprojekt: nur aktive Mitglieder derselben Firma, sonst der dienstälteste aktive Firmen-Admin. Privatprojekt: jedes aktive Mitglied."""
+    fid = projekt_firma(cur, projekt)
+    q = ("SELECT m.benutzer_id FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id WHERE m.projekt = ? AND b.aktiv = 1 AND b.rolle <> 'gast' "
+         "AND COALESCE(m.rolle, 'Bearbeiter') IN ('Bearbeiter', 'Mitwirkender', 'Leser') AND m.benutzer_id <> ALL(?)" + (' AND b.firma_id = ?' if fid else '')
+         + " ORDER BY CASE COALESCE(m.rolle, 'Bearbeiter') WHEN 'Bearbeiter' THEN 0 WHEN 'Mitwirkender' THEN 1 ELSE 2 END, m.seit, m.version, b.erstellt, b.id LIMIT 1")
+    r = cur.execute(q, *([projekt, list(ausser)] + ([fid] if fid else []))).fetchone()
+    if r:
+        return r[0]
+    if fid:
+        r = cur.execute("SELECT id FROM benutzer WHERE firma_id = ? AND firma_rolle = 'admin' AND aktiv = 1 AND rolle <> 'gast' AND id <> ALL(?) ORDER BY erstellt, id LIMIT 1", fid, list(ausser)).fetchone()
+        return r[0] if r else None
+    return None
+
+
+def nachfolge(cur, projekt, neu_msg, ausser=(), abstufen=()):
+    """Hat das Projekt keine aktive Projektleitung (außer den Personen in ausser), wird jemand anderes Projektleitung.
+    abstufen: Personen, die dabei Bearbeiter werden (sie bleiben Mitglied). Gibt die neue Projektleitung zurück oder None."""
+    if aktive_leitung(cur, projekt, ausser):
+        return None
+    neu = nachfolger(cur, projekt, ausser)
+    if not neu:
+        return None
+    for uid in abstufen:
+        rolle_setzen(cur, projekt, uid, 'Bearbeiter')
+    _zur_leitung(cur, projekt, neu, neu_msg, 'nachfolge')
+    return neu
+
+
+def nachfolge_fuer_konto(cur, uid, neu_msg, projekte=None):
+    """Konto gelöscht oder deaktiviert (danach aufrufen): in allen Projekten, in denen die Person Projektleitung war, für Ersatz sorgen."""
+    if projekte is None:
+        projekte = [r[0] for r in cur.execute("SELECT projekt FROM projekt_mitglied WHERE benutzer_id = ? AND rolle = 'Owner'", uid).fetchall()]
+    return [pk for pk in projekte if nachfolge(cur, pk, neu_msg)]
+
+
+def firma_verlassen(cur, uid, firma_id, neu_msg):
+    """Person verlässt die Firma (danach aufrufen): ist sie die letzte Projektleitung eines Firmenprojekts dieser Firma, folgt die Firmen-Nachfolge.
+    Sie bleibt Mitglied des Projekts, aber als Bearbeiter."""
+    pks = [r[0] for r in cur.execute("SELECT m.projekt FROM projekt_mitglied m JOIN projekt_firma f ON f.projekt = m.projekt "
+                                     "WHERE m.benutzer_id = ? AND m.rolle = 'Owner' AND f.firma_id = ?", uid, firma_id).fetchall()]
+    return [pk for pk in pks if nachfolge(cur, pk, neu_msg, ausser=(uid,), abstufen=(uid,))]
+
+
+def leitung_festlegen(cur, projekt, uid, neu_msg, bisherige_behalten=False):
+    """Firmen-Admin legt die Projektleitung eines Firmenprojekts neu fest: uid wird Projektleitung, die bisherigen werden Bearbeiter (oder bleiben)."""
+    if not bisherige_behalten:
+        for alt in aktive_leitung(cur, projekt, (uid,)) + [r[0] for r in cur.execute("SELECT m.benutzer_id FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id "
+                                                                                    "WHERE m.projekt = ? AND m.rolle = 'Owner' AND b.aktiv = 0", projekt).fetchall()]:
+            rolle_setzen(cur, projekt, alt, 'Bearbeiter')
+    _zur_leitung(cur, projekt, uid, neu_msg, 'festgelegt', melden=True)
+
+
+def leitung_reparieren():
+    """Altbestand: Projekte mit Mitgliedern, aber ohne aktive Projektleitung, bekommen nach derselben Regel eine (läuft bei jedem Start)."""
+    neu_msg, n = [], 0
+    with db.tx() as cur:
+        pks = [r[0] for r in cur.execute("SELECT DISTINCT m.projekt FROM projekt_mitglied m JOIN objekte o ON o.typ = 'proj' AND o.id = m.projekt AND o.bereich = '' AND o.geloescht = 0 "
+                                         "WHERE NOT EXISTS (SELECT 1 FROM projekt_mitglied l JOIN benutzer b ON b.id = l.benutzer_id WHERE l.projekt = m.projekt AND l.rolle = 'Owner' AND b.aktiv = 1)").fetchall()]
+        for pk in pks:
+            n += 1 if nachfolge(cur, pk, neu_msg) else 0
+    nachrichten_senden(neu_msg)
+    if n:
+        _warn('Projekte ohne Projektleitung repariert:', n)
+    return n
+
+
+def nachrichten_senden(neu_msg):
+    if neu_msg:
+        import benachrichtigung
+        benachrichtigung.neue_nachrichten(neu_msg)
+
+
 # ---------- Schreiben ----------
 
 # ---------- Zuweisung und @-Erwähnung: der Server benachrichtigt (nicht mehr der Browser) ----------
@@ -303,8 +527,8 @@ def push(user, changes):
             for pk in {p for p in (projekt, row[4] if row else None) if p}:
                 if pk in meine or (neues_projekt and pk == oid):
                     continue
-                # Altbestand: Projekt ohne Mitglieder übernimmt, wer es zuerst wieder schreibt
-                if typ == 'proj' and pk == oid and not mitglieder(cur, pk):
+                # Altbestand: Projekt ohne Mitglieder übernimmt nur, wer es angelegt hat (oder ein Firmen-Admin der Firma des Projekts)
+                if typ == 'proj' and pk == oid and not mitglieder(cur, pk) and uebernehmen_darf(cur, user, pk, row[3] if row else None, row[0] if row else None, gefunden=bool(row)) is None:
                     mitglied_dazu(cur, pk, user['id'], 'Owner'); meine.add(pk); continue
                 _warn('Änderung abgelehnt (kein Mitglied von %s): %s|%s von %s' % (pk, typ, oid[:40], user['id']))
                 ablehnen('Ohne Berechtigung: du bist kein Mitglied dieses Projekts.', typ, oid)
@@ -333,6 +557,12 @@ def push(user, changes):
                 if grund:
                     ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
                     continue
+                # Letzte Projektleitung schützen: prüfen, bevor die Mitgliederliste gespeichert wird (Objekt und Tabelle bleiben stimmig)
+                if typ == 'pmem' and not gel:
+                    grund = leitung_grund(cur, oid, daten)
+                    if grund:
+                        ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
+                        continue
                 zusammen += z
                 # Aufgaben-Kennung („RP-101“) vergibt der Server: eindeutig je Projekt, danach unveränderlich (Grundlage für Git)
                 pk_eff = projekt or (row[4] if row else None)
@@ -364,6 +594,7 @@ def push(user, changes):
                     hk.pruefen(cur, user, typ, oid, pk_eff, daten, alt, not hat_alt)
                 if neues_projekt:
                     mitglied_dazu(cur, oid, user['id'], 'Owner'); meine.add(oid)
+                    projekt_firma_setzen(cur, oid, user.get('firma_id'))
                 if typ == 'pmem' and not gel:
                     _pmem_abgleichen(cur, oid, daten, user); meine = projekte_von(cur, user['id'])
                 n += 1

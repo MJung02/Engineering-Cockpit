@@ -173,9 +173,10 @@ def anmelden(resp: Response, request: Request, body: dict = Body(...)):
 
 @app.post('/api/v1/auth/abmelden')
 def abmelden(request: Request, resp: Response):
-    auth.end_session(request.cookies.get(auth.COOKIE))
+    anbieter = auth.end_session(request.cookies.get(auth.COOKIE))
     resp.delete_cookie(auth.COOKIE, path='/')
-    return {'ok': True}
+    # Wer sich über Google, Microsoft oder Facebook angemeldet hat, bleibt dort im Browser angemeldet: die Oberfläche weist darauf hin
+    return {'ok': True, 'sso': anbieter} if anbieter in ('google', 'microsoft', 'facebook') else {'ok': True}
 
 
 @app.get('/api/v1/auth/ich')
@@ -388,7 +389,7 @@ async def sso_rueckruf(k: str, request: Request):
     except sso.SsoFehler as e:
         return _sso_fehler_redirect(e)
     u = hauptadmin_pruefen(u)
-    tok, days = auth.new_session(u['id'], bool(info.get('bleiben')))
+    tok, days = auth.new_session(u['id'], bool(info.get('bleiben')), anbieter=k)
     r = RedirectResponse('/#sso-ok' + ('=' + urllib.parse.quote(projekt) if projekt else ''), status_code=303)
     _set_cookie(r, tok, days)
     r.delete_cookie(SSO_COOKIE, path='/api/v1/auth/sso')
@@ -615,8 +616,14 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
             if meine is None:
                 if store.mitglieder(cur, pk):
                     raise HTTPException(403, 'Einladen dürfen nur die Projektleitung und Bearbeiter dieses Projekts.')
-                # Projekt gerade erst angelegt und noch nicht beim Server: wer die Einladung erstellt, ist Projektleitung
+                # Projekt ohne Mitglieder: übernehmen darf nur, wer es angelegt hat (bei Firmenprojekten auch ein Firmen-Admin der Firma).
+                # Projekt, das noch nicht beim Server ist (gerade erst angelegt, nicht synchronisiert): Der Schlüssel entsteht zufällig in der App
+                # (Zeitstempel plus Zufallsanteil) und ist nur Mitgliedern bekannt, daher wird die einladende Person Projektleitung.
+                nein = store.uebernehmen_darf(cur, u, pk)
+                if nein:
+                    raise HTTPException(403, nein)
                 store.mitglied_dazu(cur, pk, u['id'], 'Owner'); meine = 'Owner'
+                store.projekt_firma_setzen(cur, pk, u.get('firma_id'))
             if meine not in EINLADER:
                 raise HTTPException(403, 'Als ' + auth.ROLLE_NAME.get(meine, meine) + ' darfst du niemanden einladen. Das dürfen die Projektleitung und Bearbeiter.')
             if prolle == 'Owner' and meine != 'Owner':
@@ -1218,6 +1225,41 @@ def firma_sso_setzen(body: dict = Body(...), u=Depends(firma_admin)):
     return sso.speichern(body, u['firma_id'])
 
 
+def _firma_verlassen(uid, firma_id):
+    """Person hat die Firma verlassen: für Firmenprojekte, deren letzte Projektleitung sie war, greift die Firmen-Nachfolge."""
+    neu_msg = []
+    with db.tx() as cur:
+        store.firma_verlassen(cur, uid, firma_id, neu_msg)
+    store.nachrichten_senden(neu_msg)
+
+
+@app.get('/api/v1/firma/projekte')
+def firma_projekte(u=Depends(firma_admin)):
+    """Firmenprojekte der eigenen Firma mit ihrer Projektleitung (für die Verwaltung)."""
+    with db.tx() as cur:
+        out = []
+        for (pk,) in cur.execute("SELECT f.projekt FROM projekt_firma f JOIN objekte o ON o.typ = 'proj' AND o.id = f.projekt AND o.bereich = '' AND o.geloescht = 0 WHERE f.firma_id = ? ORDER BY f.projekt", u['firma_id']).fetchall():
+            leitung = db.rows(cur.execute("SELECT b.id, b.name, b.aktiv FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id WHERE m.projekt = ? AND m.rolle = 'Owner'", pk))
+            out.append({'projekt': pk, 'name': store.projekt_name(cur, pk), 'leitung': leitung, 'mitglieder': len(store.mitglieder(cur, pk))})
+    return out
+
+
+@app.post('/api/v1/firma/projekte/{pk}/leitung')
+def firma_projekt_leitung(pk: str, body: dict = Body(...), u=Depends(firma_admin)):
+    """Firmen-Admin legt die Projektleitung eines Firmenprojekts seiner Firma neu fest (jederzeit).
+    body: benutzer (Kennung, Mitglied derselben Firma), bisherigeBehalten (Standard nein: die bisherige Projektleitung wird Bearbeiter)."""
+    neu_msg = []
+    with db.tx() as cur:
+        if store.projekt_firma(cur, pk) != u['firma_id']:
+            raise HTTPException(403, 'Das ist kein Firmenprojekt deiner Firma.')
+        b = auth.find_user(uid=str(body.get('benutzer') or ''))
+        if not b or not b['aktiv'] or b.get('firma_id') != u['firma_id']:
+            raise HTTPException(400, 'Als Projektleitung kommen nur aktive Personen deiner Firma infrage.')
+        store.leitung_festlegen(cur, pk, b['id'], neu_msg, bisherige_behalten=bool(body.get('bisherigeBehalten')))
+    store.nachrichten_senden(neu_msg)
+    return {'ok': True, 'hinweis': b['name'] + ' ist jetzt Projektleitung.'}
+
+
 @app.post('/api/v1/firma/mitglieder/{uid}')
 def firma_mitglied(uid: str, body: dict = Body(...), u=Depends(firma_admin)):
     m = auth.find_user(uid=uid)
@@ -1229,6 +1271,7 @@ def firma_mitglied(uid: str, body: dict = Body(...), u=Depends(firma_admin)):
         if letzter:
             raise HTTPException(400, 'Die Firma braucht mindestens einen Admin. Bitte vorher jemand anderen zum Admin machen.')
         firmen.zuordnen(uid, None)
+        _firma_verlassen(uid, u['firma_id'])
         return {'ok': True, 'hinweis': m['name'] + ' ist jetzt Privatperson; eigene Projekte bleiben erhalten.'}
     if body.get('firma_rolle') in ('admin', 'mitglied'):
         if letzter and body['firma_rolle'] != 'admin':
@@ -1332,6 +1375,7 @@ def admin_settings_set(body: dict = Body(...), u=Depends(admin_user)):
 
 @app.post('/api/v1/admin/benutzer/{uid}')
 def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
+    neu_msg = []
     with db.tx() as cur:
         if 'rolle' in body and body['rolle'] in ('nutzer', 'gast') and uid != u['id']:
             cur.execute('UPDATE benutzer SET rolle = ? WHERE id = ?', body['rolle'], uid)
@@ -1339,10 +1383,16 @@ def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
             cur.execute('UPDATE benutzer SET aktiv = ? WHERE id = ?', 1 if body['aktiv'] else 0, uid)
             if not body['aktiv']:
                 cur.execute('DELETE FROM sitzungen WHERE benutzer_id = ?', uid)
+                store.nachfolge_fuer_konto(cur, uid, neu_msg)  # war das die letzte Projektleitung, folgt automatisch jemand anderes
+    alte_firma = (auth.find_user(uid=uid) or {}).get('firma_id')
     if 'firma_id' in body:
         if body['firma_id'] and not firmen.hole(body['firma_id']):
             raise HTTPException(404, 'Firma nicht gefunden.')
         firmen.zuordnen(uid, body['firma_id'] or None, body.get('firma_rolle') or 'mitglied')
+        if alte_firma and alte_firma != (body['firma_id'] or None):
+            with db.tx() as cur:
+                store.firma_verlassen(cur, uid, alte_firma, neu_msg)
+    store.nachrichten_senden(neu_msg)
     if body.get('passwortZuruecksetzen'):
         tmp = 'Start-' + uuid.uuid4().hex[:8] + '1'
         auth.set_password(uid, tmp)
@@ -1822,6 +1872,8 @@ def main():
     store.migrieren()
     store.projekt_zuordnen()
     store.bereiche_setzen()
+    store.projekt_firma_nachtragen()
+    store.leitung_reparieren()
     threading.Thread(target=_backup_loop, daemon=True).start()
     threading.Thread(target=_mail_loop, daemon=True).start()
     print('Engineering Cockpit', VERSION, 'läuft auf http://localhost:' + CFG['port'], '(im Netz: http://' + os.environ.get('COMPUTERNAME', 'rechner') + ':' + CFG['port'] + ')')

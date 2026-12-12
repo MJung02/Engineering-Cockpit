@@ -1016,7 +1016,7 @@ class Component extends DCLogic {
           hasSub: n === (PL_OF[pk] || 'Du') || !!isT, sub: isT ? 'ganzes Team' + (T ? ' · Leitung ' + T.lead : '') : 'Projektleitung', rowBg: ed ? t.soft : 'transparent',
           akv: ak ? ak.toLocaleString('de-DE') + ' €' : '–', akvColor: ak ? t.text : t.muted,
           editing: ed, editA: ed ? 'true' : 'false', editLabel: n + ' bearbeiten', edit: () => this.setState({ mbrEdit: ed ? null : key }),
-          roles: R5.map(r2 => chip(r === r2, () => (lastOwner && r2 !== 'Owner' ? this.setState({ mbrMsg: 'Mindestens eine Projektleitung muss bleiben. Mach zuerst jemand anderen zur Projektleitung.', mbrMsgPk: pk }) : upd({ r: r2 }, n + ' ist jetzt ' + RL(r2) + '. ' + RH[r2] + '.')), RL(r2), RH[r2])),
+          roles: R5.map(r2 => chip(r === r2, () => (lastOwner && r2 !== 'Owner' ? this.setState({ mbrMsg: 'Ein Projekt braucht immer eine Projektleitung. Übergib die Rolle zuerst an jemand anderen.', mbrMsgPk: pk }) : upd({ r: r2 }, n + ' ist jetzt ' + RL(r2) + '. ' + RH[r2] + '.')), RL(r2), RH[r2])),
           pcts: PC.map(p2 => chip((p0 || '–') === p2, () => upd({ p: p2 }, n + ': Projektanteil ' + p2 + '.'), p2)),
           akvs: AK.map(([v0, l]) => chip(ak === v0, () => this.setState({ mbrAkv: Object.assign({}, s.mbrAkv, { [pk]: Object.assign({}, akvM, { [n]: v0 }) }), mbrMsg: n + (v0 ? ' darf jetzt bis ' + l + ' freigeben.' : ' gibt nichts frei.'), mbrMsgPk: pk }), l)),
           canRemove: !lastOwner && n !== (PL_OF[pk] || 'Du'), remove: () => commit(L.filter(y => y[0] !== n), n + ' ist nicht mehr im Projekt. Offene Aufgaben von ' + n + ' bitte neu verteilen (Aufgaben › Personen).', { mbrEdit: null }) }; }) }; }

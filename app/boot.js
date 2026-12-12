@@ -169,6 +169,23 @@
     var h = a.getAttribute('href').replace(/([?&])bleiben=1(&|$)/, '$1').replace(/[?&]$/, '');
     a.setAttribute('href', cb.checked ? h + (h.indexOf('?') >= 0 ? '&' : '?') + 'bleiben=1' : h);
   }, true);
+  // Hinweis nach dem Abmelden: Wer sich mit Google, Microsoft oder Facebook angemeldet hat, ist beim Anbieter im Browser noch angemeldet
+  var SSO_ABM = {
+    google: { text: 'Du bist noch bei Google angemeldet. An einem fremden Rechner melde dich dort auch ab.', link: 'Bei Google abmelden', url: 'https://accounts.google.com/Logout' },
+    microsoft: { text: 'Du bist noch bei Microsoft angemeldet. An einem fremden Rechner melde dich dort auch ab.', link: 'Bei Microsoft abmelden', url: 'https://login.microsoftonline.com/common/oauth2/v2.0/logout' },
+    facebook: { text: 'Du bist noch bei Facebook angemeldet. An einem fremden Rechner melde dich dort auch ab.', link: 'Auf facebook.com abmelden', url: 'https://www.facebook.com/' }
+  };
+  function ssoHinweis() {
+    var box = $('lg-sso-out'), k = null;
+    try { k = sessionStorage.getItem('ec-sso-abmeldung'); sessionStorage.removeItem('ec-sso-abmeldung'); } catch (e) { k = null; }  // nur einmal zeigen
+    if (!box) return;
+    if (!k || !SSO_ABM[k]) { box.hidden = true; box.innerHTML = ''; return; }
+    var a = SSO_ABM[k];
+    box.innerHTML = '<span class="lg-sso-out-t">' + a.text + ' <a href="' + a.url + '" target="_blank" rel="noopener">' + a.link + '</a></span>'
+      + '<button type="button" class="lg-sso-out-x" aria-label="Hinweis schließen">&times;</button>';
+    box.hidden = false;
+    box.querySelector('button').onclick = function () { box.hidden = true; box.innerHTML = ''; };
+  }
   var abmeldenLaeuft = false;
   window.ecLogout = function () {
     if (abmeldenLaeuft) return; abmeldenLaeuft = true;
@@ -176,7 +193,11 @@
     var speichern = window.ecSync && ecSync.pushNow ? Promise.race([
       Promise.resolve().then(function () { return ecSync.pushNow(); }).then(function () { }, function () { gespeichert = false; }),
       new Promise(function (ok) { setTimeout(function () { gespeichert = false; ok(); }, 4000); })]) : Promise.resolve();
-    var senden = function () { return fetch('api/v1/auth/abmelden', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Fehler ' + r.status); }); };
+    var senden = function () { return fetch('api/v1/auth/abmelden', { method: 'POST', credentials: 'same-origin', cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('Fehler ' + r.status);
+      // Sitzung per Google/Microsoft/Facebook entstanden: Hinweis für die Anmeldeseite merken (nur für diesen Tab)
+      return r.json().then(function (j) { try { if (j && j.sso) sessionStorage.setItem('ec-sso-abmeldung', j.sso); else sessionStorage.removeItem('ec-sso-abmeldung'); } catch (e) { /* egal */ } }, function () { });
+    }); };
     speichern.then(function () { return senden().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(senden); }); })
       .then(function () { location.replace(location.pathname + '#abgemeldet' + (gespeichert ? '' : '=ungespeichert')); location.reload(); }, function () {
         abmeldenLaeuft = false;
@@ -198,7 +219,7 @@
 
       var ssoErr = hashVal('anmeldefehler'), ssoOk = hashVal('sso-ok');
       var abg = hashVal('abgemeldet');
-      if (abg !== null) { clearHash(); show('login', st); $('lg-msg').className = abg === 'ungespeichert' ? '' : 'ok'; $('lg-msg').textContent = abg === 'ungespeichert' ? 'Du bist abgemeldet. Die letzten Änderungen konnten vorher nicht mehr gespeichert werden – bitte nach dem Anmelden kurz prüfen.' : 'Du bist abgemeldet.'; return; }
+      if (abg !== null) { clearHash(); show('login', st); ssoHinweis(); $('lg-msg').className = abg === 'ungespeichert' ? '' : 'ok'; $('lg-msg').textContent = abg === 'ungespeichert' ? 'Du bist abgemeldet. Die letzten Änderungen konnten vorher nicht mehr gespeichert werden – bitte nach dem Anmelden kurz prüfen.' : 'Du bist abgemeldet.'; return; }
       if (ssoErr !== null) { clearHash(); show('login', st); $('lg-msg').textContent = ssoErr; return; }
       return ecSync.req('GET', 'auth/ich').then(function (r) {
         if (ssoOk !== null) { clearHash(); var pr = ssoOk ? ssoOk.split(':') : null; return start(r.benutzer, null, pr ? { projekt: { key: pr[0], rolle: pr.slice(1).join(':') || 'Bearbeiter' } } : null); }

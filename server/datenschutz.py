@@ -12,6 +12,7 @@ import uuid
 import auth
 import db
 import feedback
+import store
 from config import FILES_DIR
 
 
@@ -56,6 +57,7 @@ def loeschen(u, bestaetigung):
         raise DatenschutzFehler('Zur Bestätigung bitte genau deine E-Mail-Adresse eintragen.')
     if auth.ist_hauptadmin(u):
         raise DatenschutzFehler('Der Haupt-Admin der Plattform kann sein Konto nicht selbst löschen. Erst einen anderen Haupt-Admin festlegen.')
+    neu_msg = []  # Nachrichten über die neue Projektleitung: nach dem Speichern auch per Mail
     with db.tx() as cur:
         if u.get('firma_id') and u.get('firma_rolle') == 'admin':
             n = cur.execute("SELECT COUNT(*) FROM benutzer WHERE firma_id = ? AND firma_rolle = 'admin' AND aktiv = 1 AND id <> ?", u['firma_id'], uid).fetchone()[0]
@@ -66,6 +68,11 @@ def loeschen(u, bestaetigung):
                                             '(SELECT 1 FROM projekt_mitglied b WHERE b.projekt = a.projekt AND b.benutzer_id <> a.benutzer_id)', uid).fetchall()]
         if allein:
             cur.execute('DELETE FROM objekte WHERE projekt = ANY(?)', allein)
+        # Projekte, die bleiben: Person aus der Mitgliederliste streichen; war sie die letzte Projektleitung, folgt automatisch jemand anderes
+        bleiben = [r[0] for r in cur.execute('SELECT projekt FROM projekt_mitglied WHERE benutzer_id = ? AND projekt <> ALL(?)', uid, allein).fetchall()]
+        leitung = [r[0] for r in cur.execute("SELECT projekt FROM projekt_mitglied WHERE benutzer_id = ? AND rolle = 'Owner' AND projekt <> ALL(?)", uid, allein).fetchall()]
+        for pk in bleiben:
+            store.pmem_entfernen(cur, pk, uid)
         cur.execute('DELETE FROM projekt_mitglied WHERE benutzer_id = ?', uid)
         cur.execute('DELETE FROM objekte WHERE (privat = 1 AND besitzer = ?) OR bereich = ?', uid, 'u:' + uid)
         cur.execute("DELETE FROM objekte WHERE empfaenger = ? AND projekt IS NULL AND (typ = 'msg' OR ersteller = ? OR ersteller IS NULL)", uid, uid)
@@ -81,6 +88,8 @@ def loeschen(u, bestaetigung):
         cur.execute('UPDATE einladungen SET widerrufen = 1 WHERE erstellt_von = ?', uid)
         cur.execute("UPDATE benutzer SET name = 'Gelöschte Person', email = ?, pw_hash = ?, aktiv = 0, firma_id = NULL, firma_rolle = NULL, letzter_login = NULL WHERE id = ?",
                     'geloescht-' + uuid.uuid4().hex[:12] + '@invalid', auth.hash_pw(secrets.token_urlsafe(32) + 'A1'), uid)
+        store.nachfolge_fuer_konto(cur, uid, neu_msg, leitung)
+    store.nachrichten_senden(neu_msg)
     for fid in dat:
         try:
             os.remove(os.path.join(FILES_DIR, os.path.basename(fid)))

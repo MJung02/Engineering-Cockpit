@@ -116,13 +116,14 @@ def set_password(uid, pw):
 KURZ_STUNDEN = 12   # ohne „Angemeldet bleiben“: endet mit dem Browser, spätestens nach 12 Stunden
 
 
-def new_session(uid, bleiben=True):
-    """-> (Token, Tage für das Cookie oder None = Sitzungs-Cookie, das mit dem Browser endet)"""
+def new_session(uid, bleiben=True, anbieter=None):
+    """-> (Token, Tage für das Cookie oder None = Sitzungs-Cookie, das mit dem Browser endet).
+    anbieter: SSO-Anbieter, über den die Sitzung entstand (None = E-Mail und Passwort)."""
     tok = secrets.token_urlsafe(32)
     days = int(CFG['session_days']) if bleiben else None
     ablauf = _now() + (dt.timedelta(days=days) if bleiben else dt.timedelta(hours=KURZ_STUNDEN))
     with db.tx() as cur:
-        cur.execute('INSERT INTO sitzungen (token_hash, benutzer_id, ablauf) VALUES (?, ?, ?)', _tok_hash(tok), uid, ablauf)
+        cur.execute('INSERT INTO sitzungen (token_hash, benutzer_id, ablauf, anbieter) VALUES (?, ?, ?, ?)', _tok_hash(tok), uid, ablauf, anbieter or None)
         cur.execute('UPDATE benutzer SET letzter_login = jetzt_utc() WHERE id = ?', uid)
         cur.execute('DELETE FROM sitzungen WHERE ablauf < jetzt_utc()')
     return tok, days
@@ -138,9 +139,12 @@ def user_by_token(tok):
 
 
 def end_session(tok):
-    if tok:
-        with db.tx() as cur:
-            cur.execute('DELETE FROM sitzungen WHERE token_hash = ?', _tok_hash(tok))
+    """Beendet die Sitzung und gibt zurück, über welchen SSO-Anbieter sie entstand (oder None)."""
+    if not tok:
+        return None
+    with db.tx() as cur:
+        r = cur.execute('DELETE FROM sitzungen WHERE token_hash = ? RETURNING anbieter', _tok_hash(tok)).fetchone()
+    return r[0] if r else None
 
 
 # ---------- Einladungen ----------

@@ -121,6 +121,12 @@ SCHEMA = [
         rolle VARCHAR(30) NULL,
         version BIGINT NOT NULL,
         CONSTRAINT pk_projekt_mitglied PRIMARY KEY (projekt, benutzer_id))""",
+    # Seit wann jemand im Projekt ist (für die automatische Nachfolge der Projektleitung: wer am längsten dabei ist). Altbestand: Zeitpunkt der Migration, dann zählt die kleinere version
+    """ALTER TABLE projekt_mitglied ADD COLUMN IF NOT EXISTS seit TIMESTAMP NOT NULL DEFAULT jetzt_utc()""",
+    # Firmenprojekt: gehört zu einer Firma (Firma der Person, die es angelegt hat); ohne Eintrag = Privatprojekt. Bleibt, wenn die Person die Firma verlässt
+    """CREATE TABLE IF NOT EXISTS projekt_firma (
+        projekt VARCHAR(80) NOT NULL PRIMARY KEY,
+        firma_id VARCHAR(40) NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS einstellungen (
         schluessel VARCHAR(80) NOT NULL PRIMARY KEY,
         wert TEXT NULL)""",
@@ -168,6 +174,8 @@ SCHEMA = [
     """CREATE UNIQUE INDEX IF NOT EXISTS ix_api_schluessel_hash ON api_schluessel(hash)""",
     # Einwilligung in Datenschutzerklärung und Nutzungsbedingungen (Zeitpunkt, Nachweis nach Art. 7 Abs. 1 DSGVO)
     """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS zustimmung_am TIMESTAMP NULL""",
+    # Womit die Sitzung entstand (google, microsoft, facebook, apple; sonst NULL = E-Mail und Passwort): für den Hinweis nach dem Abmelden
+    """ALTER TABLE sitzungen ADD COLUMN IF NOT EXISTS anbieter VARCHAR(20) NULL""",
     """ALTER TABLE einladungen ADD COLUMN IF NOT EXISTS email VARCHAR(200) NULL""",
     """ALTER TABLE einladungen ADD COLUMN IF NOT EXISTS ziel VARCHAR(10) NULL""",
     """ALTER TABLE einladungen ADD COLUMN IF NOT EXISTS ziel_name VARCHAR(200) NULL""",
