@@ -58,7 +58,7 @@ NUR_ANZEIGE = set("""
     relMsg relNeu relOpen briefEdit briefF briefMsg cal calMove calMsg calPick cfm chat chatIn chatMode chatOpen chkNew ckPlanOpen cmpErr cmpOpen crMsg crNew dOptOpen
     dashMsg dayMsg daySel daySel2 delAsk depOpen descEdit drIdx drMsg drSlot drState drVar dragOver dueWhy dyKi editDash erF erMsg erOpenP erTileEdit
     erVia exAll exQ expOpen expanded fSort fbBusy fbF fbMine fbMineLoading fbMsg fbN fbOpen fbSim fbTab filter goal goal5 highlight iblOpen igMsg impDone impLast impMap impMsg impOff impProj
-    impRaw inFilter inMsg inOpen inSel inTab invF invLink invMsg invOpen invites kb kbAdd kbCols kbMsg kbOk   kmIdx kmMsg kmState ko koEf
+    impRaw inFilter inMsg inOpen inSel inTab invBusy invEm invNote invOpt invRes invSrv invSrvAll invF invLink invMsg invOpen invites kb kbAdd kbCols kbMsg kbOk   kmIdx kmMsg kmState ko koEf
     koErr koMsg koOut koRisk koUsN koUsR koUsZ lane layOpen lblEdit lblNew llAll llDis llOpenP lnkOpen lnkQ lnkType lpaApi lpaAuto lpaItems mbrEdit
     mbrInv mbrLink mbrMsg mbrMsgPk mbrPct mbrQ mbrRole mbrWho meetDay moArt moBooked moChecks moDring moMsg moMsgOk moPhoto moScreen moSel moTimer
     mood mtF mtMsg mtSel mvMsg mvfOpen mxF mxMsg nDelAsk navOpen newP nkKind nkName nkWho nt ntText ntWho ntfF ntfOpen nwQ oplF order orgHist orgMove

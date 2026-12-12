@@ -55,7 +55,9 @@ def test_einladung_per_mail(postausgang):
     assert r['gesendet'] == 2
     warte(postausgang, 2)
     texte = [m.get_content() for m in postausgang]
-    assert all('https://cockpit.test/#einladung=' + r['code'] in t for t in texte) and '„Mailprojekt“' in texte[0]
+    # je Adresse ein eigener, an die Adresse gebundener Link (nicht derselbe Link für beide)
+    codes = [e['code'] for e in r['einladungen']]
+    assert len(set(codes)) == 2 and all('https://cockpit.test/#einladung=' + c in ' '.join(texte) for c in codes) and '„Mailprojekt“' in texte[0]
 
 
 def test_ohne_smtp_kein_versand():

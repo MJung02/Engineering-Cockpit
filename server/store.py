@@ -40,6 +40,21 @@ def mitglieder(cur, projekt):
     return {r[0] for r in cur.fetchall()}
 
 
+def rolle_im_projekt(cur, projekt, uid):
+    """Projektrolle der Person (Owner, Bearbeiter, Mitwirkender, Leser, Gast) oder None, wenn sie nicht Mitglied ist."""
+    r = cur.execute('SELECT rolle FROM projekt_mitglied WHERE projekt = ? AND benutzer_id = ?', projekt, uid).fetchone()
+    return (r[0] or 'Bearbeiter') if r else None
+
+
+def projekt_name(cur, projekt):
+    row = cur.execute("SELECT daten FROM objekte WHERE typ = 'proj' AND id = ? AND bereich = '' AND geloescht = 0", projekt).fetchone()
+    try:
+        d = json.loads(row[0]) if row and row[0] else {}
+    except ValueError:
+        d = {}
+    return (d.get('name') if isinstance(d, dict) else None) or projekt
+
+
 def kreis(cur, uid):
     """Alle, die mit uid mindestens ein Projekt teilen, dazu die ganze eigene Firma (Freigaben, Anträge, Teams); inkl. uid."""
     out = {uid}

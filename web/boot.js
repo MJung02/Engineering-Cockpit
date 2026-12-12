@@ -11,6 +11,19 @@
     catch (e) { return { code: m[1], info: null }; }
   }
 
+  // Angaben zur Einladung im Link (vom Server): wer lädt wohin als wen ein, bis wann, und warum sie evtl. nicht mehr gilt
+  var invInfo = null;
+  function invLoad() {
+    var inv = inviteFromUrl(); invInfo = null; if (!inv) return Promise.resolve();
+    return ecSync.req('GET', 'einladungen/' + encodeURIComponent(inv.code)).then(function (r) { invInfo = r; },
+      function () { invInfo = inv.info ? null : { ok: false, grund: 'Diese Einladung gibt es nicht (mehr). Bitte die Person, die dich eingeladen hat, um einen neuen Link.' }; });
+  }
+  function invDatum(iso) { return iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : ''; }
+  function invSatz(i) {
+    var was = i.ziel === 'projekt' ? 'Projekt „' + (i.zielName || '') + '“' + (i.rolleName ? ' als ' + i.rolleName : '') : (i.ziel === 'firma' ? 'die Firma „' + (i.zielName || '') + '“' : (i.ziel === 'team' ? 'das Team „' + (i.zielName || '') + '“' : 'das Engineering Cockpit'));
+    return (i.von || 'Ein Kollege') + ' lädt dich ein: ' + was + '.' + (i.rolleText ? ' Das darfst du dort: ' + i.rolleText.replace(/^./, function (c) { return c.toLowerCase(); }) : '') + ' Gültig bis ' + invDatum(i.ablauf) + '.' + (i.email ? ' Die Einladung gilt nur für ' + i.email + '.' : '');
+  }
+
   function resetTokenFromUrl() { var m = /[#&?]neues-passwort=([A-Za-z0-9_-]+)/.exec(location.href); return m ? m[1] : null; }
 
   // Original-Logos der Anbieter (für „Weiter mit …“)
@@ -29,7 +42,7 @@
     var showPw = reg || reset || (login && pwStep);
     $('login').hidden = false; $('app').hidden = true;
     $('lg-title').textContent = reset ? 'Neues Passwort' : (forgot ? 'Passwort vergessen' : (st.ersterStart ? 'Willkommen' : (reg ? 'Konto erstellen' : 'Willkommen zurück')));
-    var invTxt = inv ? (inv.info ? (inv.info.by || 'Ein Kollege') + ' lädt dich ein' + (inv.info.n ? ' in „' + inv.info.n + '“' : '') + (inv.info.r ? ' als ' + inv.info.r : '') + '.' : 'Du hast einen Einladungslink.') : '';
+    var invTxt = inv && invInfo ? (invInfo.ok ? invSatz(invInfo) : invInfo.grund) : inv ? (inv.info ? (inv.info.by || 'Ein Kollege') + ' lädt dich ein' + (inv.info.n ? ' in „' + inv.info.n + '“' : '') + (inv.info.r ? ' als ' + inv.info.r : '') + '.' : 'Du hast einen Einladungslink.') : '';
     $('lg-sub').textContent = reset ? 'Für ' + (info && info.name ? info.name + ' (' + info.email + ')' : 'dein Konto') + '. Mindestens 10 Zeichen, Buchstaben und eine Ziffer.'
       : forgot ? 'Gib deine E-Mail-Adresse ein. Ein Admin bekommt Bescheid und schickt dir einen Link zum Zurücksetzen.'
       : st.ersterStart ? 'Du bist die erste Person hier und wirst Admin. Lege dein Konto an.'
@@ -87,6 +100,10 @@
     $('lg-switch').onclick = function () { if (reset) { try { history.replaceState(null, '', location.pathname); } catch (er) { /* egal */ } } pwStep = false; show(forgot || reset || reg ? 'login' : 'reg', st); };
     $('lg-forgot').onclick = function () { pwStep = false; show('forgot', st); };
     $('lg-who-edit').onclick = function () { pwStep = false; $('lg-pw').value = ''; show('login', st); $('lg-email').focus(); };
+    if (inv && invInfo && (reg || login)) {
+      if (invInfo.ok === false) { $('lg-msg').className = ''; $('lg-msg').textContent = invInfo.grund; }
+      else if (invInfo.email && !$('lg-email').value) { $('lg-email').value = invInfo.email; }
+    }
     setTimeout(function () { (reg ? $('lg-name') : (reset || (login && pwStep) ? $('lg-pw') : $('lg-email'))).focus(); }, 30);
   }
 
@@ -95,6 +112,8 @@
   // Mit Projektlink, aber schon ein Konto: Einladung beim Server annehmen (macht zum Projektmitglied), dann starten
   function startWithInvite(me, inv) {
     if (!inv || !inv.code) return start(me, null, null);
+    if (invInfo && invInfo.ok === false) { clearHash(); start(me, null, null); setTimeout(function () { alert(invInfo.grund); }, 600); return; }
+    if (invInfo && invInfo.ok && !window.confirm(invSatz(invInfo) + '\n\nEinladung annehmen?')) { clearHash(); return start(me, null, null); }
     ecSync.req('POST', 'einladungen/' + encodeURIComponent(inv.code) + '/annehmen').then(function (r) { start(me, inv, r && r.projekt ? { projekt: r.projekt } : null); },
       function (er) { start(me, null, null); setTimeout(function () { alert('Einladung: ' + er.message); }, 600); });
   }
@@ -172,6 +191,8 @@
   window.addEventListener('hashchange', function () { if (resetTokenFromUrl()) location.reload(); });
   window.addEventListener('DOMContentLoaded', function () {
     ecSync.req('GET', 'status').then(function (st) {
+      return invLoad().then(function () { return st; });
+    }).then(function (st) {
       var rt = resetTokenFromUrl();
       if (rt) return ecSync.req('GET', 'auth/passwort-link?token=' + encodeURIComponent(rt)).then(function (info) { show('reset', st, info); }, function (er) { try { history.replaceState(null, '', location.pathname); } catch (e2) { /* egal */ } show('login', st); $('lg-msg').textContent = er.message; });
 

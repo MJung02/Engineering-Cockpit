@@ -219,11 +219,33 @@ def reset_use(tok, pw):
     return u
 
 
-def create_invite(by, rolle='nutzer', projekt=None, projekt_rolle=None, tage=7, max_nutzung=1, domain=None, code=None, firma_id=None):
+# Projektrollen: überall dieselben fünf. „Owner“ heißt in der Oberfläche Projektleitung.
+PROJEKTROLLEN = ('Owner', 'Bearbeiter', 'Mitwirkender', 'Leser', 'Gast')
+ROLLE_NAME = {'Owner': 'Projektleitung', 'Bearbeiter': 'Bearbeiter', 'Mitwirkender': 'Mitwirkender', 'Leser': 'Leser', 'Gast': 'Gast (extern)'}
+ROLLE_TEXT = {'Owner': 'Darf alles im Projekt, auch Einstellungen und Mitglieder.',
+              'Bearbeiter': 'Darf Aufgaben, Planung und Dateien bearbeiten und weitere Personen einladen.',
+              'Mitwirkender': 'Darf eigene Aufgaben bearbeiten und kommentieren.',
+              'Leser': 'Darf nur lesen.',
+              'Gast': 'Externe Person: sieht nur das, was für sie freigegeben ist.'}
+# Frühere Schreibweisen (Verwaltung, alte Links, alte Datensätze) -> Projektrolle
+_ALT = {'owner': 'Owner', 'projektleitung': 'Owner', 'bearbeiter': 'Bearbeiter', 'mitglied': 'Bearbeiter', 'mitwirkender': 'Mitwirkender',
+        'leser': 'Leser', 'gast': 'Gast', 'gast (extern)': 'Gast', 'gast (extern, nur dieses projekt)': 'Gast'}
+
+
+def projekt_rolle(wert, standard='Bearbeiter'):
+    """Beliebige (auch alte) Schreibweise -> eine der fünf Projektrollen; leer -> Standard; unbekannt -> None."""
+    if wert is None or not str(wert).strip():
+        return standard
+    return _ALT.get(str(wert).strip().lower())
+
+
+def create_invite(by, rolle='nutzer', projekt=None, projekt_rolle=None, tage=7, max_nutzung=1, domain=None, code=None, firma_id=None,
+                  email=None, ziel=None, ziel_name=None):
     code = code or secrets.token_urlsafe(12)
     with db.tx() as cur:
-        cur.execute('INSERT INTO einladungen (code, erstellt_von, rolle, projekt, projekt_rolle, domain, max_nutzung, ablauf, firma_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-                    code, by, rolle, projekt, projekt_rolle, (domain or '').lstrip('@').lower() or None, max(0, int(max_nutzung)), _now() + dt.timedelta(days=max(1, int(tage))), firma_id)
+        cur.execute('INSERT INTO einladungen (code, erstellt_von, rolle, projekt, projekt_rolle, domain, max_nutzung, ablauf, firma_id, email, ziel, ziel_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                    code, by, rolle, projekt, projekt_rolle, (domain or '').lstrip('@').lower() or None, max(0, int(max_nutzung)), _now() + dt.timedelta(days=max(1, int(tage))), firma_id,
+                    (email or '').strip().lower() or None, ziel, (ziel_name or '')[:200] or None)
     return code
 
 
@@ -234,28 +256,54 @@ def get_invite(code):
     return r[0] if r else None
 
 
+def mail_maske(adr):
+    """max.mustermann@firma.de -> m***@firma.de"""
+    n, _, d = (adr or '').partition('@')
+    return (n[:1] + '***@' + d) if d else ''
+
+
 def invite_problem(inv, email=None):
     if not inv:
         return 'Dieser Einladungslink ist ungültig.'
+    von = inv.get('von_name') or 'der Person, die dich eingeladen hat'
     if inv['widerrufen']:
-        return 'Diese Einladung wurde widerrufen.'
+        return 'Diese Einladung wurde zurückgezogen. Bitte ' + von + ' um eine neue Einladung.'
     if inv['ablauf'] < _now():
-        return 'Diese Einladung ist abgelaufen. Bitte nach einem neuen Link fragen.'
+        return 'Diese Einladung ist abgelaufen. Bitte ' + von + ' um einen neuen Link.'
     if inv['max_nutzung'] and inv['genutzt'] >= inv['max_nutzung']:
-        return 'Diese Einladung ist aufgebraucht.'
+        return 'Diese Einladung wurde schon benutzt. Bitte ' + von + ' um einen neuen Link.'
+    if email and inv.get('email') and email.strip().lower() != inv['email']:
+        return 'Diese Einladung gilt nur für die Adresse ' + mail_maske(inv['email']) + '. Bitte mit dieser Adresse anmelden oder ein Konto anlegen, oder ' + von + ' um eine Einladung an deine Adresse bitten.'
     if email and inv['domain'] and (email.split('@')[-1].lower() != inv['domain']):
         return 'Diese Einladung gilt nur für Adressen @' + inv['domain'] + '.'
     return None
 
 
 def use_invite(code):
+    """Zählt eine Nutzung, atomar: klappt nur, solange die Einladung noch offen ist (zwei gleichzeitige Annahmen
+    einer einmaligen Einladung gelingen nie beide). True, wenn gezählt wurde."""
     with db.tx() as cur:
-        cur.execute('UPDATE einladungen SET genutzt = genutzt + 1 WHERE code = ?', code)
+        cur.execute('UPDATE einladungen SET genutzt = genutzt + 1 WHERE code = ? AND widerrufen = 0 AND ablauf > jetzt_utc() AND (max_nutzung = 0 OR genutzt < max_nutzung)', code)
+        return cur.rowcount == 1
+
+
+def unuse_invite(code):
+    with db.tx() as cur:
+        cur.execute('UPDATE einladungen SET genutzt = GREATEST(0, genutzt - 1) WHERE code = ?', code)
 
 
 def list_invites():
     with db.tx() as cur:
-        cur.execute('SELECT e.code, e.rolle, e.projekt, e.projekt_rolle, e.domain, e.max_nutzung, e.genutzt, e.ablauf, e.widerrufen, e.erstellt, e.erstellt_von, e.firma_id, b.name AS von FROM einladungen e LEFT JOIN benutzer b ON b.id = e.erstellt_von ORDER BY e.erstellt DESC')
+        cur.execute('SELECT e.code, e.rolle, e.projekt, e.projekt_rolle, e.domain, e.max_nutzung, e.genutzt, e.ablauf, e.widerrufen, e.erstellt, e.erstellt_von, e.firma_id, e.email, e.ziel, e.ziel_name, b.name AS von FROM einladungen e LEFT JOIN benutzer b ON b.id = e.erstellt_von ORDER BY e.erstellt DESC')
+        return db.rows(cur)
+
+
+def offene_einladungen(projekt):
+    """Noch gültige Einladungen eines Projekts: nicht zurückgezogen, nicht abgelaufen, nicht aufgebraucht."""
+    with db.tx() as cur:
+        cur.execute("SELECT e.code, e.projekt_rolle, e.max_nutzung, e.genutzt, e.ablauf, e.erstellt, e.erstellt_von, e.email, b.name AS von "
+                    "FROM einladungen e LEFT JOIN benutzer b ON b.id = e.erstellt_von "
+                    "WHERE e.projekt = ? AND e.widerrufen = 0 AND e.ablauf > jetzt_utc() AND (e.max_nutzung = 0 OR e.genutzt < e.max_nutzung) ORDER BY e.erstellt DESC", projekt)
         return db.rows(cur)
 
 

@@ -8,6 +8,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import re
 import sys
 import threading
 import time
@@ -133,20 +134,26 @@ def registrieren(resp: Response, request: Request, body: dict = Body(...)):
     if body.get('zustimmung') is not True:
         raise HTTPException(400, 'Bitte bestätige, dass du die Datenschutzerklärung und die Nutzungsbedingungen gelesen hast.')
     ohne_haupt = not (db.get_setting('hauptadmin', '') or '').strip()
-    u = auth.create_user(email, name, pw, 'admin' if first and ohne_haupt else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer'), zustimmung=True)
+    if inv and not auth.use_invite(inv['code']):  # zählt atomar: eine einmalige Einladung gilt nur für die erste Person
+        raise HTTPException(403, auth.invite_problem(auth.get_invite(inv['code']), email) or 'Diese Einladung wurde schon benutzt.')
+    try:
+        u = auth.create_user(email, name, pw, 'admin' if first and ohne_haupt else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer'), zustimmung=True)
+    except Exception:
+        if inv:
+            auth.unuse_invite(inv['code'])
+        raise
     if inv:
-        auth.use_invite(inv['code'])
         if inv.get('firma_id'):
-            firmen.zuordnen(u['id'], inv['firma_id'], 'mitglied')
+            firmen.zuordnen(u['id'], inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied')
             u = auth.find_user(uid=u['id'])
         if inv['projekt']:
-            store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter')
+            store.mitglied_aufnehmen(inv['projekt'], u['id'], auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter')
     u = hauptadmin_pruefen(u)
     tok, days = auth.new_session(u['id'], body.get('bleiben') is not False)
     _set_cookie(resp, tok, days)
     out = {'benutzer': auth.user_public(u), 'erster': first}
     if inv and inv['projekt']:
-        out['projekt'] = {'key': inv['projekt'], 'rolle': inv['projekt_rolle'] or 'Bearbeiter'}
+        out['projekt'] = {'key': inv['projekt'], 'rolle': auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter'}
     return out
 
 
@@ -365,13 +372,13 @@ async def sso_rueckruf(k: str, request: Request):
                 rolle = 'admin' if first and not (db.get_setting('hauptadmin', '') or '').strip() else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer')
                 u = auth.create_user(email, name, secrets.token_urlsafe(24) + 'a1', rolle, zustimmung=True)  # Hinweis steht an den Anmelde-Knöpfen
                 auth.sso_link(k, info['sub'], u['id'], email)
-                if inv:
-                    auth.use_invite(inv['code'])
+                if inv and auth.use_invite(inv['code']):
                     if inv.get('firma_id'):
-                        firmen.zuordnen(u['id'], inv['firma_id'], 'mitglied')
+                        firmen.zuordnen(u['id'], inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied')
                     if inv['projekt']:
-                        store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter')
-                        projekt = inv['projekt'] + ':' + (inv['projekt_rolle'] or 'Bearbeiter')
+                        prolle = auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter'
+                        store.mitglied_aufnehmen(inv['projekt'], u['id'], prolle)
+                        projekt = inv['projekt'] + ':' + prolle
         if not u['aktiv']:
             raise sso.SsoFehler('Dieses Konto ist gesperrt. Bitte einen Admin fragen.')
         # über das SSO einer Firma angemeldet: wer noch zu keiner Firma gehört, wird Mitglied
@@ -509,9 +516,76 @@ def admin_benutzer(u=Depends(admin_user)):
              'firma_id': x.get('firma_id'), 'firma': fn.get(x.get('firma_id'), ''), 'firma_rolle': x.get('firma_rolle'), 'letzter_login': x['letzter_login'].isoformat() if x.get('letzter_login') else None} for x in auth.all_users()]
 
 
+EINLADER = ('Owner', 'Bearbeiter')  # wer in ein Projekt einladen darf; Leser, Gäste und Mitwirkende nie
+_MAILRE = re.compile(r'^[^@\s]{1,100}@[^@\s]{1,100}\.[^@\s]{2,}$')
+
+
+def _zahl(wert, standard, lo, hi):
+    try:
+        return max(lo, min(hi, int(wert)))
+    except (TypeError, ValueError):
+        return standard
+
+
+def _adressen(body):
+    roh = body.get('emails') if body.get('emails') is not None else body.get('an')
+    teile = roh if isinstance(roh, list) else re.split(r'[,;\s]+', str(roh or ''))
+    out, seen = [], set()
+    for x in teile:
+        x = str(x).strip().strip('<>').lower()
+        if x and x not in seen:
+            seen.add(x); out.append(x)
+    return out[:20]
+
+
+def _link(code):
+    return mail.basis_url() + '/#einladung=' + code
+
+
+def _ziel_text(inv):
+    """„Projekt „X“ als Bearbeiter“ bzw. „Firma „X““ – für Mail und Annahmeseite."""
+    if inv['projekt']:
+        return 'Projekt „' + (inv.get('ziel_name') or inv['projekt']) + '“ als ' + auth.ROLLE_NAME.get(auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter', 'Bearbeiter')
+    if inv.get('firma_id') or inv.get('ziel') == 'firma':
+        return 'die Firma „' + (inv.get('ziel_name') or 'im Engineering Cockpit') + '“'
+    if inv.get('ziel') == 'team':
+        return 'das Team „' + (inv.get('ziel_name') or '') + '“'
+    return 'das Engineering Cockpit'
+
+
+def _mail_senden(von, an, code, inv, nachricht=None):
+    """Schickt die Einladung an genau eine Adresse. False, wenn kein SMTP eingerichtet ist."""
+    tage = max(1, round((inv['ablauf'] - auth._now()).total_seconds() / 86400)) if isinstance(inv.get('ablauf'), dt.datetime) else 7
+    zeilen = ['Hallo,', '', von + ' lädt dich ein: ' + _ziel_text(inv) + '.']
+    if inv['projekt']:
+        zeilen.append('Das darfst du dort: ' + auth.ROLLE_TEXT[auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter'])
+    if nachricht:
+        zeilen += ['', von + ' schreibt dir:', '„' + nachricht + '“']
+    zeilen += ['', 'Zum Annehmen diesen Link öffnen:', _link(code), '',
+               'Die Einladung gilt nur für diese Mail-Adresse, ist einmal nutzbar und läuft in ' + str(tage) + (' Tag' if tage == 1 else ' Tagen') + ' ab.']
+    return mail.senden(an, von + ' lädt dich ins Engineering Cockpit ein', '\n'.join(zeilen))
+
+
+def _darf_verwalten(u, inv, rolle_im_projekt=None):
+    """Erneut senden und zurückziehen: wer eingeladen hat, die Projektleitung, Firmen-Admins der Firma, Hauptadmin."""
+    return (inv['erstellt_von'] == u['id'] or auth.ist_hauptadmin(u) or rolle_im_projekt == 'Owner'
+            or bool(inv.get('firma_id') and inv['firma_id'] == u.get('firma_id') and u.get('firma_rolle') == 'admin'))
+
+
+def _teilen_pruefen(cur, projekt, anzahl):
+    if anzahl and not abo.teilen_ok(cur, projekt, {'(neu%d)' % i for i in range(anzahl)}):
+        raise HTTPException(403, abo.teilen_text(cur, projekt))
+
+
+def _antwort(code, inv_row, gesendet=False, extra=None):
+    d = {'code': code, 'link': _link(code), 'pfad': '#einladung=' + code, 'gesendet': 1 if gesendet else 0, 'mail': mail.aktiv(),
+         'ablauf': inv_row['ablauf'].isoformat() if inv_row else None}
+    d.update(extra or {})
+    return d
+
+
 @app.post('/api/v1/einladungen')
 def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
-    rolle = body.get('rolle') if body.get('rolle') in ('nutzer', 'gast') else 'nutzer'
     if u['rolle'] == 'gast':
         raise HTTPException(403, 'Gäste können niemanden einladen.')
     fid = None
@@ -519,29 +593,73 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
         if not u.get('firma_id') or u.get('firma_rolle') != 'admin':
             raise HTTPException(403, 'In die Firma einladen dürfen nur Firmen-Admins.')
         fid = u['firma_id']
-    if body.get('projekt'):
-        with db.tx() as cur:
-            if body['projekt'] not in store.projekte_von(cur, u['id']):
-                if store.mitglieder(cur, body['projekt']):
-                    raise HTTPException(403, 'Einladen in ein Projekt dürfen nur dessen Mitglieder.')
-                # Projekt gerade erst angelegt und noch nicht beim Server: wer den Link erstellt, ist Owner
-                store.mitglied_dazu(cur, body['projekt'], u['id'], 'Owner')
-            if not abo.teilen_ok(cur, body['projekt'], {'(neu)'}):
-                raise HTTPException(403, abo.teilen_text(cur, body['projekt']))
-    want = body.get('code')
-    if want and (not isinstance(want, str) or not 6 <= len(want) <= 64 or not all(c.isalnum() or c in '-_' for c in want) or auth.get_invite(want)):
-        want = None
-    code = auth.create_invite(u['id'], rolle, body.get('projekt'), body.get('projektRolle'), body.get('tage', 7), body.get('max', 1), body.get('domain'), code=want, firma_id=fid)
-    # optional gleich per Mail verschicken (bis zu 20 Adressen)
-    an = [x.strip() for x in str(body.get('an') or '').replace(';', ',').split(',') if '@' in x][:20]
-    gesendet = 0
-    if an and mail.aktiv():
-        wo = ('im Projekt „' + str(body.get('projektName') or body['projekt']) + '“') if body.get('projekt') else 'im Engineering Cockpit'
-        for x in an:
-            gesendet += mail.senden(x, u['name'] + ' lädt dich ins Engineering Cockpit ein',
-                                    'Hallo,\n\n' + u['name'] + ' lädt dich ein, ' + wo + ' mitzuarbeiten.\n\nZum Annehmen diesen Link öffnen:\n'
-                                    + mail.basis_url() + '/#einladung=' + code + '\n\nDer Link gilt ' + str(body.get('tage', 7)) + ' Tage.')
-    return {'code': code, 'gesendet': gesendet, 'mail': mail.aktiv()}
+    pk = (body.get('projekt') or '').strip() or None
+    prolle = None
+    if pk:
+        prolle = auth.projekt_rolle(body.get('projektRolle'))
+        if not prolle:
+            raise HTTPException(400, 'Diese Projektrolle gibt es nicht. Möglich sind: Projektleitung, Bearbeiter, Mitwirkender, Leser, Gast.')
+    adr = _adressen(body)
+    tage = _zahl(body.get('tage'), 7, 1, 90)
+    maxn = 1 if adr else _zahl(body.get('max'), 1, 0, 1000)
+    ziel = 'projekt' if pk else ('firma' if fid else (body.get('ziel') if body.get('ziel') in ('team', 'firma') else None))
+    ziel_name = str(body.get('zielName') or body.get('projektName') or '')[:200] or None
+    nachricht = str(body.get('nachricht') or '').strip()[:1000] or None
+    domain = body.get('domain')
+    frolle = 'admin' if (fid and body.get('firmaRolle') == 'admin') else None  # Rolle in der Firma (nur Firmen-Admins können sie vergeben)
+    konto = 'gast' if (prolle == 'Gast' or body.get('rolle') == 'gast') else 'nutzer'
+    direkt = {}  # Adresse -> Konto, das sofort ins Projekt kommt (gleiche Firma)
+    with db.tx() as cur:
+        if pk:
+            meine = store.rolle_im_projekt(cur, pk, u['id'])
+            if meine is None:
+                if store.mitglieder(cur, pk):
+                    raise HTTPException(403, 'Einladen dürfen nur die Projektleitung und Bearbeiter dieses Projekts.')
+                # Projekt gerade erst angelegt und noch nicht beim Server: wer die Einladung erstellt, ist Projektleitung
+                store.mitglied_dazu(cur, pk, u['id'], 'Owner'); meine = 'Owner'
+            if meine not in EINLADER:
+                raise HTTPException(403, 'Als ' + auth.ROLLE_NAME.get(meine, meine) + ' darfst du niemanden einladen. Das dürfen die Projektleitung und Bearbeiter.')
+            if prolle == 'Owner' and meine != 'Owner':
+                raise HTTPException(403, 'Die Rolle Projektleitung vergibt nur die Projektleitung.')
+            ziel_name = ziel_name or store.projekt_name(cur, pk)
+        for a in adr:
+            b = auth.find_user(email=a) if _MAILRE.match(a) else None
+            if pk and b and b['aktiv'] and u.get('firma_id') and b.get('firma_id') == u['firma_id'] and b['id'] != u['id']:
+                direkt[a] = b
+        if pk:
+            _teilen_pruefen(cur, pk, (len(adr) - len(direkt)) if adr else 1)
+            for a, b in direkt.items():
+                if store.rolle_im_projekt(cur, pk, b['id']) is None and not abo.teilen_ok(cur, pk, {b['id']}):
+                    raise HTTPException(403, abo.teilen_text(cur, pk))
+    if not adr:  # Link teilen
+        code = auth.create_invite(u['id'], konto, pk, prolle or frolle, tage, maxn, domain, firma_id=fid, ziel=ziel, ziel_name=ziel_name)
+        return _antwort(code, auth.get_invite(code), False, {'einladungen': []})
+    # Je Adresse eine eigene Einladung: einmal nutzbar und an die Adresse gebunden
+    erg, gesendet = [], 0
+    for a in adr:
+        if not _MAILRE.match(a):
+            erg.append({'email': a, 'status': 'ungueltig', 'text': 'Das ist keine gültige Mail-Adresse.'})
+            continue
+        if fid and (auth.find_user(email=a) or {}).get('firma_id') == fid:
+            erg.append({'email': a, 'status': 'schon_mitglied', 'text': 'Ist schon in der Firma.'})
+            continue
+        if a in direkt:
+            b = direkt[a]
+            with db.tx() as cur2:
+                schon = store.rolle_im_projekt(cur2, pk, b['id'])
+            if schon:
+                erg.append({'email': a, 'status': 'schon_mitglied', 'text': b['name'] + ' ist schon im Projekt.'})
+            else:
+                store.mitglied_aufnehmen(pk, b['id'], prolle)
+                erg.append({'email': a, 'status': 'hinzugefuegt', 'text': b['name'] + ' ist jetzt im Projekt (gleiche Firma, ohne Einladungslink).'})
+            continue
+        code = auth.create_invite(u['id'], konto, pk, prolle or frolle, tage, 1, domain, firma_id=fid, email=a, ziel=ziel, ziel_name=ziel_name)
+        inv = auth.get_invite(code)
+        ok = _mail_senden(u['name'], a, code, inv, nachricht)
+        gesendet += 1 if ok else 0
+        erg.append({'email': a, 'status': 'eingeladen', 'code': code, 'link': _link(code), 'pfad': '#einladung=' + code, 'gesendet': bool(ok), 'ablauf': inv['ablauf'].isoformat()})
+    erste = next((e for e in erg if e.get('code')), None)
+    return {'code': erste['code'] if erste else None, 'gesendet': gesendet, 'mail': mail.aktiv(), 'einladungen': erg}
 
 
 @app.post('/api/v1/einladungen/{code}/annehmen')
@@ -559,21 +677,40 @@ def einladung_annehmen(code: str, u=Depends(current_user)):
             with db.tx() as cur:
                 if not abo.plaetze_frei(cur, inv['firma_id']):
                     raise HTTPException(409, 'Alle gebuchten Plätze der Firma sind belegt. Bitte einen Firmen-Admin, unter Profil › Firma Plätze dazuzubuchen.')
-            firmen.zuordnen(u['id'], inv['firma_id'], 'mitglied'); auth.use_invite(inv['code'])
+            if not auth.use_invite(inv['code']):
+                raise HTTPException(403, 'Diese Einladung wurde schon benutzt. Bitte ' + (inv.get('von_name') or 'die einladende Person') + ' um einen neuen Link.')
+            firmen.zuordnen(u['id'], inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied')
         f = firmen.hole(inv['firma_id'])
         return {'ok': True, 'firma': f['name'] if f else ''}
     if not inv['projekt']:
-        return {'ok': True}
-    with db.tx() as cur:
-        if u['id'] not in store.mitglieder(cur, inv['projekt']) and not abo.teilen_ok(cur, inv['projekt'], {u['id']}):
-            raise HTTPException(403, 'Dieses Projekt kann gerade niemanden mehr aufnehmen: Der Tarif der Projektleitung ist ausgeschöpft. Bitte sie, unter Profil › Abo aufzustocken.')
-    if store.mitglied_aufnehmen(inv['projekt'], u['id'], inv['projekt_rolle'] or 'Bearbeiter'):
         auth.use_invite(inv['code'])
-    return {'ok': True, 'projekt': {'key': inv['projekt'], 'rolle': inv['projekt_rolle'] or 'Bearbeiter'}}
+        return {'ok': True}
+    prolle = auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter'
+    with db.tx() as cur:
+        schon = u['id'] in store.mitglieder(cur, inv['projekt'])
+        if not schon and not abo.teilen_ok(cur, inv['projekt'], {u['id']}):
+            raise HTTPException(403, 'Dieses Projekt kann gerade niemanden mehr aufnehmen: Der Tarif der Projektleitung ist ausgeschöpft. Bitte sie, unter Profil › Abo aufzustocken.')
+    if not schon:
+        if not auth.use_invite(inv['code']):
+            raise HTTPException(403, 'Diese Einladung wurde schon benutzt. Bitte ' + (inv.get('von_name') or 'die einladende Person') + ' um einen neuen Link.')
+        store.mitglied_aufnehmen(inv['projekt'], u['id'], prolle)
+    return {'ok': True, 'projekt': {'key': inv['projekt'], 'rolle': prolle}}
 
 
 @app.get('/api/v1/einladungen')
-def einladungen(u=Depends(current_user)):
+def einladungen(projekt: str = '', u=Depends(current_user)):
+    if projekt:  # offene Einladungen eines Projekts: nur für Projektleitung und Bearbeiter (die einladen dürfen)
+        with db.tx() as cur:
+            meine = store.rolle_im_projekt(cur, projekt, u['id'])
+        if meine not in EINLADER:
+            raise HTTPException(403, 'Offene Einladungen sehen nur die Projektleitung und Bearbeiter dieses Projekts.')
+        out = []
+        for r in auth.offene_einladungen(projekt):
+            darf = _darf_verwalten(u, r, meine)
+            out.append({'code': r['code'] if darf else None, 'art': 'mail' if r['email'] else 'link', 'email': r['email'],
+                        'rolle': auth.projekt_rolle(r['projekt_rolle']) or 'Bearbeiter', 'von': r['von'], 'max': r['max_nutzung'], 'genutzt': r['genutzt'],
+                        'erstellt': r['erstellt'].isoformat(), 'ablauf': r['ablauf'].isoformat(), 'darf': darf, 'ich': r['erstellt_von'] == u['id']})
+        return out
     rs = [r for r in auth.list_invites() if auth.ist_hauptadmin(u) or r['erstellt_von'] == u['id']]
     for r in rs:
         r.pop('erstellt_von', None)
@@ -588,7 +725,22 @@ def einladung_pruefen(code: str):
     prob = auth.invite_problem(inv)
     if prob:
         return {'ok': False, 'grund': prob}
-    return {'ok': True, 'von': inv['von_name'], 'rolle': inv['rolle'], 'projekt': inv['projekt'], 'projektRolle': inv['projekt_rolle'], 'domain': inv['domain']}
+    prolle = auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter' if inv['projekt'] else None
+    ziel = 'projekt' if inv['projekt'] else ('firma' if inv.get('firma_id') else (inv.get('ziel') or None))
+    zname = inv.get('ziel_name')
+    if inv['projekt'] and not zname:
+        with db.tx() as cur:
+            zname = store.projekt_name(cur, inv['projekt'])
+    return {'ok': True, 'von': inv['von_name'], 'rolle': inv['rolle'], 'projekt': inv['projekt'], 'projektRolle': prolle, 'domain': inv['domain'],
+            'ziel': ziel, 'zielName': zname, 'rolleName': auth.ROLLE_NAME.get(prolle) if prolle else None, 'rolleText': auth.ROLLE_TEXT.get(prolle) if prolle else None,
+            'email': inv.get('email'), 'ablauf': inv['ablauf'].isoformat(), 'einmalig': inv['max_nutzung'] == 1}
+
+
+def _rolle_fuer(u, inv):
+    if not inv['projekt']:
+        return None
+    with db.tx() as cur:
+        return store.rolle_im_projekt(cur, inv['projekt'], u['id'])
 
 
 @app.delete('/api/v1/einladungen/{code}')
@@ -596,11 +748,37 @@ def einladung_widerrufen(code: str, u=Depends(current_user)):
     inv = auth.get_invite(code)
     if not inv:
         raise HTTPException(404, 'Diese Einladung gibt es nicht.')
-    darf = inv['erstellt_von'] == u['id'] or auth.ist_hauptadmin(u) or (inv.get('firma_id') and inv['firma_id'] == u.get('firma_id') and u.get('firma_rolle') == 'admin')
-    if not darf:
-        raise HTTPException(403, 'Widerrufen dürfen nur, wer eingeladen hat, und die Admins.')
+    if not _darf_verwalten(u, inv, _rolle_fuer(u, inv)):
+        raise HTTPException(403, 'Zurückziehen dürfen nur, wer eingeladen hat, die Projektleitung und die Admins.')
     auth.revoke_invite(code)
     return {'ok': True}
+
+
+@app.post('/api/v1/einladungen/{code}/erneut')
+def einladung_erneut(code: str, body: dict = Body(default={}), u=Depends(current_user)):
+    """Neuer Code mit denselben Angaben, der alte wird widerrufen; bei Einladung an eine Adresse geht die Mail noch einmal raus."""
+    inv = auth.get_invite(code)
+    if not inv:
+        raise HTTPException(404, 'Diese Einladung gibt es nicht.')
+    meine = _rolle_fuer(u, inv)
+    if not _darf_verwalten(u, inv, meine):
+        raise HTTPException(403, 'Erneut senden dürfen nur, wer eingeladen hat, die Projektleitung und die Admins.')
+    if inv['widerrufen']:
+        raise HTTPException(409, 'Diese Einladung wurde schon zurückgezogen. Bitte eine neue erstellen.')
+    if inv['max_nutzung'] and inv['genutzt'] >= inv['max_nutzung']:
+        raise HTTPException(409, 'Diese Einladung wurde schon benutzt.')
+    if inv['projekt']:
+        if meine not in EINLADER and not auth.ist_hauptadmin(u):
+            raise HTTPException(403, 'Als ' + auth.ROLLE_NAME.get(meine or '', 'Nicht-Mitglied') + ' darfst du niemanden einladen.')
+        with db.tx() as cur:
+            _teilen_pruefen(cur, inv['projekt'], 1)
+    tage = _zahl((body or {}).get('tage'), 7, 1, 90)
+    neu = auth.create_invite(inv['erstellt_von'], inv['rolle'], inv['projekt'], inv['projekt_rolle'], tage, inv['max_nutzung'], inv['domain'],
+                             firma_id=inv.get('firma_id'), email=inv.get('email'), ziel=inv.get('ziel'), ziel_name=inv.get('ziel_name'))
+    auth.revoke_invite(code)
+    n = auth.get_invite(neu)
+    ok = bool(inv.get('email') and _mail_senden(inv.get('von_name') or u['name'], inv['email'], neu, n, str((body or {}).get('nachricht') or '').strip()[:1000] or None))
+    return _antwort(neu, n, ok, {'email': inv.get('email')})
 
 
 # ---------- Abgleich ----------
