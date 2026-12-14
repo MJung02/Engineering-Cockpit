@@ -10,10 +10,10 @@
               </div>
             </sc-if>
             <div style="display: flex; flex-direction: column; gap: 16px">
-            <div role="tablist" aria-label="Posteingang" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}; align-self: flex-start"><sc-for list="{{inTabs}}" as="itb" hint-placeholder-count="3"><button role="tab" aria-selected="{{itb.sel}}" onClick="{{itb.go}}" style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{itb.bg}}; color: {{itb.fg}}; font-weight: 600; cursor: pointer; box-shadow: {{itb.sh}}">{{itb.label}}<sc-if value="{{itb.hasN}}" hint-placeholder-val="{{true}}"><span style="min-width: 20px; padding: 0 6px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{itb.n}}</span></sc-if></button></sc-for></div>
+            <div role="tablist" aria-label="Posteingang" style="display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 10px; background: {{t.surface2}}; border: 1px solid {{t.border}}; align-self: flex-start"><sc-for list="{{inTabs}}" as="itb" hint-placeholder-count="3"><button role="tab" aria-selected="{{itb.sel}}" onClick="{{itb.go}}" style="display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{itb.bg}}; color: {{itb.fg}}; font-weight: 600; cursor: pointer; box-shadow: {{itb.sh}}">{{itb.label}}<sc-if value="{{itb.hasN}}" hint-placeholder-val="{{true}}"><span style="min-width: 20px; padding: 0 8px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{itb.n}}</span></sc-if></button></sc-for></div>
             <sc-if value="{{inTab.ent}}" hint-placeholder-val="{{false}}">
-            <section style="order: {{ibl.kiOrder}}; display: {{ibl.kiDisp}}; padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; border-left: 6px solid #0E7A6E; flex-direction: column; gap: 10px">
-              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">✍ {{dr.head}}</h2><span style="font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid {{t.strong}}">🔒 KI im Firmennetz</span></div>
+            <section style="order: {{ibl.kiOrder}}; display: {{ibl.kiDisp}}; padding: 16px 18px; border-radius: 12px; background: color-mix(in srgb, #0E7A6E 8%, {{t.surface}}); border: 1px solid color-mix(in srgb, #0E7A6E 55%, {{t.border}}); flex-direction: column; gap: 10px">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">✍ {{dr.head}}</h2><span style="font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid {{t.strong}}">🔒 KI im Firmennetz</span></div>
               <div style="font-size: 12px; color: {{t.muted}}">{{dr.note}} <button onClick="{{dr.toSettings}}" style="border: 0; background: transparent; padding: 0; color: {{accentText}}; font-size: 12px; font-weight: 600; cursor: pointer">KI-Hilfe mit Outlook für mich ausschalten</button></div>
               <sc-if value="{{dr.outlookOff}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; font-weight: 600">KI-Hilfe mit Outlook ist für dich ausgeschaltet. Es bleiben nur Vorschläge im Cockpit (z. B. Antworten auf Kommentare).</div></sc-if>
               <sc-if value="{{dr.multi}}" hint-placeholder-val="{{true}}"><div style="display: flex; align-items: center; gap: 8px"><button onClick="{{dr.prev}}" aria-label="Vorheriger Vorschlag" style="height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; cursor: pointer">‹</button><b style="font-size: 13px">Vorschlag {{dr.pos}}</b><button onClick="{{dr.next}}" aria-label="Nächster Vorschlag" style="height: 32px; min-width: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 700; cursor: pointer">›</button><span style="flex: 1"></span></div>
@@ -22,8 +22,8 @@
               <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
                 <sc-for list="{{dr.cur}}" as="drf" hint-placeholder-count="1">
                   <div style="flex: 1 1 100%; max-width: 760px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
-                    <div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 18px" aria-hidden="true">{{drf.icon}}</span><span style="padding: 1px 8px; border-radius: 999px; background: #0E7A6E; color: #FFFFFF; font-size: 11px; font-weight: 700">{{drf.kind}}</span><b style="flex: 1; font-size: 13px">{{drf.subject}}</b></div>
-                    <sc-if value="{{drf.hasOrig}}" hint-placeholder-val="{{false}}"><div style="padding: 8px 10px; border-left: 3px solid {{t.strong}}; background: {{t.surface}}; border-radius: 0 8px 8px 0; font-size: 12px"><b>{{drf.origFrom}}</b> · {{drf.origWhen}} · {{drf.origSubject}}<br><span style="color: {{t.muted}}">{{drf.origText}}</span></div></sc-if>
+                    <div style="display: flex; align-items: center; gap: 8px"><span style="font-size: 18px" aria-hidden="true">{{drf.icon}}</span><span style="padding: 3px 8px; border-radius: 999px; background: #0E7A6E; color: #FFFFFF; font-size: 11px; font-weight: 700">{{drf.kind}}</span><b style="flex: 1; font-size: 13px">{{drf.subject}}</b></div>
+                    <sc-if value="{{drf.hasOrig}}" hint-placeholder-val="{{false}}"><div style="padding: 8px 10px; background: color-mix(in srgb, {{t.strong}} 8%, {{t.surface}}); border-radius: 8px; font-size: 12px; border: 1px solid color-mix(in srgb, {{t.strong}} 55%, {{t.border}})"><b>{{drf.origFrom}}</b> · {{drf.origWhen}} · {{drf.origSubject}}<br><span style="color: {{t.muted}}">{{drf.origText}}</span></div></sc-if>
                     <div style="font-size: 12px; color: {{t.muted}}">Warum: {{drf.why}}</div>
                     <div style="font-size: 12px"><b>An:</b> {{drf.to}}</div>
                     <sc-if value="{{drf.hasVars}}" hint-placeholder-val="{{false}}"><div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Vorschläge der KI</div><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{drf.vars}}" as="dva" hint-placeholder-count="3"><button onClick="{{dva.go}}" aria-pressed="{{dva.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{dva.ring}}; background: {{dva.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{dva.label}}</button></sc-for></div></div></sc-if>
@@ -57,7 +57,7 @@
               <button onClick="{{anfBox.toggle}}" aria-expanded="{{anfBox.openA}}" style="align-self: flex-start; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid #8764B8; background: {{anfBox.bg}}; color: {{t.text}}; font-weight: 700; cursor: pointer"><span aria-hidden="true">{{anfBox.icon}}</span>✉ Aufgaben-Anfragen und von mir vergeben<span style="font-weight: 600; color: {{t.muted}}">{{anfBox.count}}</span></button>
               <sc-if value="{{anfBox.open}}" hint-placeholder-val="{{true}}">
             <div style="display: flex; flex-direction: column; gap: 20px">
-            <section style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; border-left: 6px solid #8764B8">
+            <section style="padding: 16px 18px; border-radius: 12px; background: color-mix(in srgb, #8764B8 8%, {{t.surface}}); border: 1px solid color-mix(in srgb, #8764B8 55%, {{t.border}})">
               <h2 style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 16px">Neue Aufgaben für dich <span style="font-weight: 600; font-size: 13px; color: {{t.muted}}">{{reqMeCount}}</span></h2>
               <div style="font-size: 13px; color: {{t.muted}}; margin: 2px 0 8px">Von Kollegen aus deinem Team nimmst du selbst an. Von außerhalb deines Teams gibt dein Chef {{ecChef}} frei. Im Projekt gelten die Projektrollen, da ist nichts freizugeben.</div>
               <sc-for list="{{reqMe}}" as="rq" hint-placeholder-count="2">
@@ -106,12 +106,12 @@
                   <button onClick="{{m.open}}" style="display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: {{ibl.rowPad}}; border: 0; border-bottom: 1px solid {{t.border}}; background: {{m.bg}}; color: {{t.text}}; cursor: pointer; text-align: left">
                     <span style="width: 34px; height: 34px; border-radius: 50%; background: {{m.avColor}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{m.ini}}</span>
                     <span style="flex: 1; min-width: 0">
-                      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{t.muted}}"><span style="padding: 1px 6px; border-radius: 4px; background: {{m.typeBg}}; color: #FFFFFF; font-weight: 700; font-size: 11px">{{m.typeLabel}}</span>{{m.time}}</span>
+                      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: {{t.muted}}"><span style="padding: 3px 8px; border-radius: 4px; background: {{m.typeBg}}; color: #FFFFFF; font-weight: 700; font-size: 11px">{{m.typeLabel}}</span>{{m.time}}</span>
                       <span style="display: block; margin-top: 3px; font-weight: {{m.fw}}">{{m.title}}</span>
                       <span style="display: {{ibl.subDisp}}; font-size: 12px; color: {{t.muted}}">{{m.sub}}</span>
                     </span>
                     <sc-if value="{{m.unread}}" hint-placeholder-val="{{true}}"><span aria-label="ungelesen" style="width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: {{accent}}; flex-shrink: 0"></span></sc-if>
-                    <sc-if value="{{m.hasResult}}" hint-placeholder-val="{{false}}"><span style="padding: 1px 8px; border-radius: 999px; background: #107C10; color: #FFFFFF; font-size: 11px; font-weight: 700; white-space: nowrap">✓</span></sc-if>
+                    <sc-if value="{{m.hasResult}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 8px; border-radius: 999px; background: #107C10; color: #FFFFFF; font-size: 11px; font-weight: 700; white-space: nowrap">✓</span></sc-if>
                   </button>
                 </sc-for>
               </section>
@@ -121,7 +121,7 @@
                 <div style="display: flex; align-items: center; gap: 10px">
                   <span style="width: 40px; height: 40px; border-radius: 50%; background: {{ib.avColor}}; color: #FFFFFF; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ib.ini}}</span>
                   <span style="flex: 1"><span style="display: block; font-weight: 700">{{ib.from}}</span><span style="font-size: 12px; color: {{t.muted}}">{{ib.context}} · {{ib.time}}</span></span>
-                  <span style="padding: 2px 8px; border-radius: 6px; background: {{ib.typeBg}}; color: #FFFFFF; font-size: 12px; font-weight: 700">{{ib.typeLabel}}</span>
+                  <span style="padding: 3px 8px; border-radius: 6px; background: {{ib.typeBg}}; color: #FFFFFF; font-size: 12px; font-weight: 700">{{ib.typeLabel}}</span>
                 </div>
                 <h2 style="margin: 0; font-size: 20px">{{ib.title}}</h2>
                 <p style="margin: 0">{{ib.body}}</p>
@@ -186,7 +186,7 @@
                       <div>
                         <div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 6px">Priorität im Portfolio · Start 01.02.2027</div>
                         <div style="display: flex; flex-wrap: wrap; gap: 6px">
-                          <sc-for list="{{zt.ranks}}" as="c" hint-placeholder-count="7"><button onClick="{{c.go}}" aria-pressed="{{c.pressed}}" title="{{c.sub}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 52px; min-height: 44px; padding: 2px 8px; border-radius: 10px; border: 2px solid {{c.ring}}; background: {{c.bg}}; color: {{t.text}}; cursor: pointer"><span style="font-weight: 700">{{c.label}}</span><span style="font-size: 10px; color: {{t.muted}}">{{c.sub}}</span></button></sc-for>
+                          <sc-for list="{{zt.ranks}}" as="c" hint-placeholder-count="7"><button onClick="{{c.go}}" aria-pressed="{{c.pressed}}" title="{{c.sub}}" style="display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 52px; min-height: 44px; padding: 3px 8px; border-radius: 10px; border: 2px solid {{c.ring}}; background: {{c.bg}}; color: {{t.text}}; cursor: pointer"><span style="font-weight: 700">{{c.label}}</span><span style="font-size: 11px; color: {{t.muted}}">{{c.sub}}</span></button></sc-for>
                         </div>
                       </div>
                       <div>

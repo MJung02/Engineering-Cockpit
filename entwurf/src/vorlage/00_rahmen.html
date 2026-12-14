@@ -81,7 +81,7 @@ input,textarea,select{font-size:16px!important}
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.arbeit.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"></path><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path></svg>
       <span style="flex: 1">{{tr.arbeit}}</span>
       <sc-if value="{{hasOverdue}}" hint-placeholder-val="{{true}}">
-        <span style="min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #C50F1F; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">{{overdueCount}}</span>
+        <span style="min-width: 22px; padding: 3px 8px; border-radius: 999px; background: #C50F1F; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">{{overdueCount}}</span>
       </sc-if>
     </button>
     <sc-if value="{{navShow.projekte}}" hint-placeholder-val="{{true}}"><button onClick="{{nav.projekte.go}}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: {{nav.projekte.bg}}; color: {{t.text}}; font-weight: {{nav.projekte.fw}}; cursor: pointer; text-align: left">
@@ -104,7 +104,7 @@ input,textarea,select{font-size:16px!important}
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{nav.eingang.ic}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path><path d="M3 13h5l1 2h6l1-2h5"></path></svg>
       <span style="flex: 1">{{tr.eingang}}</span>
       <sc-if value="{{hasUnread}}" hint-placeholder-val="{{true}}">
-        <span style="min-width: 22px; padding: 1px 7px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">{{unreadCount}}</span>
+        <span style="min-width: 22px; padding: 3px 8px; border-radius: 999px; background: {{accent}}; color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center">{{unreadCount}}</span>
       </sc-if>
     </button></sc-if>
     <button onClick="{{navCfg}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; margin-top: 6px; padding: 6px 12px; border: 1px dashed {{t.border}}; border-radius: 8px; background: transparent; color: {{t.muted}}; font-size: 12px; cursor: pointer; text-align: left">⚙ Menü anpassen</button>
@@ -124,7 +124,7 @@ input,textarea,select{font-size:16px!important}
       <div class="ec-search" style="position: relative; flex: 1 1 260px; max-width: 520px; display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; border-radius: 8px; background: {{t.surface2}}; border: 1px solid {{t.border}}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{t.muted}}" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
         <input id="suche" type="search" value="{{sr.q}}" onInput="{{sr.set}}" autocomplete="off" placeholder="{{tr.search}}" style="flex: 1; min-width: 0; border: 0; background: transparent; color: {{t.text}}; font: inherit; outline: none">
-        <span class="ec-kbd" title="Strg+M setzt den Cursor in die Suche, Strg+Shift+M öffnet den Assistenten" style="font-size: 12px; color: {{t.muted}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 0 6px">Strg M</span>
+        <span class="ec-kbd" title="Strg+M setzt den Cursor in die Suche, Strg+Shift+M öffnet den Assistenten" style="font-size: 12px; color: {{t.muted}}; border: 1px solid {{t.border}}; border-radius: 4px; padding: 0 8px">Strg M</span>
         <sc-if value="{{sr.open}}" hint-placeholder-val="{{false}}">
           <div role="listbox" aria-label="Suchergebnisse" style="position: absolute; top: 46px; left: 0; width: min(560px, 92vw); max-height: 70vh; overflow-y: auto; z-index: 50; padding: 8px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; box-shadow: 0 8px 24px rgba(0,0,0,0.18); box-sizing: border-box">
             <div style="display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px"><span style="flex: 1; font-size: 12px; color: {{t.muted}}">{{sr.count}} Treffer für „{{sr.q}}“</span><button onClick="{{sr.clear}}" aria-label="Suche schließen" style="width: 28px; height: 28px; border: 0; border-radius: 6px; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">✕</button></div>

@@ -28,7 +28,7 @@
     const dy = {
       kiOpen: !!s.dyKi, kiOpenA: s.dyKi ? 'true' : 'false', kiBtn: s.dyKi ? '💡 Vorschläge ausblenden' : '💡 Vorschläge für freie Lücken', kiToggle: () => this.setState({ dyKi: !this.state.dyKi }),
       days: DAYS2.map(([iso, label]) => ({ label, pressed: dIso === iso ? 'true' : 'false', ring: dIso === iso ? accent : t.border, bg: dIso === iso ? t.soft : t.surface, go: () => this.setState({ daySel: iso, dayMsg: '' }) })),
-      H: ((H1 - H0) * PX) + 'px', hours: Array.from({ length: (H1 - H0) * 2 + 1 }, (_, i) => ({ label: i % 2 ? ':30' : hhmm(H0 + i / 2), top: (i * PX / 2 - 7) + 'px', fs: i % 2 ? '10px' : '11px', op: i % 2 ? '0.6' : '1' })), slots, blocks,
+      H: ((H1 - H0) * PX) + 'px', hours: Array.from({ length: (H1 - H0) * 2 + 1 }, (_, i) => ({ label: i % 2 ? ':30' : hhmm(H0 + i / 2), top: (i * PX / 2 - 7) + 'px', fs: '11px', op: i % 2 ? '0.6' : '1' })), slots, blocks,
       showNow: isToday, nowTop: ((NOW - H0) * PX) + 'px',
       stats: 'Termine ' + fmtH2(evH) + (fokEv.length ? ' · Fokuszeit ' + fmtH2(fokH) + ' (frei für Aufgaben)' : '') + ' · eingeplant ' + fmtH2(plH) + ' · noch frei ' + fmtH2(dayLeft),
       fitText: !unplF.length ? (fList.length ? '✓ Alle Fokusaufgaben haben eine Zeit.' : 'Noch nichts im Fokus. Ziehe Aufgaben hierher oder setze sie mit ★ in den Fokus.')
