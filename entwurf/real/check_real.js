@@ -101,3 +101,34 @@ console.log('Aufgaben:', window.__ec.TASKS.length, '| Projekte:', (c.state.uproj
 console.log(errs.size ? 'ABSTÜRZE:\n' + [...errs].join('\n') : 'keine Abstürze');
 console.log(demo.size ? 'BEISPIELDATEN SICHTBAR (' + demo.size + '):\n' + [...demo].slice(0, 400).join('\n') : 'keine Beispieldaten sichtbar');
 console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...missing].slice(0, 60).join('\n') : 'keine fehlenden Werte');
+// Berichte und Exporte (Lenkungskreis, Ressourcenkonflikte): im Echtbetrieb nur eigene, nicht archivierte Projekte, keine Beispielprojekte,
+// kein fest verdrahteter Titel „Bereich Technik“; die erzeugte Datei darf keine Namen der Beispieldaten enthalten.
+(async () => {
+  const bad = []; const ck = (name, ok) => { if (!ok) bad.push(name); };
+  try {
+    const t = { surface: '#FFFFFF', border: '#DDDDDD', text: '#222222', muted: '#666666', soft: '#EEEEEE' }, DEMO_KEYS = ['sm42', 'rl2', 'pd', 'ih', 'mes', 'ets', 'tl3'];
+    const own = (c.state.uprojs || []).map(u => u.key), keys = c.repKeys();
+    ck('Berichte: Projektmenge = eigene Projekte', keys.length > 0 && keys.length === own.length && keys.every(k => own.includes(k)));
+    ck('Berichte: keine Beispielprojekte in der Projektmenge', !keys.some(k => DEMO_KEYS.includes(k)));
+    ck('Berichte: Namen der Projektmenge ohne Beispielnamen', !keys.map(k => c.pnm(k)).some(n => DEMO.test(n)));
+    ck('Berichte: Titel ohne festes „Bereich Technik“', !/Technik/.test(c.repOrg()));
+    const W = c.repWeeks(6); ck('Berichte: Wochen kommen aus dem heutigen Datum', W.length === 6 && W[0].a <= global.EC_TODAY && c.isoAdd(W[0].a, 6) >= global.EC_TODAY && c.repKwRange(W) === 'KW ' + W[0].kw + '–' + W[5].kw);
+    const cf = c.resConf(Array.from(new Set([].concat(...keys.map(k => (window.__ec.PMEMBERS[k] || []).map(m => m[0]))))), null, t, '#0F6CBD'); ck('Berichte: Ressourcenkonflikte laufen ohne Beispieldaten', cf && Array.isArray(cf.rows) && !cf.rows.some(r => DEMO.test(r.name)) && !!cf.kwRange);
+    const k0 = keys[0]; c.setState({ psetBy: Object.assign({}, c.state.psetBy, { [k0]: Object.assign({}, (c.state.psetBy || {})[k0], { archived: true }) }) });
+    ck('Berichte: archivierte Projekte fehlen', !c.repKeys().includes(k0) && c.repKeys().length === keys.length - 1);
+    c.setState({ psetBy: Object.assign({}, c.state.psetBy, { [k0]: Object.assign({}, c.state.psetBy[k0], { archived: false }) }) });
+    // Ende zu Ende: Lenkungskreis-Deck erzeugen und den Text aller Folien nach Beispielnamen durchsuchen (braucht web/vendor/pptxgen.bundle.js)
+    const vend = path.join(WEB, 'vendor', 'pptxgen.bundle.js');
+    if (fs.existsSync(vend)) {
+      const w = { console, setTimeout, Blob, TextEncoder, Promise, URL }; w.window = w; w.self = w; vm.createContext(w); vm.runInContext(fs.readFileSync(vend, 'utf8'), w);
+      global.PptxGenJS = w.PptxGenJS; c.loadLibs = async () => {}; let got = null; c.dlBlob = (blob, file) => { got = { blob, file }; };
+      const n = await c.pptBoard(t, '#0F6CBD'); ck('Lenkungskreis: Datei erzeugt', !!got && /\.pptx$/.test(got.file) && n >= 4);
+      if (process.env.EC_PPTX_OUT) fs.writeFileSync(path.join(process.env.EC_PPTX_OUT, got.file), Buffer.from(await got.blob.arrayBuffer()));
+      const U8 = vm.runInContext('Uint8Array', w), z = await w.JSZip.loadAsync(new U8(await got.blob.arrayBuffer())), txt = [];
+      for (const f of Object.keys(z.files).filter(f => /^ppt\/slides\/slide\d+\.xml$/.test(f))) txt.push((await z.file(f).async('string')).replace(/<[^>]+>/g, ' '));
+      const all = txt.join(' \n '); ck('Lenkungskreis: keine Beispielnamen in den Folien', !DEMO.test(all)); ck('Lenkungskreis: Titel ohne festes „Bereich Technik“', !/Bereich Technik/.test(all));
+      console.log('Lenkungskreis-Export:', got.file, '|', n, 'Folien |', own.length, 'Projekte');
+    } else console.log('Lenkungskreis-Export: übersprungen (web/vendor/pptxgen.bundle.js fehlt)');
+  } catch (e) { bad.push('Lenkungskreis/Berichte: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+  console.log(bad.length ? 'BERICHTE/EXPORT FEHLER:\n' + bad.join('\n') : 'Berichte und Exporte: nur eigene Projekte, keine Beispielprojekte'); if (bad.length) process.exitCode = 1;
+})();

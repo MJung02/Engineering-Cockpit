@@ -7,6 +7,8 @@ function ecRealReset(users, me) {
     () => CR_SEED, () => CRX_SEED, () => REQ_ME, () => KT_SEED, () => OPL_SEED, () => DEC_SEED, () => HIST_SEED, () => BL_SEED, () => CHK_SEED, () => MTA_HIST, () => ABW_SEED,
     () => LBL_SEED, () => LNK_SEED, () => DEP_SEED, () => PROJ_OPEN].forEach(clr);
   const others = users.filter(u => u.id !== me.id);
+  // Kürzel → voller Name (für Berichte und Exporte, die andere lesen; in der App bleibt „Du“)
+  try { const N = {}; users.forEach(u => { N[u.kuerzel] = String(u.name || u.kuerzel || '').trim(); }); N.Du = String(me.name || me.kuerzel || '').trim(); window.ecNames = N; } catch (e) { /* ohne Namen */ }
   // Personen: Farben und Verzeichnis aus echten Benutzern
   users.forEach((u, i) => { if (!AV[u.kuerzel]) AV[u.kuerzel] = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#8A3707', '#2B5797', '#107C10', '#C239B3', '#004E8C', '#8E562E'][i % 10]; });
   try { DIR.length = 0; others.forEach(u => DIR.push([u.kuerzel, u.team || ''])); } catch (e) { /* ohne Verzeichnis */ }

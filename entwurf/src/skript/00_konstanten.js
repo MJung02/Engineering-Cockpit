@@ -2,6 +2,8 @@
 const DAY = 86400000;
 function D(s) { const p = String(s || (typeof EC_TODAY !== 'undefined' ? EC_TODAY : '2026-11-13')).slice(0, 10).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
 const TODAY_ISO = (typeof EC_REAL !== 'undefined' && EC_REAL) ? EC_TODAY : '2026-11-13'; const TODAY = D(TODAY_ISO); const TODAY_DM = fmt(TODAY), TODAY_DE = fmt(TODAY) + TODAY.getFullYear();
+// ISO-Kalenderwoche (für Berichte und Exporte, im Echtbetrieb wie in der Vorlage)
+function ecIsoKw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - n + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 864e5 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); }
 const START = D('2026-09-01');
 const END = D('2027-02-01');
 const SPAN = Math.round((END - START) / DAY);
