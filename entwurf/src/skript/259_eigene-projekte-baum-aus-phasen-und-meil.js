@@ -77,16 +77,12 @@
           const isAnc = (a, b) => { let r = PARENT[b]; while (r) { if (r === a) return true; r = PARENT[r]; } return false; };
           const lkClick = n => { if (!lkFrom) return this.setState({ gLink: { pk: u.key, from: n.id }, pnMsg: 'Vorgänger: „' + n.name + '“. Jetzt den Nachfolger antippen (Zeile oder Balken).' });
             if (lkFrom.id === n.id) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: 'Auswahl aufgehoben. Erst den Vorgänger antippen.' });
-            const deps = this.depsOf();
-            if ((deps[n.id] || []).includes(lkFrom.id)) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: '„' + n.name + '“ hängt schon von „' + lkFrom.name + '“ ab.' });
-            if (isAnc(lkFrom.id, n.id) || isAnc(n.id, lkFrom.id)) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: 'Geht nicht: „' + (isAnc(lkFrom.id, n.id) ? n.name : lkFrom.name) + '“ liegt innerhalb von „' + (isAnc(lkFrom.id, n.id) ? lkFrom.name : n.name) + '“. Abhängigkeiten verbinden nur Elemente, die nicht ineinander liegen.' });
-            if (this.dependsOn(lkFrom.id, n.id, deps)) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: 'Geht nicht: „' + lkFrom.name + '“ hängt schon (auch indirekt) von „' + n.name + '“ ab. Das ergäbe einen Kreis.' });
-            this.planSnap(n.id); const nd = Object.assign({}, deps, { [n.id]: (deps[n.id] || []).concat([lkFrom.id]) }); this.setState({ deps: nd });
-            const note = this.pushNote(lkFrom.id, nd);
-            this.setState({ gLink: { pk: u.key, from: null }, rev: (this.state.rev || 0) + 1, pnMsg: '🔗 „' + n.name + '“ beginnt jetzt nach „' + lkFrom.name + '“ (Ende → Anfang).' + note + ' Nächsten Vorgänger antippen oder „Fertig“. ↶ macht es rückgängig.' }); };
+            const chk = this.linkCheck(lkFrom.id, n.id); if (!chk.ok) return this.setState({ gLink: { pk: u.key, from: null }, pnMsg: chk.msg });
+            const m0 = this.linkDo(lkFrom.id, n.id);
+            this.setState({ gLink: { pk: u.key, from: null }, pnMsg: m0 + ' Nächsten Vorgänger antippen oder „Fertig“. ↶ macht es rückgängig.' }); };
           const pc = this.planCan(u.key);
-          if (!window._ecPlanKeys) { window._ecPlanKeys = true; const me = this; document.addEventListener('keydown', e => { const st = me.state; if (!(e.ctrlKey || e.metaKey) || st.screen !== 'projekt' || st.ptab !== 'planung') return; const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
-            const k = String(e.key).toLowerCase(); if (k === 'z' && !e.shiftKey) { e.preventDefault(); me.planStep(st.proj, true); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); me.planStep(st.proj, false); } }); }
+          if (!window._ecPlanKeys) { window._ecPlanKeys = true; const me = this; document.addEventListener('keydown', e => { const st = me.state; const pk0 = st.screen === 'pn' ? st.upSel : (st.screen === 'projekt' && st.ptab === 'planung' ? st.proj : null); if (!(e.ctrlKey || e.metaKey) || !pk0) return; const tg = e.target && e.target.tagName; if (tg === 'INPUT' || tg === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+            const k = String(e.key).toLowerCase(); if (k === 'z' && !e.shiftKey) { e.preventDefault(); me.planStep(pk0, true); } else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); me.planStep(pk0, false); } }); }
           const gTools = { zooms: [['tag', 'Tag'], ['woche', 'Woche'], ['monat', 'Monat'], ['quartal', 'Quartal'], ['jahr', 'Jahr']].map(([k, l]) => ({ label: l, pressed: ZM === k ? 'true' : 'false', ring: ZM === k ? accent : t.border, bg: ZM === k ? t.soft : t.surface,
               go: () => this.setState({ pnZoom: Object.assign({}, s.pnZoom, { [u.key]: k }), pnGWin: Object.assign({}, s.pnGWin, { [u.key]: [0, 0] }) }) })),
             canEdit: canP, linkOn: !!LK, linkA: LK ? 'true' : 'false', linkLabel: LK ? '✓ Fertig verknüpfen' : '🔗 Verknüpfen', linkRing: LK ? accent : t.border, linkBg: LK ? t.soft : t.surface,

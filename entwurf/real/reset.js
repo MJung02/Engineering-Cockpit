@@ -74,7 +74,7 @@ function ecKws() { const m = ecMonday(TODAY), out = []; for (let i = 0; i < 6; i
 function ecDays() { const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], out = []; const d = new Date(TODAY); while (out.length < 5) { if (d.getDay() > 0 && d.getDay() < 6) out.push([WD[d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.', ecIso(d)]); d.setDate(d.getDate() + 1); } return out; }
 function ecMyLoad(app) { const m = ecMonday(TODAY), share = projPctOf('Du').sum, out = [];
   for (let i = 0; i < 6; i++) { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); const A = ecIso(a), B = ecIso(b);
-    const h = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x) && x.due >= A && x.due <= B).reduce((s0, x) => s0 + (+x.est || 0), 0);
+    const h = TASKS.filter(x => app.ownerOf(x) === 'Du' && !x.zs && !app.isDone(x) && x.due >= A && x.due <= B).reduce((s0, x) => s0 + (+x.est || 0), 0);
     out.push(Math.round(h / CAP_WEEK_H * 100 + share)); }
   return out; }
 // leere Besprechung als Platzhalter (bis die erste angelegt ist)
@@ -84,7 +84,7 @@ function ecNtf(app) { const IC = { zuweisung: ['frist', '📋'], projekt: ['frei
   return Object.values(app.state.ecMsgs || {}).filter(m => m && m.toMe).sort((a, b) => String(b.at || '').localeCompare(String(a.at || ''))).slice(0, 30)
     .map(m => { const ic = IC[m.typ] || IC.system; return [m.id, ic[0], ic[1], m.titel || '', m.ctx || '', ecRel(m.at), () => app.openInbox(m.id)]; }); }
 // Startseite: echte Fälligkeiten und Tutorial „Erste Schritte“ (normale Oberfläche)
-function ecDueText(app) { const mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x)), iso = ecIso(TODAY), o = mine.filter(x => x.due < iso).length, h = mine.filter(x => x.due === iso).length;
+function ecDueText(app) { const mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !x.zs && !app.isDone(x)), iso = ecIso(TODAY), o = mine.filter(x => x.due < iso).length, h = mine.filter(x => x.due === iso).length;
   return (o || h ? (o ? o + (o === 1 ? ' Aufgabe ist' : ' Aufgaben sind') + ' überfällig' : '') + (o && h ? ', ' : '') + (h ? h + ' heute fällig' : '') : 'Nichts überfällig, nichts heute fällig') + ' · Kacheln lassen sich per Ziehen umordnen'; }
 function ecTutorial(app) { const s = app.state, mine = TASKS.filter(x => app.ownerOf(x) === 'Du'), U = s.uprojs || [];
   const invited = U.some(u => (PMEMBERS[u.key] || []).filter(m => !m[4]).length > 1) || !!s.mbrLink;
@@ -333,7 +333,7 @@ function ecProjFakten(app, u) {
   return L.join('\n');
 }
 function ecMeineFakten(app) {
-  const heute = TODAY_ISO, mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !app.isDone(x)), dmy = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
+  const heute = TODAY_ISO, mine = TASKS.filter(x => app.ownerOf(x) === 'Du' && !x.zs && !app.isDone(x)), dmy = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
   const U = (app.state.uprojs || []).filter(u => !u.archived);
   return ['Heute ist der ' + heute.slice(8, 10) + '.' + heute.slice(5, 7) + '.' + heute.slice(0, 4) + '.',
     'Offene Aufgaben der Person: ' + mine.length + ', überfällig ' + mine.filter(x => x.due && x.due < heute).length + ', heute fällig ' + mine.filter(x => x.due === heute).length + '.',

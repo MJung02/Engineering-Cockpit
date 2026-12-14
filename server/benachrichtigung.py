@@ -102,7 +102,7 @@ def tagesuebersicht_fuer(u, heute=None):
     import schnittstelle
     heute = heute or _jetzt().date()
     h, bis = heute.isoformat(), (heute + dt.timedelta(days=5)).isoformat()
-    offen = [a for a in schnittstelle.aufgaben(u, nur_offen=True, nur_meine=True, limit=1000) if a['faellig']]
+    offen = [a for a in schnittstelle.aufgaben(u, nur_offen=True, nur_meine=True, limit=1000, mit_zurueckgestellt=False) if a['faellig']]
     ueber = [a for a in offen if a['faellig'] < h]
     heut = [a for a in offen if a['faellig'] == h]
     bald = [a for a in offen if h < a['faellig'] <= bis]

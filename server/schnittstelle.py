@@ -188,15 +188,22 @@ def _typ(d):
     return d.get('art') if d.get('art') in TYPEN else 'aufgabe'
 
 
+def _zurueck(d):
+    """Zurückgestellt (wartet auf jemanden / später): Feld „zs“ an der Aufgabe, solange keine Wiedervorlage erreicht ist."""
+    zs = d.get('zs')
+    return bool(isinstance(zs, dict) and zs)
+
+
 def _aufgabe_out(t, done, pnamen, rnamen=None):
     d = t['d']
     return {'id': t['id'], 'titel': d.get('title'), 'typ': _typ(d), 'schweregrad': d.get('sev') if _typ(d) == 'bug' else None, 'epic': d.get('epic') or None,
             'version': (rnamen or {}).get(d.get('rel')) if d.get('rel') else None, 'projekt_id': t['projekt'], 'projekt': pnamen.get(t['projekt']) or d.get('proj') or None,
             'kennung': d.get('kid'), 'faellig': d.get('due') or None, 'prioritaet': d.get('prio'), 'verantwortlich': d.get('owner'),
-            'spalte': d.get('bucket'), 'beschreibung': d.get('desc') or '', 'erledigt': t['id'] in done, 'erledigt_am': d.get('doneAt') if t['id'] in done else None}
+            'spalte': d.get('bucket'), 'beschreibung': d.get('desc') or '', 'erledigt': t['id'] in done, 'erledigt_am': d.get('doneAt') if t['id'] in done else None,
+            'zurueckgestellt': _zurueck(d), 'wiedervorlage': (d.get('zs') or {}).get('bis') or None if _zurueck(d) else None}
 
 
-def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200, typ=None, version=None):
+def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200, typ=None, version=None, mit_zurueckgestellt=True):
     done = _erledigt_menge(user)
     pnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['proj'])}
     rnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['st_rel']) if isinstance(r['d'], dict)}
@@ -207,6 +214,8 @@ def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, li
         if nur_offen and t['id'] in done:
             continue
         if nur_meine and t['d'].get('owner') not in (user['kuerzel'], user['name']):
+            continue
+        if not mit_zurueckgestellt and _zurueck(t['d']):
             continue
         if typ and _typ(t['d']) != typ:
             continue

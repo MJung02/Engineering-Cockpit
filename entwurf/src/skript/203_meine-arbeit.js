@@ -1,6 +1,7 @@
 
     // Meine Arbeit
-    const mine = TASKS.filter(x => x.mine);
+    const waitRows = TASKS.filter(x => x.zs && x.zs.wer === 'Du' && this.ownerOf(x) !== 'Du' && TASK[x.id]).map(x => ({ title: x.title, sub: this.ownerOf(x) + ' wartet' + (x.zs.text ? ': ' + x.zs.text : '') + (x.zs.bis ? ' · bis ' + fmt(D(x.zs.bis)) : ''), open: () => this.openTask(x.id, 'arbeit') })), waitMe = { has: waitRows.length > 0, rows: waitRows };
+    const mine = TASKS.filter(x => x.mine && !x.zs);   // zurückgestellte Aufgaben zählen hier nicht
     const st = mine.map(x => ({ x, s: this.taskStatus(x) }));
     const overdueCount = st.filter(a => a.s === 'ueberfaellig').length;
     const C = [

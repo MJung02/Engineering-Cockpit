@@ -240,7 +240,7 @@
                       </span>
                     </div>
                     <sc-for list="{{pn.gRows}}" as="pgr" hint-placeholder-count="5">
-                      <div style="display: grid; grid-template-columns: 290px 236px minmax(0, 1fr); align-items: stretch; min-height: 44px; border-bottom: 1px solid {{t.border}}; background: {{pgr.rowBg}}">
+                      <div data-ctx="n:{{pgr.nid}}" style="display: grid; grid-template-columns: 290px 236px minmax(0, 1fr); align-items: stretch; min-height: 44px; border-bottom: 1px solid {{t.border}}; background: {{pgr.rowBg}}">
                         <span onDragOver="{{pgr.rowOver}}" onDrop="{{pgr.rowDrop}}" style="display: flex; align-items: center; gap: 4px; padding-left: {{pgr.indent}}; background: {{pgr.rowHot}}"><span draggable="true" onDragStart="{{pgr.rowDrag}}" onDragEnd="{{pgr.rowEnd}}" title="Ziehen: Reihenfolge ändern oder in eine andere Phase legen" style="cursor: grab; color: {{t.muted}}; padding: 0 2px">⠿</span>
                           <sc-if value="{{pgr.hasKids}}" hint-placeholder-val="{{true}}">
                             <button onClick="{{pgr.toggle}}" aria-label="{{pgr.toggleLabel}}" aria-expanded="{{pgr.expanded}}" style="width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: {{t.muted}}; cursor: pointer; display: flex; align-items: center; justify-content: center">
