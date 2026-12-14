@@ -65,6 +65,7 @@
         mvf_fGroup('prio', 'Priorität', mvf_mf.prio || '', Object.keys(PRIO).map(pr => [pr, pr, PRIO[pr]])),
         mvf_fGroup('due', 'Fällig', mvf_mf.due ? mvf_DUEF[mvf_mf.due][0] : '', Object.keys(mvf_DUEF).map(k => [k, mvf_DUEF[k][0], k === 'ueber' ? RED : null])),
         ...(mvProj && (PTREE_OF[mvPk] || []).length ? [mvf_fGroup('el', 'Element', mvf_mf.el && NODE[mvf_mf.el] ? NODE[mvf_mf.el].name : '', (() => { const o = []; (function w(l, d) { (l || []).forEach(n => { if (!(n.type === 'gate' && n.msPoint)) o.push([n.id, '\u00a0'.repeat(d * 2) + n.name]); w(n.children, d + 1); }); })(PTREE_OF[mvPk], 0); return o.slice(0, 40); })())] : []),
+        mvf_fGroup('zs', 'Zurückgestellte', mvf_mf.zs === 'aus' ? 'ausgeblendet' : 'nur diese', [['aus', 'Ausblenden'], ['nur', 'Nur zurückgestellte zeigen']]),
         mvf_fGroup('lbl', 'Etikett', mvf_mf.lbl ? this.lblName(mvf_fPk, mvf_mf.lbl) : '', this.labelsOf(mvf_fPk).map(([k, l, c]) => [k, this.lblName(mvf_fPk, k), c]))],
-      fHas: !!(mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q || mvf_mf.el), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
+      fHas: !!(mvf_mf.zs || mvf_mf.who || mvf_mf.art || mvf_mf.prio || mvf_mf.due || mvf_mf.lbl || mvf_mf.q || mvf_mf.el), fClear: () => this.setState({ mvf: Object.assign({}, s.mvf, { [mvCtx]: Object.assign({}, mvf_MF0) }), mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: null }) }),
       fCount: ctxTasks.length + ' von ' + ctxAll.length + ' Aufgaben' };

@@ -127,7 +127,9 @@ class Component extends DCLogic {
       Object.keys(deps).forEach(sid => (deps[sid] || []).forEach(pid => { const a = vis(pid), b = c.querySelector('[data-nid="' + sid + '"]'); if (!a || !b || !b.offsetParent || a === b || b.contains(a) || a.contains(b)) return; const key = (a.getAttribute('data-nid') || '') + '>' + sid; if (seenP.has(key)) return; seenP.add(key);
         const ty = this.depTy(sid, pid), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), x1 = (ty.t[0] === 'A' ? ra.left : ra.right) - cr.left, y1 = ra.top + ra.height / 2 - cr.top, x2 = rb.left - cr.left - 2, y2 = rb.top + rb.height / 2 - cr.top, crit = /197, 15, 31/.test(a.style.boxShadow || '') && /197, 15, 31/.test(b.style.boxShadow || '');
         const tp = rb.top - cr.top, bt = rb.bottom - cr.top, xa = ty.t[1] === 'E' ? rb.right - cr.left - 8 : (ty.t[0] === 'A' ? rb.left - cr.left + 8 : Math.max(x1 + 8, rb.left - cr.left + 8)), ye = y2 >= y1 ? tp - 1 : bt + 1, d = 'M' + x1 + ',' + y1 + ' H' + xa + ' V' + ye;
-        const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', d); pth.setAttribute('fill', 'none'); pth.setAttribute('stroke', crit ? '#C50F1F' : '#0F6CBD'); pth.setAttribute('stroke-width', crit ? '2' : '1.5'); pth.setAttribute('marker-end', crit ? 'url(#ecArrR)' : 'url(#ecArr)'); svg.appendChild(pth); n++; }));
+        const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', d); pth.setAttribute('fill', 'none'); const sel0 = window.__ecDepSel === sid + '>' + pid; pth.setAttribute('stroke', crit ? '#C50F1F' : '#0F6CBD'); pth.setAttribute('stroke-width', sel0 ? '4' : (crit ? '2' : '1.5')); pth.setAttribute('marker-end', crit ? 'url(#ecArrR)' : 'url(#ecArr)'); if (sel0) pth.setAttribute('stroke-dasharray', '1 0'); svg.appendChild(pth);
+        const hit = document.createElementNS(ns, 'path'); hit.setAttribute('d', d); hit.setAttribute('fill', 'none'); hit.setAttribute('stroke', 'transparent'); hit.setAttribute('stroke-width', '16'); hit.setAttribute('class', 'ec-dephit'); hit.setAttribute('data-dep', sid + '>' + pid); hit.style.pointerEvents = 'stroke'; hit.style.cursor = 'pointer';
+        const tt = document.createElementNS(ns, 'title'); tt.textContent = 'Abhängigkeit „' + NODE[pid].name + '“ → „' + NODE[sid].name + '“ · anklicken zum Entfernen'; hit.appendChild(tt); hit.addEventListener('click', ev => { ev.stopPropagation(); if (typeof window.ecDepClick === 'function') window.ecDepClick(sid, pid, ev.clientX, ev.clientY); }); svg.appendChild(hit); n++; }));
       if (n) c.appendChild(svg); }); } catch (e) { /* Zeichnen optional */ } }
   tabSplit(list) { const MORE = ['zeiten', 'kapazitaet', 'status', 'opl', 'aenderungen', 'abschluss', 'verlauf', 'anf'], s = this.state, pin = ((s.pTabPin || {})[s.proj]) || {}, main = list.filter(x => !MORE.includes(x.k) || x.sel === 'true' || pin[x.k]), more = list.filter(x => MORE.includes(x.k) && x.sel !== 'true' && !pin[x.k]);
     // aus „Mehr“ gewählt: bleibt als Reiter stehen (je Projekt und Person), ausblenden über „Meine Reiter“
@@ -269,6 +271,18 @@ class Component extends DCLogic {
   depGap(p, n, ty) { ty = ty || { t: 'EA', lag: 0 }; const from = ty.t[0] === 'A' ? p.start : (ty.t === 'EA' ? this.depNeed(p) : p.end), to = ty.t[1] === 'A' ? n.start : n.end;
     return this.dayDiff(this.isoAdd(from, ty.lag), to); }
   depTyTxt(ty) { const L = { EA: '', AA: 'gleichzeitiger Beginn', EE: 'gemeinsames Ende', AE: 'Ende nach Beginn' }[ty.t]; const g = ty.lag ? (ty.lag > 0 ? '+' : '−') + Math.abs(ty.lag) + (Math.abs(ty.lag) === 1 ? ' Tag' : ' Tage') : ''; return [L, g].filter(Boolean).join(', '); }
+  // Abhängigkeit „Ende → Anfang“ ziehen oder anklicken: eine Prüfung und eine Ausführung für Knopf „Verknüpfen“, Verbinderpunkt und Rechtsklick-Menü
+  isAncNode(a, b) { let r = PARENT[b]; while (r) { if (r === a) return true; r = PARENT[r]; } return false; }
+  linkCheck(fromId, toId, deps) { const F = NODE[fromId], N = NODE[toId]; if (!F || !N) return { ok: false, msg: 'Dieses Element gibt es nicht mehr.' }; deps = deps || this.depsOf();
+    if (F.id === N.id) return { ok: false, same: true, msg: 'Das ist derselbe Eintrag. Zieh die Linie auf einen anderen Balken oder Meilenstein.' };
+    if ((deps[N.id] || []).includes(F.id)) return { ok: false, msg: '„' + N.name + '“ hängt schon von „' + F.name + '“ ab.' };
+    if (this.isAncNode(F.id, N.id) || this.isAncNode(N.id, F.id)) return { ok: false, msg: 'Geht nicht: „' + (this.isAncNode(F.id, N.id) ? N.name : F.name) + '“ liegt innerhalb von „' + (this.isAncNode(F.id, N.id) ? F.name : N.name) + '“. Abhängigkeiten verbinden nur Elemente, die nicht ineinander liegen.' };
+    if (this.dependsOn(F.id, N.id, deps)) return { ok: false, msg: 'Geht nicht: „' + F.name + '“ hängt schon (auch indirekt) von „' + N.name + '“ ab. Das ergäbe einen Kreis.' };
+    return { ok: true }; }
+  linkDo(fromId, toId) { const F = NODE[fromId], N = NODE[toId], deps = this.depsOf(); this.planSnap(N.id); const nd = Object.assign({}, deps, { [N.id]: (deps[N.id] || []).concat([F.id]) }); this.setState({ deps: nd });
+    const note = this.pushNote(F.id, nd), msg = '🔗 „' + N.name + '“ beginnt jetzt nach „' + F.name + '“ (Ende → Anfang).' + note; this.setState({ rev: (this.state.rev || 0) + 1 }); return msg; }
+  unlinkDo(succId, predId) { const deps = this.depsOf(), S = NODE[succId], P = NODE[predId]; if (!S || !P) return ''; this.planSnap(succId); const nd = Object.assign({}, deps, { [succId]: (deps[succId] || []).filter(x => x !== predId) });
+    const dt = Object.assign({}, this.state.depT || {}); if (dt[succId]) { dt[succId] = Object.assign({}, dt[succId]); delete dt[succId][predId]; } this.setState({ deps: nd, depT: dt, rev: (this.state.rev || 0) + 1 }); return '„' + S.name + '“ hängt nicht mehr von „' + P.name + '“ ab.'; }
   dependsOn(a, b, deps, seen) { seen = seen || {}; if (seen[a]) return false; seen[a] = true; return (deps[a] || []).some(x => x === b || this.dependsOn(x, b, deps, seen)); }
   pushSucc(id, deps, seen) { deps = deps || this.depsOf(); seen = seen || {}; const p = NODE[id]; if (!p) return []; const moved = [];
     Object.keys(deps).forEach(sid => { if (!(deps[sid] || []).includes(id) || seen[sid]) return; const sN = NODE[sid]; if (!sN) return; const d = this.depGap(p, sN, this.depTy(sid, id)); if (d <= 0) return;
@@ -470,7 +484,7 @@ class Component extends DCLogic {
     const AB = [], abBy = Object.assign({}, ABW_SEED, s.abwBy || {}); Object.keys(abBy).forEach(k => (Array.isArray(abBy[k]) ? abBy[k] : []).forEach(x => { if (x && typeof x === 'object') AB.push(x); }));
     const ord = (s.porder || []).concat(RK), rank = pk => { const i = ord.indexOf(pk); return i < 0 ? 99 : i; };
     const PC = ['#0F6CBD', '#0E7A6E', '#5B2D90', '#A33F06', '#8A3707', '#107C10'], pcol = pk => PC[Math.max(0, RK.indexOf(pk)) % PC.length];
-    const weekOf = (n, w) => { const tw = TASKS.filter(x => !this.isDone(x) && this.ownerOf(x) === n && x.due && x.due >= w.a && x.due <= w.e); let off = 0;
+    const weekOf = (n, w) => { const tw = TASKS.filter(x => !this.isDone(x) && !x.zs && this.ownerOf(x) === n && x.due && x.due >= w.a && x.due <= w.e); let off = 0;
       for (let d = 0; d < 5; d++) { const day = this.isoAdd(w.a, d); if (AB.some(x => x.n === n && day >= x.von && day <= x.bis)) off++; }
       const cap = 32 * (5 - off) / 5, base = REAL ? 0 : Math.round(32 * Math.max(0, (LOAD47[n] || 60) - 40) / 100 * (5 - off) / 5 * 10) / 10, byP = {};
       tw.forEach(x => { const k = PK_OF[x.proj] || 'ohne'; byP[k] = (byP[k] || 0) + est(x); }); return { tw, off, cap, base, byP, hrs: base + Object.values(byP).reduce((a, v) => a + v, 0) }; };
@@ -1147,7 +1161,7 @@ class Component extends DCLogic {
   applyTeams() { const s = this.state, TB = Object.assign({}, (typeof ecOrgTeams === 'function' ? ecOrgTeams() : {}), s.teamsBy || {});
     const wk = (() => { const m = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       return [0, 1, 2, 3, 4, 5].map(i => { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); return [iso(a), iso(b)]; }); })();
-    const loadOf = n => wk.map(([A, B]) => Math.round(TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x) && x.due >= A && x.due <= B).reduce((a, x) => a + (+x.est || 0), 0) / CAP_WEEK_H * 100 + projPctOf(n).sum));
+    const loadOf = n => wk.map(([A, B]) => Math.round(TASKS.filter(x => this.ownerOf(x) === n && !x.zs && !this.isDone(x) && x.due >= A && x.due <= B).reduce((a, x) => a + (+x.est || 0), 0) / CAP_WEEK_H * 100 + projPctOf(n).sum));
     Object.keys(TB).forEach(k => { const d = TB[k]; if (!d) { delete TEAMS[k]; return; }
       const mem = (d.members || []).filter(m => m && m[0]);
       TEAMS[k] = { name: d.name || 'Team', code: d.code || (d.name || 'T').slice(0, 2).toUpperCase(), color: d.color || '#0F6CBD', lead: d.lead || (mem[0] || ['–'])[0], own: true,
@@ -1209,6 +1223,7 @@ class Component extends DCLogic {
   dragEnd() { return () => { this._drag = null; if (this.state.dragOver) this.setState({ dragOver: null }); }; }
   taskStatus(task) { if (!task) return 'plan';
     if (this.isDone(task)) return 'erledigt';
+    if (task.zs) return 'zurueck';   // zurückgestellt: zählt nicht als überfällig oder heute fällig
     const due = D(task.due);
     if (due < TODAY) return 'ueberfaellig';
     if (+due === +TODAY) return 'heute';
@@ -1229,6 +1244,7 @@ class Component extends DCLogic {
   }
   chip(status, t, accent) {
     if (status === 'erledigt') return { label: '✓ Erledigt', bg: GREEN, fg: '#FFFFFF', bd: GREEN };
+    if (status === 'zurueck') return { label: '⏸ Zurückgestellt', bg: t.surface2, fg: t.muted, bd: t.border };
     if (status === 'ueberfaellig') return { label: '! Überfällig', bg: RED, fg: '#FFFFFF', bd: RED };
     if (status === 'heute') return { label: 'Heute', bg: accent, fg: '#FFFFFF', bd: accent };
     return { label: 'Im Plan', bg: t.surface, fg: t.text, bd: t.strong };

@@ -42,7 +42,7 @@
     const tp_dayInfo = (name, loads, d, extra) => { const away = tp_awayOf(name, loads, d), hol = tp_holOf(d, name), off = away || hol;
       const recs = off ? [] : recur.filter(r => r[2] === name && tp_recOn(r, d));
       const planned = tpPool.filter(it => s.tplan[it.id] && s.tplan[it.id].who === name && s.tplan[it.id].iso === d.iso);
-      const own = TASKS.filter(x => this.ownerOf(x) === name && x.due === d.iso && !this.isDone(x) && !Object.values(s.tplan || {}).some(p => p && p.task === x.id));
+      const own = TASKS.filter(x => this.ownerOf(x) === name && !x.zs && x.due === d.iso && !this.isDone(x) && !Object.values(s.tplan || {}).some(p => p && p.task === x.id));
       const h = off ? 0 : tp_pctOf(name, loads, d) / 100 * DAYH * TPVAR[d.di] + recs.reduce((acc, r) => acc + r[3], 0) + planned.reduce((acc, it) => acc + tp_hOf(it), 0) + ((extra || {})[name + '|' + d.iso] || 0);
       return { away, hol, off, recs, planned, own, h }; };
     const tpAssign = (itId, who, iso, label) => { const it = tpPool.find(z => z.id === itId); if (!it || this.state.claimed[it.id]) return; const gap = needGap(who, it.needs), late = it.dueIso && iso > it.dueIso;

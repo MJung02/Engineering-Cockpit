@@ -2,7 +2,7 @@
     // Lücken nach dem Gesetzten, und KI-Vorschläge aus dem Backlog
     const gaps = []; { let a = isToday ? NOW : H0; while (a < H1) { if (clash(a, 0.5)) { a += 0.5; continue; } let h = 0.5; while (a + h < H1 && !clash(a + h, 0.5)) h += 0.5; gaps.push({ a, h }); a += h; } }
     const PRIO_W = { Hoch: 0, Mittel: 1, Niedrig: 2 };
-    const pool = TASKS.filter(x => x.mine && !x.story && !x.kb && !this.isDone(x) && !dayCands.includes(x.id) && !dPlan.some(p => p.id === x.id) && !elsewhere(x.id) && !fList.includes(x.id))
+    const pool = TASKS.filter(x => x.mine && !x.zs && !x.story && !x.kb && !this.isDone(x) && !dayCands.includes(x.id) && !dPlan.some(p => p.id === x.id) && !elsewhere(x.id) && !fList.includes(x.id))
       .sort((p1, p2) => (PRIO_W[p1.prio] - PRIO_W[p2.prio]) || (D(p1.due) - D(p2.due)));
     const usedS = new Set();
     const kiSug = gaps.filter(g => g.h >= 0.5).slice(0, 3).map(g => { const gk = dIso + '|' + g.a, skip = (s.kiSkip || {})[gk] || [];

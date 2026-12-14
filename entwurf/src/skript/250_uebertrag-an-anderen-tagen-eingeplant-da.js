@@ -25,5 +25,5 @@
     const evH = evs.reduce((a, e) => a + e.h, 0), plH = dPlan.reduce((a, p) => a + p.h, 0), dayLeft = Math.max(0, H1 - (isToday ? NOW : H0) - evs.filter(e => e.start >= (isToday ? NOW : H0)).reduce((a, e) => a + e.h, 0) - dPlan.reduce((a, p) => a + p.h, 0));
     const unplF = fList.filter(id => !dPlan.some(p => p.id === id)), needF = unplF.reduce((a, id) => a + hOf(id), 0);
     const carriedIds = Object.keys(s.dayPlan || {}).filter(d => d < dIso).reduce((a, d) => a.concat((s.dayPlan[d] || []).map(p => p.id)), []);
-    const dayCands = Array.from(new Set(fList.concat(TASKS.filter(x => x.mine && !x.story && !x.kb && !this.isDone(x) && D(x.due) <= D(dIso) && !fList.includes(x.id)).map(x => x.id)).concat(carriedIds)))
+    const dayCands = Array.from(new Set(fList.concat(TASKS.filter(x => x.mine && !x.zs && !x.story && !x.kb && !this.isDone(x) && D(x.due) <= D(dIso) && !fList.includes(x.id)).map(x => x.id)).concat(carriedIds)))
       .filter(id => TASK[id] && !this.isDone(TASK[id]) && !dPlan.some(p => p.id === id) && carry(id).show);

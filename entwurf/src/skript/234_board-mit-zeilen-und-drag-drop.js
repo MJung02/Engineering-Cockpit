@@ -25,9 +25,9 @@
     else laneList = [{ key: '-', title: '', ini: '', av: accent, test: () => true }];
     const cardMeta = x => { const w = s.wait[x.id], nC = (COMMENTS[x.id] || []).length + (s.comments[x.id] || []).length, wt = w && !x.story && !x.kb && this.catOf(x, this.bucketOf(x)) === 'wartet';
       const ckL = (s.chk || {})[x.id] || (CHK_SEED[x.id] || []).map(([tt, d]) => ({ t: tt, d })), lbL = ((s.lbl || {})[x.id] || LBL_SEED[x.id] || []).map(k => this.lblName(this.pkOf(x), k)).filter(Boolean);
-      const co3 = this.coOf(x), parts = [this.blockersOf(x.id).length ? '⛔ blockiert' : '', ecArt(x) === 'bug' && /Blocker|Kritisch/.test(x.sev || '') ? '⚠ ' + x.sev : '', ecArt(x) === 'epic' ? (() => { const k = TASKS.filter(z => z.epic === x.id); return k.length ? '▦ ' + k.filter(z => this.isDone(z)).length + '/' + k.length : ''; })() : '', lbL.length ? '● ' + lbL.join(', ') : '', ckL.length ? '☑ ' + ckL.filter(c => c.d).length + '/' + ckL.length : '', x.repeat ? '🔁 ' + x.repeat : '', wt ? '⏳ wartet auf ' + w.who : '', co3.length ? '👥 +' + co3.join(', ') : '', nC ? '💬 ' + nC : ''].filter(Boolean); return { hasMeta: parts.length > 0, meta: parts.join(' · ') }; };
+      const co3 = this.coOf(x), parts = [this.blockersOf(x.id).length ? '⛔ blockiert' : '', ecArt(x) === 'bug' && /Blocker|Kritisch/.test(x.sev || '') ? '⚠ ' + x.sev : '', ecArt(x) === 'epic' ? (() => { const k = TASKS.filter(z => z.epic === x.id); return k.length ? '▦ ' + k.filter(z => this.isDone(z)).length + '/' + k.length : ''; })() : '', lbL.length ? '● ' + lbL.join(', ') : '', x.zs && typeof ecZsText === 'function' ? ecZsText(x.zs) : '', ckL.length ? '☑ ' + ckL.filter(c => c.d).length + '/' + ckL.length : '', x.repeat ? '🔁 ' + x.repeat : '', wt ? '⏳ wartet auf ' + w.who : '', co3.length ? '👥 +' + co3.join(', ') : '', nC ? '💬 ' + nC : ''].filter(Boolean); return { hasMeta: parts.length > 0, meta: parts.join(' · ') }; };
     const cardOf = x => { const ts = this.taskStatus(x), o = ownerOf(x), ci = colNames.indexOf(BOARD.colOf(x));
-      return { title: ecArtTitel(x), sub: mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj, owner: nm(o), ini: ini(o), av: AV[o] || accent, chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
+      return { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x), sub: mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj, owner: nm(o), ini: ini(o), av: AV[o] || accent, chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
         edge: stc(ts), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(x.id, mvFrom), drag: this.dragStart(x.id), dragEnd: this.dragEnd(),
         left: () => ci > 0 && BOARD.to(x.id, colNames[ci - 1]), right: () => ci < colNames.length - 1 && BOARD.to(x.id, colNames[ci + 1]), leftOp: ci === 0 ? '0.3' : '1', rightOp: ci === colNames.length - 1 ? '0.3' : '1',
         leftLabel: x.title + ' nach ' + (colNames[ci - 1] || '–'), rightLabel: x.title + ' nach ' + (colNames[ci + 1] || '–'), ...cardMeta(x) }; };
@@ -35,7 +35,7 @@
       const items = ctxWeek.filter(ln.test);
       return { title: ln.title, ini: ln.ini, av: ln.av, showTitle: laneMode !== 'keine', sub: items.filter(x => !this.isDone(x)).length + ' offen',
         cells: colNames.map(cn => { const key = mvCtx + '|' + ln.key + '|' + cn, hot = s.dragOver === key;
-          return { bg: hot ? t.soft : t.surface2, bd: hot ? accent : t.border, bdStyle: hot ? 'dashed' : 'solid', over: this.dragOver(key),
+          return { bbucket: RLB[cn] || cn, bg: hot ? t.soft : t.surface2, bd: hot ? accent : t.border, bdStyle: hot ? 'dashed' : 'solid', over: this.dragOver(key),
             drop: this.dropOn(key, id => { const x = TASK[id]; if (laneMode === 'person' && ownerOf(x) !== ln.key) this.reassign(id, ln.key); if (BOARD.colOf(x) !== cn) BOARD.to(id, cn); }),
             cards: items.filter(x => BOARD.colOf(x) === cn).sort(byDue).map(cardOf),
             ...(() => { const qk = 'mv|' + mvCtx + '|' + ln.key + '|' + cn, ad = s.qa === qk; return { adding: ad, notAdding: !ad, add: () => this.setState({ qa: qk, qaText: '' }),

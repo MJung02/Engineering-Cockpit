@@ -124,7 +124,8 @@
             lnkQ: s.lnkQ || '', setLnkQ: e => this.setState({ lnkQ: e && e.target ? e.target.value : '' }),
             lnkHits: hits.map(z => ({ kid: this.kenn(z), title: z.title, proj: z.proj, go: () => { setL2(Object.assign({}, L, { [x.id]: (L[x.id] || []).concat([[lnkType, z.id]]) })); this.logH('t:' + x.id, 'Verknüpfung', '', lnkType + ' ' + this.kenn(z)); this.setState({ lnkQ: '', pMsg: '„' + x.title + '“ ' + lnkType + ' „' + z.title + '“.' }); } })),
             delAsk, delIdle: !delAsk, delAskGo: () => this.setState({ delAsk: x.id }), delNo: () => this.setState({ delAsk: null }), delYes: () => this.trashTask(x.id) };
-          return { ...lnkPart, hasDoneBtn: true, titleEdit: editable, titleStatic: !editable, setTitle: e => { const v = e && e.target ? e.target.value : x.title; if (!v.trim()) return; x.title = v; this.setState({ rev: (s.rev || 0) + 1 }); },
+          const zsA = x.zs;
+          return { ...lnkPart, hasTaskBtns: !x.story && !x.kb, dupTask: () => window.ecTask.dup(x.id), zsLabel: zsA ? '▶ Fortsetzen' : '⏸ Zurückstellen', zsTitle: zsA ? 'Aufgabe wieder aktiv machen' : 'Vorübergehend zurückstellen: wartet auf … oder später', zsRun: () => (zsA ? window.ecZs.resume(x.id) : window.ecZs.dialog(x.id)), hasZs: !!zsA, zsBadge: zsA ? window.ecZsText(zsA) + ' · Status und Fälligkeit bleiben erhalten.' : '', chkImp: () => window.ecTask.chkImport(x.id), hasDoneBtn: true, titleEdit: editable, titleStatic: !editable, setTitle: e => { const v = e && e.target ? e.target.value : x.title; if (!v.trim()) return; x.title = v; this.setState({ rev: (s.rev || 0) + 1 }); },
             doneA: dn ? 'true' : 'false', doneMark: dn ? '✓' : '', doneFill: dn ? GREEN : 'transparent', doneRing: dn ? GREEN : t.strong, doneStrike: dn ? 'line-through' : 'none',
             props: [prop('proj', '▣', 'Projekt', x.proj, PROJCOL[x.proj] || null, null),
               prop('bucket', '▤', 'Bucket', this.bucketName(x, curB), this.bucketColor(x, curB), editable ? bks.map(b => ({ label: b.name, dot: b.color, pressed: curB === b.key ? 'true' : 'false', ring: curB === b.key ? accent : t.border, go: () => { this.bucketTo(x.id, b.key); this.setState({ propOpen: null }); } })) : null),
@@ -369,7 +370,7 @@
       langBtn, langDe: s.lang === 'de' ? 'true' : 'false', langEn: s.lang === 'en' ? 'true' : 'false',
       setDe: () => this.setState({ lang: 'de' }), setEn: () => this.setState({ lang: 'en' }),
       hasOverdue: !s.erst && overdueCount > 0, overdueCount, hasUnread: !s.erst && unreadCount > 0, unreadCount,
-      counters, groups, filterHint,
+      counters, groups, filterHint, waitMe,
       ibl: Object.assign(ibl, { kiCount: String(DRAFTS.length) }), dashX, dashLayouts, dashReset, editDash: s.editDash, toggleEdit: () => this.setState({ editDash: !s.editDash }), editBtn, wBorder, palette, focus, inboxPreview, inTab, inTabs, inOpenCls: s.inOpen ? 'open' : '', inClose: () => this.setState({ inOpen: false }), myLoad, loadLine, week,
       inboxFilters, inboxList, ib, gateChecks, timesheet, criteria,
       teamTabs, tmed, tm, kws: KWS,

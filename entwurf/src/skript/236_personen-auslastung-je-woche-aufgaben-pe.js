@@ -6,7 +6,7 @@
     const people = uniq(ctxTasks.map(ownerOf).concat(ctxTasks.reduce((a, x) => a.concat(this.coOf(x)), []))).sort((a, b) => (a === 'Du' ? -1 : (b === 'Du' ? 1 : a.localeCompare(b))));
     const peRows = people.map(p => {
       const partOf = x => estOf(x) / (1 + this.coOf(x).length);
-      const open = ctxTasks.filter(x => (ownerOf(x) === p || this.coOf(x).includes(p)) && !this.isDone(x)).sort(byDue), cap = shareOf(p) * PLAN_H, key = mvCtx + '|pe|' + p, hot = s.dragOver === key;
+      const open = ctxTasks.filter(x => (ownerOf(x) === p || this.coOf(x).includes(p)) && !x.zs && !this.isDone(x)).sort(byDue), cap = shareOf(p) * PLAN_H, key = mvCtx + '|pe|' + p, hot = s.dragOver === key;
       const cells = WEEKS.map(([kw], j) => { const h = Math.round(open.filter(x => weekOf(x) === j).reduce((a, x) => a + partOf(x), 0) * 10) / 10, r = cap ? h / cap : 0;
         return { label: h ? h.toLocaleString('de-DE') + ' h' : '–', bg: !h ? t.surface2 : (r > 1 ? RED : (r > 0.8 ? '#A33F06' : accent)), fg: h ? '#FFFFFF' : t.muted, title: nm(p) + ' ' + kw + ': ' + h.toLocaleString('de-DE') + ' h von ' + cap.toLocaleString('de-DE') + ' h Anteil' }; });
       const skill = mvPk === 'ih' ? (IH_SKILL[p] ? ' · ' + IH_SKILL[p] : '') : '';

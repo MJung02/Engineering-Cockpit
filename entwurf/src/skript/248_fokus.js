@@ -1,6 +1,6 @@
 
     // Fokus
-    const mineOpen = TASKS.filter(x => x.mine);
+    const mineOpen = TASKS.filter(x => x.mine && !x.zs);
     const inF = mineOpen.filter(x => this.bucketOf(x) === 'Fokus').sort((a, b) => D(a.due) - D(b.due)).map(x => x.id);
     const fList = (s.fSort || []).filter(id => inF.includes(id)).concat(inF.filter(id => !(s.fSort || []).includes(id)));
     const fH = fList.reduce((a, id) => a + estOf(TASK[id]), 0);
