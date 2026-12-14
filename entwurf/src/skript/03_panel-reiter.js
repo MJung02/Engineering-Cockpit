@@ -18,17 +18,25 @@ const ecPanelTyp = pan => {
 // Reihenfolge und Beschriftung der Reiter je Typ
 const ecPanelKeys = (typ, pan) => {
   const U = [['details', 'Übersicht']];
-  if (typ === 'aufgabe') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['doku', 'Doku'], ['zeit', 'Zeit'], ['kosten', 'Kosten'], ['verlauf', 'Verlauf']]);
+  if (typ === 'aufgabe') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['mehr', 'Mehr'], ['verlauf', 'Verlauf']]);
   if (typ === 'task') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare']]);
   if (typ === 'story') return U.concat([['ak', 'Akzeptanzkriterien'], ['tasks', 'Tasks'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['verlauf', 'Verlauf']]);
   if (typ === 'plan') { const n = NODE[pan.id], kids = !!n && (n.type === 'phase' || n.type === 'ms' || (n.children || []).length > 0);
-    return U.concat([['aufgaben', 'Aufgaben']], kids ? [['kids', 'Untermeilensteine']] : [], [['verbindungen', 'Verbindungen'], ['dateien', 'Dateien'], ['doku', 'Doku'], ['zeit', 'Zeit'], ['kosten', 'Kosten'], ['verlauf', 'Verlauf']]); }
+    return U.concat([['aufgaben', 'Aufgaben']], kids ? [['kids', 'Untermeilensteine']] : [], [['verbindungen', 'Verbindungen'], ['dateien', 'Dateien'], ['mehr', 'Mehr'], ['verlauf', 'Verlauf']]); }
   return [];
 };
+// „Mehr“ fasst Doku, Zeit und Kosten zusammen. Die alten Schlüssel (pSub, pTabBy; Links aus Suche und KI) springen auf „Mehr“ und öffnen den passenden Abschnitt.
+const EC_MEHR = ['doku', 'zeit', 'kosten'];
+const ecPanelAlias = (k, keys) => (EC_MEHR.includes(k) && keys.some(z => z[0] === 'mehr') ? 'mehr' : k);
 const ecPanelAktiv = (s, typ, keys) => {
   const has = k => !!k && keys.some(z => z[0] === k);
-  if (has(s.pSub)) return s.pSub;
-  const m = (s.pTabBy || {})[typ]; return has(m) ? m : 'details';
+  if (s.pSub) { const a = ecPanelAlias(s.pSub, keys); if (has(a)) return a; }
+  const m = ecPanelAlias((s.pTabBy || {})[typ], keys); return has(m) ? m : 'details';
+};
+// Welcher Abschnitt von „Mehr“ soll wegen eines gemerkten alten Schlüssels offen sein (oder '')
+const ecPanelMehrFokus = (s, typ, keys) => {
+  if (!keys.some(z => z[0] === 'mehr')) return '';
+  const k = s.pSub || (s.pTabBy || {})[typ]; return EC_MEHR.includes(k) ? k : '';
 };
 const ecPanelGo = (app, typ, k) => {
   app.setState({ pSub: k, pTabBy: Object.assign({}, app.state.pTabBy, { [typ]: k }), akMsg: '', pMsg: '' });
@@ -53,7 +61,7 @@ const ecStoryOffen = (app, x) => {
 function ecPanelBuild(app, c) {
   const { s, t, accent, pan, p, ak, akObj, typ, keys, act } = c, G = '#107C10';
   const nChk = (p.chk || []).length, nChkDone = (p.chk || []).filter(z => z.checked === 'true').length;
-  const cnt = { checkliste: nChk ? nChkDone + '/' + nChk : '0', kommentare: (p.comments || []).length, dateien: (ak.files || []).length, doku: (ak.dokuList || []).length, zeit: (ak.times || []).length, kosten: (ak.invList || []).length, verlauf: (ak.hist || []).length,
+  const cnt = { checkliste: nChk ? nChkDone + '/' + nChk : '0', kommentare: (p.comments || []).length, dateien: (ak.files || []).length, doku: (ak.dokuList || []).length, zeit: (ak.times || []).length, kosten: (ak.invList || []).length, mehr: (ak.dokuList || []).length + (ak.times || []).length + (ak.invList || []).length, verlauf: (ak.hist || []).length,
     aufgaben: (p.tasks || []).length, kids: (p.kids || []).length, verbindungen: (p.depPreds || []).length + (p.depSuccs || []).length };
   p.noComments = !(p.comments || []).length;
   const rt = { has: keys.length > 0, typ, key: act, aria: { aufgabe: 'Aufgabe', plan: 'Planungselement', story: 'User Story', task: 'Task' }[typ] || 'Details' };
@@ -64,8 +72,15 @@ function ecPanelBuild(app, c) {
   // Welcher Inhalt steht gerade da (Typ und Reiter)
   const on = k => act === k;
   Object.assign(rt, { uebAufgabe: typ === 'aufgabe' && on('details'), uebPlan: typ === 'plan' && on('details'), uebStory: typ === 'story' && on('details'), uebTask: typ === 'task' && on('details'),
-    chk: on('checkliste'), kom: on('kommentare'), dat: on('dateien'), doku: on('doku'), zeit: on('zeit'), kosten: on('kosten'), verlauf: on('verlauf'),
+    chk: on('checkliste'), kom: on('kommentare'), dat: on('dateien'), mehr: on('mehr'), verlauf: on('verlauf'),
     aufg: typ === 'plan' && on('aufgaben'), kids: typ === 'plan' && on('kids'), verb: typ === 'plan' && on('verbindungen'), ak: typ === 'story' && on('ak'), tasks: typ === 'story' && on('tasks') });
+  // Reiter „Mehr“: drei Abschnitte untereinander. Leer = eingeklappt, gefüllt = aufgeklappt; ein gemerkter alter Schlüssel (doku, zeit, kosten) öffnet seinen Abschnitt; die eigene Wahl gilt zuerst.
+  const fokus = ecPanelMehrFokus(s, typ, keys), ov = s.pMehr || {};
+  [['doku', 'Doku'], ['zeit', 'Zeit'], ['kosten', 'Kosten']].forEach(([k, l]) => {
+    const n = cnt[k], mk = c.akKey + '|' + k, open = on('mehr') && (mk in ov ? !!ov[mk] : (fokus === k || n > 0));
+    rt[k] = open;
+    rt['m' + k.charAt(0).toUpperCase() + k.slice(1)] = { label: l, count: String(n), title: l + ' (' + n + ')', open: String(open), icon: open ? '▾' : '▸', toggle: () => app.setState({ pMehr: Object.assign({}, app.state.pMehr, { [mk]: !open }) }) };
+  });
   Object.assign(ak, { doku: rt.doku, dateien: rt.dat, zeit: rt.zeit, kosten: rt.kosten, verlauf: rt.verlauf });
   // Verbindungen: Erweiterungspunkt
   rt.verbExtras = [];

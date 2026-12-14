@@ -77,7 +77,7 @@ if (U) {
 go({ upTab: 'aufgaben', upView: 'liste' }, 'pn/liste');
 // Aufgabe öffnen
 const x = window.__ec.TASKS[0];
-if (x) { try { c.openTask(x.id, 'pn'); R('aufgabe'); ['details', 'dateien', 'zeit', 'kosten', 'verlauf'].forEach(p => go({ pSub: p }, 'aufgabe/' + p)); } catch (e) { fails++; errs.add('Aufgabe: ' + e.message); } }
+if (x) { try { c.openTask(x.id, 'pn'); R('aufgabe'); ['details', 'dateien', 'mehr', 'zeit', 'kosten', 'doku', 'verlauf'].forEach(p => go({ pSub: p }, 'aufgabe/' + p)); } catch (e) { fails++; errs.add('Aufgabe: ' + e.message); } }
 // Spiralmodell (einfach) und Hybrid über den Assistenten
 const chk = (name, ok) => { if (!ok) { fails++; errs.add('Prüfung fehlgeschlagen: ' + name); } };
 const neu = (fam, name, pre) => { let w = go({ screen: 'projekte' }, 'projekte/' + name); w.pnw.open(); w = R('pnew/' + name); const i = w.pnw.fams.findIndex(f => fam.test(f.name)); chk('Kachel ' + fam, i >= 0); w.pnw.fams[i].go(); w = R('pnew/' + name + '/kachel');
@@ -144,10 +144,18 @@ try {
   const tS = tabsOf('task', st), tT = tabsOf('task', tk), tA = tabsOf('task', window.__ec.TASKS.find(z => !z.us && !z.usOf).id);
   chk('Reiter Story: ' + tS, /Übersicht,Akzeptanzkriterien,Tasks,Kommentare/.test(tS));
   chk('Reiter Task nur Übersicht, Checkliste, Kommentare: ' + tT, tT === 'Übersicht,Checkliste,Kommentare');
-  chk('Reiter Aufgabe: ' + tA, /^Übersicht,Checkliste,Kommentare,Dateien/.test(tA) && !/Verbindungen/.test(tA));
+  chk('Reiter Aufgabe: ' + tA, tA === 'Übersicht,Checkliste,Kommentare,Dateien,Mehr,Verlauf');
+  { const aId = window.__ec.TASKS.find(z => !z.us && !z.usOf).id, pa = { kind: 'task', id: aId, from: 'pn' }, vw = (sub, by) => { c.setState({ panel: pa, pSub: sub, pTabBy: by || {}, pMehr: {} }); return R('mehr/' + sub); };
+    let v = vw('mehr'); chk('Mehr: drei Abschnitte mit Zahl in der Überschrift', v.rt.key === 'mehr' && /^Doku \(\d+\)$/.test(v.rt.mDoku.title) && /^Zeit \(\d+\)$/.test(v.rt.mZeit.title) && /^Kosten \(\d+\)$/.test(v.rt.mKosten.title));
+    chk('Mehr: leer = eingeklappt, gefüllt = aufgeklappt', ['Doku', 'Zeit', 'Kosten'].every(n => { const m = v.rt['m' + n]; return (m.count !== '0') === (m.open === 'true'); }));
+    const tabMehr = v.rt.tabs.find(z => z.id === 'ecpt-mehr'); chk('Mehr: Zahl am Reiter ist die Summe', tabMehr && tabMehr.count === String(+v.rt.mDoku.count + +v.rt.mZeit.count + +v.rt.mKosten.count));
+    ['doku', 'zeit', 'kosten'].forEach(k => { v = vw(k); chk('Alter Schlüssel pSub ' + k + ' → Mehr, Abschnitt offen', v.rt.key === 'mehr' && v.rt[k] === true);
+      v = vw(null, { aufgabe: k }); chk('Alter Schlüssel pTabBy ' + k + ' → Mehr, Abschnitt offen', v.rt.key === 'mehr' && v.rt[k] === true); });
+    c.setState({ panel: pa, pSub: 'zeit', pTabBy: {}, pMehr: {} }); v = R('x2'); v.rt.mZeit.toggle(); v = R('mehr/zu'); chk('Mehr: Abschnitt lässt sich einklappen', v.rt.zeit === false);
+    chk('Mehr: keine Einzelreiter', !v.rt.tabs.some(z => /^ecpt-(doku|zeit|kosten)$/.test(z.id))); }
   [['task', st], ['task', tk]].forEach(([k, id]) => ['details', 'ak', 'tasks', 'checkliste', 'kommentare', 'dateien', 'verlauf'].forEach(sub => { c.setState({ panel: { kind: k, id, from: 'pn' }, pSub: sub }); R('panel/' + id + '/' + sub); }));
-  const nd = (sc.tree || [])[0]; if (nd) { const tn = tabsOf('node', nd.id); chk('Reiter Planungselement: ' + tn, /Übersicht,Aufgaben/.test(tn) && /Verbindungen/.test(tn));
-    ['details', 'aufgaben', 'kids', 'verbindungen', 'dateien', 'doku', 'zeit', 'kosten', 'verlauf'].forEach(sub => { c.setState({ panel: { kind: 'node', id: nd.id, from: 'pn' }, pSub: sub }); R('panel/node/' + sub); }); }
+  const nd = (sc.tree || [])[0]; if (nd) { const tn = tabsOf('node', nd.id); chk('Reiter Planungselement: ' + tn, /Übersicht,Aufgaben/.test(tn) && /Verbindungen/.test(tn) && /Dateien,Mehr,Verlauf$/.test(tn));
+    ['details', 'aufgaben', 'kids', 'verbindungen', 'dateien', 'mehr', 'doku', 'zeit', 'kosten', 'verlauf'].forEach(sub => { c.setState({ panel: { kind: 'node', id: nd.id, from: 'pn' }, pSub: sub }); R('panel/node/' + sub); }); }
   // Merken je Typ: Kommentare gewählt, nächste Story zeigt Kommentare, Task (kein Reiter „Aufgaben“) fällt auf Übersicht
   c.setState({ panel: { kind: 'task', id: st, from: 'pn' }, pSub: null, pTabBy: {} }); R('merk0'); c.state.panel && ecPanelGo(c, 'story', 'kommentare'); R('merk1');
   c.setState({ panel: { kind: 'task', id: tk, from: 'pn' }, pSub: null }); let vm = R('merk-task'); chk('Task: Übersicht, weil „Kommentare“ je Typ gemerkt wird, nicht typübergreifend', vm.rt.key === 'details');

@@ -461,5 +461,46 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     if (k === 'c') { if (String(window.getSelection && window.getSelection()) !== '') return; const cx = ctxOf(document.activeElement), p = a.state.panel; const id = cx && cx.kind === 't' ? cx.id : (p && p.kind === 'task' ? p.id : null); if (id && TASK[id]) { e.preventDefault(); taskCopy(a, id); } }
     else { const here = document.querySelector('[data-ctx^="t:"]') || document.querySelector('[data-paste-bucket]'); if (!here || !CLIP.d) { if (here && !CLIP.d) { /* nichts kopiert: stiller Hinweis nur auf Wunsch */ } return; } e.preventDefault(); taskPaste(a, document.querySelector('[data-paste-bucket]:hover') || document.activeElement); }
   });
+  // ---------- Verifikationslinie am Untermeilenstein (V-Ansicht) ----------
+  // Die Vorlage zeichnet jede Linie zunächst am Ebenen-Kasten. Ist der Kasten offen und der Untermeilenstein sichtbar (data-vl-a = Spezifikation links, data-vl-b = Prüfung rechts),
+  // misst diese Funktion die Zeile und setzt den Endpunkt an ihren Rand zur Mitte des V; die Marke wandert mit. Wiederholbar: ohne Änderung schreibt sie nichts.
+  let snapBusy = false;
+  function ecVerSnap() {
+    if (snapBusy) return; const root = document.querySelector('[data-vmodell]'); if (!root) return;
+    const marks = root.querySelectorAll('line[data-vl]'); if (!marks.length) return; snapBusy = true;
+    try {
+      const C = root.getBoundingClientRect(); if (!C.width || !C.height) return;
+      const num = v => Math.round(v * 100) / 100;
+      // Punkt am Rand der Zeile, der zur Mitte des V zeigt (links: rechter Rand, rechts: linker Rand), in Prozent der V-Fläche
+      const pt = (id, side) => { if (!id) return null; const el = root.querySelector('[data-nid="' + id + '"]'); if (!el) return null; const r = el.getBoundingClientRect(); if (!r.width || !r.height) return null;
+        return [num(((side === 'L' ? r.right : r.left) - C.left) / C.width * 100), num((r.top + r.height / 2 - C.top) / C.height * 100)]; };
+      const done = {};
+      marks.forEach(ln => {
+        const a = pt(ln.getAttribute('data-vl-a'), 'L'), b = pt(ln.getAttribute('data-vl-b'), 'R'); if (!a && !b) return;
+        const cur = ['x1', 'y1', 'x2', 'y2'].map(k => +ln.getAttribute(k)), nv = [a ? a[0] : cur[0], a ? a[1] : cur[1], b ? b[0] : cur[2], b ? b[1] : cur[3]];
+        ['x1', 'y1', 'x2', 'y2'].forEach((k, i) => { if (Math.abs(nv[i] - cur[i]) > 0.01) ln.setAttribute(k, String(nv[i])); });
+        done[ln.getAttribute('data-vl')] = nv; });
+      Object.keys(done).forEach(k => { const nv = done[k], chip = Array.prototype.find.call(root.querySelectorAll('[data-vlc]'), z => z.getAttribute('data-vlc') === k); if (!chip) return;
+        const L = num((nv[0] + nv[2]) / 2) + '%', T = num((nv[1] + nv[3]) / 2) + '%'; if (chip.style.left !== L) chip.style.left = L; if (chip.style.top !== T) chip.style.top = T; });
+    } finally { snapBusy = false; }
+  }
+  window.ecVerSnap = ecVerSnap;
+  try {
+    let snapT = 0; const later = () => { if (snapT) return; snapT = requestAnimationFrame(() => { snapT = 0; ecVerSnap(); }); };
+    new MutationObserver(recs => { const v = document.querySelector('[data-vmodell]'); if (!v || !recs.some(r => v.contains(r.target) || r.target.contains(v))) return; ecVerSnap(); later(); })
+      .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['x1', 'y1', 'x2', 'y2', 'style', 'data-vl-a', 'data-vl-b'] });
+    window.addEventListener('resize', later);
+  } catch (er) { /* ohne Browser */ }
+  // ---------- Titel im Seitenfeld: mehrzeilig, wächst mit dem Text ----------
+  // Moderne Browser wachsen von selbst (CSS field-sizing). Für die anderen messen wir die Höhe nach. Enter beendet die Eingabe (kein Zeilenumbruch im Titel).
+  document.addEventListener('keydown', e => { const t = e.target; if (e.key === 'Enter' && t && t.matches && t.matches('textarea[data-single]') && !e.isComposing) { e.preventDefault(); if (t.blur) t.blur(); } });
+  try {
+    if (!(window.CSS && CSS.supports && CSS.supports('field-sizing', 'content'))) {
+      let gT = 0; const grow = () => { document.querySelectorAll('textarea[data-grow]').forEach(el => { el.style.height = 'auto'; el.style.height = (el.scrollHeight + el.offsetHeight - el.clientHeight) + 'px'; }); };
+      const mo = new MutationObserver(recs => { if (gT || !recs.some(r => r.type === 'childList' || (r.target.matches && r.target.matches('textarea[data-grow]')))) return; gT = requestAnimationFrame(() => { gT = 0; grow(); mo.takeRecords(); }); });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'value'] });
+      document.addEventListener('input', e => { if (e.target && e.target.matches && e.target.matches('textarea[data-grow]')) grow(); }); window.addEventListener('resize', () => { gT = gT || requestAnimationFrame(() => { gT = 0; grow(); }); });
+    }
+  } catch (er) { /* ohne Browser */ }
   window.ecCtxReady = true;
 }

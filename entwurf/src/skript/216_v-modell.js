@@ -80,10 +80,16 @@
     // ── Verifikationslinien: Prüfung (rechts) prüft Spezifikation (links); gestrichelt violett, Status am Symbol ──
     const verPk = s.proj, vDk = t.bg === '#1B1B1B', vVioX = vDk ? '#B794F4' : '#7B3FC1', verList = this.verList(verPk), verSum = this.verSummary(verPk), posV = {}; VNx.forEach(z => { posV[z.id] = z; });
     const VSTX = { offen: ['○', 'offen', t.muted], bestanden: ['✓', 'bestanden', vDk ? '#6CCB6C' : GREEN], nicht_bestanden: ['✕', 'nicht bestanden', vDk ? '#FF8A8A' : RED] }, dupC = {};
+    // Liegt das Ziel in einem Untermeilenstein, endet die Linie dort, wenn der Ebenen-Kasten offen und der Untermeilenstein sichtbar ist (Feinschliff nach dem Zeichnen: ecVerSnap in 02_kontextmenue.js misst die Zeile).
+    // Sonst bleibt sie am Kasten, und die Marke nennt den Untermeilenstein.
+    const vnBy = {}; VNx.forEach((z, i) => { vnBy[z.id] = vnodes[i]; });
+    const subVis = (lv, id) => { const A0 = posV[lv.id], vn = vnBy[lv.id]; if (!A0 || id === (A0.nodeId || A0.id)) return { sub: false, vis: false }; return { sub: true, vis: !!(vn && vn.isOpen && (vn.subs || []).some(z => z.nid === id)) }; };
+    const kurz = x => (x.length > 26 ? x.slice(0, 25) + '…' : x);
     const vlinks = verList.map(e => { const lg = this.verLevelOf(verPk, e.gegen), lp = this.verLevelOf(verPk, e.pruefung), A = lg && posV[lg.id], B = lp && posV[lp.id]; if (!A || !B || A.side !== 'L' || B.side !== 'R') return null;
       const x1 = A.x + 10, y1 = A.y, x2 = B.x - 10, y2 = B.y, k = lg.id + '>' + lp.id, idx = dupC[k] === undefined ? (dupC[k] = 0) : ++dupC[k], X = VSTX[e.status] || VSTX.offen, cov = lp.id === e.pruefung && B.cov !== undefined ? 'Abdeckung ' + B.cov + ' %' : '', wide = (x2 - x1) * 9.4 >= 190;
-      const txt = X[0] + ' ' + X[1] + (cov && wide ? ' · ' + cov : ''), nm = NODE[e.pruefung].name + ' prüft ' + NODE[e.gegen].name;
-      return { x1: String(x1), y1: String(y1), x2: String(x2), y2: String(y2), vio: vVioX, left: (x1 + x2) / 2 + '%', top: (y1 + y2) / 2 + '%', shift: idx * 32 + 'px', sym: X[0], txt: wide ? txt : X[0], col: X[2], pad: wide ? '3px 10px' : '3px 8px',
+      const sg = subVis(lg, e.gegen), sp = subVis(lp, e.pruefung), arrow = (sp.sub && !sp.vis ? ' ' + kurz(NODE[e.pruefung].name) : '') + (sg.sub && !sg.vis || sp.sub && !sp.vis ? ' →' : '') + (sg.sub && !sg.vis ? ' ' + kurz(NODE[e.gegen].name) : '');
+      const txt = X[0] + ' ' + X[1] + (cov && wide ? ' · ' + cov : '') + arrow, nm = NODE[e.pruefung].name + ' prüft ' + NODE[e.gegen].name;
+      return { x1: String(x1), y1: String(y1), x2: String(x2), y2: String(y2), vio: vVioX, left: (x1 + x2) / 2 + '%', top: (y1 + y2) / 2 + '%', shift: idx * 32 + 'px', sym: X[0], txt: wide || arrow ? txt : X[0], col: X[2], pad: wide || arrow ? '3px 10px' : '3px 8px', key: k + '#' + idx, ga: sg.vis ? e.gegen : '', pb: sp.vis ? e.pruefung : '',
         aria: 'Verifikation: ' + nm + ', ' + X[1] + (e.datum ? ' seit ' + fmt(D(e.datum)) : '') + (e.notiz ? '. Notiz: ' + e.notiz : '') + '. Öffnet das Menü.', title: nm + ' · ' + X[1] + (e.notiz ? ' · ' + e.notiz : '') + ' · anklicken für Status, Notiz, Entfernen',
         click: ev => window.ecVer && window.ecVer.menuAt(verPk, e.pruefung, e.gegen, ev) }; }).filter(Boolean);
     const vOn = !!s.verMode && vCan;

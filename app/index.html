@@ -4175,10 +4175,10 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                       <polyline points="13,11 21,31 29,51 37,71 50,89 63,71 71,51 79,31 87,11" fill="none" stroke="{{t.strong}}" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
                     </svg>
                     <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
-                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible"><line x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="{{vl.vio}}" stroke-width="2.5" stroke-dasharray="9 5" vector-effect="non-scaling-stroke"></line><line x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" onClick="{{vl.click}}" style="pointer-events: stroke; cursor: pointer"></line></svg>
+                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible"><line data-vl="{{vl.key}}" data-vl-a="{{vl.ga}}" data-vl-b="{{vl.pb}}" x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="{{vl.vio}}" stroke-width="2.5" stroke-dasharray="9 5" vector-effect="non-scaling-stroke"></line><line data-vl="{{vl.key}}" data-vl-a="{{vl.ga}}" data-vl-b="{{vl.pb}}" x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" onClick="{{vl.click}}" style="pointer-events: stroke; cursor: pointer"></line></svg>
                     </sc-for>
                     <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
-                      <button onClick="{{vl.click}}" aria-label="{{vl.aria}}" title="{{vl.title}}" style="position: absolute; left: {{vl.left}}; top: {{vl.top}}; margin-top: {{vl.shift}}; transform: translate(-50%, -50%); padding: {{vl.pad}}; min-height: 24px; border-radius: 999px; background: {{t.surface}}; border: 2px solid {{vl.col}}; color: {{vl.col}}; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer">{{vl.txt}}</button>
+                      <button data-vlc="{{vl.key}}" onClick="{{vl.click}}" aria-label="{{vl.aria}}" title="{{vl.title}}" style="position: absolute; left: {{vl.left}}; top: {{vl.top}}; margin-top: {{vl.shift}}; transform: translate(-50%, -50%); padding: {{vl.pad}}; min-height: 24px; border-radius: 999px; background: {{t.surface}}; border: 2px solid {{vl.col}}; color: {{vl.col}}; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer">{{vl.txt}}</button>
                     </sc-for>
                     <div style="position: absolute; left: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">Spezifikation ↓</div>
                     <div style="position: absolute; right: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">↑ Integration und Test</div>
@@ -4856,10 +4856,10 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                       <polyline points="{{vpoly}}" fill="none" stroke="{{t.strong}}" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
                     </svg>
                     <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
-                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible"><line x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="{{vl.vio}}" stroke-width="2.5" stroke-dasharray="9 5" vector-effect="non-scaling-stroke"></line><line x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" onClick="{{vl.click}}" style="pointer-events: stroke; cursor: pointer"></line></svg>
+                      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible"><line data-vl="{{vl.key}}" data-vl-a="{{vl.ga}}" data-vl-b="{{vl.pb}}" x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="{{vl.vio}}" stroke-width="2.5" stroke-dasharray="9 5" vector-effect="non-scaling-stroke"></line><line data-vl="{{vl.key}}" data-vl-a="{{vl.ga}}" data-vl-b="{{vl.pb}}" x1="{{vl.x1}}" y1="{{vl.y1}}" x2="{{vl.x2}}" y2="{{vl.y2}}" stroke="transparent" stroke-width="16" vector-effect="non-scaling-stroke" onClick="{{vl.click}}" style="pointer-events: stroke; cursor: pointer"></line></svg>
                     </sc-for>
                     <sc-for list="{{vlinks}}" as="vl" hint-placeholder-count="4">
-                      <button onClick="{{vl.click}}" aria-label="{{vl.aria}}" title="{{vl.title}}" style="position: absolute; left: {{vl.left}}; top: {{vl.top}}; margin-top: {{vl.shift}}; transform: translate(-50%, -50%); padding: {{vl.pad}}; min-height: 24px; border-radius: 999px; background: {{t.surface}}; border: 2px solid {{vl.col}}; color: {{vl.col}}; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer">{{vl.txt}}</button>
+                      <button data-vlc="{{vl.key}}" onClick="{{vl.click}}" aria-label="{{vl.aria}}" title="{{vl.title}}" style="position: absolute; left: {{vl.left}}; top: {{vl.top}}; margin-top: {{vl.shift}}; transform: translate(-50%, -50%); padding: {{vl.pad}}; min-height: 24px; border-radius: 999px; background: {{t.surface}}; border: 2px solid {{vl.col}}; color: {{vl.col}}; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer">{{vl.txt}}</button>
                     </sc-for>
                     <div style="position: absolute; left: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">Spezifikation ↓</div>
                     <div style="position: absolute; right: 1%; top: 96%; transform: translateY(-50%); font-size: 12px; font-weight: 600; color: {{t.muted}}">↑ Integration und Test</div>
@@ -7257,8 +7257,8 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
           <div>
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: {{t.muted}}"><span>{{p.kindLabel}}</span><sc-if value="{{p.hasCode}}" hint-placeholder-val="{{false}}"><span title="Gliederungsnummer im Projektplan" style="display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 4px; background: {{t.surface2}}; border: 1px solid {{t.border}}; font: 600 11px ui-monospace, Menlo, monospace; color: {{t.muted}}; vertical-align: 1px; white-space: nowrap">{{p.code}}</span></sc-if><sc-if value="{{p.hasKid}}" hint-placeholder-val="{{false}}"><span style="padding: 3px 8px; border-radius: 6px; background: {{t.surface2}}; color: {{t.text}}; font-family: Consolas, monospace">{{p.kid}}</span><button onClick="{{p.copyLink}}" title="Direkten Link kopieren" style="height: 24px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: {{accentText}}; font-size: 12px; font-weight: 600; cursor: pointer">🔗 Link kopieren</button></sc-if></div>
             <sc-if value="{{p.hasGit}}" hint-placeholder-val="{{false}}"><div aria-label="Git" style="display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 8px; background: {{t.surface2}}; font-size: 13px"><b style="font-size: 12px; color: {{t.muted}}">Git</b><sc-for list="{{p.gitListe}}" as="pgi" hint-placeholder-count="2"><div style="display: flex; gap: 6px; align-items: baseline; min-width: 0"><span aria-hidden="true">{{pgi.icon}}</span><span style="font-family: ui-monospace, Menlo, monospace; font-size: 12px">{{pgi.ref}}</span><sc-if value="{{pgi.hatUrl}}" hint-placeholder-val="{{true}}"><a href="{{pgi.url}}" target="_blank" rel="noopener" style="color: {{accentText}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{pgi.titel}}</a></sc-if><sc-if value="{{pgi.ohneUrl}}" hint-placeholder-val="{{false}}"><span>{{pgi.titel}}</span></sc-if><span style="color: {{t.muted}}; font-size: 12px; white-space: nowrap">{{pgi.meta}}</span></div></sc-for></div></sc-if>
-            <sc-if value="{{p.titleStatic}}" hint-placeholder-val="{{true}}"><h2 style="margin: 2px 0 10px; font-size: 20px">{{p.title}}</h2></sc-if>
-            <sc-if value="{{p.titleEdit}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 10px; margin: 4px 0 10px"><sc-if value="{{p.hasDoneBtn}}" hint-placeholder-val="{{true}}"><button onClick="{{p.toggleDone}}" role="checkbox" aria-checked="{{p.doneA}}" aria-label="{{p.doneLabel}}" title="{{p.doneLabel}}" style="width: 28px; height: 28px; flex-shrink: 0; padding: 0; border-radius: 50%; border: 2px solid {{p.doneRing}}; background: {{p.doneFill}}; color: #FFFFFF; font-size: 15px; cursor: pointer">{{p.doneMark}}</button></sc-if><input type="text" aria-label="Titel" value="{{p.title}}" onInput="{{p.setTitle}}" style="flex: 1; min-width: 0; height: 40px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 20px; font-weight: 700; text-decoration: {{p.doneStrike}}"></div></sc-if>
+            <sc-if value="{{p.titleStatic}}" hint-placeholder-val="{{true}}"><h2 style="margin: 2px 0 10px; font-size: 20px; min-width: 0; overflow-wrap: anywhere">{{p.title}}</h2></sc-if>
+            <sc-if value="{{p.titleEdit}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: flex-start; gap: 10px; margin: 4px 0 10px; min-width: 0"><sc-if value="{{p.hasDoneBtn}}" hint-placeholder-val="{{true}}"><button onClick="{{p.toggleDone}}" role="checkbox" aria-checked="{{p.doneA}}" aria-label="{{p.doneLabel}}" title="{{p.doneLabel}}" style="width: 28px; height: 28px; margin-top: 6px; flex-shrink: 0; padding: 0; border-radius: 50%; border: 2px solid {{p.doneRing}}; background: {{p.doneFill}}; color: #FFFFFF; font-size: 15px; cursor: pointer">{{p.doneMark}}</button></sc-if><textarea rows="1" data-grow="1" data-single="1" aria-label="Titel" value="{{p.title}}" onInput="{{p.setTitle}}" style="flex: 1; min-width: 0; box-sizing: border-box; min-height: 40px; padding: 6px 8px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: {{t.text}}; font: inherit; font-size: 20px; font-weight: 700; line-height: 1.25; text-decoration: {{p.doneStrike}}; resize: none; overflow: hidden; overflow-wrap: anywhere; field-sizing: content"></textarea></div></sc-if>
             <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
               <span style="padding: 3px 12px; border-radius: 999px; background: {{p.chip.bg}}; color: {{p.chip.fg}}; border: 1px solid {{p.chip.bd}}; font-size: 12px; font-weight: 600">{{p.chip.label}}</span>
               <span style="font-size: 13px; color: {{t.muted}}">{{p.dates}}</span>
@@ -7270,27 +7270,6 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             </div>
             <sc-if value="{{rt.showMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{rt.msg}}</div></sc-if>
             <div id="ecpt-panel" role="tabpanel" aria-labelledby="{{rt.panelLabel}}" style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
-            <sc-if value="{{ak.doku}}" hint-placeholder-val="{{false}}">
-              <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Art des Eintrags</div><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ak.dokuTypes}}" as="adt" hint-placeholder-count="3"><button onClick="{{adt.go}}" aria-pressed="{{adt.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{adt.ring}}; background: {{adt.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{adt.label}}</button></sc-for></div></div>
-<sc-if value="{{ak.dokuCmp.open}}" hint-placeholder-val="{{false}}">
-<div style="flex-basis: 100%; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.surface}}">
-  <div style="font-size: 12px; font-weight: 700; color: {{accentText}}">{{ak.dokuCmp.title}}</div>
-  <sc-if value="{{ak.dokuCmp.hasChips}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ak.dokuCmp.chips}}" as="adq" hint-placeholder-count="3"><button onClick="{{adq.go}}" style="padding: 4px 10px; border-radius: 999px; border: 1px solid {{t.strong}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">+ {{adq.label}}</button></sc-for></div></sc-if>
-  <textarea rows="3" value="{{ak.dokuCmp.value}}" onInput="{{ak.dokuCmp.input}}" placeholder="{{ak.dokuCmp.ph}}" aria-label="{{ak.dokuCmp.title}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid {{ak.dokuCmp.bd}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; resize: vertical"></textarea>
-  <sc-if value="{{ak.dokuCmp.hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 12px; font-weight: 600; color: #C50F1F">{{ak.dokuCmp.err}}</div></sc-if>
-  <div style="display: flex; flex-wrap: wrap; gap: 6px"><button onClick="{{ak.dokuCmp.send}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{ak.dokuCmp.sendLabel}}</button><sc-if value="{{ak.dokuCmp.canCancel}}" hint-placeholder-val="{{true}}"><button onClick="{{ak.dokuCmp.cancel}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Abbrechen</button></sc-if></div>
-</div>
-</sc-if>
-
-              <sc-for list="{{ak.dokuList}}" as="adl" hint-placeholder-count="2">
-                <div style="display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid {{t.border}}">
-                  <span style="width: 28px; height: 28px; border-radius: 50%; background: {{adl.av}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{adl.ini}}</span>
-                  <span style="flex: 1; font-size: 13px"><span style="padding: 3px 8px; border-radius: 4px; background: {{adl.typBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{adl.typ}}</span> <b>{{adl.who}}</b> <span style="font-size: 11px; color: {{t.muted}}">{{adl.when}}</span><br>{{adl.text}}</span>
-                </div>
-              </sc-for>
-              <sc-if value="{{ak.noDoku}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch nichts dokumentiert.</div></sc-if>
-            </sc-if>
-
             <sc-if value="{{ak.dateien}}" hint-placeholder-val="{{false}}">
               <div style="display: flex; flex-wrap: wrap; gap: 6px">
                 <button onClick="{{ak.addPhoto}}" style="height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">📷 Foto aufnehmen</button>
@@ -7323,6 +7302,30 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               <sc-if value="{{ak.noFiles}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Dateien oder Fotos.</div></sc-if>
             </sc-if>
 
+            <sc-if value="{{rt.mehr}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+            <button onClick="{{rt.mDoku.toggle}}" aria-expanded="{{rt.mDoku.open}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; box-sizing: border-box; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.surface2}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 14px; color: {{t.muted}}">{{rt.mDoku.icon}}</span><span style="flex: 1; min-width: 0">{{rt.mDoku.title}}</span></button>
+            <sc-if value="{{ak.doku}}" hint-placeholder-val="{{false}}">
+              <div><div style="font-size: 12px; font-weight: 600; color: {{t.muted}}; margin-bottom: 4px">Art des Eintrags</div><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ak.dokuTypes}}" as="adt" hint-placeholder-count="3"><button onClick="{{adt.go}}" aria-pressed="{{adt.pressed}}" style="padding: 5px 10px; border-radius: 999px; border: 2px solid {{adt.ring}}; background: {{adt.bg}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">{{adt.label}}</button></sc-for></div></div>
+<sc-if value="{{ak.dokuCmp.open}}" hint-placeholder-val="{{false}}">
+<div style="flex-basis: 100%; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.surface}}">
+  <div style="font-size: 12px; font-weight: 700; color: {{accentText}}">{{ak.dokuCmp.title}}</div>
+  <sc-if value="{{ak.dokuCmp.hasChips}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{ak.dokuCmp.chips}}" as="adq" hint-placeholder-count="3"><button onClick="{{adq.go}}" style="padding: 4px 10px; border-radius: 999px; border: 1px solid {{t.strong}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">+ {{adq.label}}</button></sc-for></div></sc-if>
+  <textarea rows="3" value="{{ak.dokuCmp.value}}" onInput="{{ak.dokuCmp.input}}" placeholder="{{ak.dokuCmp.ph}}" aria-label="{{ak.dokuCmp.title}}" style="width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 8px; border: 1px solid {{ak.dokuCmp.bd}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; resize: vertical"></textarea>
+  <sc-if value="{{ak.dokuCmp.hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 12px; font-weight: 600; color: #C50F1F">{{ak.dokuCmp.err}}</div></sc-if>
+  <div style="display: flex; flex-wrap: wrap; gap: 6px"><button onClick="{{ak.dokuCmp.send}}" style="height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{ak.dokuCmp.sendLabel}}</button><sc-if value="{{ak.dokuCmp.canCancel}}" hint-placeholder-val="{{true}}"><button onClick="{{ak.dokuCmp.cancel}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Abbrechen</button></sc-if></div>
+</div>
+</sc-if>
+
+              <sc-for list="{{ak.dokuList}}" as="adl" hint-placeholder-count="2">
+                <div style="display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid {{t.border}}">
+                  <span style="width: 28px; height: 28px; border-radius: 50%; background: {{adl.av}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">{{adl.ini}}</span>
+                  <span style="flex: 1; font-size: 13px"><span style="padding: 3px 8px; border-radius: 4px; background: {{adl.typBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{adl.typ}}</span> <b>{{adl.who}}</b> <span style="font-size: 11px; color: {{t.muted}}">{{adl.when}}</span><br>{{adl.text}}</span>
+                </div>
+              </sc-for>
+              <sc-if value="{{ak.noDoku}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch nichts dokumentiert.</div></sc-if>
+            </sc-if>
+
+            <button onClick="{{rt.mZeit.toggle}}" aria-expanded="{{rt.mZeit.open}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; box-sizing: border-box; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.surface2}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 14px; color: {{t.muted}}">{{rt.mZeit.icon}}</span><span style="flex: 1; min-width: 0">{{rt.mZeit.title}}</span></button>
             <sc-if value="{{ak.zeit}}" hint-placeholder-val="{{false}}">
               <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; border: 1px solid {{t.border}}">
                 <div style="display: flex; align-items: center; gap: 8px; font-size: 13px"><span style="flex: 1">Geschätzt <b>{{ak.estLabel}}</b> · gebucht <b>{{ak.bookedLabel}}</b></span>
@@ -7350,11 +7353,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               <sc-if value="{{ak.noTimes}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Zeit gebucht.</div></sc-if>
             </sc-if>
 
-            <sc-if value="{{ak.verlauf}}" hint-placeholder-val="{{false}}">
-              <div style="font-size: 12px; color: {{t.muted}}">Jede Änderung mit Zeitpunkt, Person, Feld, vorher und nachher. Nicht änderbar.</div>
-              <sc-for list="{{ak.hist}}" as="ahi" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 92px 28px 1fr; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid {{t.border}}; font-size: 13px"><span style="color: {{t.muted}}; font-size: 12px">{{ahi.when}}</span><span title="{{ahi.who}}" style="width: 24px; height: 24px; border-radius: 50%; background: {{ahi.av}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ahi.ini}}</span><span><b>{{ahi.field}}</b>: <span style="color: {{t.muted}}; text-decoration: line-through">{{ahi.old}}</span> → {{ahi.nw}}</span></div></sc-for>
-              <sc-if value="{{ak.noHist}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Änderungen.</div></sc-if>
-            </sc-if>
+            <button onClick="{{rt.mKosten.toggle}}" aria-expanded="{{rt.mKosten.open}}" style="display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; box-sizing: border-box; border: 1px solid {{t.border}}; border-radius: 10px; background: {{t.surface2}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 700; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 14px; color: {{t.muted}}">{{rt.mKosten.icon}}</span><span style="flex: 1; min-width: 0">{{rt.mKosten.title}}</span></button>
             <sc-if value="{{ak.kosten}}" hint-placeholder-val="{{false}}">
               <sc-for list="{{ak.invList}}" as="ail" hint-placeholder-count="1">
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid {{t.border}}; font-size: 13px"><span style="flex: 1 1 160px"><b>{{ail.sup}}</b> · {{ail.kind}}<br><span style="font-size: 11px; color: {{t.muted}}">{{ail.note}}</span></span><b>{{ail.amount}}</b><span style="padding: 3px 8px; border-radius: 999px; background: {{ail.stBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700">{{ail.status}}</span></div>
@@ -7376,6 +7375,13 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 <div style="font-size: 12px; color: {{t.muted}}">{{ak.rule}}</div>
                 <button onClick="{{ak.submitInv}}" style="height: 38px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">Rechnung einreichen</button>
               </div>
+            </sc-if>
+            </div></sc-if>
+
+            <sc-if value="{{ak.verlauf}}" hint-placeholder-val="{{false}}">
+              <div style="font-size: 12px; color: {{t.muted}}">Jede Änderung mit Zeitpunkt, Person, Feld, vorher und nachher. Nicht änderbar.</div>
+              <sc-for list="{{ak.hist}}" as="ahi" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 92px 28px 1fr; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid {{t.border}}; font-size: 13px"><span style="color: {{t.muted}}; font-size: 12px">{{ahi.when}}</span><span title="{{ahi.who}}" style="width: 24px; height: 24px; border-radius: 50%; background: {{ahi.av}}; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ahi.ini}}</span><span><b>{{ahi.field}}</b>: <span style="color: {{t.muted}}; text-decoration: line-through">{{ahi.old}}</span> → {{ahi.nw}}</span></div></sc-for>
+              <sc-if value="{{ak.noHist}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Änderungen.</div></sc-if>
             </sc-if>
             <sc-if value="{{rt.uebAufgabe}}" hint-placeholder-val="{{false}}">
             <div style="display: flex; flex-direction: column; border-radius: 10px; border: 1px solid {{t.border}}; overflow: hidden">
@@ -8059,9 +8065,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-14_1937"></script>
-<script src="app.js?v=2026-12-14_1937"></script>
-<script src="sync.js?v=2026-12-14_1937"></script>
-<script src="boot.js?v=2026-12-14_1937"></script>
+<script src="dc-runtime.js?v=2026-12-14_2007"></script>
+<script src="app.js?v=2026-12-14_2007"></script>
+<script src="sync.js?v=2026-12-14_2007"></script>
+<script src="boot.js?v=2026-12-14_2007"></script>
 </body>
 </html>
