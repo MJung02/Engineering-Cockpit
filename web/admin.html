@@ -119,15 +119,25 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
     document.querySelectorAll('[data-pwq]').forEach(el => el.onclick = () => pwLink(el.dataset.pwq)); });
   SEC.pw = pwSec('Passwort-Anfragen');
   SEC.recht = () => api('GET', 'admin/recht').then(d => {
+    const KEYS = ['impressum', 'datenschutz', 'nutzungsbedingungen', 'widerruf', 'avv'], EN = { impressum: 'imprint', datenschutz: 'privacy', nutzungsbedingungen: 'terms', widerruf: 'refund', avv: 'dpa' };
     const feld = k => '<textarea id="r-' + k + '" rows="18" style="width:100%;box-sizing:border-box;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace">' + esc(d[k].text || d[k].vorlage) + '</textarea>';
+    const veraltet = KEYS.filter(k => d[k + '_en'].veraltet);
     $('main').innerHTML = '<section><h2>Impressum, Datenschutz, Nutzungsbedingungen und Widerruf</h2><p class="mu">Öffentlich ohne Anmeldung unter <a href="/impressum" target="_blank">/impressum</a>, <a href="/datenschutz" target="_blank">/datenschutz</a>, <a href="/nutzungsbedingungen" target="_blank">/nutzungsbedingungen</a> und <a href="/widerruf" target="_blank">/widerruf</a>, verlinkt auf der Anmeldeseite und im Fuß jeder öffentlichen Seite. ' +
       'Die Vorlagen enthalten Platzhalter der Form [[BETREIBER_NAME]]. Betreiberangaben setzt man einmal in den Servereinstellungen (COCKPIT_BETREIBER_NAME, COCKPIT_KONTAKT_EMAIL … siehe docs/BETRIEB.md) und sie füllen alle Texte; alles andere hier ausfüllen und rechtlich prüfen lassen. Solange [[…]] offen ist, zeigen die Seiten „Entwurf – vor Veröffentlichung rechtlich prüfen“. Format: Leerzeile = Absatz, „# “ = Überschrift, „## “ = Zwischenüberschrift, „- “ = Aufzählung.</p>' +
       (d.impressum.text && d.datenschutz.text && d.nutzungsbedingungen.text && d.widerruf.text && d.avv.text ? '' : '<p class="mu" style="color:#A33F06">Noch nicht gespeichert: Die Seiten zeigen bis dahin die Vorlage mit dem Entwurfs-Hinweis.</p>') +
       '<h3>Impressum</h3>' + feld('impressum') + '<h3>Datenschutzerklärung</h3>' + feld('datenschutz') + '<h3>Nutzungsbedingungen (AGB)</h3>' + feld('nutzungsbedingungen') + '<h3>Widerruf und Rückerstattung – öffentlich unter <a href="/widerruf" target="_blank">/widerruf</a></h3>' + feld('widerruf') + '<h3>Auftragsverarbeitungsvertrag (AVV, für Firmen) – öffentlich unter <a href="/avv" target="_blank">/avv</a></h3>' + feld('avv') +
+      '<h2 style="margin-top:28px">Englische Fassung (English)</h2><p class="mu">Öffentlich unter ' + KEYS.map(k => '<a href="/en/' + EN[k] + '" target="_blank">/en/' + EN[k] + '</a>').join(', ') + ' (und /en/pricing). Die Felder zeigen die eingebaute englische Vorlage mit denselben Platzhaltern; Betreiberangaben aus den Servereinstellungen füllen sie ebenso. ' +
+      'Verbindlich ist die deutsche Fassung; das steht oben auf jeder englischen Seite. Wird nur der deutsche Text gepflegt, zeigt die englische Seite den Hinweis „The German version was updated; see the German version for the current text“, bis die englische Fassung hier nachgezogen und gespeichert ist.</p>' +
+      (veraltet.length ? '<p class="mu" style="color:#A33F06" id="r-veraltet">Englisch nicht auf dem Stand des deutschen Textes: ' + veraltet.map(k => esc(k)).join(', ') + '. Die englischen Seiten zeigen dazu den Hinweis auf die deutsche Fassung.</p>' : '') +
+      '<h3>Legal Notice (Impressum)</h3>' + feld('impressum_en') + '<h3>Privacy Policy (Datenschutz)</h3>' + feld('datenschutz_en') + '<h3>Terms of Service (Nutzungsbedingungen)</h3>' + feld('nutzungsbedingungen_en') + '<h3>Refund Policy and Right of Withdrawal (Widerruf)</h3>' + feld('widerruf_en') + '<h3>Data Processing Agreement (AVV)</h3>' + feld('avv_en') +
+      '<label class="row" style="margin-top:8px;gap:8px;align-items:center"><input type="checkbox" id="r-en-ok"> Englische Fassung entspricht dem deutschen Stand (auch unveränderte Felder als aktuell speichern)</label>' +
       '<div class="row" style="margin-top:12px"><button class="b p" id="r-go">Speichern</button></div></section>';
-    $('r-go').onclick = () => { const t = ['impressum', 'datenschutz', 'nutzungsbedingungen', 'widerruf', 'avv'].map(k => $('r-' + k).value);
-      if (t.some(x => /\[\[[A-Z0-9_]+\]\]/.test(x)) && !confirm('Es stehen noch [[PLATZHALTER]] im Text (Betreiberangaben aus den Servereinstellungen werden beim Anzeigen eingesetzt). Trotzdem speichern?')) return;
-      api('POST', 'admin/recht', { impressum: t[0], datenschutz: t[1], nutzungsbedingungen: t[2], widerruf: t[3], avv: t[4] }).then(() => say('Gespeichert und veröffentlicht.')).catch(e => say(e.message, 1)); };
+    const start = {}; KEYS.forEach(k => start[k + '_en'] = $('r-' + k + '_en').value);
+    $('r-go').onclick = () => { const body = {}; KEYS.forEach(k => body[k] = $('r-' + k).value);
+      // Englisch nur mitschicken, wenn geändert oder ausdrücklich als aktuell bestätigt: sonst gälte ein veralteter Text unbemerkt als gepflegt
+      KEYS.forEach(k => { const v = $('r-' + k + '_en').value; if ($('r-en-ok').checked || v !== start[k + '_en']) body[k + '_en'] = v; });
+      if (Object.values(body).some(x => /\[\[[A-Z0-9_]+\]\]/.test(x)) && !confirm('Es stehen noch [[PLATZHALTER]] im Text (Betreiberangaben aus den Servereinstellungen werden beim Anzeigen eingesetzt). Trotzdem speichern?')) return;
+      api('POST', 'admin/recht', body).then(() => say('Gespeichert und veröffentlicht.')).then(() => SEC.recht()).catch(e => say(e.message, 1)); };
   });
   SEC.f_pw = pwSec('Passwort-Anfragen der Firma');
 

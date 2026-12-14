@@ -105,7 +105,7 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
 // kein fest verdrahteter Titel „Bereich Technik“; die erzeugte Datei darf keine Namen der Beispieldaten enthalten.
 (async () => {
   const bad = []; const ck = (name, ok) => { if (!ok) bad.push(name); };
-  // Scrum-Rechte „Lehrbuch“: Frontend (reset.js) und Server (server/regeln.py) müssen dieselbe Tabelle haben; „Zurücksetzen“ schreibt genau sie.
+  // Scrum-Rechte „Lehrbuch“: Frontend (reset.js) und Server (server/regeln.py) müssen dieselbe Tabelle haben; der eine Knopf „Auf Lehrbuch zurücksetzen“ schreibt genau sie.
   try {
     const fe = JSON.parse(JSON.stringify({ l: window.__ec.EC_SC_LEHRBUCH, a: window.__ec.EC_SC_AKT.map(x => x[0]), r: window.__ec.EC_SC_ROL.map(x => x[0]) })), py = path.join(WEB, '..', 'server', 'regeln.py');
     if (fs.existsSync(py)) {
@@ -114,14 +114,22 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
       ck('Scrum-Lehrbuch: Frontend und Server haben dieselbe Tabelle', JSON.stringify(Object.keys(sv).sort().map(k => [k, sv[k]])) === JSON.stringify(Object.keys(fe.l).sort().map(k => [k, fe.l[k]])));
       ck('Scrum-Lehrbuch: dieselben Aktionen und Rollen wie am Server', JSON.stringify(tup('SCRUM_AKTIONEN')) === JSON.stringify(fe.a) && JSON.stringify(tup('SCRUM_ROLLEN')) === JSON.stringify(fe.r));
     } else console.log('Scrum-Lehrbuch: Abgleich mit dem Server übersprungen (server/regeln.py fehlt)');
-    // „Zurücksetzen“: nach der Rückfrage steht genau die Lehrbuch-Tabelle im Projekt, „Rückgängig“ stellt die alte wieder her
+    // „Auf Lehrbuch zurücksetzen“ (ein Knopf statt „Lehrbuch“ und „Zurücksetzen“): nach der Rückfrage steht genau die Lehrbuch-Tabelle im Projekt, „Rückgängig“ stellt die alte wieder her
     let u0 = { key: 'x', name: 'X', members: ['Du', 'A'], tiefe: 40, scrum: { rollen: { po: 'Du', sm: 'A' }, rechte: { ordnen: ['dev'], story: [] } } }, st = {}, toasts = [];
     const app = { setState: o => Object.assign(st, o), state: st }, save = (fn, extra) => { u0 = fn(Object.assign({}, u0, { scrum: Object.assign({}, u0.scrum) })); Object.assign(st, extra || {}); };
-    window.ecMenu = { modal: (tt, b, btns) => { ck('Zurücksetzen: fragt nach', tt === 'Alle Rechte auf Lehrbuch zurücksetzen?'); btns.find(x => x.run).run(); }, toast: (m, act) => toasts.push(act) };
+    window.ecMenu = { modal: (tt, b, btns) => { ck('Auf Lehrbuch zurücksetzen: fragt nach', tt === 'Alle Rechte auf Lehrbuch zurücksetzen?'); btns.find(x => x.run).run(); }, toast: (m, act) => toasts.push(act) };
     const ui = window.__ec.ecScRechteUI(app, u0, { soft: '#eee', surface: '#fff', surface2: '#fff', strong: '#888', border: '#ddd' }, '#0F6CBD', save, 'Dieses Projekt', false, () => {});
-    const alt = JSON.stringify(u0.scrum.rechte); ui.presets.find(x => x.label === 'Zurücksetzen').go();
-    ck('Zurücksetzen: genau die Lehrbuch-Tabelle (alle Aktionen)', JSON.stringify(u0.scrum.rechte) === JSON.stringify(Object.fromEntries(fe.a.map(k => [k, fe.l[k]]))));
-    ck('Zurücksetzen: Rückgängig vorhanden und stellt die alte Tabelle wieder her', toasts.length === 1 && toasts[0] && (toasts[0].run(), JSON.stringify(u0.scrum.rechte) === alt));
+    ck('Scrum-Rechte: genau zwei Knöpfe „Auf Lehrbuch zurücksetzen“ und „Locker“ (kein „Lehrbuch“, kein „Zurücksetzen“ mehr)', JSON.stringify(ui.presets.map(x => x.label)) === JSON.stringify(['Auf Lehrbuch zurücksetzen', 'Locker']));
+    const alt = JSON.stringify(u0.scrum.rechte); ui.presets.find(x => x.label === 'Auf Lehrbuch zurücksetzen').go();
+    ck('Auf Lehrbuch zurücksetzen: genau die Lehrbuch-Tabelle (alle Aktionen)', JSON.stringify(u0.scrum.rechte) === JSON.stringify(Object.fromEntries(fe.a.map(k => [k, fe.l[k]]))));
+    ck('Auf Lehrbuch zurücksetzen: Rückgängig vorhanden und stellt die alte Tabelle wieder her', toasts.length === 1 && toasts[0] && (toasts[0].run(), JSON.stringify(u0.scrum.rechte) === alt));
+    // Locker bleibt: alle dürfen alles (ohne Rückfrage); gleiches Verhalten für das Scrum-Element im Hybrid-Projekt (hybrid = true)
+    ui.presets.find(x => x.label === 'Locker').go();
+    ck('Locker: alle Rollen bei allen Aktionen', fe.a.every(k => JSON.stringify(u0.scrum.rechte[k]) === JSON.stringify(fe.r)));
+    const uh = window.__ec.ecScRechteUI(app, u0, { soft: '#eee', surface: '#fff', surface2: '#fff', strong: '#888', border: '#ddd' }, '#0F6CBD', save, 'Dieses Scrum-Element', true, () => {});
+    ck('Hybrid-Scrum-Element: ebenfalls nur „Auf Lehrbuch zurücksetzen“ und „Locker“', JSON.stringify(uh.presets.map(x => x.label)) === JSON.stringify(['Auf Lehrbuch zurücksetzen', 'Locker']));
+    toasts.length = 0; uh.presets[0].go();
+    ck('Hybrid-Scrum-Element: Zurücksetzen schreibt Lehrbuch und bietet Rückgängig an', JSON.stringify(u0.scrum.rechte) === JSON.stringify(Object.fromEntries(fe.a.map(k => [k, fe.l[k]]))) && toasts.length === 1);
     delete window.ecMenu;
   } catch (e) { bad.push('Scrum-Lehrbuch: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
   try {

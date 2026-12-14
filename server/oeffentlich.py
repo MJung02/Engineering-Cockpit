@@ -29,6 +29,15 @@ PLATZHALTER_EINSTELLUNG = {
 }
 ENTWURF_TITEL = 'Entwurf – vor Veröffentlichung rechtlich prüfen'
 
+# Englische Fassung (Website-Prüfung von Paddle): Wege /en/pricing, /en/terms, /en/refund, /en/privacy, /en/imprint, /en/dpa.
+# Jede deutsche Seite hat ihr Gegenstück und umgekehrt; der Sprachumschalter oben und die hreflang-Links nutzen diese Zuordnung.
+PAARE = (('preise', 'en/pricing'), ('nutzungsbedingungen', 'en/terms'), ('widerruf', 'en/refund'),
+         ('datenschutz', 'en/privacy'), ('impressum', 'en/imprint'), ('avv', 'en/dpa'))
+GEGENSTUECK = {**dict(PAARE), **{en: de for de, en in PAARE}}
+SEITEN_EN = (('en/pricing', 'Pricing'), ('en/terms', 'Terms of Service'), ('en/refund', 'Refund Policy and Right of Withdrawal'),
+             ('en/privacy', 'Privacy Policy'), ('en/imprint', 'Legal Notice (Imprint)'), ('en/dpa', 'Data Processing Agreement (DPA)'))
+ENTWURF_TITEL_EN = 'Draft – legal review required before publication'
+
 
 def platzhalter(text):
     """Alle noch offenen Platzhalter eines Textes (Namen ohne Klammern, ohne Doppelte, in Reihenfolge)."""
@@ -43,16 +52,31 @@ def fuellen(text, einstellungen):
     return PLATZHALTER.sub(ersatz, text or '')
 
 
-def hinweis_entwurf(offen):
+def hinweis_entwurf(offen, sprache='de'):
     """Sichtbarer Hinweis über dem Rechtstext, solange noch Platzhalter offen sind."""
     if not offen:
         return ''
+    if sprache == 'en':
+        return ('<p class="entwurf" role="note"><b>' + ENTWURF_TITEL_EN + '.</b> This text is a draft by the operator. '
+                'Open details are highlighted in yellow: ' + ', '.join('<mark>[[' + html.escape(x) + ']]</mark>' for x in offen) + '.</p>')
     return ('<p class="entwurf" role="note"><b>' + ENTWURF_TITEL + '.</b> Dieser Text ist ein Entwurf des Betreibers. '
             'Offene Angaben sind gelb markiert: ' + ', '.join('<mark>[[' + html.escape(x) + ']]</mark>' for x in offen) + '.</p>')
 
 
-def href(ziel, name):
-    return ziel.basis + name + ziel.endung
+def href(ziel, name, sprache='de'):
+    """Adresse einer Seite. sprache = Sprache der Seite, auf der der Link steht: Die statische Vorschau legt die englischen Seiten
+    in den Unterordner en/ (relative Links, auch per file:// ansehbar), der Server nutzt absolute Wege."""
+    pfad = ziel.basis + name + ziel.endung
+    if sprache == 'en' and not ziel.basis:
+        return pfad[3:] if name.startswith('en/') else '../' + pfad
+    return pfad
+
+
+def ziel_fuer(ziel, sprache='de'):
+    """Ziel für Start, Symbol und Anmelden; englische Seiten der statischen Vorschau liegen einen Ordner tiefer."""
+    if sprache == 'en' and not ziel.basis:
+        return Ziel(ziel.basis, ziel.endung, '../' + ziel.start, '../' + ziel.icon, '../' + ziel.anmelden)
+    return ziel
 
 
 CSS = '''
@@ -66,6 +90,8 @@ header.top{display:flex;align-items:center;justify-content:space-between;flex-wr
 header.top .logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--t);text-decoration:none}
 header.top .logo img{width:32px;height:32px;border-radius:8px}
 header.top nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}header.top nav a{color:var(--m);text-decoration:none;padding:8px 0}header.top nav a:hover{color:var(--a)}
+.sprache{display:flex;align-items:center;gap:2px;font-size:15px}.sprache a,.sprache b{padding:8px 6px;text-decoration:none}.sprache b{color:var(--t)}.sprache a:hover{text-decoration:underline}.sprache i{font-style:normal;color:var(--m)}
+.uebersetzung{padding:12px 14px;border-radius:8px;background:var(--soft);border:1px solid var(--b);font-size:15px;margin:0 0 16px}
 main{padding:28px 0 48px}
 main.text{max-width:760px}
 h1{font-size:clamp(26px,5vw,36px);line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
@@ -108,79 +134,162 @@ footer p{font-size:14px;margin:8px 0 0}
 '''
 
 
-def seite(titel, inhalt, ziel=SERVER, beschreibung='', text=True):
-    """Vollständige Seite mit Kopf (Logo, Preise, Anmelden) und Fuß mit allen Rechtslinks. text=True: schmale Lesespalte."""
-    fuss = ''.join('<a href="' + href(ziel, n) + '">' + t + '</a>' for n, t in SEITEN)
-    return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+def sprachumschalter(ziel, name, sprache):
+    """„Deutsch | English“ oben auf jeder Seite, die es in beiden Sprachen gibt; die aktuelle Sprache ist nicht verlinkt."""
+    if name not in GEGENSTUECK:
+        return ''
+    de, en = (name, GEGENSTUECK[name]) if sprache == 'de' else (GEGENSTUECK[name], name)
+    teil = lambda lang, ziel_name, text: ('<b lang="' + lang + '" aria-current="page">' + text + '</b>' if lang == sprache else
+                                          '<a lang="' + lang + '" hreflang="' + lang + '" href="' + href(ziel, ziel_name, sprache) + '">' + text + '</a>')
+    return ('<div class="sprache" role="group" aria-label="' + ('Sprache' if sprache == 'de' else 'Language') + '">'
+            + teil('de', de, 'Deutsch') + '<i aria-hidden="true">|</i>' + teil('en', en, 'English') + '</div>')
+
+
+def seite(titel, inhalt, ziel=SERVER, beschreibung='', text=True, sprache='de', name=None, basis_url=''):
+    """Vollständige Seite mit Kopf (Logo, Preise, Anmelden, Sprachumschalter) und Fuß mit allen Rechtslinks. text=True: schmale Lesespalte.
+    sprache 'de' oder 'en' (setzt <html lang>, Kopf und Fuß); name = Seitenname (z. B. 'preise' oder 'en/pricing'): Wenn es das Gegenstück
+    in der anderen Sprache gibt, folgen Sprachumschalter und hreflang-Links. basis_url (z. B. https://cockpit.example) macht die hreflang-Adressen absolut."""
+    en = sprache == 'en'
+    ziel_seite = ziel_fuer(ziel, sprache)
+    fuss = ''.join('<a href="' + href(ziel, n, sprache) + '">' + t + '</a>' for n, t in (SEITEN_EN if en else SEITEN))
+    alt = ''
+    if name in GEGENSTUECK:
+        de, enn = (GEGENSTUECK[name], name) if en else (name, GEGENSTUECK[name])
+        if ziel.basis:   # Server: absolute Wege, mit basis_url vollständige Adressen
+            pre = (basis_url or '').rstrip('/')
+            u = lambda n: pre + href(ziel, n)
+        else:            # statische Vorschau: relativ zur aktuellen Seite
+            u = lambda n: href(ziel, n, sprache)
+        alt = ('<link rel="alternate" hreflang="de" href="' + u(de) + '"><link rel="alternate" hreflang="en" href="' + u(enn) + '">'
+               '<link rel="alternate" hreflang="x-default" href="' + u(de) + '">')
+    return ('<!doctype html><html lang="' + sprache + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             '<title>' + html.escape(titel) + ' – Engineering Cockpit</title>'
-            + ('<meta name="description" content="' + html.escape(beschreibung, quote=True) + '">' if beschreibung else '')
-            + '<link rel="icon" type="image/png" href="' + ziel.icon + '"><style>' + CSS + '</style></head><body><div class="w">'
-            '<header class="top"><a class="logo" href="' + ziel.start + '"><img src="' + ziel.icon + '" alt="">Engineering Cockpit</a>'
-            '<nav aria-label="Hauptmenü"><a href="' + href(ziel, 'preise') + '">Preise</a><a href="' + ziel.anmelden + '">Konto erstellen</a>'
-            '<a href="' + ziel.start + '">Anmelden</a></nav></header>'
+            + ('<meta name="description" content="' + html.escape(beschreibung, quote=True) + '">' if beschreibung else '') + alt
+            + '<link rel="icon" type="image/png" href="' + ziel_seite.icon + '"><style>' + CSS + '</style></head><body><div class="w">'
+            '<header class="top"><a class="logo" href="' + ziel_seite.start + '"><img src="' + ziel_seite.icon + '" alt="">Engineering Cockpit</a>'
+            '<nav aria-label="' + ('Main menu' if en else 'Hauptmenü') + '"><a href="' + href(ziel, 'en/pricing' if en else 'preise', sprache) + '">' + ('Pricing' if en else 'Preise')
+            + '</a><a href="' + ziel_seite.anmelden + '">' + ('Create account' if en else 'Konto erstellen') + '</a>'
+            '<a href="' + ziel_seite.start + '">' + ('Sign in' if en else 'Anmelden') + '</a></nav>' + sprachumschalter(ziel, name, sprache) + '</header>'
             '<main' + (' class="text"' if text else '') + '>' + inhalt + '</main>'
-            '<footer><nav aria-label="Rechtliches und Preise">' + fuss + '</nav>'
-            '<p>Bezahlte Tarife verkauft unser Wiederverkäufer und Merchant of Record Paddle.com Market Ltd. '
-            'Angaben zum Betreiber stehen im <a href="' + href(ziel, 'impressum') + '">Impressum</a>.</p></footer>'
-            '</div></body></html>')
+            '<footer><nav aria-label="' + ('Legal and pricing' if en else 'Rechtliches und Preise') + '">' + fuss + '</nav>'
+            + ('<p>Paid plans are sold by our reseller and Merchant of Record Paddle.com Market Ltd. '
+               'Details about the operator are in the <a href="' + href(ziel, 'en/imprint', sprache) + '">Legal Notice</a>.</p>' if en else
+               '<p>Bezahlte Tarife verkauft unser Wiederverkäufer und Merchant of Record Paddle.com Market Ltd. '
+               'Angaben zum Betreiber stehen im <a href="' + href(ziel, 'impressum') + '">Impressum</a>.</p>')
+            + '</footer></div></body></html>')
 
 
 # ---------- Preise ----------
 
-def _zahl(n):
-    """3 -> '3', 2.5 -> '2,50'."""
-    return ('%d' % n) if float(n) == int(n) else ('%.2f' % n).replace('.', ',')
+def _zahl(n, sprache='de'):
+    """3 -> '3', 2.5 -> '2,50' (englisch '2.50')."""
+    if float(n) == int(n):
+        return '%d' % n
+    t = '%.2f' % n
+    return t if sprache == 'en' else t.replace('.', ',')
 
 
-def _euro(n):
-    return _zahl(n) + ' €'
+def _euro(n, sprache='de'):
+    return _zahl(n, sprache) + '\xa0€'
 
 
 def _speicher(b):
     # Anzeige in dezimalen GB wie in den Tarifen (5000 MB = 5 GB, 10000 MB = 10 GB); unter 1 GB in MB
-    return '%d GB' % (b // (1000 * tarife.MB)) if b >= 1000 * tarife.MB else '%d MB' % (b // tarife.MB)
+    return '%d\xa0GB' % (b // (1000 * tarife.MB)) if b >= 1000 * tarife.MB else '%d\xa0MB' % (b // tarife.MB)
 
 
-def tarif_zeilen(testtage=None):
+def tarif_zeilen(testtage=None, sprache='de'):
     """Alle Tarife der Preisseite als Daten; Preise, Ersparnis und Grenzen werden aus tarife.py berechnet."""
     g, e, m = tarife.GRENZEN, tarife.EURO, tarife.JAHR_MONATE
     testtage = testtage or tarife.TESTTAGE
-    gemeinsam = 'Aufgaben, Kanban, Gantt, Berichte'
-    out = [{'id': 'frei', 'name': 'Free', 'wer': 'Zum Ausprobieren und für die Arbeit allein', 'monat': 0, 'jahr': None, 'ersparnis': 0,
-            'personen': 'Nur du', 'projekte': 'Bis zu %d eigene Projekte' % g['frei']['projekte'], 'speicher': _speicher(g['frei']['speicher']),
-            'funktionen': [gemeinsam, 'Ohne KI-Assistent', 'Ohne Git, API und Webhooks']}]
-    for t, name, wer, personen, extra in (
-            ('pro', 'Pro', 'Wenn eine weitere Person mitarbeiten soll', '%d weitere Person in deinen Projekten' % g['pro']['personen'], []),
-            ('proplus', 'Pro Plus', 'Für ein kleines Team', 'Bis zu %d eingeladene Personen, die nichts zahlen' % g['proplus']['personen'], []),
-            ('business', 'Business', 'Für Firmen', 'Beliebig viele Personen, auch aus anderen Firmen',
-             ['Anmeldung mit Firmenkonto (SSO)', 'Organigramm', '%d Tage kostenlos testen' % testtage])):
+    if sprache == 'en':
+        gemeinsam = 'Tasks, Kanban, Gantt, reports'
+        out = [{'id': 'frei', 'name': 'Free', 'wer': 'To try it out and for working alone', 'monat': 0, 'jahr': None, 'ersparnis': 0,
+                'personen': 'Just you', 'projekte': 'Up to %d own projects' % g['frei']['projekte'], 'speicher': _speicher(g['frei']['speicher']),
+                'funktionen': [gemeinsam, 'No AI assistant', 'No Git, API and webhooks']}]
+        reihe = (('pro', 'Pro', 'When one more person should join in', '%d additional person in your projects' % g['pro']['personen'], []),
+                 ('proplus', 'Pro Plus', 'For a small team', 'Up to %d invited people who pay nothing' % g['proplus']['personen'], []),
+                 ('business', 'Business', 'For companies', 'Any number of people, including from other companies',
+                  ['Sign-in with company account (SSO)', 'Org chart', '%d days free trial' % testtage]))
+        rest = ('Unlimited projects', ' per seat', ['AI assistant', 'Git, API keys, webhooks'])
+    else:
+        gemeinsam = 'Aufgaben, Kanban, Gantt, Berichte'
+        out = [{'id': 'frei', 'name': 'Free', 'wer': 'Zum Ausprobieren und für die Arbeit allein', 'monat': 0, 'jahr': None, 'ersparnis': 0,
+                'personen': 'Nur du', 'projekte': 'Bis zu %d eigene Projekte' % g['frei']['projekte'], 'speicher': _speicher(g['frei']['speicher']),
+                'funktionen': [gemeinsam, 'Ohne KI-Assistent', 'Ohne Git, API und Webhooks']}]
+        reihe = (('pro', 'Pro', 'Wenn eine weitere Person mitarbeiten soll', '%d weitere Person in deinen Projekten' % g['pro']['personen'], []),
+                 ('proplus', 'Pro Plus', 'Für ein kleines Team', 'Bis zu %d eingeladene Personen, die nichts zahlen' % g['proplus']['personen'], []),
+                 ('business', 'Business', 'Für Firmen', 'Beliebig viele Personen, auch aus anderen Firmen',
+                  ['Anmeldung mit Firmenkonto (SSO)', 'Organigramm', '%d Tage kostenlos testen' % testtage]))
+        rest = ('Unbegrenzt Projekte', ' je Platz', ['KI-Assistent', 'Git, API-Schlüssel, Webhooks'])
+    for t, name, wer, personen, extra in reihe:
         out.append({'id': t, 'name': name, 'wer': wer, 'monat': e[t], 'jahr': e[t] * m, 'ersparnis': e[t] * (12 - m), 'prozent': round(100 * (12 - m) / 12),
-                    'monat_im_jahr': e[t] * m / 12, 'personen': personen, 'projekte': 'Unbegrenzt Projekte',
-                    'speicher': _speicher(g[t]['speicher']) + (' je Platz' if t == 'business' else ''),
-                    'funktionen': [gemeinsam, 'KI-Assistent', 'Git, API-Schlüssel, Webhooks'] + extra, 'firma': t == 'business', 'hervor': t == 'pro'})
+                    'monat_im_jahr': e[t] * m / 12, 'personen': personen, 'projekte': rest[0],
+                    'speicher': _speicher(g[t]['speicher']) + (rest[1] if t == 'business' else ''),
+                    'funktionen': [gemeinsam] + rest[2] + extra, 'firma': t == 'business', 'hervor': t == 'pro'})
     return out
 
 
-def preise_inhalt(ziel=SERVER, testtage=None):
+def preise_inhalt(ziel=SERVER, testtage=None, sprache='de'):
+    en = sprache == 'en'
     zeilen = ''
-    for t in tarif_zeilen(testtage):
-        je = ' je Nutzer' if t.get('firma') else ''
-        steuer = 'zzgl. USt.' if t.get('firma') else 'inkl. USt.'
-        if t['monat']:
-            monat = ('<span class="preis">' + _euro(t['monat']) + '</span><span class="zus">je Monat' + je + ' · ' + steuer + '</span>')
-            jahr = ('<span class="preis">' + _euro(t['jahr']) + '</span><span class="zus">je Jahr' + je + ' · ' + steuer + ' · entspricht '
-                    + _euro(t['monat_im_jahr']) + ' je Monat</span>'
-                    '<span class="spar">Du sparst ' + _euro(t['ersparnis']) + je + ' (2 Monate geschenkt, −' + str(t['prozent']) + ' %)</span>')
+    for t in tarif_zeilen(testtage, sprache):
+        if en:
+            je = ' per user' if t.get('firma') else ''
+            steuer = 'excl. VAT' if t.get('firma') else 'incl. VAT'
         else:
-            monat = '<span class="preis">0 €</span><span class="zus">dauerhaft kostenlos</span>'
-            jahr = '<span class="zus">nicht nötig</span>'
+            je = ' je Nutzer' if t.get('firma') else ''
+            steuer = 'zzgl. USt.' if t.get('firma') else 'inkl. USt.'
+        if t['monat']:
+            if en:
+                monat = ('<span class="preis">' + _euro(t['monat'], sprache) + '</span><span class="zus">per month' + je + ' · ' + steuer + '</span>')
+                jahr = ('<span class="preis">' + _euro(t['jahr'], sprache) + '</span><span class="zus">per year' + je + ' · ' + steuer + ' · equals '
+                        + _euro(t['monat_im_jahr'], sprache) + ' per month</span>'
+                        '<span class="spar">You save ' + _euro(t['ersparnis'], sprache) + je + ' (2 months free, −' + str(t['prozent']) + '\xa0%)</span>')
+            else:
+                monat = ('<span class="preis">' + _euro(t['monat']) + '</span><span class="zus">je Monat' + je + ' · ' + steuer + '</span>')
+                jahr = ('<span class="preis">' + _euro(t['jahr']) + '</span><span class="zus">je Jahr' + je + ' · ' + steuer + ' · entspricht '
+                        + _euro(t['monat_im_jahr']) + ' je Monat</span>'
+                        '<span class="spar">Du sparst ' + _euro(t['ersparnis']) + je + ' (2 Monate geschenkt, −' + str(t['prozent']) + '\xa0%)</span>')
+        else:
+            monat = '<span class="preis">0\xa0€</span><span class="zus">' + ('free forever' if en else 'dauerhaft kostenlos') + '</span>'
+            jahr = '<span class="zus">' + ('not needed' if en else 'nicht nötig') + '</span>'
+        l = (('Monthly', 'Pay yearly', 'Collaboration', 'Projects', 'Storage', 'Features', 'Popular') if en else
+             ('Monatlich', 'Jährlich bezahlen', 'Zusammenarbeit', 'Projekte', 'Speicher', 'Funktionen', 'Beliebt'))
         zeilen += ('<tr' + (' class="hervor"' if t.get('hervor') else '') + '><th scope="row">' + t['name']
-                   + ('<span class="tag">Beliebt</span>' if t.get('hervor') else '') + '<small>' + t['wer'] + '</small></th>'
-                   '<td data-l="Monatlich">' + monat + '</td><td data-l="Jährlich bezahlen">' + jahr + '</td>'
-                   '<td data-l="Zusammenarbeit">' + t['personen'] + '</td><td data-l="Projekte">' + t['projekte'] + '</td>'
-                   '<td data-l="Speicher">' + t['speicher'] + '</td>'
-                   '<td data-l="Funktionen"><ul>' + ''.join('<li>' + x + '</li>' for x in t['funktionen']) + '</ul></td></tr>')
+                   + ('<span class="tag">' + l[6] + '</span>' if t.get('hervor') else '') + '<small>' + t['wer'] + '</small></th>'
+                   '<td data-l="' + l[0] + '">' + monat + '</td><td data-l="' + l[1] + '">' + jahr + '</td>'
+                   '<td data-l="' + l[2] + '">' + t['personen'] + '</td><td data-l="' + l[3] + '">' + t['projekte'] + '</td>'
+                   '<td data-l="' + l[4] + '">' + t['speicher'] + '</td>'
+                   '<td data-l="' + l[5] + '"><ul>' + ''.join('<li>' + x + '</li>' for x in t['funktionen']) + '</ul></td></tr>')
     pct = round(100 * (12 - tarife.JAHR_MONATE) / 12)
+    testtage = testtage or tarife.TESTTAGE
+    if en:
+        z = ziel_fuer(ziel, sprache)
+        return (
+            '<h1>Pricing</h1>'
+            '<p class="lead">Engineering Cockpit is a web app for project management in engineering. You buy a subscription (software as a service): '
+            'access to the features of your plan for the booked term. Free costs nothing and has no time limit.</p>'
+            '<p class="ersparnis"><b>Annual billing saves ' + str(12 - tarife.JAHR_MONATE) + ' months (−' + str(pct) + '\xa0%):</b> '
+            'You pay ' + str(tarife.JAHR_MONATE) + ' instead of 12 monthly payments.</p>'
+            '<table class="pt"><thead><tr><th>Plan</th><th>Monthly</th><th>Pay yearly</th><th>Collaboration</th><th>Projects</th>'
+            '<th>Storage</th><th>Features</th></tr></thead><tbody>' + zeilen + '</tbody></table>'
+            '<p class="klein">All prices in euros (EUR). Free, Pro and Pro Plus for private individuals include statutory VAT, '
+            'Business is for companies only and excludes VAT. VAT depends on your country; the checkout shows the exact total before payment.</p>'
+            '<p><a class="knopf" href="' + z.anmelden + '">Start for free</a></p>'
+            '<div class="kasten"><h2>Sales and invoicing</h2>'
+            '<p>You buy paid plans from <strong>Paddle.com Market Ltd</strong>, our reseller (Merchant of Record). '
+            'Paddle issues the invoice, collects the payment (card, PayPal and other payment methods) and remits the VAT. '
+            'Billing is in advance for the chosen period; a change of plan or number of seats is charged pro rata immediately. '
+            'In addition, Paddle\'s terms for buyers apply to the purchase; the checkout shows them to you before payment.</p></div>'
+            '<h2>Trial, cancellation and withdrawal</h2>'
+            '<p>Every new company can <strong>try Business free for ' + str(testtage) + ' days</strong>; nothing is charged automatically afterwards. '
+            'You cancel subscriptions in the Cockpit under Profile › Subscription, at any time to the end of the paid term. '
+            'As a consumer in the EU you have a <strong>14-day right of withdrawal</strong>: you can withdraw from Pro or Pro Plus within 14 days '
+            'and get your money back. Details are in the <a href="' + href(ziel, 'en/refund', sprache) + '">Refund Policy and Right of Withdrawal</a> and the '
+            '<a href="' + href(ziel, 'en/terms', sprache) + '">Terms of Service</a>. '
+            'When a subscription expires, projects shared with others remain readable and exportable but read-only.</p>'
+            '<p class="klein">These plan limits do not apply on a company\'s own servers.</p>')
     return (
         '<h1>Preise</h1>'
         '<p class="lead">Engineering Cockpit ist eine Web-App für Projektmanagement im Engineering. Du kaufst ein Abonnement (Software als Dienst): '

@@ -472,9 +472,9 @@ function ecScRechteUI(app, uu, t, accent, save, wer, hybrid, openSettings) {
   return { has: true, hybrid: !!hybrid, showHere: !!hybrid, showLink: !hybrid, canEdit: edit, cols, rows, cards, gilt,
     intro: wer + ': Wer darf was? ' + (hybrid ? 'Hat dieses Element keine eigene Tabelle, gilt die des Projekts, sonst Lehrbuch. ' : '') + 'Die Projektleitung darf immer alles.',
     hint: edit ? '' : ecScGrund(uu, 'rollen') + ' Du kannst die Tabelle nur lesen.', hasHint: !edit,
-    presets: [vorgabe('Lehrbuch', 'Vorgabe Lehrbuch übernehmen', ecScLehrbuch(), 'Vorgabe Lehrbuch übernommen.'),
-      vorgabe('Locker', 'Vorgabe Locker übernehmen: alle dürfen alles', ecScLocker(), 'Vorgabe Locker übernommen: alle Mitglieder dürfen alles.'),
-      { label: 'Zurücksetzen', aria: 'Alle Rechte auf Lehrbuch zurücksetzen', go: () => (edit ? zuruecksetzen() : sperre()), dis: edit ? 'false' : 'true', op: edit ? '1' : '0.6' }],
+    // Zwei Knöpfe: „Auf Lehrbuch zurücksetzen“ (mit Rückfrage und Rückgängig) und „Locker“ (alle dürfen alles)
+    presets: [{ label: 'Auf Lehrbuch zurücksetzen', aria: 'Alle Rechte auf Lehrbuch zurücksetzen', go: () => (edit ? zuruecksetzen() : sperre()), dis: edit ? 'false' : 'true', op: edit ? '1' : '0.6' },
+      vorgabe('Locker', 'Vorgabe Locker übernehmen: alle dürfen alles', ecScLocker(), 'Vorgabe Locker übernommen: alle Mitglieder dürfen alles.')],
     openSettings, openLabel: 'Rechte nach Rolle: Projekteinstellungen › Vorgehensmodell' };
 }
 function ecSaveU(app, key, fn, extra) {

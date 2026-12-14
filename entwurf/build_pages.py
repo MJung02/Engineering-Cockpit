@@ -4,6 +4,8 @@ Aufruf:  python entwurf/build_pages.py [<ignoriert>] <Zielordner>
 Ergebnis:
   <Ziel>/*.html  öffentliche Seiten ohne Anmeldung: preise, nutzungsbedingungen (AGB), widerruf, datenschutz, impressum, avv
                  (aus server/oeffentlich.py, server/recht.py und server/tarife.py, dieselben wie auf dem Server; auch in app/)
+  <Ziel>/en/*.html  englische Fassung: pricing, terms, refund, privacy, imprint, dpa (aus server/recht_en.py; auch in app/en/);
+                 Sprachumschalter „Deutsch | English“ und hreflang-Links führen jeweils zum Gegenstück
   <Ziel>/        Vorschau mit Beispieldaten (SM42, Retrofit, Prüfstand, Instandhaltung): dieselbe Quelle wie die echte App,
                  aber ohne Server (EC_REAL aus) – Stand 13.11.2026, nichts wird gespeichert
   <Ziel>/app/    echte App zum Ausprobieren mit eigenem Konto; entwurf/real/demo-server.js ersetzt den Server
@@ -110,19 +112,24 @@ io.open(os.path.join(app, 'index.html'), 'w', encoding='utf-8', newline='\n').wr
 sys.path.insert(0, os.path.join(ROOT, 'server'))
 import oeffentlich  # noqa: E402  (ohne Datenbank: nur tarife.py)
 import recht  # noqa: E402
+import recht_en  # noqa: E402
 # Betreiberangaben aus COCKPIT_BETREIBER_NAME, COCKPIT_KONTAKT_EMAIL … (wie auf dem Server); ohne sie bleiben die Platzhalter stehen
 einst = {k[len('COCKPIT_'):].lower(): v for k, v in os.environ.items() if k.startswith('COCKPIT_')}
 offen = {}
 for ziel, ordner in ((oeffentlich.STATISCH, out), (oeffentlich.STATISCH_APP, app)):
-    seiten = {'preise': oeffentlich.seite('Preise', oeffentlich.preise_inhalt(ziel), ziel, text=False,
-                                          beschreibung='Preise und Tarife von Engineering Cockpit: Free, Pro, Pro Plus und Business, monatlich oder jährlich.')}
+    seiten = {'preise': oeffentlich.seite('Preise', oeffentlich.preise_inhalt(ziel), ziel, text=False, name='preise',
+                                          beschreibung='Preise und Tarife von Engineering Cockpit: Free, Pro, Pro Plus und Business, monatlich oder jährlich.'),
+              'en/pricing': oeffentlich.seite('Pricing', oeffentlich.preise_inhalt(ziel, sprache='en'), ziel, text=False, sprache='en', name='en/pricing',
+                                              beschreibung='Prices and plans of Engineering Cockpit: Free, Pro, Pro Plus and Business, monthly or yearly.')}
     for art in recht.VORLAGEN:
-        seiten[art] = recht.seite(art, ziel, einst, recht.VORLAGEN[art])
-        for ph in recht.offene_platzhalter(art, einst, recht.VORLAGEN[art]):
-            offen.setdefault(ph, set()).add(art)
+        for sprache, vorlagen, pfad in (('de', recht.VORLAGEN, art), ('en', recht_en.VORLAGEN, oeffentlich.GEGENSTUECK[art])):
+            seiten[pfad] = recht.seite(art, ziel, einst, vorlagen[art], sprache=sprache, veraltet=False)
+            for ph in recht.offene_platzhalter(art, einst, vorlagen[art], sprache):
+                offen.setdefault(ph, set()).add(pfad)
     for name, inhalt in seiten.items():
+        os.makedirs(os.path.dirname(os.path.join(ordner, name)), exist_ok=True)
         io.open(os.path.join(ordner, name + '.html'), 'w', encoding='utf-8', newline='\n').write(inhalt)
 if offen:
-    print('WARNUNG: %d Platzhalter [[…]] in den Rechtstexten offen (die Seiten tragen den Hinweis „%s“): %s' % (
-        len(offen), oeffentlich.ENTWURF_TITEL, ', '.join('%s (%s)' % (k, ', '.join(sorted(v))) for k, v in sorted(offen.items()))))
+    print('WARNUNG: %d Platzhalter [[…]] in den Rechtstexten offen (deutsche Seiten: „%s“, englische: „%s“): %s' % (
+        len(offen), oeffentlich.ENTWURF_TITEL, oeffentlich.ENTWURF_TITEL_EN, ', '.join('%s (%s)' % (k, ', '.join(sorted(v))) for k, v in sorted(offen.items()))))
 print('ok', out, '| Beispieldaten: index.html | eigenes Konto: app/ | Stand', stamp)

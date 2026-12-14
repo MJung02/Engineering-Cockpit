@@ -34,6 +34,7 @@ import firmen  # noqa: E402
 import mail  # noqa: E402
 import oeffentlich  # noqa: E402
 import recht  # noqa: E402
+import recht_en  # noqa: E402
 import schutz  # noqa: E402
 import ki  # noqa: E402
 import schnittstelle as sst  # noqa: E402
@@ -1652,32 +1653,53 @@ def desktop_update(datei: str):
 
 @app.get('/impressum', response_class=HTMLResponse)
 def impressum_seite():
-    return HTMLResponse(recht.seite('impressum'), headers={'Cache-Control': 'no-cache'})
+    return HTMLResponse(recht.seite('impressum', basis_url=CFG.get('basis_url')), headers={'Cache-Control': 'no-cache'})
 
 
 @app.get('/datenschutz', response_class=HTMLResponse)
 def datenschutz_seite():
-    return HTMLResponse(recht.seite('datenschutz'), headers={'Cache-Control': 'no-cache'})
+    return HTMLResponse(recht.seite('datenschutz', basis_url=CFG.get('basis_url')), headers={'Cache-Control': 'no-cache'})
 
 
 @app.get('/nutzungsbedingungen', response_class=HTMLResponse)
 def nutzungsbedingungen_seite():
-    return HTMLResponse(recht.seite('nutzungsbedingungen'), headers={'Cache-Control': 'no-cache'})
+    return HTMLResponse(recht.seite('nutzungsbedingungen', basis_url=CFG.get('basis_url')), headers={'Cache-Control': 'no-cache'})
 
 
 @app.get('/avv', response_class=HTMLResponse)
 def avv_seite():
-    return HTMLResponse(recht.seite('avv'), headers={'Cache-Control': 'no-cache'})
+    return HTMLResponse(recht.seite('avv', basis_url=CFG.get('basis_url')), headers={'Cache-Control': 'no-cache'})
 
 
 @app.get('/widerruf', response_class=HTMLResponse)
 def widerruf_seite():
-    return HTMLResponse(recht.seite('widerruf'), headers={'Cache-Control': 'no-cache'})
+    return HTMLResponse(recht.seite('widerruf', basis_url=CFG.get('basis_url')), headers={'Cache-Control': 'no-cache'})
 
 
-# Gängige Adressen für dieselben Seiten (Prüfer und Links von außen suchen oft /agb, /terms, /refund)
-for _alt, _ziel in (('agb', 'nutzungsbedingungen'), ('terms', 'nutzungsbedingungen'), ('refund', 'widerruf'), ('rueckerstattung', 'widerruf'),
-                    ('privacy', 'datenschutz'), ('pricing', 'preise')):
+# Englische Fassung der öffentlichen Seiten (Website-Prüfung von Paddle): /en/terms, /en/refund, /en/privacy, /en/imprint, /en/dpa, /en/pricing.
+# Verbindlich ist die deutsche Fassung (steht oben auf jeder englischen Rechtsseite); Sprachumschalter und hreflang führen zum Gegenstück.
+for _de, _en in oeffentlich.PAARE:
+    if _de == 'preise':
+        continue
+    app.add_api_route('/' + _en, (lambda art: (lambda: HTMLResponse(recht.seite(art, sprache='en', basis_url=CFG.get('basis_url')),
+                                                                       headers={'Cache-Control': 'no-cache'})))(_de),
+                      methods=['GET'], response_class=HTMLResponse, include_in_schema=False)
+
+
+@app.get('/en/pricing', response_class=HTMLResponse)
+def pricing_seite():
+    """English pricing page. Same data as /preise (tarife.py), euro prices and annual saving."""
+    inhalt = oeffentlich.preise_inhalt(testtage=int(CFG.get('abo_testtage') or 30), sprache='en')
+    return HTMLResponse(oeffentlich.seite('Pricing', inhalt, beschreibung='Prices and plans of Engineering Cockpit: Free, Pro, Pro Plus and Business, '
+                                          'monthly or yearly, with savings on annual billing.', text=False, sprache='en', name='en/pricing',
+                                          basis_url=CFG.get('basis_url')), headers={'Cache-Control': 'public, max-age=300'})
+
+
+# Gängige Adressen für dieselben Seiten (Prüfer und Links von außen suchen oft /agb, /terms, /refund):
+# die englischen Namen zeigen auf die englischen Seiten, die deutschen auf die deutschen.
+for _alt, _ziel in (('agb', 'nutzungsbedingungen'), ('rueckerstattung', 'widerruf'),
+                    ('terms', 'en/terms'), ('refund', 'en/refund'), ('privacy', 'en/privacy'), ('pricing', 'en/pricing'),
+                    ('imprint', 'en/imprint'), ('dpa', 'en/dpa')):
     app.add_api_route('/' + _alt, (lambda z: (lambda: RedirectResponse('/' + z, status_code=301)))(_ziel), methods=['GET'], include_in_schema=False)
 
 
@@ -1686,13 +1708,17 @@ def preise_seite():
     """Öffentliche Preisübersicht (ohne Anmeldung). Preise und Grenzen kommen aus tarife.py (wie abo.py), Aufbau aus oeffentlich.py."""
     inhalt = oeffentlich.preise_inhalt(testtage=int(CFG.get('abo_testtage') or 30))
     return HTMLResponse(oeffentlich.seite('Preise', inhalt, beschreibung='Preise und Tarife von Engineering Cockpit: Free, Pro, Pro Plus und Business, '
-                                          'monatlich oder jährlich, mit Ersparnis im Jahresabo.', text=False),
+                                          'monatlich oder jährlich, mit Ersparnis im Jahresabo.', text=False, name='preise',
+                                          basis_url=CFG.get('basis_url')),
                         headers={'Cache-Control': 'public, max-age=300'})
 
 
 @app.get('/api/v1/admin/recht')
 def recht_lesen(u=Depends(admin_user)):
-    return {k: {'text': recht.lesen(k), 'vorlage': recht.VORLAGEN[k]} for k in recht.SCHLUESSEL}
+    """Deutsche Texte unter dem Namen der Seite, englische unter '<name>_en' (mit veraltet = deutscher Text gepflegt, englischer nicht nachgezogen)."""
+    out = {k: {'text': recht.lesen(k), 'vorlage': recht.VORLAGEN[k]} for k in recht.SCHLUESSEL}
+    out.update({k + '_en': {'text': recht.lesen(k, 'en'), 'vorlage': recht_en.VORLAGEN[k], 'veraltet': recht.en_veraltet(k)} for k in recht.SCHLUESSEL})
+    return out
 
 
 @app.post('/api/v1/admin/recht')
@@ -1700,6 +1726,9 @@ def recht_setzen(body: dict = Body(...), u=Depends(admin_user)):
     for k in recht.SCHLUESSEL:
         if isinstance(body.get(k), str):
             recht.speichern(k, body[k])
+    for k in recht.SCHLUESSEL:   # englisch nach dem deutschen Text, damit der Stand zum gerade gespeicherten deutschen Text passt
+        if isinstance(body.get(k + '_en'), str):
+            recht.speichern_en(k, body[k + '_en'])
     return {'ok': True}
 
 

@@ -97,7 +97,22 @@ Paddle prüft vor der Freischaltung als Merchant of Record die Website des Betre
 | Impressum | `/impressum` | Betreiberangaben |
 | AVV für Firmen | `/avv` | Auftragsverarbeitung |
 
-Die Preise stehen nur in `server/tarife.py` (`EURO`, `GRENZEN`; `abo.py` und die Preisseite lesen von dort). Ändert sich ein Preis, ändert man ihn dort **und** in Paddle (Preis-IDs in `COCKPIT_PADDLE_PREISE`). Die Vorschau (GitHub Pages) erzeugt dieselben Seiten statisch: `python entwurf/build_pages.py .`
+**Englische Fassung** (für die Prüfung durch Paddle und Kunden außerhalb des deutschen Sprachraums): dieselben sechs Seiten auf Englisch, jede mit Sprachumschalter „Deutsch | English“ oben, `<html lang>`, hreflang-Links und englischer Fußzeile.
+
+| Seite | Adresse (Kurzweg) | Deutsches Gegenstück |
+|---|---|---|
+| Pricing | `/en/pricing` (`/pricing`) | `/preise` |
+| Terms of Service | `/en/terms` (`/terms`) | `/nutzungsbedingungen` |
+| Refund Policy and Right of Withdrawal | `/en/refund` (`/refund`) | `/widerruf` |
+| Privacy Policy | `/en/privacy` (`/privacy`) | `/datenschutz` |
+| Legal Notice (Imprint) | `/en/imprint` (`/imprint`) | `/impressum` |
+| Data Processing Agreement (DPA) | `/en/dpa` (`/dpa`) | `/avv` |
+
+Die englischen Rechtstexte (`server/recht_en.py`) sind Übersetzungen der deutschen Entwürfe mit **demselben Satz Platzhalter** `[[…]]`; die Betreiberangaben aus `COCKPIT_BETREIBER_NAME` usw. füllen sie genauso. Jede englische Rechtsseite sagt oben: „This English version is provided for convenience. In case of discrepancies the German version prevails.“ Offene Platzhalter zeigen dort „Draft – legal review required before publication“. Preise kommen auch hier nur aus `server/tarife.py`.
+
+Pflege: Verwaltung › Impressum und Datenschutz hat unter den deutschen Feldern eigene **englische Felder** (Einstellungen `recht_*_en`; leer = eingebaute Vorlage). Die englischen Platzhalter, die nicht aus den Servereinstellungen kommen (`STAND_DATUM`, `GERICHTSSTAND_ORT`, `AUFSICHTSBEHOERDE`, `EMAIL_DIENST` …), müssen dort **zusätzlich** ausgefüllt werden. Pflegt man nur den deutschen Text, zeigt die englische Seite „The German version was updated; see the German version for the current text“ mit Link, bis die englische Fassung nachgezogen und gespeichert ist (Häkchen „Englische Fassung entspricht dem deutschen Stand“ bestätigt unveränderte Felder). Die englischen Texte rechtlich prüfen lassen wie die deutschen.
+
+Die Preise stehen nur in `server/tarife.py` (`EURO`, `GRENZEN`; `abo.py` und die Preisseite lesen von dort). Ändert sich ein Preis, ändert man ihn dort **und** in Paddle (Preis-IDs in `COCKPIT_PADDLE_PREISE`). Die Vorschau (GitHub Pages) erzeugt dieselben Seiten statisch, auch die englischen unter `en/` (`en/pricing.html` usw.): `python entwurf/build_pages.py .`
 
 **Checkliste**
 
@@ -109,12 +124,14 @@ Erledigt (im Code):
 - [x] Impressum-Vorlage (erscheint jetzt auch ohne gespeicherten Text, mit Entwurfs-Hinweis)
 - [x] Fußzeile mit allen Links auf Preise, AGB, Widerruf, Datenschutz, Impressum, AVV auf jeder öffentlichen Seite (Anmeldeseite, Preise, Rechtstexte, Desktop-App, Von-Jira-Seite, Kasse)
 - [x] Produktbeschreibung („Was ist das Engineering Cockpit?“, „Was wird verkauft?“) auf der Anmeldeseite
+- [x] Englische Fassung aller sechs Seiten (`/en/…`) mit Sprachumschalter, hreflang und englischer Fußzeile
 - [x] Der Build warnt vor offenen `[[…]]`-Platzhaltern; jede Seite mit offenem Platzhalter zeigt oben „Entwurf – vor Veröffentlichung rechtlich prüfen“ (gelb markierte Stellen)
 
 Vom Betreiber zu erledigen:
 - [ ] **Betreiberangaben** in Render setzen (füllen die Platzhalter in allen Rechtstexten): `COCKPIT_BETREIBER_NAME`, `COCKPIT_BETREIBER_STRASSE`, `COCKPIT_BETREIBER_PLZ_ORT`, `COCKPIT_BETREIBER_LAND`, `COCKPIT_KONTAKT_EMAIL`, `COCKPIT_KONTAKT_TELEFON` (oder Zeile im Impressum streichen), `COCKPIT_VERTRETEN_DURCH` (nur bei Firmen), `COCKPIT_REGISTER_EINTRAG` (falls vorhanden), `COCKPIT_UST_IDNR` (falls vorhanden), `COCKPIT_DATENSCHUTZ_EMAIL`
 - [ ] **Übrige Platzhalter** in der Verwaltung › Rechtstexte ausfüllen: `STAND_DATUM`, `GERICHTSSTAND_ORT`, `AUFSICHTSBEHOERDE` (zuständige Datenschutzbehörde), `DATENSCHUTZBEAUFTRAGTER` (Zeile streichen, wenn keiner benannt ist), `EMAIL_DIENST`, `EMAIL_DIENST_ORT`, `LOG_TAGE` (Vorschlag 14), `BACKUP_TAGE` (Vorschlag 7), `PAPIERKORB_TAGE` (Vorschlag 30), `WIEDERHERSTELLUNG_TEST_INTERVALL`, `KULANZ_ERSTATTUNG_UNTERNEHMER` (Kulanzregel für Business, z. B. „Auf Anfrage binnen 14 Tagen nach dem ersten Kauf“)
-- [ ] Alle Rechtstexte **rechtlich prüfen lassen** (AGB, Widerrufsbelehrung inkl. Wertersatz bei sofortigem Leistungsbeginn, Datenschutz, Impressum). Erst danach ist der Entwurfs-Hinweis weg.
+- [ ] Die **englischen** Platzhalter in der Verwaltung ausfüllen (eigene englische Felder, siehe oben) – oder im englischen Text streichen
+- [ ] Alle Rechtstexte **rechtlich prüfen lassen**, deutsch und englisch (AGB, Widerrufsbelehrung inkl. Wertersatz bei sofortigem Leistungsbeginn, Datenschutz, Impressum). Erst danach ist der Entwurfs-Hinweis weg.
 - [ ] Prüfen, dass im Impressum zusätzlich zur E-Mail ein zweiter schneller Kontaktweg steht (Telefon oder Kontaktformular).
 - [ ] Preise in Paddle (Catalog) stimmen mit `tarife.py` überein; Steuer „inklusive“ für Pro/Pro Plus, „exklusiv“ für Business.
 - [ ] Domain unter Paddle › *Website approval* eintragen und prüfen lassen; Seiten vorher selbst öffnen: `/preise`, `/nutzungsbedingungen`, `/widerruf`, `/datenschutz`, `/impressum` (kein „Entwurf“-Hinweis, keine gelben `[[…]]`).

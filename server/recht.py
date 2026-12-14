@@ -6,10 +6,18 @@ Die Vorlagen sind ein Startpunkt mit Platzhaltern der Form [[NAME]] und ersetzen
 (BETREIBER_NAME, KONTAKT_EMAIL …) setzt der Betreiber in den Einstellungen (COCKPIT_BETREIBER_NAME usw.); sie füllen die Platzhalter
 in allen Texten. Solange irgendwo ein [[Platzhalter]] steht, trägt die Seite den Hinweis „Entwurf – vor Veröffentlichung rechtlich prüfen“.
 Ohne Datenbank nutzbar (db wird erst beim Lesen und Speichern geladen), damit entwurf/build_pages.py dieselben Seiten statisch erzeugt.
+
+Englische Fassung (/en/terms, /en/refund, /en/privacy, /en/imprint, /en/dpa; Texte in recht_en.py): Sie hat eigene Felder in der Verwaltung
+(Einstellungen recht_*_en). Ist dort nichts gespeichert, gilt die fest eingebaute englische Vorlage. Damit eine veraltete englische Fassung nie
+unbemerkt neben einem gepflegten deutschen Text steht, merkt sich der Server beim Speichern der englischen Fassung einen Fingerabdruck des
+gerade gültigen deutschen Textes (recht_*_en_stand). Weicht der gepflegte deutsche Text davon ab, zeigt die englische Seite den Hinweis
+„The German version was updated; see the German version for the current text“ mit Link auf die deutsche Seite.
 """
+import hashlib
 import html
 
 import oeffentlich
+import recht_en
 
 VORLAGE_IMPRESSUM = """# Impressum
 
@@ -327,14 +335,44 @@ TITEL = {'impressum': 'Impressum', 'datenschutz': 'Datenschutzerklärung', 'nutz
          'widerruf': 'Widerruf und Rückerstattung', 'avv': 'Auftragsverarbeitungsvertrag'}
 
 
-def lesen(art):
+def lesen(art, sprache='de'):
     import db
-    return db.get_setting(SCHLUESSEL[art], '') or ''
+    return db.get_setting(SCHLUESSEL[art] + ('_en' if sprache == 'en' else ''), '') or ''
 
 
 def speichern(art, text):
     import db
     db.set_setting(SCHLUESSEL[art], (text or '').strip()[:60000])
+
+
+def _fingerabdruck(text):
+    return hashlib.sha256((text or '').strip().encode('utf-8')).hexdigest()[:20]
+
+
+def de_gepflegt(art):
+    """Gepflegter deutscher Text, der von der eingebauten Vorlage abweicht; sonst ''."""
+    t = lesen(art).strip()
+    return '' if t == VORLAGEN[art].strip() else t
+
+
+def en_veraltet(art):
+    """True, wenn der deutsche Text gepflegt wurde, die englische Fassung aber nicht zu diesem Stand gespeichert wurde."""
+    import db
+    de = de_gepflegt(art)
+    if not de:
+        return False
+    return not (lesen(art, 'en') and db.get_setting(SCHLUESSEL[art] + '_en_stand', '') == _fingerabdruck(de))
+
+
+def speichern_en(art, text):
+    """Englische Fassung speichern und den deutschen Stand dazu merken. Leer oder gleich der Vorlage (und deutsch ungepflegt) = Vorlage gilt."""
+    import db
+    t = (text or '').strip()[:60000]
+    de = de_gepflegt(art)
+    if not t or (t == recht_en.VORLAGEN[art].strip() and not de):
+        t = ''
+    db.set_setting(SCHLUESSEL[art] + '_en', t)
+    db.set_setting(SCHLUESSEL[art] + '_en_stand', _fingerabdruck(de) if t else '')
 
 
 def _absaetze(text):
@@ -373,19 +411,35 @@ def einstellungen():
     return CFG
 
 
-def wirksamer_text(art, einstell=None, text=None):
-    """Text einer Seite mit eingesetzten Betreiberangaben: der gespeicherte Text, sonst die Vorlage."""
-    t = text if text is not None else (lesen(art) or VORLAGEN[art])
+def wirksamer_text(art, einstell=None, text=None, sprache='de'):
+    """Text einer Seite mit eingesetzten Betreiberangaben: der gespeicherte Text, sonst die Vorlage (der jeweiligen Sprache)."""
+    vorlagen = recht_en.VORLAGEN if sprache == 'en' else VORLAGEN
+    t = text if text is not None else (lesen(art, sprache) or vorlagen[art])
     return oeffentlich.fuellen(t, einstell if einstell is not None else einstellungen())
 
 
-def offene_platzhalter(art, einstell=None, text=None):
-    return oeffentlich.platzhalter(wirksamer_text(art, einstell, text))
+def offene_platzhalter(art, einstell=None, text=None, sprache='de'):
+    return oeffentlich.platzhalter(wirksamer_text(art, einstell, text, sprache))
 
 
-def seite(art, ziel=oeffentlich.SERVER, einstell=None, text=None):
-    """Öffentliche Seite. Solange noch [[Platzhalter]] offen sind, steht oben „Entwurf – vor Veröffentlichung rechtlich prüfen“.
-    ziel/einstell/text: für die statische Vorschau (build_pages.py), im Server nicht nötig."""
-    t = wirksamer_text(art, einstell, text)
-    inhalt = oeffentlich.hinweis_entwurf(oeffentlich.platzhalter(t)) + _absaetze(t)
-    return oeffentlich.seite(TITEL[art], inhalt, ziel)
+def hinweis_veraltet(ziel, art):
+    """Hinweis über der englischen Seite, wenn nur der deutsche Text gepflegt wurde."""
+    link = '<a lang="de" hreflang="de" href="' + oeffentlich.href(ziel, art, 'en') + '">' + recht_en.VERALTET_LINK + '</a>'
+    return '<p class="entwurf" role="note">' + recht_en.VERALTET.format(link=link) + '</p>'
+
+
+def seite(art, ziel=oeffentlich.SERVER, einstell=None, text=None, sprache='de', veraltet=None, basis_url=''):
+    """Öffentliche Seite. Solange noch [[Platzhalter]] offen sind, steht oben „Entwurf – vor Veröffentlichung rechtlich prüfen“
+    („Draft – legal review required before publication“ auf Englisch). Englische Seiten tragen zusätzlich ganz oben den Übersetzungshinweis
+    und, wenn nur der deutsche Text gepflegt wurde (veraltet), den Hinweis auf die deutsche Fassung.
+    ziel/einstell/text/veraltet: für die statische Vorschau (build_pages.py), im Server nicht nötig."""
+    en = sprache == 'en'
+    t = wirksamer_text(art, einstell, text, sprache)
+    kopf = ''
+    if en:
+        if veraltet is None:
+            veraltet = text is None and en_veraltet(art)
+        kopf = '<p class="uebersetzung" role="note">' + html.escape(recht_en.HINWEIS_UEBERSETZUNG) + '</p>' + (hinweis_veraltet(ziel, art) if veraltet else '')
+    inhalt = kopf + oeffentlich.hinweis_entwurf(oeffentlich.platzhalter(t), sprache) + _absaetze(t)
+    return oeffentlich.seite((recht_en.TITEL if en else TITEL)[art], inhalt, ziel, sprache=sprache,
+                             name=oeffentlich.GEGENSTUECK[art] if en else art, basis_url=basis_url)
