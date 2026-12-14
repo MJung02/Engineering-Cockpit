@@ -105,6 +105,25 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
 // kein fest verdrahteter Titel „Bereich Technik“; die erzeugte Datei darf keine Namen der Beispieldaten enthalten.
 (async () => {
   const bad = []; const ck = (name, ok) => { if (!ok) bad.push(name); };
+  // Scrum-Rechte „Lehrbuch“: Frontend (reset.js) und Server (server/regeln.py) müssen dieselbe Tabelle haben; „Zurücksetzen“ schreibt genau sie.
+  try {
+    const fe = JSON.parse(JSON.stringify({ l: window.__ec.EC_SC_LEHRBUCH, a: window.__ec.EC_SC_AKT.map(x => x[0]), r: window.__ec.EC_SC_ROL.map(x => x[0]) })), py = path.join(WEB, '..', 'server', 'regeln.py');
+    if (fs.existsSync(py)) {
+      const src = fs.readFileSync(py, 'utf8'), blk = /SCRUM_LEHRBUCH = \{([^}]*)\}/.exec(src), tup = n => { const q = new RegExp(n + " = \\(([^)]*)\\)").exec(src); return q ? (q[1].match(/'([a-z]+)'/g) || []).map(x => x.slice(1, -1)) : []; };
+      const sv = {}; if (blk) blk[1].replace(/'([a-z]+)':\s*\[([^\]]*)\]/g, (_, k, v) => { sv[k] = (v.match(/'([a-z]+)'/g) || []).map(x => x.slice(1, -1)); });
+      ck('Scrum-Lehrbuch: Frontend und Server haben dieselbe Tabelle', JSON.stringify(Object.keys(sv).sort().map(k => [k, sv[k]])) === JSON.stringify(Object.keys(fe.l).sort().map(k => [k, fe.l[k]])));
+      ck('Scrum-Lehrbuch: dieselben Aktionen und Rollen wie am Server', JSON.stringify(tup('SCRUM_AKTIONEN')) === JSON.stringify(fe.a) && JSON.stringify(tup('SCRUM_ROLLEN')) === JSON.stringify(fe.r));
+    } else console.log('Scrum-Lehrbuch: Abgleich mit dem Server übersprungen (server/regeln.py fehlt)');
+    // „Zurücksetzen“: nach der Rückfrage steht genau die Lehrbuch-Tabelle im Projekt, „Rückgängig“ stellt die alte wieder her
+    let u0 = { key: 'x', name: 'X', members: ['Du', 'A'], tiefe: 40, scrum: { rollen: { po: 'Du', sm: 'A' }, rechte: { ordnen: ['dev'], story: [] } } }, st = {}, toasts = [];
+    const app = { setState: o => Object.assign(st, o), state: st }, save = (fn, extra) => { u0 = fn(Object.assign({}, u0, { scrum: Object.assign({}, u0.scrum) })); Object.assign(st, extra || {}); };
+    window.ecMenu = { modal: (tt, b, btns) => { ck('Zurücksetzen: fragt nach', tt === 'Alle Rechte auf Lehrbuch zurücksetzen?'); btns.find(x => x.run).run(); }, toast: (m, act) => toasts.push(act) };
+    const ui = window.__ec.ecScRechteUI(app, u0, { soft: '#eee', surface: '#fff', surface2: '#fff', strong: '#888', border: '#ddd' }, '#0F6CBD', save, 'Dieses Projekt', false, () => {});
+    const alt = JSON.stringify(u0.scrum.rechte); ui.presets.find(x => x.label === 'Zurücksetzen').go();
+    ck('Zurücksetzen: genau die Lehrbuch-Tabelle (alle Aktionen)', JSON.stringify(u0.scrum.rechte) === JSON.stringify(Object.fromEntries(fe.a.map(k => [k, fe.l[k]]))));
+    ck('Zurücksetzen: Rückgängig vorhanden und stellt die alte Tabelle wieder her', toasts.length === 1 && toasts[0] && (toasts[0].run(), JSON.stringify(u0.scrum.rechte) === alt));
+    delete window.ecMenu;
+  } catch (e) { bad.push('Scrum-Lehrbuch: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
   try {
     const t = { surface: '#FFFFFF', border: '#DDDDDD', text: '#222222', muted: '#666666', soft: '#EEEEEE' }, DEMO_KEYS = ['sm42', 'rl2', 'pd', 'ih', 'mes', 'ets', 'tl3'];
     const own = (c.state.uprojs || []).map(u => u.key), keys = c.repKeys();

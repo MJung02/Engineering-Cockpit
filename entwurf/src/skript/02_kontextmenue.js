@@ -23,6 +23,8 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     + '@media (pointer:coarse){.ec-cm-i{min-height:44px}}'
     + '[data-ctx],[data-nid]{-webkit-touch-callout:none}'
     + '.ec-hdl:hover .ec-hdl-d,.ec-hdl:focus-visible .ec-hdl-d{transform:scale(1.25)}.ec-hdl:focus-visible{outline:2px solid var(--cm-acc);outline-offset:1px;border-radius:50%}'
+    + '.ec-hdl{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}'
+    + '.ec-hdl.ec-hdl-t .ec-hdl-d{width:28px!important;height:28px!important;border-width:3px!important;box-shadow:0 2px 8px rgba(0,0,0,.4)!important}'
     + '@media (prefers-reduced-motion:reduce){.ec-hdl-d{transition:none!important}}';
   document.head.appendChild(css);
 
@@ -30,7 +32,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   let TO = null, toT = 0;
   function toast(text, act, sticky) {
     if (TO) { TO.remove(); TO = null; } clearTimeout(toT); const c = col();
-    const el = mk('div', 'position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:100005;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:' + (c.dark ? '#F5F5F5' : '#242424') + ';color:' + (c.dark ? '#1B1B1B' : '#FFFFFF') + ';box-shadow:0 8px 28px rgba(0,0,0,.3);font:13px/1.4 "Segoe UI",system-ui,sans-serif', null, { role: 'status', 'aria-live': 'polite' });
+    const el = mk('div', 'position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;z-index:100005;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:' + (c.dark ? '#F5F5F5' : '#242424') + ';color:' + (c.dark ? '#1B1B1B' : '#FFFFFF') + ';box-shadow:0 8px 28px rgba(0,0,0,.3);font:13px/1.4 "Segoe UI",system-ui,sans-serif', null, { role: 'status', 'aria-live': 'polite' });
     el.appendChild(mk('span', 'min-width:0;overflow-wrap:anywhere', text));
     (act ? [].concat(act) : []).forEach(a0 => { const b = mk('button', 'flex:none;min-height:32px;padding:4px 10px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer', a0.l, { type: 'button' }); b.addEventListener('click', () => { el.remove(); if (TO === el) TO = null; if (a0.run) a0.run(); }); el.appendChild(b); });
     document.body.appendChild(el); TO = el; if (!sticky) toT = setTimeout(() => { if (TO === el) { el.remove(); TO = null; } }, act ? 10000 : 6000); return { close: () => { el.remove(); if (TO === el) TO = null; } };
@@ -177,7 +179,9 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   function hlSet(el, res, x, y) {
     hlClear(); if (!el) return; HLs.push({ el, o: el.style.outline, oo: el.style.outlineOffset }); el.style.outline = '3px solid ' + (res.ok ? '#107C10' : '#C50F1F'); el.style.outlineOffset = '2px';
     const c = col(); TT = mk('div', 'position:fixed;z-index:100006;pointer-events:none;box-sizing:border-box;max-width:min(300px,calc(100vw - 16px));padding:8px 10px;border-radius:8px;font:12px/1.4 "Segoe UI",system-ui,sans-serif;overflow-wrap:anywhere;background:' + (res.ok ? '#107C10' : '#C50F1F') + ';color:#FFFFFF;box-shadow:0 6px 18px rgba(0,0,0,.3)', (res.ok ? '✓ ' : '✕ ') + res.msg, { role: 'tooltip' });
-    document.body.appendChild(TT); const r = TT.getBoundingClientRect(), vw = document.documentElement.clientWidth; TT.style.left = Math.max(8, Math.min(x + 14, vw - r.width - 8)) + 'px'; TT.style.top = Math.max(8, Math.min(y + 18, innerHeight - r.height - 8)) + 'px';
+    document.body.appendChild(TT); const r = TT.getBoundingClientRect(), vw = document.documentElement.clientWidth; TT.style.left = Math.max(8, Math.min(x + 14, vw - r.width - 8)) + 'px';
+    // Mit dem Finger liegt der Hinweis über dem Finger (sonst verdeckt ihn die Hand), mit Maus darunter
+    TT.style.top = (DR.touch ? Math.max(8, y - r.height - 44) : Math.max(8, Math.min(y + 18, innerHeight - r.height - 8))) + 'px';
   }
   const verdict = (a, from, to) => { const r = a.linkCheck(from, to); return r.ok ? { ok: true, msg: 'Loslassen: „' + shortT(NODE[to].name, 30) + '“ beginnt nach „' + shortT(NODE[from].name, 30) + '“ (Ende → Anfang).' } : r; };
   function linkDone(a, from, to) { const pk = a.projPk(to), m = a.linkDo(from, to); say(a, m, () => a.planStep(pk, true)); }
@@ -191,38 +195,86 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   function linkEnd() { if (!LM) return; document.removeEventListener('pointermove', LM.mv); document.removeEventListener('click', LM.ck, true); document.removeEventListener('keydown', LM.kd, true); LM.t.close(); LM = null; hlClear(); }
 
   // ---------- Verbinderpunkt (Ziehgriff) ----------
-  const H = { el: null, node: null, hide: 0 }, DR = { on: false };
+  // Maus/Stift: erscheint beim Darüberfahren. Finger: erscheint, wenn ein Balken oder Meilenstein angetippt (ausgewählt/fokussiert) ist.
+  // Touch: 28 px sichtbar, 44 px Trefferfläche, touch-action:none nur am Griff (der Rest der Seite scrollt normal).
+  const H = { el: null, node: null, hide: 0, touch: false }, DR = { on: false, touch: false };
   function hdlInit() {
     if (H.el) return; const c = col();
     H.el = mk('div', 'position:fixed;z-index:100000;display:none;width:28px;height:28px;margin:0;padding:0;border-radius:50%;cursor:crosshair;touch-action:none;align-items:center;justify-content:center;background:transparent', null, { role: 'button', 'aria-label': 'Abhängigkeit ziehen: Linie auf einen anderen Balken oder Meilenstein ziehen (Ende → Anfang)', title: 'Auf einen anderen Balken ziehen: er beginnt dann nach diesem (Ende → Anfang)' }); H.el.className = 'ec-hdl';
     H.el.appendChild(mk('span', 'display:block;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid ' + c.acc + ';background:' + c.surface + ';box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .12s', null, { 'aria-hidden': 'true', class: 'ec-hdl-d' })); document.body.appendChild(H.el);
-    H.el.addEventListener('pointerenter', () => clearTimeout(H.hide)); H.el.addEventListener('pointerleave', () => { if (!DR.on) hdlLater(); });
-    H.el.addEventListener('pointerdown', e => { if (!H.node || e.button > 0) return; e.preventDefault(); e.stopPropagation(); dragStart(e); });
+    H.el.addEventListener('pointerenter', () => clearTimeout(H.hide)); H.el.addEventListener('pointerleave', e => { if (!DR.on && e.pointerType !== 'touch') hdlLater(); });
+    H.el.addEventListener('contextmenu', e => e.preventDefault()); // Lang-Drücken auf dem Griff öffnet kein Menü
+    H.el.addEventListener('pointerdown', e => { if (!H.node || e.button > 0) return; e.preventDefault(); e.stopPropagation(); LPc(); dragStart(e); });
   }
-  function hdlShow(el) {
+  function hdlShow(el, touch, vis) {
     const a = app(); if (!a || LM || DR.on) return; const id = el.getAttribute('data-nid'); if (!id || !NODE[id]) return hdlHide(); const pk = a.projPk(id) || ''; if (!planOk(a, pk)) return hdlHide();
-    hdlInit(); clearTimeout(H.hide); H.node = el; const c = col(); H.el.firstChild.style.borderColor = c.acc; H.el.firstChild.style.background = c.surface;
-    const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth; if (!r.width && !r.height) return hdlHide();
-    H.el.style.display = 'flex'; H.el.style.left = Math.min(r.right + 2, vw - 30) + 'px'; H.el.style.top = (r.top + r.height / 2 - 14) + 'px'; H.el.setAttribute('aria-label', 'Abhängigkeit ziehen: Ende von „' + NODE[id].name + '“ auf einen anderen Eintrag ziehen');
+    hdlInit(); clearTimeout(H.hide); H.node = el; H.touch = !!touch; const c = col(); H.el.firstChild.style.borderColor = c.acc; H.el.firstChild.style.background = touch ? c.acc : c.surface; H.el.classList.toggle('ec-hdl-t', !!touch);
+    const r = vis || el.getBoundingClientRect(), vw = document.documentElement.clientWidth; if (!r.width && !r.height) return hdlHide();
+    const S = touch ? 44 : 28; H.el.style.width = S + 'px'; H.el.style.height = S + 'px'; H.el.style.display = 'flex';
+    let x = Math.min(r.right + (touch ? 4 : 2), vw - S - 2); if (touch && r.right + 4 + S > vw - 2 && r.left - 4 - S >= 2) x = r.left - 4 - S; // kein Platz rechts: links vom Element
+    H.el.style.left = Math.max(2, x) + 'px'; H.el.style.top = Math.max(2, Math.min(r.top + r.height / 2 - S / 2, innerHeight - S - 2)) + 'px';
+    H.el.setAttribute('aria-label', 'Abhängigkeit ziehen: Ende von „' + NODE[id].name + '“ auf einen anderen Eintrag ziehen');
   }
-  function hdlHide() { if (H.el) H.el.style.display = 'none'; H.node = null; }
+  function hdlHide() { clearTimeout(H.hide); if (H.el) H.el.style.display = 'none'; H.node = null; H.touch = false; }
   function hdlLater() { clearTimeout(H.hide); H.hide = setTimeout(() => { if (!DR.on) hdlHide(); }, 220); }
+  // scrollbare Vorfahren des Balkens (innerster zuerst) plus die Seite selbst
+  function scrollers(el) { const L = []; for (let p = el && el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) { const cs = getComputedStyle(p); if ((/(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth + 1) || (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1)) L.push(p); } L.push(document.scrollingElement || document.documentElement); return L; }
   function dragStart(e) {
-    const a = app(), from = H.node.getAttribute('data-nid'), r = H.el.getBoundingClientRect(), x0 = r.left + 14, y0 = r.top + 14; if (!a || !NODE[from]) return;
+    const a = app(), from = H.node.getAttribute('data-nid'), nd = H.node, touch = e.pointerType === 'touch', r = H.el.getBoundingClientRect(), nr0 = nd.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, ox = x0 - nr0.right, oy = y0 - (nr0.top + nr0.height / 2); if (!a || !NODE[from]) return;
     const c = col(), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100002;pointer-events:none;overflow:visible';
     const ln = document.createElementNS(ns, 'line'); ln.setAttribute('x1', x0); ln.setAttribute('y1', y0); ln.setAttribute('x2', x0); ln.setAttribute('y2', y0); ln.setAttribute('stroke', c.acc); ln.setAttribute('stroke-width', '2.5'); ln.setAttribute('stroke-dasharray', '7 5'); ln.setAttribute('stroke-linecap', 'round'); svg.appendChild(ln);
-    const dot = document.createElementNS(ns, 'circle'); dot.setAttribute('r', '5'); dot.setAttribute('fill', c.acc); dot.setAttribute('cx', x0); dot.setAttribute('cy', y0); svg.appendChild(dot); document.body.appendChild(svg);
-    DR.on = true; const hd = H.el; try { hd.setPointerCapture(e.pointerId); } catch (er) { /* ohne */ } document.body.style.userSelect = 'none';
-    const at = (x, y) => { const L = document.elementsFromPoint(x, y); for (const z of L) { const t = z.closest ? z.closest('[data-nid]') : null; if (t && t !== H.node && t.getAttribute('data-nid') !== from) return t; } return null; };
-    const mv = ev => { ln.setAttribute('x2', ev.clientX); ln.setAttribute('y2', ev.clientY); dot.setAttribute('cx', ev.clientX); dot.setAttribute('cy', ev.clientY); const t = at(ev.clientX, ev.clientY); if (!t) return hlClear(); const to = t.getAttribute('data-nid'); hlSet(t, verdict(a, from, to), ev.clientX, ev.clientY); };
-    const end = (ev, ok) => { hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', cn); document.removeEventListener('keydown', kd, true); try { hd.releasePointerCapture(e.pointerId); } catch (er) { /* ohne */ }
-      svg.remove(); hlClear(); DR.on = false; document.body.style.userSelect = ''; hdlHide(); return ok; };
-    const up = ev => { const t = at(ev.clientX, ev.clientY); end(ev, true); if (!t) return; const to = t.getAttribute('data-nid'), res = a.linkCheck(from, to); if (!res.ok) { a.setState({ pnMsg: res.msg, mvMsg: res.msg }); toast(res.msg); } else linkDone(a, from, to); };
-    const cn = ev => end(ev, false), kd = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(ev, false); toast('Verknüpfen abgebrochen.'); } };
+    const dot = document.createElementNS(ns, 'circle'); dot.setAttribute('r', touch ? '8' : '5'); dot.setAttribute('fill', c.acc); dot.setAttribute('cx', x0); dot.setAttribute('cy', y0); svg.appendChild(dot); document.body.appendChild(svg);
+    DR.on = true; DR.touch = touch; DR.moved = false; const hd = H.el; try { hd.setPointerCapture(e.pointerId); } catch (er) { /* ohne */ } document.body.style.userSelect = 'none'; hd.style.opacity = '.35';
+    let px = x0, py = y0, raf = 0; const sc = scrollers(nd);
+    const at = (x, y) => { const L = document.elementsFromPoint(x, y); for (const z of L) { const t = z.closest ? z.closest('[data-nid]') : null; if (t && t !== nd && t.getAttribute('data-nid') !== from) return t; } return null; };
+    // Linie und Hervorhebung für die aktuelle Zeigerstelle (px, py) neu berechnen; der Start folgt dem Balken, wenn gescrollt wird
+    const paint = () => { if (nd.isConnected) { const nr = nd.getBoundingClientRect(); ln.setAttribute('x1', nr.right + ox); ln.setAttribute('y1', nr.top + nr.height / 2 + oy); }
+      ln.setAttribute('x2', px); ln.setAttribute('y2', py); dot.setAttribute('cx', px); dot.setAttribute('cy', py); const t = at(px, py); if (!t) return hlClear(); const to = t.getAttribute('data-nid'); hlSet(t, verdict(a, from, to), px, py); };
+    const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6) DR.moved = true; px = ev.clientX; py = ev.clientY; paint(); };
+    // Auto-Scroll: nähert sich der Zeiger dem Rand eines scrollbaren Containers (Gantt/Zeitachse) oder der Seite, scrollt dieser langsam mit (Maus und Finger)
+    const EDGE = 56, MAXV = 5; // höchstens 5 px je Bild (ca. 300 px/s), nahe am Rand langsamer
+    const step = () => { raf = 0; if (!DR.on) return; let dx = 0, dy = 0;
+      sc.forEach(p => { const isDoc = p === (document.scrollingElement || document.documentElement), q = isDoc ? { left: 0, top: 0, right: document.documentElement.clientWidth, bottom: innerHeight } : p.getBoundingClientRect(), L = Math.max(q.left, 0), T = Math.max(q.top, 0), R = Math.min(q.right, document.documentElement.clientWidth), B = Math.min(q.bottom, innerHeight);
+        const spd = d => Math.max(1, Math.round(MAXV * Math.min(1, (EDGE - d) / EDGE)));
+        if (!dx && py >= T - EDGE && py <= B + EDGE) { if (px < L + EDGE && p.scrollLeft > 0) dx = -spd(Math.max(0, px - L)); else if (px > R - EDGE && p.scrollLeft < p.scrollWidth - p.clientWidth - 1) dx = spd(Math.max(0, R - px)); if (dx) { const b = p.scrollLeft; p.scrollLeft += dx; if (p.scrollLeft === b) dx = 0; else dx = 1; } }
+        if (!dy && px >= L - EDGE && px <= R + EDGE) { if (py < T + EDGE && p.scrollTop > 0) dy = -spd(Math.max(0, py - T)); else if (py > B - EDGE && p.scrollTop < p.scrollHeight - p.clientHeight - 1) dy = spd(Math.max(0, B - py)); if (dy) { const b = p.scrollTop; p.scrollTop += dy; if (p.scrollTop === b) dy = 0; else dy = 1; } } });
+      if (dx || dy) paint(); raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    const end = (ev, ok, keep) => { cancelAnimationFrame(raf); raf = 0; hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', cn); document.removeEventListener('keydown', kd, true); try { hd.releasePointerCapture(e.pointerId); } catch (er) { /* ohne */ }
+      svg.remove(); hlClear(); DR.on = false; DR.touch = false; hd.style.opacity = ''; document.body.style.userSelect = ''; if (!keep) selClear(); setTimeout(() => { DR.moved = false; }, 400); return ok; };
+    const up = ev => { px = ev.clientX; py = ev.clientY; const t = at(px, py), tap = !DR.moved; end(ev, true, touch && tap); if (touch && tap) { toast('Zieh den Punkt auf einen anderen Balken oder Meilenstein. Er beginnt dann nach diesem.'); return; } if (!t) { if (touch) toast('Verknüpfen abgebrochen: Du hast nicht auf einem Balken oder Meilenstein losgelassen.'); return; } const to = t.getAttribute('data-nid'), res = a.linkCheck(from, to); if (!res.ok) { a.setState({ pnMsg: res.msg, mvMsg: res.msg }); toast(res.msg); } else linkDone(a, from, to); };
+    const cn = ev => { end(ev, false); if (touch) toast('Verknüpfen abgebrochen.'); }, kd = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(ev, false); toast('Verknüpfen abgebrochen.'); } };
     hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', cn); document.addEventListener('keydown', kd, true);
   }
   document.addEventListener('pointerover', e => { if (e.pointerType === 'touch' || DR.on || LM) return; if (H.el && H.el.contains(e.target)) return; const el = nodeEl(e.target); if (el && !el.closest('[role=menu],[role=dialog]')) hdlShow(el); else if (H.node) hdlLater(); });
-  window.addEventListener('scroll', () => { if (!DR.on) hdlHide(); }, true); window.addEventListener('resize', () => { if (!DR.on) hdlHide(); });
+  // Finger: Das zuletzt angetippte Element (Balken/Meilenstein) gilt als ausgewählt. Solange es sichtbar und nicht verdeckt ist
+  // (z. B. von der Detailansicht, die das Antippen öffnet), sitzt der große Griff daneben und wandert beim Scrollen mit.
+  // Tippen auf eine freie Stelle (ohne offene Detailansicht) wählt ab.
+  let TP = null, SEL = null, selT = 0, selMiss = 0, selRaf = 0; const idOfEl = el => el && el.getAttribute('data-nid');
+  function selClear() { SEL = null; clearInterval(selT); selT = 0; hdlHide(); }
+  function selSet(id) { SEL = id; selMiss = 0; clearInterval(selT); selT = setInterval(hdlSync, 350); hdlSync(); }
+  // sichtbarer Teil des Elements: geschnitten mit Fenster und allen scrollbaren Vorfahren
+  function visRect(el) { const r = el.getBoundingClientRect(); let L = Math.max(r.left, 0), T = Math.max(r.top, 0), R = Math.min(r.right, document.documentElement.clientWidth), B = Math.min(r.bottom, innerHeight);
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) { const cs = getComputedStyle(p); if (/(auto|scroll|hidden|clip)/.test(cs.overflowX + cs.overflowY)) { const q = p.getBoundingClientRect(); L = Math.max(L, q.left); T = Math.max(T, q.top); R = Math.min(R, q.right); B = Math.min(B, q.bottom); } }
+    return R - L > 2 && B - T > 2 ? { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T } : null; }
+  function hdlSync() {
+    if (!SEL) return; if (DR.on) return; if (LM || M.el || document.querySelector('[role=dialog][aria-modal=true]')) return hdlHide();
+    const el = document.querySelector('[data-nid="' + SEL + '"]'); if (!el || !el.offsetParent) { if (++selMiss > 4) selClear(); else hdlHide(); return; } selMiss = 0;
+    const v = visRect(el); if (!v) return hdlHide(); const top = document.elementFromPoint(v.left + v.width / 2, v.top + v.height / 2);
+    if (!top || !((H.el && H.el.contains(top)) || idOfEl(nodeEl(top)) === SEL)) return hdlHide();
+    const hr = H.el && H.el.style.display === 'flex' && H.touch && H.node === el ? H.el.getBoundingClientRect() : null, S = 44, want = Math.min(v.right + 4, document.documentElement.clientWidth - S - 2);
+    if (hr && Math.abs(hr.top - (v.top + v.height / 2 - S / 2)) < 1 && (Math.abs(hr.left - want) < 1 || Math.abs(hr.left - (v.left - 4 - S)) < 1)) return; hdlShow(el, true, v);
+  }
+  const syncSoon = () => { if (!SEL || selRaf) return; selRaf = requestAnimationFrame(() => { selRaf = 0; hdlSync(); }); };
+  document.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; if (H.el && H.el.contains(e.target)) return; const n = nodeEl(e.target); TP = { x: e.clientX, y: e.clientY, id: idOfEl(n) };
+    if (SEL && !n && !(app() && app().state.panel) && !(e.target.closest && e.target.closest('[role=dialog],[role=menu]'))) selClear(); }, true);
+  document.addEventListener('pointermove', e => { if (TP && e.pointerType === 'touch' && Math.hypot(e.clientX - TP.x, e.clientY - TP.y) > 10) TP = null; }, { passive: true });
+  document.addEventListener('pointercancel', () => { TP = null; }, { passive: true });
+  document.addEventListener('pointerup', e => { const t = TP; TP = null; if (!t || !t.id || e.pointerType !== 'touch' || DR.on || LM || M.el || Date.now() - swallow < 700) return; if (!NODE[t.id]) return; setTimeout(() => selSet(t.id), 120); }, { passive: true });
+  // Fokus auf einem Balken nach Berührung zählt ebenfalls als Auswahl
+  document.addEventListener('focusin', e => { if (window.__ecLastPT !== 'touch' || DR.on || LM) return; const el = nodeEl(e.target); if (el && NODE[idOfEl(el)] && !el.closest('[role=menu],[role=dialog]')) setTimeout(() => { if (document.activeElement === el) selSet(idOfEl(el)); }, 140); });
+  document.addEventListener('pointerdown', e => { window.__ecLastPT = e.pointerType; }, true);
+  window.addEventListener('scroll', () => { if (DR.on) return; if (SEL && H.touch) syncSoon(); else hdlHide(); }, true); window.addEventListener('resize', () => { if (DR.on) return; if (SEL) syncSoon(); else hdlHide(); });
 
   // ---------- vorhandene Abhängigkeitslinien: anklickbar ----------
   window.ecDepClick = (sid, pid, x, y) => {

@@ -415,11 +415,13 @@ const EC_SC_AKT = [['ordnen', 'Backlog ordnen', 'ordnen'], ['story', 'Stories an
   ['tasks', 'Stories in Tasks zerlegen, Tasks übernehmen', 'Tasks'], ['planen', 'Story in den Sprint holen, Sprint anlegen und starten', 'Sprint planen'], ['ziel', 'Produkt- und Sprintziel setzen', 'Ziele setzen'],
   ['abnehmen', 'Abnehmen (Done)', 'abnehmen'], ['beenden', 'Sprint beenden (Review)', 'Sprint beenden'], ['rollen', 'Rollen und Rechte ändern', 'Rechte ändern']];
 const EC_SC_ROL = [['po', 'Product Owner'], ['sm', 'Scrum Master'], ['dev', 'Entwicklungsteam'], ['andere', 'Übrige Mitglieder']];
+// Muss genau SCRUM_LEHRBUCH in server/regeln.py entsprechen (prüft check_real.js und server/tests/test_scrum_lehrbuch.py).
 const EC_SC_LEHRBUCH = { ordnen: ['po'], story: ['po', 'dev'], ak: ['po'], schaetzen: ['dev'], tasks: ['dev'], planen: ['po', 'dev'], ziel: ['po'], abnehmen: ['po'], beenden: ['po', 'sm'], rollen: ['po'] };
 const EC_SC_GRUND = { ordnen: 'Das Product Backlog ordnen', story: 'Stories anlegen und bearbeiten', ak: 'Akzeptanzkriterien pflegen', schaetzen: 'Story Points schätzen', tasks: 'Stories in Tasks zerlegen und Tasks übernehmen',
   planen: 'Sprint Planning (Story in den Sprint holen, Sprint anlegen und starten)', ziel: 'Produkt- und Sprintziel setzen', abnehmen: 'Abnehmen (Done)', beenden: 'Den Sprint beenden (Review)', rollen: 'Scrum-Rollen, Rechte und Methodentreue ändern' };
 function ecScRechteOK(r) { return !!r && typeof r === 'object' && !Array.isArray(r) && Object.keys(r).every(k => EC_SC_AKT.some(a => a[0] === k) && Array.isArray(r[k]) && r[k].every(x => EC_SC_ROL.some(q => q[0] === x))); }
 function ecScTab(sc) { const t = {}; EC_SC_AKT.forEach(([k]) => { t[k] = EC_SC_LEHRBUCH[k].slice(); }); if (sc && ecScRechteOK(sc.rechte)) Object.keys(sc.rechte).forEach(k => { t[k] = sc.rechte[k].slice(); }); return t; }
+function ecScLehrbuch() { const t = {}; EC_SC_AKT.forEach(([k]) => { t[k] = EC_SC_LEHRBUCH[k].slice(); }); return t; }
 function ecScLocker() { const t = {}; EC_SC_AKT.forEach(([k]) => { t[k] = EC_SC_ROL.map(q => q[0]); }); return t; }
 function ecScLeitung(u, kz) { if (!u || !u.key) return false; return kz === 'Du' ? ecArbLeitung(u.key) : (PL_OF[u.key] || 'Du') === kz; }
 // u = Projekt (oder Plan-Element als Projekt verkleidet: scrum, tiefe, members); kz = 'Du' oder Kürzel
@@ -446,6 +448,15 @@ function ecScRechteUI(app, uu, t, accent, save, wer, hybrid, openSettings) {
   const names = { po: c.po ? nm(c.po) : 'noch niemand', sm: c.sm ? nm(c.sm) : 'noch niemand', dev: c.devs.map(nm).join(', ') || 'alle außer dem Scrum Master', andere: 'alle übrigen Mitglieder' };
   const order = EC_SC_ROL.map(q => q[0]);
   const speichern = (neu, m) => save(x => { if (neu === null) delete x.scrum.rechte; else x.scrum.rechte = neu; return x; }, { [key]: m });
+  // Mit Rückgängig: merkt sich die eigene gespeicherte Tabelle (bei Hybrid die des Elements, nicht die geerbte) und stellt sie wieder her.
+  const mitRueck = (neu, m) => { let alt; save(x => { alt = x.scrum.rechte; if (neu === null) delete x.scrum.rechte; else x.scrum.rechte = neu; return x; }, { [key]: m });
+    const toast = window.ecMenu && window.ecMenu.toast; if (toast) toast(m, { l: '↶ Rückgängig', run: () => save(x => { if (alt === undefined) delete x.scrum.rechte; else x.scrum.rechte = alt; return x; }, { [key]: 'Rückgängig: Die Rechtetabelle ist wieder wie vorher.' }) }); };
+  // Zurücksetzen = genau der Lehrbuch-Stand: alle zehn Aktionen ausdrücklich gespeichert (so gilt die Tabelle sofort, auch bei niedriger Methodentreue,
+  // und ein Scrum-Element im Hybrid-Projekt erbt nicht mehr die Tabelle des Projekts). Vorher fragt die App nach.
+  const zuruecksetzen = () => { const tun = () => mitRueck(ecScLehrbuch(), 'Zurückgesetzt: ' + wer + ' hat wieder genau die Rechte nach Lehrbuch.'), md = window.ecMenu && window.ecMenu.modal;
+    if (!md) return tun();
+    md('Alle Rechte auf Lehrbuch zurücksetzen?', b => { const d = document.createElement('div'); d.style.cssText = 'overflow-wrap:anywhere'; d.textContent = wer + ': Die Tabelle „Rechte nach Rolle“ wird auf die Vorgabe nach Lehrbuch gesetzt. Deine Änderungen daran gehen dabei verloren. Du kannst es danach rückgängig machen.'; b.appendChild(d); },
+      [{ l: 'Abbrechen' }, { l: 'Ja, zurücksetzen', primary: true, run: tun }]); };
   const sperre = () => app.setState({ [key]: ecScGrund(uu, 'rollen') + ' Du kannst die Tabelle nur lesen.' });
   const kopie = () => { const k = {}; EC_SC_AKT.forEach(([a]) => { k[a] = tab[a].slice(); }); return k; };
   const zelle = (aktion, label, rolle) => { const on = tab[aktion].includes(rolle), rl = EC_SC_ROL.find(q => q[0] === rolle)[1];
@@ -457,13 +468,13 @@ function ecScRechteUI(app, uu, t, accent, save, wer, hybrid, openSettings) {
   const cols = [['po', 'Product Owner'], ['sm', 'Scrum Master'], ['dev', 'Entwicklungs­team'], [null, 'Projektleitung'], ['andere', 'Übrige Mitglieder']].map(([r, l]) => ({ label: l, sub: r ? names[r] : 'immer alles' }));
   const cards = cols.map((col, ci) => ({ label: col.label.replace('­', ''), sub: col.sub, items: rows.map(r => Object.assign({ label: r.label }, r.cells[ci])) }));
   const gilt = c.an ? 'Die Tabelle gilt jetzt.' : (!c.po ? 'Die Tabelle gilt, sobald ein Product Owner eingetragen ist (Planung › Scrum Team).' : 'Ohne eigene Tabelle gilt Lehrbuch erst ab Methodentreue über 75 %. Sobald du hier etwas änderst, gilt die Tabelle sofort.');
-  const vorgabe = (lbl, aria, neu, m) => ({ label: lbl, aria, go: () => (edit ? speichern(neu, m) : sperre()), dis: edit ? 'false' : 'true', op: edit ? '1' : '0.6' });
+  const vorgabe = (lbl, aria, neu, m) => ({ label: lbl, aria, go: () => (edit ? mitRueck(neu, m) : sperre()), dis: edit ? 'false' : 'true', op: edit ? '1' : '0.6' });
   return { has: true, hybrid: !!hybrid, showHere: !!hybrid, showLink: !hybrid, canEdit: edit, cols, rows, cards, gilt,
     intro: wer + ': Wer darf was? ' + (hybrid ? 'Hat dieses Element keine eigene Tabelle, gilt die des Projekts, sonst Lehrbuch. ' : '') + 'Die Projektleitung darf immer alles.',
     hint: edit ? '' : ecScGrund(uu, 'rollen') + ' Du kannst die Tabelle nur lesen.', hasHint: !edit,
-    presets: [vorgabe('Lehrbuch', 'Vorgabe Lehrbuch übernehmen', Object.fromEntries(EC_SC_AKT.map(([a]) => [a, EC_SC_LEHRBUCH[a].slice()])), 'Vorgabe Lehrbuch übernommen.'),
+    presets: [vorgabe('Lehrbuch', 'Vorgabe Lehrbuch übernehmen', ecScLehrbuch(), 'Vorgabe Lehrbuch übernommen.'),
       vorgabe('Locker', 'Vorgabe Locker übernehmen: alle dürfen alles', ecScLocker(), 'Vorgabe Locker übernommen: alle Mitglieder dürfen alles.'),
-      vorgabe('Zurücksetzen', 'Zurücksetzen auf Lehrbuch', null, 'Zurückgesetzt: Es gilt wieder Lehrbuch' + (hybrid ? ' (oder die Tabelle des Projekts).' : '.'))],
+      { label: 'Zurücksetzen', aria: 'Alle Rechte auf Lehrbuch zurücksetzen', go: () => (edit ? zuruecksetzen() : sperre()), dis: edit ? 'false' : 'true', op: edit ? '1' : '0.6' }],
     openSettings, openLabel: 'Rechte nach Rolle: Projekteinstellungen › Vorgehensmodell' };
 }
 function ecSaveU(app, key, fn, extra) {
