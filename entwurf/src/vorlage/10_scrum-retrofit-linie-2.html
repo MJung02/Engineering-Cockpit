@@ -54,7 +54,7 @@
                       </section>
                     </sc-for>
                     <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
-                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">{{mv.listEmptyTxt}}</div></sc-if>
                   </sc-if>
 
                   <!-- Board -->

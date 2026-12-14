@@ -29,7 +29,9 @@ section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[d
 @container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;flex-direction:row!important;overflow-x:auto;padding-bottom:4px}.ec-prf-nav button{white-space:nowrap;flex:0 0 auto}}
 @media print{nav,.ec-head,.ec-fab,.ec-burger,.ec-aside,[role=menu],[aria-label="Hinweise aus früheren Projekten"]{display:none!important}.ec-scroll{overflow:visible!important;height:auto!important;padding:0!important}body{background:#FFFFFF!important}}
 [aria-label="Projektbereiche"]{overflow:visible}
-.ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}.ec-scroll{padding-bottom:84px}.ec-tgrid>*{grid-column:1/-1}
+.ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}
+/* Der schwebende KI-Knopf (52 px + 16 px Abstand) darf am Seitenende keinen Text verdecken: unten Platz lassen, damit der letzte Text darüber scrollt */
+@media screen{.ec-scroll{padding-bottom:96px!important}}.ec-tgrid>*{grid-column:1/-1}
 @media (max-width: 999px){
 .ec-tgrid{grid-template-columns:minmax(0,1fr)!important}
 .ec-more>button{display:none!important}.ec-more,.ec-more>span{display:contents!important}.ec-more>span>button{height:44px!important}

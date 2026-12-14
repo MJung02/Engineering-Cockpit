@@ -170,7 +170,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
       { l: 'Unterelement anlegen', i: '＋', off: off || (addSub ? false : 'Ein Meilenstein-Termin hat keine Unterelemente.'), sub: addSub || [] },
       { l: 'Aufgabe anlegen …', i: '☑', off: off || (pt && n.msPoint ? 'Einem Meilenstein-Termin ordnest du Aufgaben im Detail zu.' : false), run: () => nodeAddTask(a, n) },
       { l: 'Duplizieren', i: '⧉', off: off || (n.pd ? 'Dieses Element gehört zu einem Beispielprojekt und ist fest vorgegeben.' : false), run: () => nodeDup(a, n) },
-      { l: 'Löschen …', i: '🗑', danger: true, off: off || (own ? false : 'Dieses Element gehört zu einem Beispielprojekt und lässt sich hier nicht löschen.'), run: () => confirmDlg(kind + ' löschen?', kind + ' „' + n.name + '“ in den Papierkorb legen?' + (kids ? ' Die ' + n.children.length + ' Unterpunkte bleiben erhalten.' : ''), 'Ja, löschen', () => { a.trashNode(id); toast(kind + ' „' + n.name + '“ liegt im Papierkorb.', { l: '↶ Rückgängig', run: () => a.restoreNode(id) }); }) }]);
+      { l: 'Löschen …', i: '🗑', danger: true, off: off || (own ? (typeof ecScLeave === 'function' && ecScLeave(a, id, 'del')) || false : 'Dieses Element gehört zu einem Beispielprojekt und lässt sich hier nicht löschen.'), run: () => confirmDlg(kind + ' löschen?', kind + ' „' + n.name + '“ in den Papierkorb legen?' + (kids ? ' Die ' + n.children.length + ' Unterpunkte bleiben erhalten.' : ''), 'Ja, löschen', () => { a.trashNode(id); toast(kind + ' „' + n.name + '“ liegt im Papierkorb.', { l: '↶ Rückgängig', run: () => a.restoreNode(id) }); }) }]);
     return items;
   }
   function unlink(a, succ, pred) { const pk = a.projPk(succ), m = a.unlinkDo(succ, pred); say(a, m, () => a.planStep(pk, true)); }

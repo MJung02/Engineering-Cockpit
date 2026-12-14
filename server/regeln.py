@@ -294,6 +294,59 @@ def _scrum_proj(user, p, alt, daten, hat_alt):
         grund = _scrum_aenderung(re_, _scrum_dict(vor[0]), _scrum_dict(el), vor[0].get('tiefe'), el.get('tiefe'))
         if grund:
             return grund
+    return _scrum_heraus_im_plan(p, a, n, user)
+
+
+RAUS_GRUND = 'Aus einem Scrum-Teil herausschieben darf nur, wer dort auch ändern darf.'
+
+
+def _verlaesst(cur, p, element, n, oid):
+    """Liegt die Aufgabe im neuen Stand nicht mehr im selben Scrum-Element (anderes Element, anderer Teil des Plans oder gar keines)?"""
+    ms = n.get('ms')
+    if ms is None and n.get('usOf'):
+        story = _obj(cur, 'task', n['usOf'])
+        ms = story.get('ms') if isinstance(story, dict) else None
+    neu = scrum_element_von(p.daten.get('tree'), ms, oid)
+    return neu is None or neu.get('id') != element.get('id')
+
+
+def _scrum_heraus_im_plan(p, a, n, user):
+    """Plan-Änderung (Projektobjekt): Elemente oder Aufgabenlisten, die dadurch aus einem Scrum-Teil herausfallen (Element löschen oder unter ein
+    anderes Eltern-Element schieben, Aufgabe aus der Liste nehmen). Das Scrum-Element selbst löschen braucht „rollen“, alles darunter „story“."""
+    alt_t, neu_t = a.get('tree'), n.get('tree')
+    gespeichert = _elemente(p.daten.get('tree'))
+    alt_el = _elemente(alt_t)
+
+    def pruefen(alt_scrum, aktion):
+        vor = gespeichert.get(str(alt_scrum.get('id')))
+        if vor is None:
+            return None
+        r = scrum_rollen_element(p.daten, vor[0], user.get('kuerzel'))
+        if r.an and not r.darf(aktion):
+            return RAUS_GRUND + ' ' + r.grund(aktion)
+        return None
+
+    for i in alt_el:
+        s_alt = scrum_element_von(alt_t, i)
+        if s_alt is None:
+            continue
+        s_neu = scrum_element_von(neu_t, i)
+        if s_neu is not None and s_neu.get('id') == s_alt.get('id'):
+            continue
+        grund = pruefen(s_alt, 'rollen' if str(s_alt.get('id')) == i else 'story')
+        if grund:
+            return grund
+    for i, (el, _) in alt_el.items():
+        for tid in el.get('tasks') or []:
+            s_alt = scrum_element_von(alt_t, None, tid)
+            if s_alt is None:
+                continue
+            s_neu = scrum_element_von(neu_t, None, tid)
+            if s_neu is not None and s_neu.get('id') == s_alt.get('id'):
+                continue
+            grund = pruefen(s_alt, 'story')
+            if grund:
+                return grund
     return None
 
 
@@ -323,6 +376,12 @@ def _scrum(cur, user, typ, oid, p, daten, alt, hat_alt):
     if not r.an:
         return None
     nein = lambda aktion: r.grund(aktion)
+
+    # Herausschieben: Wer eine Aufgabe aus dem Scrum-Element löst (Zuordnung ms oder Story ändern), braucht dieselben Rechte wie im Scrum-Teil
+    if element and typ == 'task' and hat_alt and a and isinstance(daten, dict) and _verlaesst(cur, p, element, n, oid):
+        aktion = 'tasks' if a.get('usOf') else 'story'
+        if not r.darf(aktion):
+            return RAUS_GRUND + ' ' + nein(aktion)
 
     if typ == 'st_done':
         if daten == alt:

@@ -35,10 +35,9 @@
         const fk = y0 < 2 && x0 < 2 ? 'wf' : (y0 < 2 ? 'v' : 'scrum'), nm0 = (P_FAM.find(f => f[0] === fk) || ['', '', ''])[2];
         const why = { wf: 'Ziel und Weg sind klar: Phasen mit Quality Gates, fester Termin.', v: 'Was gebaut wird ist klar, die Technik neu: jede Ebene wird gegen ihre Testebene geprüft.', scrum: 'Was gebaut wird, ist noch offen: in kurzen Sprints liefern und nachsteuern.' }[fk];
         return { stZone: zone, stRec: nm0, stWhy: why + (zone === 'Chaotisch' ? ' Vorher mit einem Prototyp Klarheit schaffen.' : '') + ' Laufende Arbeit ohne Ende (Wartung, Support): Kanban.', stTake: () => { const ex0 = Object.keys(ALLTPL).filter(k => famOf(k) === fk); setNw({ tpl: ex0[0], stufe: null, mods: {}, stOpen: false }); } }; })(),
-      ...(() => { const myT = (TEAMS.automatisierung.members || []).map(m => m[0]), foreign = (nw.members || []).filter(m => m !== 'Du' && !myT.includes(m)), why = [];
-        if (nwStufe >= 3) why.push('Stufe ' + nwStufe + ' bringt Budget mit'); if (foreign.length) why.push('Leute aus anderen Teams (' + foreign.join(', ') + ') brauchen das OK ihrer Teamleitung');
-        const priv = nw.art === 'privat' && !!(typeof window !== 'undefined' && window.EC_FIRMA); if (priv) return { apNeed: false, apOk: true, apText: 'Privates Projekt: ohne Freigabe, es gehört nur dir. Das Projekt ist sofort aktiv.' };
-        return { apNeed: why.length > 0, apOk: !why.length, apText: why.length ? 'Freigabe nötig: ' + why.join('; ') + '. Lege es als Entwurf an oder reiche es gleich mit Freigabe ein.' : 'Ohne Freigabe: Stufe 1 oder 2, kein Budget, nur Leute aus deinem Team. Das Projekt ist sofort aktiv.' }; })(),
+      ...(() => { const priv = nw.art === 'privat' && !!(typeof window !== 'undefined' && window.EC_FIRMA);
+        // Kein Freigabe-Hinweis: „Projekt anlegen“ legt das Projekt immer sofort an; wer eine Freigabe will, nimmt „Lieber mit Freigabe einreichen“.
+        return { apNeed: false, apOk: priv, apText: priv ? 'Privates Projekt: ohne Freigabe, es gehört nur dir. Das Projekt ist sofort aktiv.' : '' }; })(),
       fams: P_FAM.map(([fk, ic, nm2, ds, col]) => { const on = curFam === fk, ex = Object.keys(ALLTPL).filter(k => famOf(k) === fk); return { icon: ic, name: nm2, desc: ds, iconBg: col, meta: ex.length > 1 ? (ex.length === 2 ? 'Beispiel: ' : 'Beispiele: ') + ex.filter(k => !/^(leer|kan0|wf0|v0|sc0|sp0)$/.test(k)).map(k => ALLTPL[k].name).join(', ') : 'leer starten',
         pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => setNw(Object.assign({ tpl: on ? nw.tpl : ex[0], stufe: null, mods: {} }, on ? {} : { hyR: null, hyA: null })) }; }),
       // Hybrid: Rahmen (nur Gantt oder V-Modell, nie beide) und Arbeitsweise in den Phasen

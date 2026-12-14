@@ -35,7 +35,9 @@ section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[d
 @container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;flex-direction:row!important;overflow-x:auto;padding-bottom:4px}.ec-prf-nav button{white-space:nowrap;flex:0 0 auto}}
 @media print{nav,.ec-head,.ec-fab,.ec-burger,.ec-aside,[role=menu],[aria-label="Hinweise aus früheren Projekten"]{display:none!important}.ec-scroll{overflow:visible!important;height:auto!important;padding:0!important}body{background:#FFFFFF!important}}
 [aria-label="Projektbereiche"]{overflow:visible}
-.ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}.ec-scroll{padding-bottom:84px}.ec-tgrid>*{grid-column:1/-1}
+.ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}
+/* Der schwebende KI-Knopf (52 px + 16 px Abstand) darf am Seitenende keinen Text verdecken: unten Platz lassen, damit der letzte Text darüber scrollt */
+@media screen{.ec-scroll{padding-bottom:96px!important}}.ec-tgrid>*{grid-column:1/-1}
 @media (max-width: 999px){
 .ec-tgrid{grid-template-columns:minmax(0,1fr)!important}
 .ec-more>button{display:none!important}.ec-more,.ec-more>span{display:contents!important}.ec-more>span>button{height:44px!important}
@@ -521,7 +523,7 @@ input,textarea,select{font-size:16px!important}
                       </section>
                     </sc-for>
                     <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
-                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">{{mv.listEmptyTxt}}</div></sc-if>
                   </sc-if>
 
                   <!-- Board -->
@@ -1945,7 +1947,7 @@ input,textarea,select{font-size:16px!important}
                       </section>
                     </sc-for>
                     <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
-                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">{{mv.listEmptyTxt}}</div></sc-if>
                   </sc-if>
 
                   <!-- Board -->
@@ -2291,7 +2293,7 @@ input,textarea,select{font-size:16px!important}
                       </section>
                     </sc-for>
                     <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
-                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">{{mv.listEmptyTxt}}</div></sc-if>
                   </sc-if>
 
                   <!-- Board -->
@@ -3186,7 +3188,7 @@ input,textarea,select{font-size:16px!important}
                       </section>
                     </sc-for>
                     <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
-                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">{{mv.listEmptyTxt}}</div></sc-if>
                   </sc-if>
 
                   <!-- Board -->
@@ -3842,7 +3844,7 @@ input,textarea,select{font-size:16px!important}
                       </section>
                     </sc-for>
                     <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
-                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">{{mv.listEmptyTxt}}</div></sc-if>
                   </sc-if>
 
                   <!-- Board -->
@@ -4291,7 +4293,7 @@ input,textarea,select{font-size:16px!important}
                       </section>
                     </sc-for>
                     <sc-if value="{{mv.more.has}}" hint-placeholder-val="{{false}}"><button onClick="{{mv.more.go}}" style="align-self: flex-start; height: 34px; padding: 0 14px; border-radius: 8px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{mv.more.label}}</button></sc-if>
-                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">Keine Aufgaben zu diesem Filter.</div></sc-if>
+                    <sc-if value="{{mv.listEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; border-radius: 10px; border: 1px dashed {{t.strong}}; text-align: center; color: {{t.muted}}">{{mv.listEmptyTxt}}</div></sc-if>
                   </sc-if>
 
                   <!-- Board -->
@@ -7996,8 +7998,8 @@ input,textarea,select{font-size:16px!important}
 </div>
 </template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
-<script src="dc-runtime.js?v=14.12.2026_2040"></script>
-<script src="app.js?v=14.12.2026_2040"></script>
+<script src="dc-runtime.js?v=14.12.2026_2106"></script>
+<script src="app.js?v=14.12.2026_2106"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};

@@ -1022,6 +1022,7 @@ class Component extends DCLogic {
     const listOf = id => (PARENT[id] ? (NODE[PARENT[id]].children = NODE[PARENT[id]].children || []) : u.tree);
     if (n.type === 'phase' && tg.type !== 'phase') return this.setState({ pnMsg: 'Phasen lassen sich nur vor eine andere Phase ziehen.' });
     if (n.children && n.children.includes(tg)) return;
+    { const dst = tg.type === 'phase' && n.type !== 'phase' ? tg : (PARENT[toId] ? NODE[PARENT[toId]] : null), why = typeof ecScLeave === 'function' ? ecScLeave(this, fromId, dst) : ''; if (why) return this.setState({ pnMsg: why, akMsg: why }); }
     const src = listOf(fromId), i = src.indexOf(n); if (i < 0) return; src.splice(i, 1);
     let msg, par = null;
     if (tg.type === 'phase' && n.type !== 'phase') { tg.children = tg.children || []; tg.children.push(n); PARENT[fromId] = toId; par = tg; msg = '„' + n.name + '“ liegt jetzt in „' + tg.name + '“.'; }
@@ -1030,6 +1031,7 @@ class Component extends DCLogic {
     this.setState({ rev: (this.state.rev || 0) + 1, pnMsg: msg }); }
   nodeOwner(id) { let r = id; while (PARENT[r]) r = PARENT[r]; return (this.state.uprojs || []).find(u => (u.tree || []).some(n => n.id === r)) || null; }
   trashNode(id) { const n = NODE[id]; if (!n) return; const u = this.nodeOwner(id); if (!u) return this.setState({ akMsg: 'Dieses Element gehört zu einem Beispielprojekt und lässt sich hier nicht löschen.' });
+    { const why = typeof ecScLeave === 'function' ? ecScLeave(this, id, 'del') : ''; if (why) return this.setState({ akMsg: why, pnMsg: why }); }
     const pid = PARENT[id] || null, list = pid ? (NODE[pid].children = NODE[pid].children || []) : u.tree, i = list.indexOf(n); if (i < 0) return;
     const kids = (n.children || []).slice(); list.splice(i, 1, ...kids); kids.forEach(c => { PARENT[c.id] = pid; });
     const linked = TASKS.filter(x => x.ms === id || (n.tasks || []).includes(x.id)); linked.forEach(x => { if (x.ms === id) delete x.ms; });

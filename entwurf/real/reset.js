@@ -455,6 +455,20 @@ function ecScGrund(u, aktion) {
   wer.push('die Projektleitung');
   return EC_SC_GRUND[aktion] + ' dürfen: ' + wer.join(', ') + '.';
 }
+// Hybrid: Ein Plan-Element aus einem Scrum-Teil herauslösen (löschen oder unter ein anderes Eltern-Element ziehen) braucht dieselben Rechte wie eine Änderung im
+// Scrum-Teil (Server: regeln.py, _scrum_heraus_im_plan). dest = neues Eltern-Element (null = oberste Ebene), 'del' = löschen. Rückgabe: Meldung oder '' (erlaubt).
+function ecScLeave(app, nid, dest) {
+  const n = NODE[nid]; if (!n) return '';
+  const a = ecArbOf(n); if (a.k !== 'scrum' || !a.from) return '';
+  const U0 = app.nodeOwner ? app.nodeOwner(nid) : null; if (!U0 || !U0.hybrid) return '';
+  if (dest !== 'del' && a.from !== n) { const b = dest ? ecArbOf(dest) : null; if (b && b.k === 'scrum' && b.from === a.from) return ''; }
+  if (dest !== 'del' && a.from === n) return '';
+  const EN = a.from, akt = EN === n ? 'rollen' : 'story';
+  const u = Object.assign({}, U0, { scrum: EN.scrum && !ecScRechteOK(EN.scrum.rechte) && U0.scrum && ecScRechteOK(U0.scrum.rechte) ? Object.assign({}, EN.scrum, { rechte: U0.scrum.rechte }) : EN.scrum, tiefe: EN.tiefe || U0.tiefe, tree: [] });
+  const uu = Object.assign({}, u, { scrum: Object.assign(ecScDefault(), u.scrum || {}) });
+  if (ecScDarf(uu, 'Du', akt)) return '';
+  return 'Aus einem Scrum-Teil herausschieben darf nur, wer dort auch ändern darf. ' + ecScGrund(uu, akt);
+}
 // Tabelle „Rechte nach Rolle“: Zeilen = Aktionen, Spalten = Rollen (Projektleitung fest ✓); schmal als Karte je Rolle. Bearbeiten nur mit dem Recht „Rollen und Rechte ändern“.
 function ecScRechteUI(app, uu, t, accent, save, wer, hybrid, openSettings) {
   const c = ecScCtx(uu, 'Du'), edit = ecScDarf(uu, 'Du', 'rollen'), tab = c.tab, nm = m => (m === 'Du' ? 'du' : m), key = hybrid ? 'scMsg' : 'setMsg';

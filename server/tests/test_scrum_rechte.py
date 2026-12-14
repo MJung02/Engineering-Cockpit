@@ -404,3 +404,91 @@ def test_hybrid_selbst_zum_po_machen_im_gleichen_speichern_gewinnt_nichts():
     p = hy_proj(t, lambda el, p: el['scrum']['rollen'].update(po=t['kz']['andere']))
     assert sync(t['andere'][0], p)['abgelehnt'] == 1
     assert sync(t['andere'][0], hy_task(t, 'S1', ak=[{'t': 'x', 'ok': False}]))['abgelehnt'] == 1
+
+
+# ───────── Hybrid: Herausschieben aus dem Scrum-Teil braucht dieselben Rechte wie eine Änderung im Scrum-Teil ─────────
+
+def test_hybrid_story_herausschieben_nur_mit_story_recht():
+    for ziel in ('E2', None):                                                                        # in ein Listen-Element oder ganz ohne Element
+        for nr in ('S1', 'S2'):                                                                      # Element selbst und Unterelement (erbt)
+            def raus(t):
+                return hy_task(t, nr, ms=(t['pid'] + ziel) if ziel else None)
+            t = neues_hybrid()
+            for wer in ('sm', 'andere'):                                                             # Lehrbuch: Stories dürfen PO und Entwicklungsteam
+                r = sync(t[wer][0], raus(t))
+                assert r['abgelehnt'] == 1 and 'herausschieben' in r['gruende'][0] and 'Product Owner' in r['gruende'][0], (wer, ziel, nr)
+                assert lesen(t['lead'][0], 'task', nr + t['pid'])['ms'] == t['pid'] + ('E1' if nr == 'S1' else 'E1a')
+            for wer in ('po', 'dev', 'lead'):                                                        # PO, Team und Projektleitung dürfen
+                t = neues_hybrid()
+                assert sync(t[wer][0], raus(t))['abgelehnt'] == 0, (wer, ziel, nr)
+
+
+def test_hybrid_innerhalb_des_scrum_teils_umhaengen_ist_kein_herausschieben():
+    t = neues_hybrid()
+    assert sync(t['andere'][0], hy_task(t, 'S1', ms=t['pid'] + 'E1a'))['abgelehnt'] == 0               # Unterelement desselben Scrum-Elements
+    assert sync(t['andere'][0], hy_task(t, 'L1', ms=t['pid'] + 'E1'))['abgelehnt'] == 0               # Hineinschieben: bleibt frei wie bisher
+    t = neues_hybrid()
+    assert sync(t['andere'][0], hy_task(t, 'L1', ms=None))['abgelehnt'] == 0                          # Aufgabe im Listen-Element: keine Scrum-Rolle nötig
+
+
+def test_hybrid_task_einer_story_herausloesen_nur_entwicklungsteam():
+    t = neues_hybrid()
+    sub = {'typ': 'task', 'id': 'SUB' + t['pid'], 'projekt': t['pid'], 'daten': {'title': 'SPS anbinden', 'usOf': 'S1' + t['pid'], 'owner': 'Team', 'ms': t['pid'] + 'E1'}}
+    assert sync(t['dev'][0], sub)['abgelehnt'] == 0
+
+    def raus(**neu):
+        d = copy.deepcopy(sub)
+        d['daten'].update(neu)
+        return d
+    for aend in ({'ms': t['pid'] + 'E2', 'usOf': None}, {'usOf': 'L1' + t['pid'], 'ms': t['pid'] + 'E2'}):   # Zuordnung zur Story lösen / zu einer Story außerhalb
+        for wer in ('po', 'sm', 'andere'):
+            r = sync(t[wer][0], raus(**aend))
+            assert r['abgelehnt'] == 1 and 'Entwicklungsteam' in r['gruende'][0], (wer, aend)
+    assert sync(t['dev'][0], raus(ms=t['pid'] + 'E2', usOf=None))['abgelehnt'] == 0
+    t = neues_hybrid()
+    sub['daten']['ms'] = t['pid'] + 'E1'
+    sub['daten']['usOf'] = 'S1' + t['pid']
+    sub['id'] = 'SUB' + t['pid']
+    sub['projekt'] = t['pid']
+    assert sync(t['lead'][0], sub)['abgelehnt'] == 0
+    assert sync(t['lead'][0], raus(ms=t['pid'] + 'E2', usOf=None))['abgelehnt'] == 0                  # Projektleitung darf immer
+
+
+def test_hybrid_ohne_scrum_rechte_ist_herausschieben_frei():
+    t = neues_hybrid(el_rechte=LOCKER)                                                               # Tabelle erlaubt allen
+    assert sync(t['andere'][0], hy_task(t, 'S1', ms=t['pid'] + 'E2'))['abgelehnt'] == 0
+    t = neues_hybrid(mit_po=False)                                                                   # ohne Product Owner keine Einschränkung
+    assert sync(t['andere'][0], hy_task(t, 'S1', ms=t['pid'] + 'E2'))['abgelehnt'] == 0
+
+
+def test_hybrid_element_im_plan_herausschieben_oder_loeschen():
+    def unter_liste(el, p):                                                                          # Unterelement unter das Listen-Element ziehen
+        p['tree'][1]['children'].append(el['children'].pop())
+
+    def loeschen_unter(el, p):                                                                       # Unterelement des Scrum-Elements löschen
+        el['children'].clear()
+
+    def scrum_loeschen(el, p):                                                                       # das Scrum-Element selbst entfernen
+        p['tree'].pop(0)
+    t = neues_hybrid()
+    for aendern, erlaubt, verboten in ((unter_liste, ('po', 'dev', 'lead'), ('sm', 'andere')),
+                                       (loeschen_unter, ('po', 'dev', 'lead'), ('sm', 'andere')),
+                                       (scrum_loeschen, ('po', 'lead'), ('dev', 'sm', 'andere'))):  # Element selbst: Recht „rollen“ (nur PO)
+        for wer in verboten:
+            r = sync(t[wer][0], hy_proj(t, aendern))
+            assert r['abgelehnt'] == 1 and 'herausschieben' in r['gruende'][0], (aendern.__name__, wer, r)
+        for wer in erlaubt:
+            t = neues_hybrid()
+            assert sync(t[wer][0], hy_proj(t, aendern))['abgelehnt'] == 0, (aendern.__name__, wer)
+        t = neues_hybrid()
+
+
+def test_hybrid_aufgabe_aus_der_elementliste_nehmen():
+    t = neues_hybrid()
+    sync(t['lead'][0], hy_proj(t, lambda el, p: el.update(tasks=['L1' + t['pid']])))                   # Aufgabe steht in der Aufgabenliste des Scrum-Elements
+    def raus(el, p):
+        el['tasks'] = []
+    for wer in ('sm', 'andere'):
+        r = sync(t[wer][0], hy_proj(t, raus))
+        assert r['abgelehnt'] == 1 and 'herausschieben' in r['gruende'][0], wer
+    assert sync(t['po'][0], hy_proj(t, raus))['abgelehnt'] == 0
