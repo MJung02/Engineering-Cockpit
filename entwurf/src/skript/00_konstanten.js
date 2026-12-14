@@ -10,6 +10,11 @@ const SPAN = Math.round((END - START) / DAY);
 function dd(a, b) { return Math.round((b - a) / DAY); }
 function fmt(d) { return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.'; }
 function pct(n) { return (Math.round(n * 100) / 100) + '%'; }
+// Stundensatz je Projekt (€ je Stunde, optional): steht am Projekt (uprojs, Feld „stundensatz“). Ohne gültigen Wert (> 0) gilt: kein Satz.
+function ecRate(u) { const v = u && typeof u.stundensatz === 'number' ? u.stundensatz : 0; return isFinite(v) && v > 0 ? v : 0; }
+// Eingabe wie „90“, „85,50“ oder „1.250,5“ lesen: Zahl oder null (leer = kein Satz), NaN (ungültig)
+function ecRateParse(txt) { const x = String(txt == null ? '' : txt).replace(/[\s€]|\/h|je Stunde/g, ''); if (!x) return null; const n = /,/.test(x) ? +x.replace(/\./g, '').replace(',', '.') : (/^\d{1,3}(\.\d{3})+$/.test(x) ? +x.replace(/\./g, '') : +x); return isFinite(n) && n > 0 && n <= 10000 ? Math.round(n * 100) / 100 : NaN; }
+function ecEur(v) { return Math.round(v).toLocaleString('de-DE') + ' €'; }
 
 const GREEN = '#107C10', RED = '#C50F1F';
 const BUCKET = { 'Backlog': '#5C5C5C', 'Fokus': '#0F6CBD', 'Warten auf': '#A33F06', 'Erledigt': GREEN };

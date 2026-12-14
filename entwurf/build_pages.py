@@ -101,7 +101,7 @@ if os.path.isdir(os.path.join(WEB, 'vendor')):
 h = io.open(os.path.join(WEB, 'index.html'), encoding='utf-8').read()
 assert h.count('<script src="dc-runtime.js') == 1 and h.count('<body>') == 1
 h = h.replace('<script src="dc-runtime.js', '<script src="demo-server.js"></script>\n<script src="dc-runtime.js', 1)
-h = h.replace('<body>', '<body>\n<style>@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}@media (min-width:1000px){#login{padding-bottom:72px!important}}</style>\n<div id="ec-vorschau" style="' + STIL + '">Vorschau: Daten bleiben nur in diesem Browser · KI, Firmen und Anmeldung '
+h = h.replace('<body>', '<body>\n<style>#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center;font-size:12px!important}</style>\n<div id="ec-vorschau" style="' + STIL + '">Vorschau: Daten bleiben nur in diesem Browser · KI, Firmen und Anmeldung '
               'mit Google &amp; Co. gibt es im echten Cockpit · <a href="../" style="color:#FFF4CE">Beispieldaten ansehen</a> · <a href="preise.html" style="color:#FFF4CE">Preise</a> · <a href="widerruf.html" style="color:#FFF4CE">Widerruf</a></div>', 1)
 # Links der Anmeldeseite zeigen auf die statischen Seiten (Dateiendung, damit sie auch per file:// gehen)
 for _n in ('preise', 'nutzungsbedingungen', 'widerruf', 'datenschutz', 'impressum', 'avv'):

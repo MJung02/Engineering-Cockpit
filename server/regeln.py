@@ -360,6 +360,11 @@ def _scrum(cur, user, typ, oid, p, daten, alt, hat_alt):
     return None
 
 
+def _stundensatz_ok(v):
+    """Optionaler Stundensatz eines Projekts (€ je Stunde): Zahl größer 0 und höchstens 10.000; fehlt das Feld, gilt kein Satz."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 < v <= 10000
+
+
 def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
     """daten = neuer Stand (None = löschen), alt = bisheriger Stand (dict/Wert oder None), hat_alt = Eintrag existiert."""
     if not pk:
@@ -373,6 +378,9 @@ def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
         if hat_alt and daten != alt and not p.leitung:
             return 'Mitglieder und Rollen ändert die Projektleitung.'
         return None
+
+    if typ == 'proj' and isinstance(daten, dict) and 'stundensatz' in daten and not _stundensatz_ok(daten['stundensatz']):
+        return 'Der Stundensatz muss eine Zahl zwischen 0 und 10.000 € je Stunde sein.'
 
     if typ == 'proj' and hat_alt:
         if isinstance(alt, dict) and isinstance(daten, dict) and not p.leitung:

@@ -28,7 +28,9 @@ class Component extends DCLogic {
   }
 
   vStatus(v) { return this.nodeStatus(NODE[v.id]); }
-  openProject(key) { const st = PSTACEY[key] || [1, 0]; this.setState({ boardMsg: '', screen: 'projekt', proj: key, ptab: 'uebersicht', panel: null, highlight: null, sx: st[0], sy: st[1] }); }
+  // Alle Hinweiszeilen („…Msg“) leeren: Beim Wechsel in ein anderes Projekt oder einen anderen Reiter soll keine Meldung aus dem vorigen Projekt stehen bleiben
+  clearMsgs(extra) { const o = {}; Object.keys(this.state).forEach(k => { if (/Msg$/.test(k) && this.state[k]) o[k] = ''; }); return Object.assign(o, extra || {}); }
+  openProject(key) { const st = PSTACEY[key] || [1, 0]; this.setState(this.clearMsgs({ verMode: false, boardMsg: '', screen: 'projekt', proj: key, ptab: 'uebersicht', panel: null, highlight: null, sx: st[0], sy: st[1] })); }
   kbColsOf() { return this.state.kbCols || KB_COLS; }
   kbSetCols(list, msg) { this.setState({ kbCols: list, kbMsg: msg || '', kbOk: true }); }
   kbNew(col, o) { const C = this.kbColsOf(), def = C.find(c => c[0] === col), inCol = Object.values(this.state.kb).filter(c => c === col).length;

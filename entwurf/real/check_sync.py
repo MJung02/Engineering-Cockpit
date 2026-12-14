@@ -7,6 +7,8 @@ Verifikationslinien im V-Modell (verBy, je Projekt eine Liste von Paaren pruefun
 Felder INNERHALB eines Projektobjekts (uprojs) sind mit uprojs gespeichert. Beispiel „art“ (Firma oder privat, 14.12.2026): Der Server legt es beim
 ersten Speichern fest und ignoriert spätere Änderungen aus der Synchronisierung; Umwandeln geht nur über /api/v1/projekte/<pk>/in-firma-umwandeln.
 Die Wahl im Assistenten steckt in newP.art (Anzeige), die Anzeige in den Einstellungen in artSt (reset.js, nicht gespeichert).
+Beispiel „stundensatz“ (€ je Stunde, optional, 15.12.2026): liegt im Projektobjekt (uprojs) und wird mit ihm gespeichert; die Eingabe in den
+Projekteinstellungen (rateDr, Text im Feld) ist nur Anzeige. Ändern dürfen Projektleitung und Planungsberechtigte (der Server prüft das über die Projektplan-Regel).
 """
 import io, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -76,6 +78,8 @@ NUR_ANZEIGE = set("""
 # Spirale (15.12.2026): nur Anzeige – gewählte Runde und Schritt (spSel), Erklärung (spHelp, merkt sich der Browser), Dialog „Nächste Runde“ (spDlg), Eingaben (spIn), Meldung (spMsg).
 # Die Daten selbst (ziele, risiken, pos, done, review, von an den Runden-Knoten) liegen im Baum des Projekts und werden mit uprojs gespeichert.
 NUR_ANZEIGE |= set("spSel spHelp spDlg spIn spMsg".split())
+# Stundensatz (15.12.2026): nur die Eingabe im Feld (Text, kann halb getippt sein); der Wert selbst steht in uprojs[].stundensatz.
+NUR_ANZEIGE |= set("rateDr".split())
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
 if neu:
     print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))

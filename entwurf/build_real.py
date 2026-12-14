@@ -39,7 +39,7 @@ code = s[m.end():s.index('</script>', m.end())]
 stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
 ver = stamp.replace(' ', '_').replace(':', '')
 os.makedirs(OUT, exist_ok=True)
-EXPORT = "window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug };"
+EXPORT = "window.__ec = { TASKS, TASK, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug, ecRate, ecRateParse };"
 RESET = io.open(os.path.join(E, 'real', 'reset.js'), encoding='utf-8').read()
 io.open(os.path.join(OUT, 'app.js'), 'w', encoding='utf-8', newline='\n').write(
     '/* Engineering Cockpit – App, Stand ' + stamp + ' */\nwindow.__dcComponent = (function () {\n' + code + '\n' + RESET + '\n' + EXPORT + '\nreturn Component;\n})();\n')
@@ -132,6 +132,8 @@ CSS = CSS.replace('</style>', '''/* Touch-Geräte: Tippflächen mindestens 44 px
   button { min-width: 44px !important; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea { min-height: 44px !important; font-size: 16px !important; }
   input[type="checkbox"], input[type="radio"] { width: 22px !important; height: 22px !important; }
+  /* Runden-Marken der Spirale liegen eng beieinander: 24 px (WCAG 2.2) statt 44 px, sonst überdecken sie sich */
+  button.ec-spmk { min-height: 24px !important; min-width: 0 !important; }
 }
 </style>''')
 _lm = re.search(r'src="(data:image/[a-z]+;base64,[^"]+)"', tpl)

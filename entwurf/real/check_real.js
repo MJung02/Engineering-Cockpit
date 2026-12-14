@@ -95,6 +95,12 @@ try {
   w.spiral.box.back(); w = R('spirale/zurueck'); chk('Spirale: Schritt zurück', sp.tree[0].pos === 1 && !sp.tree[0].children[0].done); w.spiral.box.go(); w = R('spirale/wieder-schritt2');
   w.spiral.box.go(); w = R('spirale/schritt3'); chk('Spirale: Schritt 3, Aufgabe nötig', sp.tree[0].pos === 3 && /Erste Aufgabe anlegen/.test(w.spiral.box.btn));
   w.spiral.det.setA({ target: { value: 'Prototyp kleben' } }); w = R('spirale/aufgabe-tippen'); w.spiral.det.addA(); w = R('spirale/aufgabe'); chk('Spirale: Aufgabe in der Runde', w.spiral.det.tasks.length === 1 && /h/.test(w.spiral.marks[0].label) && /Weiter zu: Nächste Runde/.test(w.spiral.box.btn));
+  { const lab0 = w.spiral.marks[0].label; chk('Stundensatz: ohne Satz kein Eurobetrag an der Marke der Spirale', /h/.test(lab0) && !/€/.test(lab0) && !/Stundensatz/.test(w.spiral.marks[0].title));
+    sp.stundensatz = 90; w = R('spirale/satz'); chk('Stundensatz: Marke zeigt Runde · Stunden · Stunden × Satz', /^R1 · [\d,.]+ h · [\d.]+ €$/.test(w.spiral.marks[0].label) && /Stundensatz aus den Projekteinstellungen/.test(w.spiral.marks[0].title));
+    const h1 = +/^R1 · ([\d,]+) h/.exec(w.spiral.marks[0].label)[1].replace(',', '.'); chk('Stundensatz: Betrag = Stunden × Satz', w.spiral.marks[0].label.endsWith(' · ' + Math.round(h1 * 90).toLocaleString('de-DE') + ' €'));
+    const fin = go({ screen: 'projekt', proj: sp.key, ptab: 'finanzen' }, 'finanzen/satz'); chk('Stundensatz: Finanzen zeigen geschätzten Personalaufwand', fin && fin.pn && fin.pn.fin.hasPers && /^Geschätzter Personalaufwand: [\d,.]+ h · [\d.]+ €$/.test(fin.pn.fin.pers) && /Stundensatz aus den Projekteinstellungen/.test(fin.pn.fin.persTip) && fin.pn.fin.bars[1].value === fin.pn.fin.bars[1].value);
+    delete sp.stundensatz; w = go({ screen: 'projekt', proj: sp.key, ptab: 'planung' }, 'spirale/ohne-satz'); chk('Stundensatz: ohne Satz wieder wie vorher', !/€/.test(w.spiral.marks[0].label));
+    const fin0 = go({ screen: 'projekt', proj: sp.key, ptab: 'finanzen' }, 'finanzen/ohne-satz'); chk('Stundensatz: ohne Satz keine Zeile in den Finanzen', fin0 && fin0.pn && !fin0.pn.fin.hasPers); go({ screen: 'projekt', proj: sp.key, ptab: 'planung' }, 'spirale/zurueck-planung'); w = R('spirale/aufgabe-zurueck'); }
   w.spiral.legend[2].go(); w = R('spirale/filter3'); chk('Spirale: Filter Schritt 3', w.spiral.det.filtered && w.spiral.det.tasks.length === 1); w.spiral.legend[0].go(); w = R('spirale/filter1'); chk('Spirale: Filter Schritt 1 leer', w.spiral.det.tasks.length === 0); w.spiral.det.unfilter(); w = R('spirale/filter-aus');
   w.spiral.box.go(); w = R('spirale/schritt4'); chk('Spirale: Schritt 4', /Runde abschließen und nächste starten/.test(w.spiral.box.btn));
   w.spiral.box.go(); w = R('spirale/dialog'); chk('Spirale: Dialog zeigt Übernahme', w.spiral.dlg.open && w.spiral.dlg.ziele.length === 1 && w.spiral.dlg.risiken.length === 1 && w.spiral.dlg.aufg.length === 1);
@@ -128,10 +134,46 @@ try {
     const fr = c.verSet(pk, r0.id, l0.id, { status: 'bestanden' }, true); chk('Verifikation: Projektleitung darf mit force', fr.ok && c.verSummary(pk).ok === 1 && /^Verifikation: 1 von 1 bestanden/.test(c.verSummary(pk).text));
     const nb = c.verSet(pk, r0.id, l0.id, { status: 'nicht_bestanden', notiz: 'Messfehler' }); chk('Verifikation: nicht bestanden', nb.ok && c.verOf(r0.id)[0].symbol === '✕');
     let vw = go({ screen: 'projekt', proj: pk, ptab: 'planung', mview: Object.assign({}, c.state.mview, { [pk + 'p']: 'vmodel' }), verMode: pk, vbOpen: { [r0.id]: true } }, 'verifikation/vmodell'); chk('Verifikation: V-Ansicht mit Linie und Modus', vw.vlinks.length === 1 && vw.vmx.ver.on && /bestanden/.test(vw.vlinks[0].txt + vw.vlinks[0].aria));
+    chk('Verifikation: Beschriftung der Linien ohne doppelten Punkt', vw.vlinks.length > 0 && vw.vlinks.every(l => !/\.\./.test(l.aria || '')));
     const rm = c.verRemove(pk, r0.id, l0.id); chk('Verifikation: entfernen und Rückgängig', rm.ok && c.verList(pk).length === 0 && (rm.undo(), c.verList(pk).length === 1));
     c.setState({ verMode: null }); console.log('Verifikation (Hybrid mit V-Rahmen):', LV.length, 'Ebenen,', pre.length, 'Voreinstellungen, Anlegen, Status, Sperre, Entfernen ohne Absturz');
   } catch (e) { fails++; errs.add('Verifikation: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 } catch (e) { fails++; errs.add('Spirale/Hybrid: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+// Fehler aus dem Rundgang (15.12.2026): Mehrzahl, Kürzel, Meldungen je Projekt, NaN im Portfolio, Stundensatz je Projekt
+try {
+  // Die Einstellungen fragen die Projektart beim Server ab; ohne Server (nur Prüfung) antwortet ein Platzhalter „nicht erreichbar“
+  global.fetch = () => Promise.resolve({ ok: false, status: 503, json: async () => ({}) });
+  const stat = fs.readFileSync(path.join(WEB, 'app.js'), 'utf8');
+  chk('Rundgang: keine „1 Einträge“ in der Sprintmeldung', !/picked\.length \+ ' Einträge'/.test(stat));
+  chk('Rundgang: „an diesem Phase“ gibt es nicht mehr', !/Noch keine Aufgaben an diesem \{\{p\.kindLabel\}\}/.test(tpl));
+  chk('Rundgang: Mitgliedersuche ohne Beispielhinweis „alle 500 Kolleginnen“', !/alle 500 Kolleginnen/.test(tpl) && !/alle 500 Kolleginnen/.test(stat.replace(/'Person oder Team suchen, z\. B\. Hahn[^']*'/, '')));
+  chk('Rundgang: Runden-Marken der Spirale bleiben auf Touch-Geräten klein genug (24 px) und überdecken sich nicht', /class="ec-spmk" onClick="\{\{spm\.go\}\}"/.test(tpl) && /button\.ec-spmk \{ min-height: 24px !important/.test(html));
+  chk('Rundgang: Hinweis „Aus früheren Projekten“ bricht lange Wörter um', ['pnw\\.ll', 'mx\\.llh'].every(k => new RegExp('overflow-wrap: anywhere">\\{\\{' + k + '\\.sub\\}\\}').test(tpl)));
+  // Assistent: Zusammenfassung und Meldung mit richtiger Einzahl, Kürzel ohne Bindestrich
+  let wz = go({ screen: 'projekte' }, 'rundgang/projekte'); wz.pnw.open(); wz = R('rundgang/pnew'); const fl = wz.pnw.fams.findIndex(f => /^Liste/.test(f.name)); wz.pnw.fams[fl].go(); wz = R('rundgang/liste');
+  chk('Assistent: „1 Modul“ statt „1 Module“', /· \d+ Modul(e)? ·/.test(wz.pnw.sum) && !/ 1 Module/.test(wz.pnw.sum) && wz.pnw.mph === 'Person oder Team suchen');
+  const tg = neu(/^Gantt/, 'T-Gantt Rundgang'); chk('Kürzel ohne Bindestrich', !!tg && /^[A-Z0-9ÄÖÜ]{2}$/.test(tg.code) && tg.code === 'TG');
+  chk('Meldung beim Anlegen mit Einzahl', !!tg && !/\b1 (Phasen|Quality Gates|Module)\b/.test(c.state.pnMsg || ''));
+  const kid = c.quickTask({ title: 'Kennung prüfen', proj: tg.name, owner: 'Du' }); chk('Aufgaben-Kennung ohne doppelten Bindestrich', !/--/.test(c.kenn(window.__ec.TASK[kid])));
+  // Meldungen und Verifikationsmodus bleiben nicht in anderen Projekten stehen
+  c.setState({ mvMsg: 'Alt', scMsg: 'Alt', boardMsg: 'Alt', pnMsg: 'Alt', verMode: tg.key }); c.openProject((c.state.uprojs || []).find(u => u.key !== tg.key).key);
+  chk('Projektwechsel: Meldungen und Verifikationsmodus zurückgesetzt', ['mvMsg', 'scMsg', 'boardMsg', 'pnMsg'].every(k => !c.state[k]) && !c.state.verMode);
+  c.setState({ mvMsg: 'Alt', ptab: 'uebersicht', screen: 'projekt', proj: tg.key }); { const vt = R('rundgang/tabs'); const t2 = vt.ptabs.find(z => z.k !== 'uebersicht'); t2.go(); chk('Reiterwechsel leert alte Meldungen', !c.state.mvMsg); }
+  // Portfolio: Projekt ohne Budget zeigt kein „NaN %“
+  const pf = go({ screen: 'berichte', rview: 'portfolio', rFilter: 'alle' }, 'rundgang/portfolio'); chk('Portfolio: ohne Budget kein NaN', !!pf && !/NaN|undefined/.test(JSON.stringify(pf.portRows.map(r => [r.budget, r.budgetSub]))) && pf.portRows.some(r => /kein Budget/.test(r.budgetSub)));
+  // Stundensatz: lesen, speichern, Rechte
+  chk('Stundensatz: Eingabe lesen', window.__ec.ecRateParse('90') === 90 && window.__ec.ecRateParse('85,50') === 85.5 && window.__ec.ecRateParse('1.250,5') === 1250.5 && window.__ec.ecRateParse('') === null && window.__ec.ecRateParse('  ') === null && ['0', '-5', 'abc', '10001', '1,2,3'].every(v => isNaN(window.__ec.ecRateParse(v))));
+  chk('Stundensatz: nur Zahlen > 0 zählen', window.__ec.ecRate({ stundensatz: 90 }) === 90 && window.__ec.ecRate({ stundensatz: 0 }) === 0 && window.__ec.ecRate({ stundensatz: '90' }) === 0 && window.__ec.ecRate({}) === 0 && window.__ec.ecRate(null) === 0);
+  const sk = tg.key, setV = () => go({ screen: 'projekt', proj: sk, panel: { kind: 'settings', id: 'settings', from: 'projekt' }, setSub: 'stamm' }, 'rundgang/stamm'), rt = () => (c.state.uprojs || []).find(u => u.key === sk).stundensatz;
+  let sv = setV(); chk('Stundensatz: Feld in den Stammdaten, leer, Projektleitung darf', sv.set.rate.show && sv.set.rate.can && !sv.set.rate.dis && sv.set.rate.val === '' && rt() === undefined);
+  sv.set.rate.set({ target: { value: '85,5' } }); sv = setV(); chk('Stundensatz: am Projekt gespeichert', rt() === 85.5 && sv.set.rate.val === '85,5' && !sv.set.rate.bad);
+  sv.set.rate.set({ target: { value: '-3' } }); sv = setV(); chk('Stundensatz: ungültige Eingabe wird nicht gespeichert, Hinweis erscheint', rt() === 85.5 && sv.set.rate.bad && /Zahl größer als 0/.test(sv.set.rate.hint));
+  sv.set.rate.set({ target: { value: '' } }); sv = setV(); chk('Stundensatz: leeres Feld entfernt den Satz', rt() === undefined && !('stundensatz' in (c.state.uprojs || []).find(u => u.key === sk)));
+  sv.set.rate.set({ target: { value: '90' } }); window.__ec.PL_OF[sk] = 'Chef'; window.__ec.PMEMBERS[sk] = [['Du', 'Leser']]; sv = setV(); sv.set.rate.set({ target: { value: '1' } });
+  chk('Stundensatz: Leser darf nicht ändern', !sv.set.rate.can && sv.set.rate.dis && rt() === 90);
+  window.__ec.PMEMBERS[sk] = [['Du', 'Bearbeiter']]; sv = setV(); sv.set.rate.set({ target: { value: '95' } }); chk('Stundensatz: Planungsberechtigte (Bearbeiter) dürfen ändern', sv.set.rate.can && rt() === 95);
+  window.__ec.PL_OF[sk] = 'Du'; window.__ec.PMEMBERS[sk] = [['Du', 'Owner']]; go({ panel: null, screen: 'start' }, 'rundgang/ende');
+} catch (e) { fails++; errs.add('Rundgang: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 // Seitenfeld: Reiter je Objekttyp (Aufgabe, Planungselement, User Story, Task einer Story)
 try {
   const { TASK, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug } = window.__ec;
