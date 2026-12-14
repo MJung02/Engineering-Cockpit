@@ -13,7 +13,7 @@ def test_ohne_inhalt_hinweis():
 def test_admin_pflegt_oeffentlich_sichtbar(admin):
     a, _ = admin
     d = a.get('/api/v1/admin/recht').json()
-    assert '[Vorname Nachname' in d['impressum']['vorlage'] and 'DSGVO' in d['datenschutz']['vorlage']
+    assert '[[BETREIBER_NAME]]' in d['impressum']['vorlage'] and 'DSGVO' in d['datenschutz']['vorlage'] and 'Widerrufsbelehrung' in d['widerruf']['vorlage']
     a.post('/api/v1/admin/recht', json={'impressum': '# Impressum\n\nMax Muster <script>alert(1)</script>\nMusterweg 1\n\n## Kontakt\n- mail@muster.de',
                                         'datenschutz': '# Datenschutz\n\nNur ein Cookie.'})
     r = TestClient(main.app).get('/impressum').text

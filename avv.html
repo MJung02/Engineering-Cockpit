@@ -1,0 +1,82 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Auftragsverarbeitungsvertrag – Engineering Cockpit</title><link rel="icon" type="image/png" href="app/favicon.png"><style>
+:root{--a:#0F6CBD;--a2:#0B5294;--t:#1b1b1b;--m:#595959;--b:#d9d7d5;--s:#ffffff;--s2:#f5f5f5;--ok:#0B6A0B;--soft:#EBF3FC;--gelb:#FFF4CE;--gelbt:#5C4400}
+@media (prefers-color-scheme:dark){:root{--a:#479EF5;--a2:#62ABF5;--t:#f0f0f0;--m:#b5b5b5;--b:#444;--s:#1b1b1b;--s2:#262626;--ok:#6CCB6C;--soft:#0E2A47;--gelb:#3B2E00;--gelbt:#FFF4CE}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);background:var(--s);line-height:1.6;font-size:16px;overflow-wrap:break-word}
+a{color:var(--a)}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:16px 0;border-bottom:1px solid var(--b)}
+header.top .logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--t);text-decoration:none}
+header.top .logo img{width:32px;height:32px;border-radius:8px}
+header.top nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}header.top nav a{color:var(--m);text-decoration:none;padding:8px 0}header.top nav a:hover{color:var(--a)}
+main{padding:28px 0 48px}
+main.text{max-width:760px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
+h2{font-size:20px;margin:32px 0 8px}h3{font-size:16px;margin:18px 0 4px}
+p,li{font-size:16px}
+ul{padding-left:22px}li{margin:3px 0}
+.lead{color:var(--m);font-size:17px;max-width:760px;margin:0 0 20px}
+.klein{color:var(--m);font-size:14px}
+.entwurf{padding:12px 14px;border-radius:8px;background:var(--gelb);color:var(--gelbt);border:1px solid #E5C54C;font-size:15px;margin:0 0 24px}
+mark{background:#FFE58A;color:#3b2e00;padding:0 4px;border-radius:4px}
+.ersparnis{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--soft);margin:0 0 20px;font-size:16px}
+.ersparnis b{color:var(--ok)}
+table.pt{width:100%;border-collapse:collapse;font-size:15px}
+.pt th,.pt td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--b);vertical-align:top}
+.pt thead th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--m);white-space:nowrap}
+.pt tbody th{font-size:18px;min-width:130px}.pt td:last-child{min-width:190px}.pt tbody th small{display:block;font-weight:400;font-size:14px;color:var(--m);margin-top:2px}
+.pt .preis{font-size:20px;font-weight:700;display:block}.pt .zus{display:block;font-size:14px;color:var(--m)}
+.pt .spar{display:block;font-size:14px;color:var(--ok);font-weight:600;margin-top:4px}
+.pt ul{list-style:none;padding:0;margin:0}.pt li{padding:2px 0;font-size:15px}
+.pt tr.hervor{background:var(--soft)}
+.tag{display:inline-block;background:var(--a);color:#fff;font-size:12px;padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:middle;font-weight:600}
+.knopf{display:inline-flex;align-items:center;min-height:44px;padding:8px 22px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--a);color:#fff;font-size:16px}
+.knopf:hover{background:var(--a2)}
+@media (prefers-color-scheme:dark){.knopf,.tag{color:#0b0b0b}}
+.kasten{border:1px solid var(--b);border-radius:12px;background:var(--s2);padding:16px 18px;margin:20px 0}
+.kasten h2,.kasten h3{margin-top:0}
+footer{border-top:1px solid var(--b);padding:20px 0 40px;font-size:14px;color:var(--m)}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 18px}footer a{color:var(--m);padding:8px 0;display:inline-block}footer a:hover{color:var(--a)}
+footer p{font-size:14px;margin:8px 0 0}
+@media (max-width:899px){
+ .w{padding:0 16px}
+ .pt thead{display:none}
+ .pt,.pt tbody,.pt tr,.pt td,.pt th{display:block;width:100%}
+ .pt tr{border:1px solid var(--b);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--s)}
+ .pt tr.hervor{background:var(--soft);border-color:var(--a)}
+ .pt th,.pt td{border:0;padding:6px 0}
+ .pt tbody th{min-width:0;padding-top:0}
+ .pt td::before{content:attr(data-l);display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--m)}
+}
+</style></head><body><div class="w"><header class="top"><a class="logo" href="index.html"><img src="app/favicon.png" alt="">Engineering Cockpit</a><nav aria-label="Hauptmenü"><a href="preise.html">Preise</a><a href="app/index.html#registrieren">Konto erstellen</a><a href="index.html">Anmelden</a></nav></header><main class="text"><p class="entwurf" role="note"><b>Entwurf – vor Veröffentlichung rechtlich prüfen.</b> Dieser Text ist ein Entwurf des Betreibers. Offene Angaben sind gelb markiert: <mark>[[BETREIBER_NAME]]</mark>, <mark>[[KONTAKT_EMAIL]]</mark>, <mark>[[BACKUP_TAGE]]</mark>, <mark>[[WIEDERHERSTELLUNG_TEST_INTERVALL]]</mark>, <mark>[[EMAIL_DIENST]]</mark>, <mark>[[EMAIL_DIENST_ORT]]</mark>, <mark>[[STAND_DATUM]]</mark>.</p><h1>Auftragsverarbeitungsvertrag (AVV)</h1>
+<p>nach Art. 28 DSGVO zwischen der Firma, die das Engineering Cockpit nutzt (Verantwortlicher, „Kunde“), und <mark>[[BETREIBER_NAME]]</mark> (Auftragsverarbeiter, „Anbieter“).</p>
+<p>Der Vertrag gilt für jede Firma im Cockpit und ist Teil der Nutzungsbedingungen. Er wird mit dem Anlegen der Firma bzw. der Bestellung eines Tarifs geschlossen. Auf Wunsch stellen wir eine unterschriebene Fassung bereit: <mark>[[KONTAKT_EMAIL]]</mark>.</p>
+<h2>1. Gegenstand und Dauer</h2>
+<p>Der Anbieter verarbeitet personenbezogene Daten, die der Kunde und seine Nutzer im Cockpit speichern, ausschließlich zur Bereitstellung des Cockpits. Der Vertrag läuft so lange, wie der Kunde das Cockpit nutzt, einschließlich der Exportfrist nach Vertragsende (Nr. 8).</p>
+<h2>2. Weisungen</h2>
+<p>Der Anbieter verarbeitet die Daten nur auf dokumentierte Weisung des Kunden. Weisungen sind dieser Vertrag, die Nutzungsbedingungen und die Einstellungen, die der Kunde im Cockpit vornimmt (z. B. Rechte, KI an oder aus, Löschen). Hält der Anbieter eine Weisung für rechtswidrig, teilt er das unverzüglich mit. Eine Verarbeitung zu eigenen Zwecken – etwa Werbung oder das Training von KI-Modellen – findet nicht statt.</p>
+<h2>3. Vertraulichkeit</h2>
+<p>Personen, die beim Anbieter Zugriff auf Kundendaten haben, sind zur Vertraulichkeit verpflichtet. Zugriff erhalten nur Personen, die ihn für Betrieb oder Support brauchen, und nur so weit wie nötig.</p>
+<h2>4. Sicherheit</h2>
+<p>Der Anbieter trifft die technischen und organisatorischen Maßnahmen nach Anlage 2 und passt sie dem Stand der Technik an. Änderungen dürfen das Schutzniveau nicht senken.</p>
+<h2>5. Unterauftragsverarbeiter</h2>
+<p>Der Kunde stimmt den Unterauftragsverarbeitern in Anlage 3 zu. Neue Unterauftragsverarbeiter kündigt der Anbieter mindestens 30 Tage vorher per E-Mail an die Firmen-Admins an. Der Kunde kann in dieser Frist aus wichtigem datenschutzrechtlichem Grund widersprechen; finden die Parteien keine Lösung, kann der Kunde den betroffenen Tarif zum Wechsel außerordentlich kündigen. Der Anbieter verpflichtet jeden Unterauftragsverarbeiter vertraglich auf dieselben Datenschutzpflichten.</p>
+<h2>6. Unterstützung</h2>
+<p>Der Anbieter unterstützt den Kunden bei Anfragen betroffener Personen (Auskunft, Berichtigung, Löschung, Export), bei Datenschutz-Folgenabschätzungen und bei Anfragen der Aufsichtsbehörde. Viele Anfragen erledigt der Kunde selbst über die Admin- und Exportfunktionen. Erreicht eine Anfrage einer betroffenen Person oder Behörde den Anbieter, leitet er sie an den Kunden weiter, soweit gesetzlich erlaubt.</p>
+<h2>7. Datenpannen</h2>
+<p>Der Anbieter meldet dem Kunden eine Verletzung des Schutzes personenbezogener Daten unverzüglich, spätestens innerhalb von 48 Stunden, nachdem er sie bemerkt hat, mit den Angaben, die der Kunde für seine eigene Meldung (72 Stunden, Art. 33 DSGVO) braucht. Er ergreift sofort Maßnahmen zur Eindämmung und Aufklärung.</p>
+<h2>8. Löschung und Rückgabe</h2>
+<p>Während der Laufzeit kann der Kunde seine Daten jederzeit im Cockpit exportieren und löschen. Nach Vertragsende bleiben die Daten 30 Tage zum Export verfügbar und werden danach gelöscht. Datensicherungen werden innerhalb von <mark>[[BACKUP_TAGE]]</mark> Tagen überschrieben. Daten, die der Anbieter gesetzlich aufbewahren muss, sperrt er und verarbeitet sie nicht weiter.</p>
+<h2>9. Nachweise und Kontrollen</h2>
+<p>Der Anbieter stellt die zur Prüfung nötigen Informationen bereit (insbesondere Anlage 2 und auf Anfrage weitere Auskünfte). Vor-Ort-Prüfungen sind nach Absprache mit angemessener Vorankündigung (in der Regel 30 Tage) und höchstens einmal im Jahr möglich, außer nach einer Datenpanne oder auf Anordnung einer Behörde. Der Kunde trägt seine eigenen Kosten.</p>
+<h2>10. Ort der Verarbeitung</h2>
+<p>Die Daten werden in Rechenzentren in der EU gespeichert. Eine Übermittlung in Drittländer, auch durch Zugriff, erfolgt nur nach Art. 44 ff. DSGVO (Angemessenheitsbeschluss, insbesondere EU-US Data Privacy Framework, oder EU-Standardvertragsklauseln).</p>
+<h2>11. Haftung und Schluss</h2>
+<p>Es gilt Art. 82 DSGVO; im Übrigen die Haftungsregeln der Nutzungsbedingungen. Bei Widersprüchen geht dieser Vertrag den Nutzungsbedingungen vor, soweit es um den Schutz personenbezogener Daten geht. Es gilt deutsches Recht.</p>
+<h2>Anlage 1: Beschreibung der Verarbeitung</h2>
+<ul><li>Betroffene Personen: Nutzer des Kunden (Mitarbeitende, Externe, Gäste) sowie Personen, deren Daten Nutzer im Cockpit erfassen (z. B. Kunden- und Lieferantenkontakte, Stakeholder).</li><li>Datenarten: Name, E-Mail-Adresse, Kürzel, Rolle, Team, Profilangaben (z. B. Wochenarbeitszeit, Fähigkeiten), Abwesenheiten, Zeiten, Projekte, Aufgaben, Kommentare, Dateien, Nachrichten, Verlauf von Änderungen, Verknüpfungen zu Git-Diensten.</li><li>Besondere Kategorien (Art. 9 DSGVO): sind nicht vorgesehen. Abwesenheiten werden nur als Art (z. B. „Krank“) ohne Diagnose erfasst. Der Kunde stellt sicher, dass Nutzer keine Gesundheitsdaten oder andere besondere Kategorien in Freitexte schreiben, soweit das nicht erlaubt ist.</li><li>Art und Zweck: Speichern, Abgleichen, Anzeigen, Benachrichtigen, Auswerten (z. B. Auslastung), KI-Zusammenfassungen auf dem eigenen Server, Export und Löschen – zur Bereitstellung des Cockpits.</li><li>Häufigkeit: laufend.</li></ul>
+<h2>Anlage 2: Technische und organisatorische Maßnahmen</h2>
+<ul><li>Zutritt und physische Sicherheit: Betrieb in zertifizierten Rechenzentren der Dienstleister (Anlage 3).</li><li>Zugang: Anmeldung mit Passwort (gespeichert als Hash) oder Firmenanmeldung (SSO); Schutz gegen Durchprobieren; Sitzungen laufen ab und enden beim Abmelden sofort; Admin-Zugang nur für benannte Personen.</li><li>Zugriff: Rechteprüfung auf dem Server bei jeder Anfrage nach Firma, Projektrolle und Freigaben; private Aufgaben nur für die eigene Person sichtbar; Datentrennung zwischen Firmen.</li><li>Weitergabe: Transportverschlüsselung (HTTPS/TLS); Zugangsschlüssel zu verknüpften Diensten verschlüsselt gespeichert; keine Weitergabe an fremde KI-Anbieter.</li><li>Eingabekontrolle: Verlauf aller Änderungen mit Zeitpunkt und Person.</li><li>Verfügbarkeit: regelmäßige Datensicherungen; Wiederherstellung getestet <mark>[[WIEDERHERSTELLUNG_TEST_INTERVALL]]</mark>.</li><li>Trennung: Daten verschiedener Firmen sind logisch getrennt (Mandantenkennung, serverseitig geprüft).</li><li>Überprüfung: automatische Tests für Rechte, Mandantentrennung und Anmeldung bei jeder Änderung der Software; Überprüfung dieser Maßnahmen mindestens jährlich.</li></ul>
+<h2>Anlage 3: Unterauftragsverarbeiter</h2>
+<ul><li>Render Services, Inc., San Francisco (USA) – Betrieb der Anwendung – Rechenzentrum Frankfurt am Main (EU)</li><li>Neon Inc., San Francisco (USA) – Datenbank (PostgreSQL) – Rechenzentrum in der EU</li><li><mark>[[EMAIL_DIENST]]</mark> – Versand von Benachrichtigungen – <mark>[[EMAIL_DIENST_ORT]]</mark></li></ul>
+<p>Stand: <mark>[[STAND_DATUM]]</mark></p></main><footer><nav aria-label="Rechtliches und Preise"><a href="preise.html">Preise</a><a href="nutzungsbedingungen.html">Nutzungsbedingungen (AGB)</a><a href="widerruf.html">Widerruf und Rückerstattung</a><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><a href="avv.html">AVV für Firmen</a></nav><p>Bezahlte Tarife verkauft unser Wiederverkäufer und Merchant of Record Paddle.com Market Ltd. Angaben zum Betreiber stehen im <a href="impressum.html">Impressum</a>.</p></footer></div></body></html>

@@ -76,10 +76,10 @@ input,textarea,select{font-size:16px!important}
 </style>
 <style>body{background:#F5F5F5}#dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}
 /* Handy: Hinweis als Leiste oben im Fluss, nie über dem Inhalt */
-@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}</style>
+@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}@media (min-width:1000px){#login{padding-bottom:72px!important}}</style>
 </head>
 <body>
-<div id="ec-vorschau" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;padding:6px 14px;border-radius:999px;background:#3B2E00;color:#FFF4CE;font:12px Segoe UI,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)">Vorschau mit Beispieldaten · nichts wird gespeichert, Neu laden setzt alles zurück · <a href="app/" style="color:#FFF4CE">Mit eigenem Konto ausprobieren ›</a></div>
+<div id="ec-vorschau" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:9999;padding:6px 14px;border-radius:999px;background:#3B2E00;color:#FFF4CE;font:12px Segoe UI,system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.25)">Vorschau mit Beispieldaten · nichts wird gespeichert, Neu laden setzt alles zurück · <a href="app/" style="color:#FFF4CE">Mit eigenem Konto ausprobieren ›</a> · <a href="preise.html" style="color:#FFF4CE">Preise</a> · <a href="nutzungsbedingungen.html" style="color:#FFF4CE">AGB</a> · <a href="widerruf.html" style="color:#FFF4CE">Widerruf</a> · <a href="datenschutz.html" style="color:#FFF4CE">Datenschutz</a> · <a href="impressum.html" style="color:#FFF4CE">Impressum</a></div>
 <div id="app"><div id="dc-loading">Engineering Cockpit wird geladen …</div></div>
 <template id="dc-template">
 
@@ -7801,8 +7801,8 @@ input,textarea,select{font-size:16px!important}
 </div>
 </template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
-<script src="dc-runtime.js?v=14.12.2026_1510"></script>
-<script src="app.js?v=14.12.2026_1510"></script>
+<script src="dc-runtime.js?v=14.12.2026_1511"></script>
+<script src="app.js?v=14.12.2026_1511"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};

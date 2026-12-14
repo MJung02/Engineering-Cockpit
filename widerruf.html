@@ -1,0 +1,75 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Widerruf und Rückerstattung – Engineering Cockpit</title><link rel="icon" type="image/png" href="app/favicon.png"><style>
+:root{--a:#0F6CBD;--a2:#0B5294;--t:#1b1b1b;--m:#595959;--b:#d9d7d5;--s:#ffffff;--s2:#f5f5f5;--ok:#0B6A0B;--soft:#EBF3FC;--gelb:#FFF4CE;--gelbt:#5C4400}
+@media (prefers-color-scheme:dark){:root{--a:#479EF5;--a2:#62ABF5;--t:#f0f0f0;--m:#b5b5b5;--b:#444;--s:#1b1b1b;--s2:#262626;--ok:#6CCB6C;--soft:#0E2A47;--gelb:#3B2E00;--gelbt:#FFF4CE}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--t);background:var(--s);line-height:1.6;font-size:16px;overflow-wrap:break-word}
+a{color:var(--a)}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;padding:16px 0;border-bottom:1px solid var(--b)}
+header.top .logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--t);text-decoration:none}
+header.top .logo img{width:32px;height:32px;border-radius:8px}
+header.top nav{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}header.top nav a{color:var(--m);text-decoration:none;padding:8px 0}header.top nav a:hover{color:var(--a)}
+main{padding:28px 0 48px}
+main.text{max-width:760px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
+h2{font-size:20px;margin:32px 0 8px}h3{font-size:16px;margin:18px 0 4px}
+p,li{font-size:16px}
+ul{padding-left:22px}li{margin:3px 0}
+.lead{color:var(--m);font-size:17px;max-width:760px;margin:0 0 20px}
+.klein{color:var(--m);font-size:14px}
+.entwurf{padding:12px 14px;border-radius:8px;background:var(--gelb);color:var(--gelbt);border:1px solid #E5C54C;font-size:15px;margin:0 0 24px}
+mark{background:#FFE58A;color:#3b2e00;padding:0 4px;border-radius:4px}
+.ersparnis{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--soft);margin:0 0 20px;font-size:16px}
+.ersparnis b{color:var(--ok)}
+table.pt{width:100%;border-collapse:collapse;font-size:15px}
+.pt th,.pt td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--b);vertical-align:top}
+.pt thead th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--m);white-space:nowrap}
+.pt tbody th{font-size:18px;min-width:130px}.pt td:last-child{min-width:190px}.pt tbody th small{display:block;font-weight:400;font-size:14px;color:var(--m);margin-top:2px}
+.pt .preis{font-size:20px;font-weight:700;display:block}.pt .zus{display:block;font-size:14px;color:var(--m)}
+.pt .spar{display:block;font-size:14px;color:var(--ok);font-weight:600;margin-top:4px}
+.pt ul{list-style:none;padding:0;margin:0}.pt li{padding:2px 0;font-size:15px}
+.pt tr.hervor{background:var(--soft)}
+.tag{display:inline-block;background:var(--a);color:#fff;font-size:12px;padding:2px 10px;border-radius:999px;margin-left:6px;vertical-align:middle;font-weight:600}
+.knopf{display:inline-flex;align-items:center;min-height:44px;padding:8px 22px;border-radius:10px;font-weight:700;text-decoration:none;background:var(--a);color:#fff;font-size:16px}
+.knopf:hover{background:var(--a2)}
+@media (prefers-color-scheme:dark){.knopf,.tag{color:#0b0b0b}}
+.kasten{border:1px solid var(--b);border-radius:12px;background:var(--s2);padding:16px 18px;margin:20px 0}
+.kasten h2,.kasten h3{margin-top:0}
+footer{border-top:1px solid var(--b);padding:20px 0 40px;font-size:14px;color:var(--m)}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 18px}footer a{color:var(--m);padding:8px 0;display:inline-block}footer a:hover{color:var(--a)}
+footer p{font-size:14px;margin:8px 0 0}
+@media (max-width:899px){
+ .w{padding:0 16px}
+ .pt thead{display:none}
+ .pt,.pt tbody,.pt tr,.pt td,.pt th{display:block;width:100%}
+ .pt tr{border:1px solid var(--b);border-radius:12px;padding:12px 14px;margin:0 0 14px;background:var(--s)}
+ .pt tr.hervor{background:var(--soft);border-color:var(--a)}
+ .pt th,.pt td{border:0;padding:6px 0}
+ .pt tbody th{min-width:0;padding-top:0}
+ .pt td::before{content:attr(data-l);display:block;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--m)}
+}
+</style></head><body><div class="w"><header class="top"><a class="logo" href="index.html"><img src="app/favicon.png" alt="">Engineering Cockpit</a><nav aria-label="Hauptmenü"><a href="preise.html">Preise</a><a href="app/index.html#registrieren">Konto erstellen</a><a href="index.html">Anmelden</a></nav></header><main class="text"><p class="entwurf" role="note"><b>Entwurf – vor Veröffentlichung rechtlich prüfen.</b> Dieser Text ist ein Entwurf des Betreibers. Offene Angaben sind gelb markiert: <mark>[[STAND_DATUM]]</mark>, <mark>[[BETREIBER_NAME]]</mark>, <mark>[[KONTAKT_EMAIL]]</mark>, <mark>[[BETREIBER_STRASSE]]</mark>, <mark>[[BETREIBER_PLZ_ORT]]</mark>, <mark>[[BETREIBER_LAND]]</mark>, <mark>[[KULANZ_ERSTATTUNG_UNTERNEHMER]]</mark>.</p><h1>Widerruf und Rückerstattung</h1>
+<p>Stand: <mark>[[STAND_DATUM]]</mark></p>
+<h2>Auf einen Blick</h2>
+<ul><li>Als Verbraucher in der EU kannst du Pro oder Pro Plus innerhalb von 14 Tagen nach dem Kauf ohne Angabe von Gründen widerrufen.</li><li>Wir erstatten den gezahlten Preis innerhalb von 14 Tagen nach Zugang deines Widerrufs, auf demselben Zahlungsweg. Die Erstattung läuft über Paddle, unseren Wiederverkäufer.</li><li>Free ist kostenlos und braucht keinen Widerruf. Die Testphase für Firmen kostet nichts und endet von selbst.</li><li>Kündigen kannst du jederzeit unter Profil › Abo. Das beendet das Abo zum Ende der bezahlten Laufzeit.</li></ul>
+<h2>1. Wer verkauft</h2>
+<p>Bezahlte Tarife kaufst du bei Paddle.com Market Ltd (Paddle). Paddle ist Wiederverkäufer und Merchant of Record: Paddle schließt den Kaufvertrag mit dir, zieht die Zahlung ein, stellt die Rechnung und zahlt Erstattungen aus. Den Dienst selbst (Engineering Cockpit) erbringt <mark>[[BETREIBER_NAME]]</mark>. Kontaktdaten von Paddle stehen in deiner Bestellbestätigung und Rechnung sowie unter paddle.net.</p>
+<h2>2. Widerrufsrecht für Verbraucher</h2>
+<p>Verbraucher ist, wer den Tarif zu Zwecken kauft, die überwiegend weder seiner gewerblichen noch seiner selbstständigen beruflichen Tätigkeit zugerechnet werden können. Das betrifft vor allem Pro und Pro Plus.</p>
+<h3>Widerrufsbelehrung</h3>
+<p>Du hast das Recht, binnen 14 Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt 14 Tage ab dem Tag des Vertragsabschlusses, also ab dem Kauf.</p>
+<ul><li>Per E-Mail an <mark>[[KONTAKT_EMAIL]]</mark>. Wir leiten deinen Widerruf an Paddle weiter und bestätigen dir den Eingang.</li><li>Oder direkt bei Paddle über paddle.net, mit der Bestellnummer aus deiner Rechnung.</li><li>Oder per Post an <mark>[[BETREIBER_NAME]]</mark>, <mark>[[BETREIBER_STRASSE]]</mark>, <mark>[[BETREIBER_PLZ_ORT]]</mark>, <mark>[[BETREIBER_LAND]]</mark>.</li></ul>
+<p>Um dein Widerrufsrecht auszuüben, musst du uns oder Paddle mit einer eindeutigen Erklärung (z. B. ein Brief oder eine E-Mail) über deinen Entschluss, diesen Vertrag zu widerrufen, informieren:<br>Du kannst das Muster-Widerrufsformular unten verwenden, das aber nicht vorgeschrieben ist. Zur Wahrung der Widerrufsfrist reicht es aus, dass du die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absendest.</p>
+<h3>Folgen des Widerrufs</h3>
+<p>Wenn du diesen Vertrag widerrufst, erstatten wir dir alle Zahlungen, die wir von dir erhalten haben, unverzüglich und spätestens binnen 14 Tagen ab dem Tag, an dem die Mitteilung über deinen Widerruf eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das du bei der ursprünglichen Transaktion eingesetzt hast; dir werden wegen dieser Rückzahlung keine Entgelte berechnet. Die Rückzahlung veranlasst Paddle.</p>
+<p>Hast du verlangt, dass die Leistung während der Widerrufsfrist beginnen soll, so hast du uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zu dem Zeitpunkt, zu dem du uns von der Ausübung des Widerrufsrechts unterrichtest, bereits erbrachten Leistungen im Vergleich zum Gesamtumfang der im Vertrag vorgesehenen Leistungen entspricht. Der Betrag wird von der Erstattung abgezogen.</p>
+<p>Das gilt nur, wenn du ausdrücklich verlangt hast, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen. Sonst bekommst du den vollen Preis zurück.</p>
+<h3>Muster-Widerrufsformular</h3>
+<ul><li>An: <mark>[[BETREIBER_NAME]]</mark>, <mark>[[BETREIBER_STRASSE]]</mark>, <mark>[[BETREIBER_PLZ_ORT]]</mark>, E-Mail <mark>[[KONTAKT_EMAIL]]</mark></li><li>Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Dienstleistung: Abonnement Engineering Cockpit, Tarif (Pro / Pro Plus), Bestellnummer</li><li>Bestellt am (*)</li><li>Name des/der Verbraucher(s)</li><li>Anschrift des/der Verbraucher(s)</li><li>Unterschrift des/der Verbraucher(s) (nur bei Mitteilung auf Papier)</li><li>Datum</li></ul>
+<p>Wenn du den Vertrag widerrufen willst, kannst du dieses Formular ausfüllen und zurücksenden:<br>(*) Unzutreffendes streichen.</p>
+<h2>3. Rückerstattung im Überblick</h2>
+<ul><li>Monatsabo und Jahresabo, Verbraucher: Widerruf binnen 14 Tagen nach dem ersten Kauf, Erstattung wie oben. Das gilt auch für den ersten Kauf eines Jahresabos.</li><li>Verlängerungen: Dein Abo verlängert sich um denselben Zeitraum, wenn du nicht vorher kündigst. Eine laufende Laufzeit erstatten wir nicht anteilig, wenn du mitten im Zeitraum kündigst; du nutzt das Abo bis zum Ende der bezahlten Laufzeit weiter.</li><li>Tarifwechsel und zusätzliche Plätze: Der Aufpreis wird anteilig sofort verrechnet (siehe Nutzungsbedingungen).</li><li>Doppelte oder fehlerhafte Abbuchung: Schreib uns oder Paddle; zu viel gezahlte Beträge erstatten wir immer.</li><li>Business (nur für Unternehmer): Es gibt kein gesetzliches Widerrufsrecht. Gekündigte Abos laufen bis zum Ende der bezahlten Laufzeit. Erstattungen sind eine Kulanz im Einzelfall: <mark>[[KULANZ_ERSTATTUNG_UNTERNEHMER]]</mark></li><li>Testphase (Firmen): kostenlos, wird nie automatisch zu einem bezahlten Tarif. Es gibt nichts zu erstatten.</li></ul>
+<h2>4. Was nach der Erstattung passiert</h2>
+<p>Nach Widerruf oder Erstattung endet das bezahlte Abo, und dein Konto wechselt zu Free. Eigene Projekte bleiben. Mit anderen geteilte Projekte bleiben 30 Tage lesbar und exportierbar, aber schreibgeschützt (siehe Nutzungsbedingungen). Deine Daten exportierst du jederzeit unter Profil › Meine Daten.</p>
+<h2>5. Kontakt</h2>
+<p>Fragen zu Widerruf und Erstattung: <mark>[[KONTAKT_EMAIL]]</mark>. Fragen zu Zahlung und Rechnung beantwortet auch Paddle (paddle.net).</p></main><footer><nav aria-label="Rechtliches und Preise"><a href="preise.html">Preise</a><a href="nutzungsbedingungen.html">Nutzungsbedingungen (AGB)</a><a href="widerruf.html">Widerruf und Rückerstattung</a><a href="datenschutz.html">Datenschutz</a><a href="impressum.html">Impressum</a><a href="avv.html">AVV für Firmen</a></nav><p>Bezahlte Tarife verkauft unser Wiederverkäufer und Merchant of Record Paddle.com Market Ltd. Angaben zum Betreiber stehen im <a href="impressum.html">Impressum</a>.</p></footer></div></body></html>

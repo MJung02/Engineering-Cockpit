@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 14.12.2026 15:10 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 14.12.2026 15:11 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;

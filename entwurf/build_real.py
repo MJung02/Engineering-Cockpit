@@ -75,15 +75,22 @@ LOGIN = '''<div id="login" hidden>
     <div id="lg-sso-out" role="status" hidden></div>
     <button id="lg-go" type="submit">Weiter</button>
     <p id="lg-switch-row" class="lg-alt"><span id="lg-switch-txt"></span> <button id="lg-switch" type="button" class="lg-link"></button></p>
-    <p class="lg-alt" style="font-size:12px">Mit der Anmeldung<span id="lg-via"></span> gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>. · <a href="impressum" target="_blank" rel="noopener">Impressum</a> · <a href="avv" target="_blank" rel="noopener">AVV für Firmen</a> · <a href="von-jira" target="_blank" rel="noopener">Von Jira wechseln?</a> · <a class="ec-dl" href="https://engineering-cockpit.onrender.com/download" target="_blank" rel="noopener">⤓ Desktop-App (Windows, Mac)</a></p>
+    <p class="lg-alt lg-small">Mit der Anmeldung<span id="lg-via"></span> gelten <a href="datenschutz" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="nutzungsbedingungen" target="_blank" rel="noopener">Nutzungsbedingungen</a>.</p>
     <div id="lg-sso" hidden></div>
     <p class="lg-foot">Engineering Cockpit · Version 1.0</p>
   </form>
+  <section id="lg-info" aria-labelledby="lg-info-h">
+    <h2 id="lg-info-h">Was ist das Engineering Cockpit?</h2>
+    <p>Eine Web-App für Projektmanagement im Engineering (Maschinenbau, Anlagen, Software in Maschinen): Aufgaben, Kanban, Scrum, Gantt, V-Modell mit Anforderungen und Verfolgbarkeit, Meilensteine, Teamplanung, Berichte und ein KI-Assistent. Teams arbeiten auch über Firmengrenzen hinweg in gemeinsamen Projekten. Läuft im Browser und als Desktop-App.</p>
+    <h3>Was wird verkauft?</h3>
+    <p>Abonnements für den Zugang zu dieser Software als Dienst (keine Ware, kein Versand): <b>Free</b> (kostenlos), <b>Pro</b>, <b>Pro Plus</b> und <b>Business</b> (für Firmen), monatlich oder jährlich mit Ersparnis. Bezahlt wird beim Wiederverkäufer Paddle. Alle Preise: <a href="preise">Preise</a>.</p>
+  </section>
+  <nav id="lg-legal" aria-label="Preise und Rechtliches"><a href="preise">Preise</a><a href="nutzungsbedingungen">Nutzungsbedingungen (AGB)</a><a href="widerruf">Widerruf und Rückerstattung</a><a href="datenschutz">Datenschutz</a><a href="impressum">Impressum</a><a href="avv">AVV für Firmen</a><a href="von-jira">Von Jira wechseln</a><a class="ec-dl" href="https://engineering-cockpit.onrender.com/download">Desktop-App</a></nav>
 </div>'''
 CSS = '''<style>
 body{background:#FFFFFF}
 #dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}
-#login{min-height:100vh;display:flex;align-items:center;justify-content:center;font:15px 'Segoe UI',system-ui,sans-serif;color:#1B1B1B;padding:24px 16px;box-sizing:border-box;background:#FFFFFF}
+#login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;font:15px 'Segoe UI',system-ui,sans-serif;color:#1B1B1B;padding:24px 16px;box-sizing:border-box;background:#FFFFFF}
 #login[hidden],#app[hidden],#login [hidden]{display:none!important}
 #lg-form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:12px}
 .lg-brand{display:flex;justify-content:center;margin-bottom:18px}.lg-logo{width:84px;height:84px;object-fit:contain;border-radius:16px;color:#0F6CBD;font-weight:700;font-size:28px;display:flex;align-items:center;justify-content:center}
@@ -105,11 +112,16 @@ body{background:#FFFFFF}
 .lg-or{display:flex;align-items:center;gap:12px;color:#616161;font-size:12px;margin:10px 0 4px;text-transform:uppercase}.lg-or:before,.lg-or:after{content:'';flex:1;height:1px;background:#D1D1D1}
 .lg-sso-btn{display:flex;align-items:center;gap:14px;height:52px;padding:0 18px;border:1px solid #C2C2C2;border-radius:8px;color:#1B1B1B;background:#fff;text-decoration:none;font:inherit;box-sizing:border-box;cursor:pointer;width:100%;text-align:left}
 .lg-sso-btn:hover{background:#F5F5F5}.lg-firm{border-color:#0F6CBD;font-weight:600}#lg-firmsso{display:flex;flex-direction:column;gap:8px}.lg-ic{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;flex:none}
-.lg-foot{margin:18px 0 0;color:#9E9E9E;font-size:12px;text-align:center}
+.lg-foot{margin:18px 0 0;color:#757575;font-size:12px;text-align:center}
+.lg-small{font-size:13px;line-height:1.5}
+#lg-info{width:100%;max-width:520px;margin:36px 0 0;padding:16px;border:1px solid #D1D1D1;border-radius:12px;background:#F5F5F5;box-sizing:border-box}
+#lg-info h2{margin:0 0 8px;font-size:18px}#lg-info h3{margin:14px 0 4px;font-size:15px}#lg-info p{margin:0 0 8px;font-size:14px;line-height:1.55;color:#303030}#lg-info a{color:#0F6CBD}
+#lg-legal{width:100%;max-width:520px;display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;margin:16px 0 8px;font-size:14px}#lg-legal a{color:#424242;padding:10px 0}#lg-legal a:hover{color:#0F6CBD}
+@media (max-width:480px){#lg-info{margin-top:28px}}
 .ec-priv .ec-firm-only{display:none!important}
 .ec-no-abs .ec-abs{display:none!important}
 body:not(.ec-is-admin) .ec-admin-only{display:none!important}
-@media (prefers-color-scheme:dark){body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sso-out{background:#292929;border-color:#5C5C5C}.lg-sso-out-t a{color:#6CB8F6}.lg-sso-out-x{color:#C8C8C8}.lg-sso-out-x:hover{background:#3A3A3A}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
+@media (prefers-color-scheme:dark){#lg-info{background:#292929;border-color:#5C5C5C}#lg-info p{color:#E0E0E0}#lg-info a,#lg-legal a:hover{color:#6CB8F6}#lg-legal a{color:#C8C8C8}.lg-foot{color:#ADADAD}body,#login{background:#1F1F1F;color:#F0F0F0}.lg-field input,#lg-who,.lg-sso-btn{background:#292929;color:#F0F0F0;border-color:#5C5C5C}.lg-sso-btn:hover{background:#333}#lg-sso-out{background:#292929;border-color:#5C5C5C}.lg-sso-out-t a{color:#6CB8F6}.lg-sso-out-x{color:#C8C8C8}.lg-sso-out-x:hover{background:#3A3A3A}#lg-sub,.lg-alt{color:#C8C8C8}.lg-apple{fill:#F0F0F0}}
 </style>'''
 CSS = CSS.replace('</style>', '.ec-l1 .ec-thead,.ec-l1 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr)!important}.ec-l1 .ec-thead>:nth-child(n+4),.ec-l1 .ec-trow>:nth-child(n+4){display:none!important}.ec-l1 .ec-tlist,.ec-l2 .ec-tlist{min-width:0!important}.ec-l2 .ec-thead,.ec-l2 .ec-trow{grid-template-columns:48px 44px minmax(220px,1fr) 150px 130px!important}.ec-l2 .ec-thead>:nth-child(5),.ec-l2 .ec-thead>:nth-child(6),.ec-l2 .ec-thead>:nth-child(7),.ec-l2 .ec-trow>:nth-child(5),.ec-l2 .ec-trow>:nth-child(6),.ec-l2 .ec-trow>:nth-child(7){display:none!important}</style>', 1)
 CSS = CSS.replace('</style>', '.ec-desktop .ec-dl{display:none!important}</style>')
