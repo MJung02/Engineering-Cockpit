@@ -489,47 +489,144 @@ function ecArbTasks(nid) { return TASKS.filter(x => ecInNode(x, nid)); }
 function ecArbLeitung(pk) { const r = (PMEMBERS[pk] || []).find(x => x[0] === 'Du'); return (PL_OF[pk] || 'Du') === 'Du' || !!(r && r[1] === 'Owner'); }
 // Läuft das Element schon? Dann ist die Arbeitsweise gesperrt (nur Korrektur einer Fehlauswahl)
 function ecArbStarted(app, n) { return !!n && (n.start <= TODAY_ISO || ecArbTasks(n.id).some(x => app.isDone(x) || app.catOf(x, app.bucketOf(x)) === 'aktiv')); }
-// Spirale: Zyklen eines Elements (oder oberste Ebene des Projekts), jeder Zyklus mit seinen vier Schritten
+// ---------- Spirale (einfach): Runden mit vier Schritten, geführt ----------
+// Daten je Runde (Zyklus-Knoten z, z.spz = Nummer): ziele [{ t, ok }], risiken [{ t, lvl: ''|'niedrig'|'mittel'|'hoch', ok }], pos (aktueller Schritt 1–4),
+// done, review ('weiter'|'anpassen'|'ende'), von (Nummer der Vorrunde). Schritt-Knoten (spq 1–4): done = Schritt abgeschlossen.
+// Alte Daten ohne pos: der erste Schritt ohne done ist der aktuelle. Aufgaben der Runde: Aufgaben mit ms am Zyklus oder an einem seiner Schritte.
+const EC_SP_KURZ = ['Ziele festlegen', 'Risiken analysieren', 'Entwickeln und testen', 'Nächste Runde planen'];
+const EC_SP_LANG = ['Ziele festlegen', 'Risiken analysieren und Prototyp bauen', 'Entwickeln und testen', 'Nächste Runde planen'];
+const EC_SP_FARBE = ['#0F6CBD', '#B26A00', '#107C10', '#7A3FB0'];
+const EC_SP_SATZ = ['Lege fest, was diese Runde erreichen soll. Zwei bis fünf Ziele reichen.', 'Überlege, was schiefgehen kann, und bewerte jedes Risiko. Bei großer Unsicherheit baust du einen kleinen Prototyp.', 'Arbeite die Aufgaben dieser Runde ab und teste das Ergebnis.', 'Schau zurück: Was hat geklappt, was nicht? Danach startest du die nächste Runde.'];
+const EC_SP_LVL = [['niedrig', 'Niedrig', '#107C10'], ['mittel', 'Mittel', '#B26A00'], ['hoch', 'Hoch', '#C50F1F']];
+function ecSpSteps(z) { return (z.children || []).filter(k => k.spq).sort((a, b) => a.spq - b.spq); }
+function ecSpClosed(z) { const q = ecSpSteps(z); return !!z.done || (q.length > 0 && q.every(k => k.done)); }
+function ecSpPos(z) { if (z.pos >= 1 && z.pos <= 4) return z.pos; const i = ecSpSteps(z).findIndex(k => !k.done); return i < 0 ? 4 : i + 1; }
+function ecSpKey(pk, nid) { return pk + '|' + (nid || ''); }
+function ecSpCan(app, pk) { return !!(app.canPlan(pk) || PL_OF[pk] === 'Du'); }
+// Spirale: Runden eines Elements (oder oberste Ebene des Projekts), jede Runde mit ihren vier Schritten
 function ecSpScope(app, pk, nid) { const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u) return null;
-  const list = nid ? ((NODE[nid] && NODE[nid].children) || []) : (u.tree || []), cyc = list.filter(n => n.spz).sort((a, b) => (a.spz - b.spz));
-  const state = n => app.nodeStatus(n), cur = cyc.find(z => state(z) !== 'erledigt') || null;
-  return { u, host: nid ? NODE[nid] : null, cycles: cyc.map(z => { const q = (z.children || []).filter(k => k.spq).sort((a, b) => a.spq - b.spq); const act = z === cur ? (q.find(k => state(k) !== 'erledigt') || null) : null;
-    return { z, q, act, done: state(z) === 'erledigt' }; }), cur }; }
-function ecSpNext(app, pk, nid, quiet) { const sc = ecSpScope(app, pk, nid); if (!sc) return;
+  const list = nid ? ((NODE[nid] && NODE[nid].children) || []) : (u.tree || []), cyc = list.filter(n => n.spz).sort((a, b) => (a.spz - b.spz)), cur = cyc.find(z => !ecSpClosed(z)) || null;
+  return { u, host: nid ? NODE[nid] : null, cur, ende: !cur && cyc.length > 0 && cyc[cyc.length - 1].review === 'ende',
+    cycles: cyc.map(z => { const q = ecSpSteps(z), done = ecSpClosed(z), pos = done ? 4 : ecSpPos(z); return { z, q, done, pos, act: z === cur ? (q[pos - 1] || null) : null }; }) }; }
+// Aufgaben einer Runde: Stunden (Schätzung), erledigte Stunden, Kosten (falls an den Aufgaben vorhanden)
+function ecSpStats(app, u, z) { const L = TASKS.filter(x => x.proj === u.name && ecInNode(x, z.id)), w = x => (+x.est > 0 ? +x.est : 0);
+  return { L, h: L.reduce((s, x) => s + w(x), 0), hd: L.filter(x => app.isDone(x)).reduce((s, x) => s + w(x), 0), cost: L.reduce((s, x) => s + (+x.cost > 0 ? +x.cost : 0), 0), open: L.filter(x => !app.isDone(x)) }; }
+function ecSpQOf(z, x) { let m = x.ms; while (m && m !== z.id) { const n = NODE[m]; if (n && n.spq) return n.spq; m = PARENT[m]; } return 0; }
+function ecSpSave(app, msg, extra) { app.setState(Object.assign({ uprojs: (app.state.uprojs || []).slice(), rev: (app.state.rev || 0) + 1, spMsg: msg || '' }, extra || {})); }
+function ecSpMake(app, pk, nid, opts) { opts = opts || {}; const sc = ecSpScope(app, pk, nid); if (!sc) return null;
   const cyc = sc.cycles.map(x => x.z), last = cyc[cyc.length - 1], host = sc.host, nr = (last ? last.spz : 0) + 1, prefix = host ? host.id : pk;
-  let a, b; if (last) { const len = Math.max(7, dd(D(last.start), D(last.end)) + 1); a = ecAddIso(last.end, 1); b = ecAddIso(a, len - 1); } else { a = host ? host.start : sc.u.start; b = host ? host.end : ecAddIso(a, 27); }
-  const z = ecSpZyklus(prefix, nr, a, b); let ext = '';
+  let a, b; if (last) { const len = opts.len > 0 ? Math.min(365, Math.round(opts.len)) : Math.max(7, dd(D(last.start), D(last.end)) + 1); a = last.end >= TODAY_ISO ? ecAddIso(last.end, 1) : TODAY_ISO; b = ecAddIso(a, len - 1); } else { a = host ? host.start : sc.u.start; b = host ? host.end : ecAddIso(a, 27); }
+  const z = ecSpZyklus(prefix, nr, a, b); let ext = ''; z.pos = 1; z.ziele = opts.ziele || []; z.risiken = opts.risiken || []; if (opts.von) z.von = opts.von;
   if (host) { z.children.forEach(k => { k.owner = host.owner || 'Du'; }); z.owner = host.owner || 'Du'; host.children = (host.children || []).concat([z]);
     for (let p = host; p; p = NODE[PARENT[p.id]]) if (p.end < b) { p.end = b; ext = ' Der Zeitraum von „' + host.name + '“ reicht jetzt bis ' + fmt(D(b)) + D(b).getFullYear() + '.'; } }
   else { sc.u.tree.push(z); sc.u.tree.sort((x, y) => (x.start < y.start ? -1 : 1)); }
   (function reg(n, par) { NODE[n.id] = n; PARENT[n.id] = par; (n.children || []).forEach(k => reg(k, n.id)); })(z, host ? host.id : null);
-  const msg = 'Zyklus ' + nr + ' mit vier Schritten angelegt: ' + fmt(D(a)) + ' – ' + fmt(D(b)) + ext;
-  if (quiet) return msg;
-  app.setState({ uprojs: (app.state.uprojs || []).slice(), rev: (app.state.rev || 0) + 1, pnMsg: msg, akMsg: msg }); }
-// Spiralgrafik (einfach): Zyklen von innen nach außen, vier Quadranten je Umlauf (links oben beginnend, im Uhrzeigersinn).
-// erledigt = gefüllt, aktueller Quadrant = Rahmen in Akzentfarbe; Antippen öffnet das Element. Schmal (Handy): senkrechte Zyklusliste statt Grafik.
+  return { z, msg: 'Runde ' + nr + ' ist angelegt: ' + fmt(D(a)) + ' – ' + fmt(D(b)) + '.' + ext }; }
+function ecSpNext(app, pk, nid, quiet, opts) { const r = ecSpMake(app, pk, nid, opts); if (!r) return; if (quiet) return r.msg; ecSpSave(app, r.msg, { pnMsg: r.msg, akMsg: r.msg, spSel: Object.assign({}, app.state.spSel, { [ecSpKey(pk, nid)]: { r: r.z.spz, q: 0 } }) }); }
+// einen Schritt weiter (d = 1) oder zurück (d = -1); nach Schritt 4 öffnet sich der Dialog „Nächste Runde“
+function ecSpStep(app, pk, nid, d) { if (!ecSpCan(app, pk)) return; const sc = ecSpScope(app, pk, nid), c = sc && sc.cycles.find(x => x.z === sc.cur); if (!c) return;
+  if (d > 0) { if (c.pos >= 4) return app.setState({ spDlg: { key: ecSpKey(pk, nid), ch: 'weiter', pz: {}, pr: {}, pa: {}, add: '', len: '' } }); c.q[c.pos - 1].done = true; c.z.pos = c.pos + 1; }
+  else { if (c.pos <= 1) return; c.z.pos = c.pos - 1; c.q[c.z.pos - 1].done = false; }
+  ecSpSave(app, '', { spSel: Object.assign({}, app.state.spSel, { [ecSpKey(pk, nid)]: { r: c.z.spz, q: 0 } }) }); }
+// Runde abschließen: Überblick, was in die nächste Runde mitgenommen wird
+function ecSpFinish(app, pk, nid) { if (!ecSpCan(app, pk)) return; const sc = ecSpScope(app, pk, nid), dl = app.state.spDlg; if (!sc || !dl) return;
+  const c = sc.cycles.find(x => x.z === sc.cur) || sc.cycles[sc.cycles.length - 1]; if (!c) return; const z = c.z, st = ecSpStats(app, sc.u, z), ch = dl.ch;
+  const onZ = i => (dl.pz[i] === undefined ? !(z.ziele[i] && z.ziele[i].ok) : dl.pz[i]), onR = i => (dl.pr[i] === undefined ? true : dl.pr[i]), onA = id => (dl.pa[id] === undefined ? true : dl.pa[id]);
+  z.done = true; z.pos = 4; c.q.forEach(k => { k.done = true; }); z.review = ch;
+  if (ch === 'ende') return ecSpSave(app, 'Die Spirale ist beendet. Runde ' + z.spz + ' war die letzte.', { spDlg: null });
+  const ziele = (z.ziele || []).filter((g, i) => onZ(i)).map(g => ({ t: g.t, ok: false })).concat(dl.add && dl.add.trim() ? [{ t: dl.add.trim(), ok: false }] : []);
+  const risiken = (z.risiken || []).filter((r, i) => !r.ok && onR(i)).map(r => ({ t: r.t, lvl: r.lvl || '', ok: false })), len = ch === 'anpassen' ? parseInt(dl.len, 10) : 0;
+  const r = ecSpMake(app, pk, nid, { ziele, risiken, len: len > 0 ? len : 0, von: z.spz }); if (!r) return;
+  const mv = st.open.filter(x => onA(x.id)), q3 = ecSpSteps(r.z)[2]; mv.forEach(x => { x.ms = q3.id; });
+  const msg = 'Runde ' + z.spz + ' ist abgeschlossen. Runde ' + r.z.spz + ' startet mit ' + ziele.length + (ziele.length === 1 ? ' Ziel, ' : ' Zielen, ') + risiken.length + (risiken.length === 1 ? ' Risiko' : ' Risiken') + ' und ' + mv.length + (mv.length === 1 ? ' Aufgabe' : ' Aufgaben') + '.';
+  ecSpSave(app, msg, { spDlg: null, pnMsg: msg, akMsg: msg, spSel: Object.assign({}, app.state.spSel, { [ecSpKey(pk, nid)]: { r: r.z.spz, q: 0 } }) }); }
+// Spiralgrafik: archimedische Spirale von innen nach außen, vier Schritte je Umlauf (links oben beginnend, im Uhrzeigersinn)
 function ecSpiralUI(app, pk, nid, t, accent) {
-  const sc = ecSpScope(app, pk, nid), none = { none: true, hasCyc: false, segs: [], btns: [], labs: [], cycles: [], title: '', sub: '', intro: '', canAdd: false, add: () => {}, addLabel: '', cur: '', curStep: '' };
+  const sc = ecSpScope(app, pk, nid), none = { none: true, hasCyc: false, noCyc: false, segs: [], wedges: [], marks: [], qlabs: [], legend: [], cycles: [], title: '', sub: '', box: {}, dlg: { open: false }, help: {}, det: {}, canAdd: false };
   if (!sc) return none;
-  const cyc = sc.cycles, n = cyc.length, can = app.canPlan(pk), W = 500, C = 250, R0 = 46, bw = Math.max(18, Math.min(38, (C - 12 - R0) / Math.max(n, 1)));
-  const pt = (r, a) => [C + r * Math.cos(a * Math.PI / 180), C + r * Math.sin(a * Math.PI / 180)], f = v => Math.round(v * 10) / 10;
-  const arc = (r1, r2, a1, a2) => { const [x1, y1] = pt(r2, a1), [x2, y2] = pt(r2, a2), [x3, y3] = pt(r1, a2), [x4, y4] = pt(r1, a1); return 'M' + f(x1) + ' ' + f(y1) + ' A' + f(r2) + ' ' + f(r2) + ' 0 0 1 ' + f(x2) + ' ' + f(y2) + ' L' + f(x3) + ' ' + f(y3) + ' A' + f(r1) + ' ' + f(r1) + ' 0 0 0 ' + f(x4) + ' ' + f(y4) + ' Z'; };
-  const segs = [], btns = [], labs = [], dm = d => fmt(D(d)), pc = v => f(v / W * 100) + '%';
-  const stateOf = (z, q) => (app.nodeStatus(q) === 'erledigt' ? 'fertig' : (sc.cur === z.z && z.act === q ? 'jetzt' : 'offen'));
-  const SL = { fertig: '✓ erledigt', jetzt: '● jetzt', offen: '○ offen' };
-  cyc.forEach((z, i) => { const r1 = R0 + i * bw, r2 = r1 + bw - 3;
-    labs.push({ x: pc(C), y: pc(C - (r1 + r2) / 2), label: 'Z' + z.z.spz, title: z.z.name });
-    z.q.forEach((q, k) => { const a1 = 180 + k * 90 + 1.5, a2 = 180 + (k + 1) * 90 - 1.5, st = stateOf(z, q), mid = pt((r1 + r2) / 2, 180 + k * 90 + 45), sz = Math.max(18, Math.min(28, bw - 5));
-      segs.push({ d: arc(r1, r2, a1, a2), fill: st === 'fertig' ? GREEN : (st === 'jetzt' ? t.soft : t.surface2), stroke: st === 'jetzt' ? accent : (st === 'fertig' ? GREEN : t.strong), sw: st === 'jetzt' ? '3' : '1' });
-      btns.push({ x: pc(mid[0]), y: pc(mid[1]), sz: sz + 'px', fs: Math.round(sz * 0.5) + 'px', n: String(q.spq), fg: st === 'fertig' ? '#FFFFFF' : t.text, bd: st === 'jetzt' ? accent : 'transparent', aria: 'Zyklus ' + z.z.spz + ', ' + q.name + ', ' + SL[st].slice(2), go: () => app.openNode(q.id, 'planung') }); }); });
-  const cur = sc.cycles.find(z => z.z === sc.cur), curQ = cur && cur.act ? cur.act : null;
-  const list = cyc.map(z => { const zs = z.done ? 'fertig' : (sc.cur === z.z ? 'jetzt' : 'folgt'), col = zs === 'fertig' ? GREEN : (zs === 'jetzt' ? accent : t.muted);
-    return { name: z.z.name, when: dm(z.z.start) + ' – ' + dm(z.z.end), st: zs === 'fertig' ? '✓ fertig' : (zs === 'jetzt' ? '● läuft' : '○ folgt'), col, bd: zs === 'jetzt' ? accent : t.border, open: () => app.openNode(z.z.id, 'planung'), openAria: z.z.name + ' öffnen',
-      steps: z.q.map(q => { const st = stateOf(z, q); return { n: String(q.spq), name: q.name.replace(/^\d\s/, ''), when: dm(q.start) + ' – ' + dm(q.end), mark: SL[st].slice(0, 1), col: st === 'fertig' ? GREEN : (st === 'jetzt' ? accent : t.muted), bg: st === 'jetzt' ? t.soft : 'transparent', fw: st === 'jetzt' ? '700' : '500', open: () => app.openNode(q.id, 'planung'), aria: z.z.name + ', ' + q.name + ', ' + SL[st].slice(2) }; }) }; });
-  const host = sc.host;
-  return { none: false, hasCyc: n > 0, noCyc: n === 0, segs, btns, labs, cycles: list, vb: '0 0 ' + W + ' ' + W, title: host ? 'Spirale in „' + host.name + '“' : 'Spiralmodell', cur: cur ? cur.z.name : (n ? 'alle Zyklen fertig' : '—'), curStep: curQ ? curQ.name : '',
-    sub: n ? n + (n === 1 ? ' Zyklus' : ' Zyklen') + (cur ? ' · jetzt ' + cur.z.name + (curQ ? ', Schritt ' + curQ.name : '') : ' · alle fertig') : 'Noch kein Zyklus.',
-    intro: 'Jeder Umlauf ist ein Zyklus mit vier Schritten: Ziele, Risiken, Entwickeln, Review. Antippen öffnet das Element.', canAdd: can, add: () => ecSpNext(app, pk, nid), addLabel: n ? '+ Nächster Zyklus' : '+ Ersten Zyklus anlegen' };
+  const cyc = sc.cycles, n = cyc.length, can = ecSpCan(app, pk), key = ecSpKey(pk, nid), host = sc.host, st = app.state, dk = t.bg === '#1B1B1B';
+  const f = v => Math.round(v * 10) / 10, W = 560, C = 280, R0 = 34, RM = 236, nR = Math.max(n, 1), tot3 = Math.max(n + 1, 3), kk = (RM - R0) / tot3, sw = Math.max(5, Math.min(14, kk * 0.45)), pc = v => f(v / W * 100) + '%';
+  const P = tt => { const r = R0 + kk * tt, a = (180 + 360 * tt) * Math.PI / 180; return [C + r * Math.cos(a), C + r * Math.sin(a)]; };
+  const line = (t1, t2) => { const m = Math.max(4, Math.ceil((t2 - t1) * 40)); let d = ''; for (let i = 0; i <= m; i++) { const p = P(t1 + (t2 - t1) * i / m); d += (i ? ' L' : 'M') + f(p[0]) + ' ' + f(p[1]); } return d; };
+  const wedge = j => { const a1 = (180 + 90 * j) * Math.PI / 180, a2 = a1 + Math.PI / 2, Rw = 262; return 'M' + C + ' ' + C + ' L' + f(C + Rw * Math.cos(a1)) + ' ' + f(C + Rw * Math.sin(a1)) + ' A' + Rw + ' ' + Rw + ' 0 0 1 ' + f(C + Rw * Math.cos(a2)) + ' ' + f(C + Rw * Math.sin(a2)) + ' Z'; };
+  const hl = h => (Math.round(h * 10) / 10).toLocaleString('de-DE') + ' h', eur = v => Math.round(v).toLocaleString('de-DE') + ' €';
+  const cur = sc.cur, curC = cyc.find(c => c.z === cur) || null, last = cyc[n - 1] || null, S = st.spSel && st.spSel[key];
+  const selC = (S && cyc.find(c => c.z.spz === S.r)) || curC || last, selQ = S && selC && S.r === selC.z.spz && S.q ? S.q : 0;
+  const setSel = (r, q) => app.setState({ spSel: Object.assign({}, st.spSel, { [key]: { r, q } }) });
+  const stOf = (c, j) => (c.done ? 'fertig' : (cur === c.z ? (j + 1 < c.pos ? 'fertig' : (j + 1 === c.pos ? 'jetzt' : 'offen')) : 'offen')), SL = { fertig: 'erledigt', jetzt: 'jetzt dran', offen: 'noch offen' };
+  const foc = id => setTimeout(() => { const e = typeof document !== 'undefined' && document.getElementById ? document.getElementById(id) : null; if (e && e.focus) e.focus(); }, 60);
+  const act = fn => () => { if (can) fn(); };
+  // ----- Grafik -----
+  const wedges = [0, 1, 2, 3].map(j => ({ d: wedge(j), fill: EC_SP_FARBE[j] + (dk ? '38' : '1F') }));
+  const markT = curC && curC.pos <= 2 ? 0.75 : 0.25;  // Marken liegen auf der Achse, die vom Punkt „Du bist hier“ abgewandt ist
+  const segs = [], marks = []; const stats = cyc.map(c => ecSpStats(app, sc.u, c.z));
+  cyc.forEach((c, i) => { c.q.forEach((q, j) => { const s = stOf(c, j), isSel = selC === c && selQ === j + 1;
+      segs.push({ d: line(i + j / 4, i + (j + 1) / 4), hit: String(Math.max(sw + 12, 24)), col: s === 'fertig' ? GREEN : (s === 'jetzt' ? accent : t.strong), sw: String(f(s === 'jetzt' ? sw * 1.3 : sw)), op: s === 'offen' ? '0.55' : '1', sel: isSel, halo: String(f(sw + 7)), haloCol: t.text,
+        aria: 'Runde ' + c.z.spz + ', Schritt ' + (j + 1) + ': ' + EC_SP_KURZ[j] + ', ' + SL[s] + '. Aufgaben dieses Schritts anzeigen', go: () => setSel(c.z.spz, isSel ? 0 : j + 1), key: e => { if (e && (e.key === 'Enter' || e.key === ' ')) { if (e.preventDefault) e.preventDefault(); setSel(c.z.spz, isSel ? 0 : j + 1); } } }); });
+    const p = P(i + markT), sx = stats[i]; marks.push({ x: pc(p[0]), y: pc(p[1] + (markT > 0.5 ? 1 : -1) * (sw / 2 + 13)), label: 'R' + c.z.spz + ' · ' + hl(sx.h) + (sx.cost > 0 ? ' · ' + eur(sx.cost) : ''), title: 'Runde ' + c.z.spz + ': ' + hl(sx.h) + ' geschätzt, davon ' + hl(sx.hd) + ' erledigt' + (sx.cost > 0 ? ', Kosten ' + eur(sx.cost) : '') + '. Antippen zeigt die Runde.',
+      bd: selC === c ? accent : t.strong, bg: t.surface, go: () => setSel(c.z.spz, 0) }); });
+  let dot = null, tag = null;
+  if (curC) { const ci = cyc.indexOf(curC), p = P(ci + (curC.pos - 1) / 4 + 0.125), dx = p[0] - C, dy = p[1] - C, ln = Math.hypot(dx, dy) || 1; dot = { cx: f(p[0]), cy: f(p[1]), r: String(f(Math.max(8, sw * 0.85))), r2: String(f(Math.max(8, sw * 0.85) + 6)) }; tag = { x: pc(p[0] + dx / ln * 40), y: pc(p[1] + dy / ln * 40) }; }
+  const where = curC ? 'Runde ' + curC.z.spz + ' · ' + EC_SP_KURZ[curC.pos - 1] : (sc.ende ? 'Spirale beendet' : (n ? 'Alle Runden abgeschlossen' : 'Noch keine Runde'));
+  const qpos = ['left: 0; top: 0', 'right: 0; top: 0', 'right: 0; bottom: 0', 'left: 0; bottom: 0'];
+  const qlabs = EC_SP_KURZ.map((nm, j) => ({ n: String(j + 1), name: nm, pos: qpos[j], col: EC_SP_FARBE[j] }));
+  const legend = EC_SP_KURZ.map((nm, j) => ({ n: String(j + 1), name: nm, col: EC_SP_FARBE[j], on: selQ === j + 1, bd: selQ === j + 1 ? t.text : t.border, go: () => selC && setSel(selC.z.spz, selQ === j + 1 ? 0 : j + 1), aria: 'Nur Schritt ' + (j + 1) + ' ' + nm + ' zeigen' }));
+  // ----- Was jetzt? -----
+  const gi = z => (z.ziele || []), ri = z => (z.risiken || []);
+  let btn = '', go = null, say = '', skipL = '', skip = null, backL = '', back = null, info = '';
+  if (!n) { say = 'Noch keine Runde. Starte die erste Runde der Spirale.'; btn = 'Ziele der ersten Runde festlegen'; go = () => { ecSpNext(app, pk, nid); foc('sp-ziel'); }; }
+  else if (!curC) { say = sc.ende ? 'Du hast die Spirale nach Runde ' + n + ' beendet.' : 'Alle Runden sind abgeschlossen.'; btn = sc.ende ? 'Doch weiter: nächste Runde starten' : 'Nächste Runde starten'; go = () => app.setState({ spDlg: { key, ch: 'weiter', pz: {}, pr: {}, pa: {}, add: '', len: '' } }); }
+  else { const z = curC.z, pos = curC.pos, cs = stats[cyc.indexOf(curC)], adv = () => ecSpStep(app, pk, nid, 1); say = EC_SP_SATZ[pos - 1];
+    if (pos === 1) { if (!gi(z).length) { btn = z.spz === 1 ? 'Ziele der ersten Runde festlegen' : 'Ziele dieser Runde eintragen'; go = () => foc('sp-ziel'); skipL = 'Ohne Ziele weiter'; skip = adv; } else { btn = 'Weiter zu: ' + EC_SP_KURZ[1]; go = adv; } }
+    else if (pos === 2) { if (!ri(z).length) { btn = 'Risiken eintragen'; go = () => foc('sp-risiko'); skipL = 'Ohne Risiken weiter'; skip = adv; } else if (ri(z).some(r => !r.lvl)) { btn = 'Risiken bewerten'; go = () => foc('sp-risiken'); skipL = 'Ohne Bewertung weiter'; skip = adv; } else { btn = 'Weiter zu: ' + EC_SP_KURZ[2]; go = adv; } }
+    else if (pos === 3) { if (!cs.L.length) { btn = 'Erste Aufgabe anlegen'; go = () => foc('sp-aufg'); skipL = 'Ohne Aufgaben weiter'; skip = adv; } else { btn = 'Weiter zu: ' + EC_SP_KURZ[3]; go = adv; if (cs.open.length) say += ' Noch offen: ' + cs.open.length + (cs.open.length === 1 ? ' Aufgabe.' : ' Aufgaben.'); } }
+    else { btn = 'Runde abschließen und nächste starten'; go = adv; }
+    if (pos > 1) { backL = 'Zurück zu: ' + EC_SP_KURZ[pos - 2]; back = () => ecSpStep(app, pk, nid, -1); } }
+  if (!can) info = 'Du kannst die Spirale ansehen. Bedienen darf sie die Projektleitung oder wer im Projekt planen darf.';
+  const box = { where, say, btn, hasBtn: can && !!btn, go: act(go || (() => {})), hasSkip: can && !!skip, skipL, skip: act(skip || (() => {})), hasBack: can && !!back, backL, back: act(back || (() => {})), info, hasInfo: !!info,
+    steps: EC_SP_KURZ.map((nm, j) => { const s = curC ? stOf(curC, j) : 'offen'; return { n: String(j + 1), name: nm, mark: s === 'fertig' ? '✓' : String(j + 1), bg: s === 'fertig' ? GREEN : (s === 'jetzt' ? accent : 'transparent'), fg: s === 'offen' ? t.muted : '#FFFFFF', bd: s === 'offen' ? t.strong : (s === 'fertig' ? GREEN : accent), fw: s === 'jetzt' ? '700' : '500', aria: 'Schritt ' + (j + 1) + ' ' + nm + ', ' + SL[s] }; }) };
+  // ----- Runde im Detail: Ziele, Risiken, Aufgaben -----
+  const sIdx = selC ? cyc.indexOf(selC) : -1, sz = selC ? selC.z : null, ss = sIdx >= 0 ? stats[sIdx] : null, sin = st.spIn || {}, inp = fld => e => app.setState({ spIn: Object.assign({}, app.state.spIn, { [fld]: e && e.target ? e.target.value : '' }) });
+  const clr = fld => app.setState({ spIn: Object.assign({}, app.state.spIn, { [fld]: '' }) });
+  const addZ = act(() => { const v = (sin.z || '').trim(); if (!v || !sz) return; sz.ziele = gi(sz).concat([{ t: v, ok: false }]); clr('z'); ecSpSave(app, ''); });
+  const addR = act(() => { const v = (sin.r || '').trim(); if (!v || !sz) return; sz.risiken = ri(sz).concat([{ t: v, lvl: '', ok: false }]); clr('r'); ecSpSave(app, ''); });
+  const qStep = sz ? (selQ || (selC === curC ? selC.pos : 3)) : 3;
+  const addA = act(() => { const v = (sin.a || '').trim(), q = sz ? ecSpSteps(sz)[qStep - 1] : null; if (!v || !q) return; app.quickTask({ title: v, proj: sc.u.name, ms: q.id, due: q.end, h: 2 }); clr('a'); ecSpSave(app, ''); });
+  const key2 = fn => e => { if (e && e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); fn(); } };
+  const tasks = ss ? ss.L.filter(x => !selQ || ecSpQOf(sz, x) === selQ).slice(0, 40) : [];
+  const det = sz ? { has: true, title: 'Runde ' + sz.spz + (selC === curC ? ' (aktuell)' : (selC.done ? ' (abgeschlossen)' : '')), sub: fmt(D(sz.start)) + ' – ' + fmt(D(sz.end)) + ' · Aufwand ' + hl(ss.h) + ' geschätzt, ' + hl(ss.hd) + ' erledigt' + (ss.cost > 0 ? ' · Kosten ' + eur(ss.cost) : ''), von: sz.von ? 'Übernommen aus Runde ' + sz.von + '.' : '', hasVon: !!sz.von,
+    ziele: gi(sz).map((g, i) => ({ t: g.t, ok: !!g.ok, mark: g.ok ? '✓' : '○', fg: g.ok ? GREEN : t.muted, tf: g.ok ? t.muted : t.text, deco: g.ok ? 'line-through' : 'none', aria: (g.ok ? 'Ziel wieder öffnen: ' : 'Ziel als erreicht markieren: ') + g.t, toggle: act(() => { g.ok = !g.ok; ecSpSave(app, ''); }), del: act(() => { sz.ziele = gi(sz).filter((x, k) => k !== i); ecSpSave(app, ''); }), delAria: 'Ziel entfernen: ' + g.t })), noZiele: !gi(sz).length,
+    risiken: ri(sz).map((r, i) => ({ t: r.t, ok: !!r.ok, mark: r.ok ? '✓' : '○', fg: r.ok ? GREEN : t.muted, tf: r.ok ? t.muted : t.text, deco: r.ok ? 'line-through' : 'none', aria: (r.ok ? 'Risiko wieder öffnen: ' : 'Risiko als entschärft markieren: ') + r.t, toggle: act(() => { r.ok = !r.ok; ecSpSave(app, ''); }), del: act(() => { sz.risiken = ri(sz).filter((x, k) => k !== i); ecSpSave(app, ''); }), delAria: 'Risiko entfernen: ' + r.t,
+      lvls: EC_SP_LVL.map(([k, nm, col]) => ({ label: nm, on: r.lvl === k, bg: r.lvl === k ? col : 'transparent', fg: r.lvl === k ? '#FFFFFF' : t.text, bd: r.lvl === k ? col : t.strong, aria: 'Risiko „' + r.t + '“ bewerten: ' + nm, go: act(() => { r.lvl = r.lvl === k ? '' : k; ecSpSave(app, ''); }) })), unrated: !r.lvl })), noRisiken: !ri(sz).length,
+    tasks: tasks.map(x => ({ title: x.title, meta: (+x.est > 0 ? hl(+x.est) : 'ohne Schätzung') + (ecSpQOf(sz, x) ? ' · Schritt ' + ecSpQOf(sz, x) : ''), done: app.isDone(x), mark: app.isDone(x) ? '✓' : '○', fg: app.isDone(x) ? GREEN : t.muted, tf: app.isDone(x) ? t.muted : t.text, deco: app.isDone(x) ? 'line-through' : 'none', aria: (app.isDone(x) ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title, toggle: act(() => app.toggleDone(x.id)), open: () => app.openTask(x.id, 'pn') })),
+    noTasks: !tasks.length, taskHead: 'Aufgaben in Runde ' + sz.spz + (selQ ? ', Schritt ' + selQ + ' ' + EC_SP_KURZ[selQ - 1] : ''), filtered: !!selQ, unfilter: () => setSel(sz.spz, 0), unfilterL: 'Alle Schritte zeigen',
+    vz: sin.z || '', vr: sin.r || '', va: sin.a || '', setZ: inp('z'), setR: inp('r'), setA: inp('a'), addZ, addR, addA, keyZ: key2(addZ), keyR: key2(addR), keyA: key2(addA), aPh: 'Neue Aufgabe zu Schritt ' + qStep, canEdit: can } : { has: false };
+  // ----- Dialog: nächste Runde -----
+  const dl = st.spDlg && st.spDlg.key === key ? st.spDlg : null; let dlg = { open: false };
+  if (dl) { const c = curC || last, z = c.z, cs = stats[cyc.indexOf(c)], setD = o => app.setState({ spDlg: Object.assign({}, app.state.spDlg, o) });
+    const onZ = i => (dl.pz[i] === undefined ? !(z.ziele[i] && z.ziele[i].ok) : dl.pz[i]), onR = i => (dl.pr[i] === undefined ? true : dl.pr[i]), onA = id => (dl.pa[id] === undefined ? true : dl.pa[id]), ende = dl.ch === 'ende';
+    const mk = (on, txt, fn) => ({ t: txt, on, mark: on ? '☑' : '☐', aria: (on ? 'Nicht übernehmen: ' : 'Übernehmen: ') + txt, toggle: fn });
+    const chs = [['weiter', 'Weiter wie geplant'], ['anpassen', 'Anpassen'], ['ende', 'Projekt beenden']];
+    dlg = { open: true, title: ende ? 'Spirale beenden' : 'Runde ' + z.spz + ' abschließen', ende, notEnde: !ende, anpassen: dl.ch === 'anpassen',
+      review: 'Rückblick: ' + (cs.L.length ? cs.L.length - cs.open.length + ' von ' + cs.L.length + ' Aufgaben erledigt' : 'keine Aufgaben') + ', ' + gi(z).filter(g => g.ok).length + ' von ' + gi(z).length + ' Zielen erreicht.',
+      question: 'Wie geht es weiter?', choices: chs.map(([k, nm]) => ({ label: nm, on: dl.ch === k, bg: dl.ch === k ? accent : 'transparent', fg: dl.ch === k ? '#FFFFFF' : t.text, bd: dl.ch === k ? accent : t.strong, go: () => setD({ ch: k }) })),
+      hint: ende ? 'Die Runde wird abgeschlossen und keine neue gestartet. Du kannst später weitermachen.' : 'Das nimmt die nächste Runde mit. Hakenfeld abwählen, was nicht mit soll.',
+      ziele: gi(z).map((g, i) => mk(onZ(i), g.t + (g.ok ? ' (erreicht)' : ''), () => setD({ pz: Object.assign({}, dl.pz, { [i]: !onZ(i) }) }))), hasZ: gi(z).length > 0,
+      risiken: ri(z).map((r, i) => r.ok ? null : mk(onR(i), r.t + (r.lvl ? ' (' + r.lvl + ')' : ''), () => setD({ pr: Object.assign({}, dl.pr, { [i]: !onR(i) }) }))).filter(Boolean), hasR: ri(z).some(r => !r.ok),
+      aufg: cs.open.map(x => mk(onA(x.id), x.title, () => setD({ pa: Object.assign({}, dl.pa, { [x.id]: !onA(x.id) }) }))), hasA: cs.open.length > 0,
+      add: dl.add || '', setAdd: e => setD({ add: e && e.target ? e.target.value : '' }), len: dl.len || '', setLen: e => setD({ len: e && e.target ? e.target.value : '' }), lenPh: String(Math.max(7, dd(D(z.start), D(z.end)) + 1)),
+      ok: ende ? 'Spirale beenden' : 'Nächste Runde starten', go: act(() => ecSpFinish(app, pk, nid)), cancel: () => app.setState({ spDlg: null }) }; }
+  // ----- Hilfe -----
+  let gone = false; try { gone = typeof localStorage !== 'undefined' && localStorage.getItem('ec_sp_help') === '1'; } catch (e) { gone = false; }
+  const helpOn = st.spHelp === undefined ? !gone : !!st.spHelp, mini = (() => { const m = []; for (let i = 0; i <= 60; i++) { const a = (180 + 540 * i / 60) * Math.PI / 180, r = 8 + 40 * (i / 60); m.push((i ? 'L' : 'M') + f(60 + r * Math.cos(a)) + ' ' + f(60 + r * Math.sin(a))); } return m.join(' '); })();
+  const help = { open: helpOn, hide: () => { try { localStorage.setItem('ec_sp_help', '1'); } catch (e) { /* ohne Speicher */ } app.setState({ spHelp: false }); }, show: () => app.setState({ spHelp: true }), toggleAria: helpOn ? 'Erklärung ausblenden' : 'So funktioniert die Spirale',
+    mini, wedges: [0, 1, 2, 3].map(j => { const a1 = (180 + 90 * j) * Math.PI / 180, a2 = a1 + Math.PI / 2; return { d: 'M60 60 L' + f(60 + 56 * Math.cos(a1)) + ' ' + f(60 + 56 * Math.sin(a1)) + ' A56 56 0 0 1 ' + f(60 + 56 * Math.cos(a2)) + ' ' + f(60 + 56 * Math.sin(a2)) + ' Z', fill: EC_SP_FARBE[j] + (dk ? '38' : '26') }; }) };
+  // ----- Rundenliste -----
+  const rounds = cyc.map((c, i) => { const s = stats[i], sk = c.done ? 'fertig' : (cur === c.z ? 'jetzt' : 'folgt'); return { name: 'Runde ' + c.z.spz, when: fmt(D(c.z.start)) + ' – ' + fmt(D(c.z.end)), st: sk === 'fertig' ? '✓ abgeschlossen' : (sk === 'jetzt' ? '● läuft: ' + EC_SP_KURZ[c.pos - 1] : '○ folgt'), col: sk === 'fertig' ? GREEN : (sk === 'jetzt' ? accent : t.muted),
+    aufw: hl(s.h) + (s.cost > 0 ? ' · ' + eur(s.cost) : ''), cnt: gi(c.z).length + (gi(c.z).length === 1 ? ' Ziel · ' : ' Ziele · ') + ri(c.z).length + (ri(c.z).length === 1 ? ' Risiko · ' : ' Risiken · ') + s.L.length + (s.L.length === 1 ? ' Aufgabe' : ' Aufgaben'), bd: selC === c ? accent : t.border, show: () => setSel(c.z.spz, 0), open: () => app.openNode(c.z.id, 'planung'), openAria: 'Runde ' + c.z.spz + ' im Detailfeld öffnen', showAria: 'Runde ' + c.z.spz + ' anzeigen' }; });
+  const tot = stats.reduce((q, s) => q + s.h, 0), totC = stats.reduce((q, s) => q + s.cost, 0);
+  return { none: false, hasCyc: n > 0, noCyc: n === 0, canAdd: false, segs, wedges, marks, qlabs, legend, dot, hasDot: !!dot, tag, vb: '0 0 ' + W + ' ' + W, track: '', trackW: String(f(Math.max(2, sw * 0.3))), trackCol: t.strong, ghost: line(nR, tot3), centerCol: t.muted,
+    title: host ? 'Spirale in „' + host.name + '“' : 'Spiralmodell', where, sub: n ? n + (n === 1 ? ' Runde' : ' Runden') + ' · Aufwand gesamt ' + hl(tot) + (totC > 0 ? ' · ' + eur(totC) : '') : 'Noch keine Runde.', box, det, dlg, help, cycles: rounds, msg: st.spMsg || '', hasMsg: !!st.spMsg, dismissMsg: () => app.setState({ spMsg: '' }) };
 }
 // Arbeitsweise eines Elements ändern (nur Projektleitung; nach dem Start nur als Korrektur mit Begründung)
 function ecArbSet(app, n, k, grund) { const pk = (app.nodeOwner(n.id) || {}).key, a = ecArbOf(n), von = EC_ARB[a.k][1], msg = m => app.setState({ akMsg: m });
@@ -550,7 +647,7 @@ function ecArbProg(app, nid) { const n = NODE[nid], a = ecArbOf(n), L = ecArbTas
     const sprints = ((n && n.scrum && n.scrum.sprints) || []), cur = sprints.find(z => z.status === 'laufend');
     return { pct: tot ? Math.round(dn / tot * 100) : 0, txt: tot ? dn + '/' + tot + ' SP' : 'noch keine Stories', sub: cur ? 'Sprint ' + cur.nr + ' läuft' : (sprints.length ? sprints.length + ' Sprints' : 'noch kein Sprint') }; }
   const w = x => (+x.est > 0 ? +x.est : 1), tot = L.reduce((q, x) => q + w(x), 0), dn = L.filter(x => app.isDone(x)).reduce((q, x) => q + w(x), 0), nd = L.filter(x => app.isDone(x)).length;
-  if (a.k === 'spirale') { const host = a.from, cyc = ((host && host.children) || []).filter(z => z.spz), qs = [].concat(...cyc.map(z => (z.children || []).filter(k => k.spq))), qd = qs.filter(k => app.nodeStatus(k) === 'erledigt').length, cur = cyc.find(z => app.nodeStatus(z) !== 'erledigt');
+  if (a.k === 'spirale') { const host = a.from, cyc = ((host && host.children) || []).filter(z => z.spz), qs = [].concat(...cyc.map(z => (z.children || []).filter(k => k.spq))), qd = qs.filter(k => k.done || app.nodeStatus(k) === 'erledigt').length, cur = cyc.find(z => !ecSpClosed(z));
     return { pct: tot ? Math.round(dn / tot * 100) : (qs.length ? Math.round(qd / qs.length * 100) : 0), txt: L.length ? nd + '/' + L.length + ' erledigt' : (qs.length ? qd + '/' + qs.length + ' Schritte' : 'noch kein Zyklus'), sub: cyc.length ? (cur ? 'Zyklus ' + cur.spz : 'alle ' + cyc.length + ' Zyklen fertig') + ' von ' + cyc.length : '' }; }
   return { pct: tot ? Math.round(dn / tot * 100) : 0, txt: L.length ? nd + '/' + L.length + ' erledigt' : 'noch keine Aufgaben', sub: '' }; }
 function ecArbOpen(app, pk, nid) { const a = ecArbOf(NODE[nid]), s = app.state;

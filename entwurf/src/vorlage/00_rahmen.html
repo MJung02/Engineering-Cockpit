@@ -15,9 +15,12 @@ section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[d
 .ec-body>*{min-width:0;max-width:100%}
 [role=tablist]{max-width:100%;box-sizing:border-box}
 @media (max-width: 999px){[role=separator][aria-orientation=vertical]{display:none!important}}
-/* Spirale: schmal (Handy) statt Grafik nur die senkrechte Zyklusliste */
+/* Spirale: breit Grafik links, „Was jetzt?“ rechts; schmal (Handy) zuerst „Was jetzt?“, dann die Grafik; Namen in der Grafik entfallen, wenn sie zu schmal ist (Legende darunter bleibt) */
 .ec-sp{container-type:inline-size;container-name:sp}
-@container sp (max-width: 599px){.ec-sp-graf{display:none!important}}
+.ec-sp-graf{container-type:inline-size;container-name:spg}
+@container sp (min-width: 760px){.ec-sp-gw{order:-1}}
+@container spg (max-width: 479px){.ec-sp-qt{display:none}}
+.ec-sp g[role=button]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 /* Rechte nach Rolle (Scrum): breit eine Tabelle, schmal (Handy) je Rolle eine Karte mit der Liste der Aktionen */
 .ec-rt{container-type:inline-size;container-name:rt}.ec-rt-karten{display:none}
 @container rt (max-width: 600px){.ec-rt-tab{display:none!important}.ec-rt-karten{display:flex!important}}

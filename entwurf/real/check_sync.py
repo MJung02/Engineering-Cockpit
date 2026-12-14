@@ -72,6 +72,9 @@ NUR_ANZEIGE = set("""
     upDur upMsD upMsE upMsN upPar upRk upRq upSel upTab upView v2Keys v2Msg v2Paste v2Raw vtBy vtSet wEd wKi wLastTask wMsg wSide waitAsk waitDraft
     waitEdit wcat weekMsg wkSel  wnOpen wordBusy wordKind wordMsg wordOpen wtag zt ztOpen
 """.split())
+# Spirale (15.12.2026): nur Anzeige – gewählte Runde und Schritt (spSel), Erklärung (spHelp, merkt sich der Browser), Dialog „Nächste Runde“ (spDlg), Eingaben (spIn), Meldung (spMsg).
+# Die Daten selbst (ziele, risiken, pos, done, review, von an den Runden-Knoten) liegen im Baum des Projekts und werden mit uprojs gespeichert.
+NUR_ANZEIGE |= set("spSel spHelp spDlg spIn spMsg".split())
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
 if neu:
     print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))
