@@ -94,6 +94,24 @@ try {
   chk('Hybrid Gantt mit Spirale in allen Phasen', !!hg && /Wasserfall/.test(hg.model) && hg.tree.every(n => n.arbeit === 'spirale' && n.children.some(k => k.spz === 1)));
   const m1 = go({ screen: 'projekt', proj: hy.key, ptab: 'uebersicht' }, 'hybrid/meta1').pj.meta, m2 = go({ screen: 'projekt', proj: hg.key, ptab: 'uebersicht' }, 'hybrid/meta2').pj.meta;
   chk('Anzeige Hybrid', /^Hybrid: V-Modell mit Kanban/.test(m1) && /^Hybrid: Gantt \(Wasserfall\) mit Spirale/.test(m2));
+  // Verifikationslinien im V-Modell (Hybrid mit V-Rahmen): anlegen, doppelt/falsche Seite/ineinander ablehnen, Status mit offenen Aufgaben, entfernen, Ansicht und Berichtsdaten ohne Absturz
+  try {
+    const pk = hy.key, LV = c.vLevels(pk), Lft = LV.filter(l => l.side === 'L'), Rgt = LV.filter(l => l.side === 'R'); chk('Verifikation: V-Ebenen links und rechts', Lft.length > 0 && Rgt.length > 0 && LV.some(l => l.side === 'B'));
+    const r0 = Rgt[0], l0 = Lft[Lft.length - 1], other = Lft[0]; c.setState({ verBy: {} });
+    const pre = c.verList(pk); chk('Verifikation: Voreinstellung aus den Gegenebenen', pre.length > 0 && pre.every(e => e.status === 'offen'));
+    chk('Verifikation: gleiche Seite abgelehnt', !c.verCheck(Lft[0].id, Lft[Lft.length - 1].id).ok || Lft.length === 1);
+    chk('Verifikation: Umsetzung abgelehnt', !c.verCheck(LV.find(l => l.side === 'B').id, r0.id).ok);
+    c.verPut(pk, []); const ok1 = c.verCheck(l0.id, r0.id); chk('Verifikation: links → rechts wird richtig herum gespeichert', ok1.ok && ok1.pruefung === r0.id && ok1.gegen === l0.id);
+    const add = c.verAdd(pk, ok1.pruefung, ok1.gegen); chk('Verifikation: anlegen', add.ok && c.verList(pk).length === 1 && c.verOf(r0.id).length === 1 && c.verOf(l0.id)[0].role === 'geprueft');
+    chk('Verifikation: doppelte Verbindung abgelehnt', !c.verCheck(r0.id, l0.id).ok && /doppelt/.test(c.verCheck(r0.id, l0.id).msg));
+    const kid = c.verTasks(r0.id); const tid = 'vt' + Date.now(); const tk = { id: tid, title: 'Offene Prüfaufgabe', proj: hy.name, due: '2026-12-01', bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: r0.id }; window.__ec.TASKS.push(tk); window.__ec.TASK[tid] = tk; window.__ec.NODE[r0.id].tasks = (window.__ec.NODE[r0.id].tasks || []).concat([tid]);
+    const bl = c.verSet(pk, r0.id, l0.id, { status: 'bestanden' }); chk('Verifikation: bestanden mit offener Aufgabe gesperrt', !bl.ok && bl.blocked && /^Erst die Aufgaben von „/.test(bl.msg));
+    const fr = c.verSet(pk, r0.id, l0.id, { status: 'bestanden' }, true); chk('Verifikation: Projektleitung darf mit force', fr.ok && c.verSummary(pk).ok === 1 && /^Verifikation: 1 von 1 bestanden/.test(c.verSummary(pk).text));
+    const nb = c.verSet(pk, r0.id, l0.id, { status: 'nicht_bestanden', notiz: 'Messfehler' }); chk('Verifikation: nicht bestanden', nb.ok && c.verOf(r0.id)[0].symbol === '✕');
+    let vw = go({ screen: 'projekt', proj: pk, ptab: 'planung', mview: Object.assign({}, c.state.mview, { [pk + 'p']: 'vmodel' }), verMode: pk, vbOpen: { [r0.id]: true } }, 'verifikation/vmodell'); chk('Verifikation: V-Ansicht mit Linie und Modus', vw.vlinks.length === 1 && vw.vmx.ver.on && /bestanden/.test(vw.vlinks[0].txt + vw.vlinks[0].aria));
+    const rm = c.verRemove(pk, r0.id, l0.id); chk('Verifikation: entfernen und Rückgängig', rm.ok && c.verList(pk).length === 0 && (rm.undo(), c.verList(pk).length === 1));
+    c.setState({ verMode: null }); console.log('Verifikation (Hybrid mit V-Rahmen):', LV.length, 'Ebenen,', pre.length, 'Voreinstellungen, Anlegen, Status, Sperre, Entfernen ohne Absturz');
+  } catch (e) { fails++; errs.add('Verifikation: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 } catch (e) { fails++; errs.add('Spirale/Hybrid: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 go({ panel: null, screen: 'start' }, 'start2');
 ['tag', 'aufgaben'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit2/' + t));

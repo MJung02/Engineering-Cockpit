@@ -148,7 +148,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   }
   function nodeItems(a, id) {
     const n = NODE[id]; if (!n) return []; const pk = a.projPk(id) || '', ok = planOk(a, pk), off = ok ? false : planWhy(pk), kind = kindOf(n), from = a.state.screen === 'pn' ? 'pn' : 'planung', own = !!a.nodeOwner(id);
-    const kids = !!(n.children && n.children.length), pt = n.type === 'gate', deps = a.depsOf(), preds = (deps[id] || []).filter(x => NODE[x]), st = a.nodeStatus(n), derived = st === 'erledigt' && !n.done;
+    const vl = a.verLevelOf(pk, id), vers = vl ? a.verOf(id) : [], kids = !!(n.children && n.children.length), pt = n.type === 'gate', deps = a.depsOf(), preds = (deps[id] || []).filter(x => NODE[x]), st = a.nodeStatus(n), derived = st === 'erledigt' && !n.done;
     const day = d => () => a.shiftNode(id, 'move', d), nameEl = () => document.querySelector('[data-nid="' + id + '"]') || document.querySelector('[data-ctx="n:' + id + '"]');
     const dsub = [{ l: '1 Tag früher', i: '◀', run: day(-1) }, { l: '1 Tag später', i: '▶', run: day(1) }, { l: '1 Woche früher', i: '⏪', run: day(-7) }, { l: '1 Woche später', i: '⏩', run: day(7) }];
     if (pt) dsub.push({ l: 'Datum wählen …', i: '📅', run: () => dateDlg('Termin von „' + shortT(n.name) + '“', n.end, v => a.setNodeDate(id, 'end', v)) });
@@ -163,13 +163,54 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
       { sep: true },
       { l: 'Abhängigkeit hinzufügen …', i: '🔗', off, run: () => linkMode(id) },
       { l: 'Abhängigkeiten entfernen', i: '⛓', off: off || (preds.length ? false : 'Es gibt keine Vorgänger, die du entfernen könntest.'), sub: preds.map(p => ({ l: 'von „' + shortT(NODE[p].name, 30) + '“', i: '✕', run: () => unlink(a, id, p) })) },
+      ].concat(vl && vl.side !== 'B' ? [
+      { l: 'Verifikation verbinden …', i: '✓', off, run: () => verStart(id) },
+      { l: 'Verifikation entfernen', i: '⛓', off: off || (vers.length ? false : 'Hier ist keine Verifikation verbunden.'), sub: vers.map(v => ({ l: (v.role === 'prueft' ? 'prüft „' : 'geprüft von „') + shortT(v.otherName, 26) + '“', i: '✕', run: () => verRemoveUi(a, v.pk, v.pruefung, v.gegen) })) }] : []).concat([
       { sep: true },
       { l: 'Unterelement anlegen', i: '＋', off: off || (addSub ? false : 'Ein Meilenstein-Termin hat keine Unterelemente.'), sub: addSub || [] },
+      { l: 'Aufgabe anlegen …', i: '☑', off: off || (pt && n.msPoint ? 'Einem Meilenstein-Termin ordnest du Aufgaben im Detail zu.' : false), run: () => nodeAddTask(a, n) },
       { l: 'Duplizieren', i: '⧉', off: off || (n.pd ? 'Dieses Element gehört zu einem Beispielprojekt und ist fest vorgegeben.' : false), run: () => nodeDup(a, n) },
-      { l: 'Löschen …', i: '🗑', danger: true, off: off || (own ? false : 'Dieses Element gehört zu einem Beispielprojekt und lässt sich hier nicht löschen.'), run: () => confirmDlg(kind + ' löschen?', kind + ' „' + n.name + '“ in den Papierkorb legen?' + (kids ? ' Die ' + n.children.length + ' Unterpunkte bleiben erhalten.' : ''), 'Ja, löschen', () => { a.trashNode(id); toast(kind + ' „' + n.name + '“ liegt im Papierkorb.', { l: '↶ Rückgängig', run: () => a.restoreNode(id) }); }) }];
+      { l: 'Löschen …', i: '🗑', danger: true, off: off || (own ? false : 'Dieses Element gehört zu einem Beispielprojekt und lässt sich hier nicht löschen.'), run: () => confirmDlg(kind + ' löschen?', kind + ' „' + n.name + '“ in den Papierkorb legen?' + (kids ? ' Die ' + n.children.length + ' Unterpunkte bleiben erhalten.' : ''), 'Ja, löschen', () => { a.trashNode(id); toast(kind + ' „' + n.name + '“ liegt im Papierkorb.', { l: '↶ Rückgängig', run: () => a.restoreNode(id) }); }) }]);
     return items;
   }
   function unlink(a, succ, pred) { const pk = a.projPk(succ), m = a.unlinkDo(succ, pred); say(a, m, () => a.planStep(pk, true)); }
+
+  // ---------- Verifikationslinien (V-Modell) ----------
+  // Die Daten und Regeln stehen in den Methoden ver… der App (10_klasse-und-methoden.js); hier Menü, Dialoge und Hinweise.
+  const VER_LB = { offen: ['○', 'offen'], bestanden: ['✓', 'bestanden'], nicht_bestanden: ['✕', 'nicht bestanden'] };
+  const verCol = () => (col().dark ? '#B794F4' : '#7B3FC1');
+  function verDone(a, res) { const r = a.verAdd(res.pk, res.pruefung, res.gegen); if (!r.ok) { a.setState({ pnMsg: r.msg, mvMsg: r.msg }); return toast(r.msg); } say(a, r.msg, r.undo); }
+  function verSetStatus(a, pk, pr, ge, st) {
+    const r = a.verSet(pk, pr, ge, { status: st }); if (r.ok) return say(a, r.msg, r.undo);
+    if (r.blocked && r.pl) return confirmDlg('Trotzdem als bestanden setzen?', r.msg + ' Als Projektleitung darfst du das trotzdem. Der Verlauf vermerkt es.', 'Ja, trotzdem bestanden', () => { const r2 = a.verSet(pk, pr, ge, { status: st }, true); if (r2.ok) say(a, r2.msg, r2.undo); });
+    a.setState({ pnMsg: r.msg, mvMsg: r.msg }); toast(r.msg);
+  }
+  function verNoteDlg(a, pk, pr, ge) {
+    const e = a.verList(pk).find(z => z.pruefung === pr && z.gegen === ge); if (!e) return; const c = col(); let inp;
+    modal('Notiz zur Verifikation', b => { b.appendChild(mk('div', 'font-size:13px;color:' + c.muted + ';overflow-wrap:anywhere', '„' + NODE[pr].name + '“ prüft „' + NODE[ge].name + '“')); inp = mk('textarea', inputCss(c) + ';min-height:90px;resize:vertical', null, { 'aria-label': 'Notiz' }); inp.value = e.notiz || ''; b.appendChild(inp); },
+      [{ l: 'Abbrechen' }, { l: 'Speichern', primary: true, run: () => { const r = a.verSet(pk, pr, ge, { notiz: inp.value.trim() }); if (r.ok) say(a, r.msg, r.undo); else toast(r.msg); } }], { focus: 'textarea' });
+  }
+  function verRemoveUi(a, pk, pr, ge) { const r = a.verRemove(pk, pr, ge); if (r.ok) say(a, r.msg, r.undo); else toast(r.msg); }
+  function verMenu(a, pk, pr, ge, x, y, key) {
+    const e = a.verList(pk).find(z => z.pruefung === pr && z.gegen === ge); if (!e || !NODE[pr] || !NODE[ge]) return; const ok = planOk(a, pk), off = ok ? false : planWhy(pk), L = VER_LB[e.status] || VER_LB.offen, d = e.datum ? ' seit ' + dm(e.datum) : '';
+    const st = (k, ic) => ({ l: (e.status === k ? '● ' : '') + VER_LB[k][1].charAt(0).toUpperCase() + VER_LB[k][1].slice(1), i: ic, off, run: () => { if (e.status !== k) verSetStatus(a, pk, pr, ge, k); } });
+    menuOpen([{ head: 'Verifikation · ' + L[1] + d }, { l: '„' + shortT(NODE[pr].name, 24) + '“ prüft „' + shortT(NODE[ge].name, 24) + '“', i: '↦', run: () => a.openNode(pr, a.state.screen === 'pn' ? 'pn' : 'planung') }, { sep: true },
+      st('bestanden', '✓'), st('nicht_bestanden', '✕'), st('offen', '○'), { sep: true },
+      { l: e.notiz ? 'Notiz: „' + shortT(e.notiz, 26) + '“ ändern …' : 'Notiz hinzufügen …', i: '✎', off, run: () => verNoteDlg(a, pk, pr, ge) },
+      { l: 'Verbindung entfernen', i: '🗑', danger: true, off, run: () => verRemoveUi(a, pk, pr, ge) }], { x, y, key, label: 'Menü für Verifikationslinie' });
+  }
+  function verStart(id) { const a = app(); if (a) linkMode(id, 'ver'); }
+  window.ecVer = { menuAt: (pk, pr, ge, ev) => { const el = ev && ev.currentTarget, kb = !ev || (ev.clientX === 0 && ev.clientY === 0), r = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null; verMenu(app(), pk, pr, ge, kb && r ? r.left + 8 : (ev ? ev.clientX : 20), kb && r ? r.bottom : (ev ? ev.clientY : 80), !!kb); },
+    setStatus: (pk, pr, ge, st) => verSetStatus(app(), pk, pr, ge, st), note: (pk, pr, ge) => verNoteDlg(app(), pk, pr, ge), remove: (pk, pr, ge) => verRemoveUi(app(), pk, pr, ge), start: verStart,
+    // „Modus Verifikation verbinden“ der V-Ansicht
+    toggle: () => { const a = app(); if (!a) return; const on = !a.state.verMode; a.setState({ verMode: on ? a.state.proj : null, pnMsg: on ? 'Verifikation verbinden: Zieh vom Punkt an einem Meilenstein auf einen Meilenstein der anderen Seite des V. Rechts steht die Prüfung, links die Spezifikation.' : '' }); } };
+  // Untermeilenstein und Aufgabe direkt am Meilenstein anlegen (V-Ansicht und Menü)
+  function nodeAddTask(a, n) {
+    const pk = a.projPk(n.id); textDlg('Aufgabe in „' + shortT(n.name) + '“ anlegen', 'Titel der Aufgabe', '', 'Anlegen', v => {
+      const id = a.quickTask({ title: v, proj: a.pnm(pk), due: n.end, ms: n.id, owner: 'Du' }); n.tasks = (n.tasks || []).concat([id]); bump(a); say(a, 'Aufgabe „' + v + '“ in „' + n.name + '“ angelegt. Eine Checkliste legst du in der Aufgabe an.', () => { a.trashTask(id); n.tasks = (n.tasks || []).filter(z => z !== id); bump(a); }); });
+  }
+  window.ecNodeAdd = { sub: id => { const a = app(), n = NODE[id]; if (!a || !n) return; if (!planOk(a, a.projPk(id) || '')) return toast(planWhy(a.projPk(id) || '')); textDlg('Untermeilenstein unter „' + shortT(n.name) + '“ anlegen', 'Name', 'Neuer Untermeilenstein', 'Anlegen', v => nodeAdd(a, n, 'msr', v)); },
+    task: id => { const a = app(), n = NODE[id]; if (!a || !n) return; if (!planOk(a, a.projPk(id) || '')) return toast(planWhy(a.projPk(id) || '')); nodeAddTask(a, n); } };
 
   // ---------- Verknüpfen: Ziel anklicken (Rechtsklick-Menü) ----------
   let LM = null, HLs = [], TT = null;
@@ -183,12 +224,13 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     // Mit dem Finger liegt der Hinweis über dem Finger (sonst verdeckt ihn die Hand), mit Maus darunter
     TT.style.top = (DR.touch ? Math.max(8, y - r.height - 44) : Math.max(8, Math.min(y + 18, innerHeight - r.height - 8))) + 'px';
   }
-  const verdict = (a, from, to) => { const r = a.linkCheck(from, to); return r.ok ? { ok: true, msg: 'Loslassen: „' + shortT(NODE[to].name, 30) + '“ beginnt nach „' + shortT(NODE[from].name, 30) + '“ (Ende → Anfang).' } : r; };
+  const verdict = (a, from, to, kind) => { if (kind === 'ver') return a.verCheck(from, to); const r = a.linkCheck(from, to); return r.ok ? { ok: true, msg: 'Loslassen: „' + shortT(NODE[to].name, 30) + '“ beginnt nach „' + shortT(NODE[from].name, 30) + '“ (Ende → Anfang).' } : r; };
   function linkDone(a, from, to) { const pk = a.projPk(to), m = a.linkDo(from, to); say(a, m, () => a.planStep(pk, true)); }
-  function linkMode(from) {
-    const a = app(), F = NODE[from]; if (!a || !F) return; linkEnd(); const t = toast('Vorgänger: „' + F.name + '“. Jetzt den Nachfolger anklicken (Balken oder Zeile). Esc bricht ab.', { l: 'Abbrechen', run: () => linkEnd() }, true);
-    const mv = e => { const el = e.target && e.target.closest ? e.target.closest('[data-nid],[data-ctx^="n:"]') : null; if (!el) return hlClear(); const to = nidOf(el); if (!to || to === from) return hlClear(); hlSet(el, verdict(a, from, to), e.clientX, e.clientY); };
-    const ck = e => { if (TO && TO.contains(e.target)) return; const to = nidOf(e.target); if (!to) { linkEnd(); return; } e.preventDefault(); e.stopPropagation(); const res = a.linkCheck(from, to); if (to === from) { return; } linkEnd(); if (!res.ok) { a.setState({ pnMsg: res.msg, mvMsg: res.msg }); toast(res.msg); } else linkDone(a, from, to); };
+  function linkMode(from, kind) {
+    const a = app(), F = NODE[from]; if (!a || !F) return; linkEnd(); const VR = kind === 'ver', inV = el => !!(el && el.closest && el.closest('[data-vmodell]'));
+    const t = toast(VR ? 'Verifikation: „' + F.name + '“ ist gewählt. Jetzt den Meilenstein auf der anderen Seite des V anklicken. Esc bricht ab.' : 'Vorgänger: „' + F.name + '“. Jetzt den Nachfolger anklicken (Balken oder Zeile). Esc bricht ab.', { l: 'Abbrechen', run: () => linkEnd() }, true);
+    const mv = e => { const el = e.target && e.target.closest ? e.target.closest('[data-nid],[data-ctx^="n:"]') : null; if (!el) return hlClear(); const to = nidOf(el); if (!to || to === from || (VR && !inV(el))) return hlClear(); hlSet(el, verdict(a, from, to, kind), e.clientX, e.clientY); };
+    const ck = e => { if (TO && TO.contains(e.target)) return; const to = nidOf(e.target); if (!to || (VR && !inV(e.target))) { linkEnd(); return; } e.preventDefault(); e.stopPropagation(); const res = VR ? a.verCheck(from, to) : a.linkCheck(from, to); if (to === from) { return; } linkEnd(); if (!res.ok) { a.setState({ pnMsg: res.msg, mvMsg: res.msg }); toast(res.msg); } else if (VR) verDone(a, res); else linkDone(a, from, to); };
     const kd = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); linkEnd(); } };
     LM = { t, mv, ck, kd }; document.addEventListener('pointermove', mv); document.addEventListener('click', ck, true); document.addEventListener('keydown', kd, true);
   }
@@ -197,7 +239,9 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   // ---------- Verbinderpunkt (Ziehgriff) ----------
   // Maus/Stift: erscheint beim Darüberfahren. Finger: erscheint, wenn ein Balken oder Meilenstein angetippt (ausgewählt/fokussiert) ist.
   // Touch: 28 px sichtbar, 44 px Trefferfläche, touch-action:none nur am Griff (der Rest der Seite scrollt normal).
-  const H = { el: null, node: null, hide: 0, touch: false }, DR = { on: false, touch: false };
+  const H = { el: null, node: null, hide: 0, touch: false, side: 'r' }, DR = { on: false, touch: false };
+  // Verifikationsmodus: In der V-Ansicht zieht der Griff Verifikationslinien (violett) statt Abhängigkeiten. Rechte Meilensteine haben den Griff links (zur Mitte des V).
+  const verOn = a => !!(a && a.state.verMode), inVm = el => !!(el && el.closest && el.closest('[data-vmodell]')), verSideL = (a, el) => verOn(a) && inVm(el) && el.getAttribute('data-vside') === 'R';
   function hdlInit() {
     if (H.el) return; const c = col();
     H.el = mk('div', 'position:fixed;z-index:100000;display:none;width:28px;height:28px;margin:0;padding:0;border-radius:50%;cursor:crosshair;touch-action:none;align-items:center;justify-content:center;background:transparent', null, { role: 'button', 'aria-label': 'Abhängigkeit ziehen: Linie auf einen anderen Balken oder Meilenstein ziehen (Ende → Anfang)', title: 'Auf einen anderen Balken ziehen: er beginnt dann nach diesem (Ende → Anfang)' }); H.el.className = 'ec-hdl';
@@ -207,29 +251,30 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     H.el.addEventListener('pointerdown', e => { if (!H.node || e.button > 0) return; e.preventDefault(); e.stopPropagation(); LPc(); dragStart(e); });
   }
   function hdlShow(el, touch, vis) {
-    const a = app(); if (!a || LM || DR.on) return; const id = el.getAttribute('data-nid'); if (!id || !NODE[id]) return hdlHide(); const pk = a.projPk(id) || ''; if (!planOk(a, pk)) return hdlHide();
-    hdlInit(); clearTimeout(H.hide); H.node = el; H.touch = !!touch; const c = col(); H.el.firstChild.style.borderColor = c.acc; H.el.firstChild.style.background = touch ? c.acc : c.surface; H.el.classList.toggle('ec-hdl-t', !!touch);
+    const a = app(); if (!a || LM || DR.on) return; const id = el.getAttribute('data-nid'); if (!id || !NODE[id]) return hdlHide(); const pk = a.projPk(id) || ''; if (!planOk(a, pk)) return hdlHide(); const VM = verOn(a); if (VM && !inVm(el)) return hdlHide();
+    hdlInit(); clearTimeout(H.hide); H.node = el; H.touch = !!touch; const c = col(); const hc = VM ? verCol() : c.acc; H.el.firstChild.style.borderColor = hc; H.el.firstChild.style.background = touch ? hc : c.surface; H.side = verSideL(a, el) ? 'l' : 'r'; H.el.classList.toggle('ec-hdl-t', !!touch);
     const r = vis || el.getBoundingClientRect(), vw = document.documentElement.clientWidth; if (!r.width && !r.height) return hdlHide();
     const S = touch ? 44 : 28; H.el.style.width = S + 'px'; H.el.style.height = S + 'px'; H.el.style.display = 'flex';
     let x = Math.min(r.right + (touch ? 4 : 2), vw - S - 2); if (touch && r.right + 4 + S > vw - 2 && r.left - 4 - S >= 2) x = r.left - 4 - S; // kein Platz rechts: links vom Element
+    if (H.side === 'l') x = Math.max(2, r.left - (touch ? 4 : 2) - S);
     H.el.style.left = Math.max(2, x) + 'px'; H.el.style.top = Math.max(2, Math.min(r.top + r.height / 2 - S / 2, innerHeight - S - 2)) + 'px';
-    H.el.setAttribute('aria-label', 'Abhängigkeit ziehen: Ende von „' + NODE[id].name + '“ auf einen anderen Eintrag ziehen');
+    H.el.setAttribute('aria-label', VM ? 'Verifikation ziehen: „' + NODE[id].name + '“ auf einen Meilenstein auf der anderen Seite des V ziehen' : 'Abhängigkeit ziehen: Ende von „' + NODE[id].name + '“ auf einen anderen Eintrag ziehen'); H.el.title = VM ? 'Auf einen Meilenstein der anderen V-Seite ziehen: Verifikationslinie (Prüfung prüft Spezifikation)' : 'Auf einen anderen Balken ziehen: er beginnt dann nach diesem (Ende → Anfang)';
   }
   function hdlHide() { clearTimeout(H.hide); if (H.el) H.el.style.display = 'none'; H.node = null; H.touch = false; }
   function hdlLater() { clearTimeout(H.hide); H.hide = setTimeout(() => { if (!DR.on) hdlHide(); }, 220); }
   // scrollbare Vorfahren des Balkens (innerster zuerst) plus die Seite selbst
   function scrollers(el) { const L = []; for (let p = el && el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) { const cs = getComputedStyle(p); if ((/(auto|scroll)/.test(cs.overflowX) && p.scrollWidth > p.clientWidth + 1) || (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight + 1)) L.push(p); } L.push(document.scrollingElement || document.documentElement); return L; }
   function dragStart(e) {
-    const a = app(), from = H.node.getAttribute('data-nid'), nd = H.node, touch = e.pointerType === 'touch', r = H.el.getBoundingClientRect(), nr0 = nd.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, ox = x0 - nr0.right, oy = y0 - (nr0.top + nr0.height / 2); if (!a || !NODE[from]) return;
-    const c = col(), ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100002;pointer-events:none;overflow:visible';
-    const ln = document.createElementNS(ns, 'line'); ln.setAttribute('x1', x0); ln.setAttribute('y1', y0); ln.setAttribute('x2', x0); ln.setAttribute('y2', y0); ln.setAttribute('stroke', c.acc); ln.setAttribute('stroke-width', '2.5'); ln.setAttribute('stroke-dasharray', '7 5'); ln.setAttribute('stroke-linecap', 'round'); svg.appendChild(ln);
-    const dot = document.createElementNS(ns, 'circle'); dot.setAttribute('r', touch ? '8' : '5'); dot.setAttribute('fill', c.acc); dot.setAttribute('cx', x0); dot.setAttribute('cy', y0); svg.appendChild(dot); document.body.appendChild(svg);
+    const a = app(), from = H.node.getAttribute('data-nid'), nd = H.node, touch = e.pointerType === 'touch', r = H.el.getBoundingClientRect(), nr0 = nd.getBoundingClientRect(), kind = verOn(a) && inVm(nd) ? 'ver' : 'dep', sideL = H.side === 'l', x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, ox = x0 - (sideL ? nr0.left : nr0.right), oy = y0 - (nr0.top + nr0.height / 2); if (!a || !NODE[from]) return;
+    const c = col(), lc = kind === 'ver' ? verCol() : c.acc, ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'); svg.setAttribute('aria-hidden', 'true'); svg.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:100002;pointer-events:none;overflow:visible';
+    const ln = document.createElementNS(ns, 'line'); ln.setAttribute('x1', x0); ln.setAttribute('y1', y0); ln.setAttribute('x2', x0); ln.setAttribute('y2', y0); ln.setAttribute('stroke', lc); ln.setAttribute('stroke-width', '2.5'); ln.setAttribute('stroke-dasharray', '7 5'); ln.setAttribute('stroke-linecap', 'round'); svg.appendChild(ln);
+    const dot = document.createElementNS(ns, 'circle'); dot.setAttribute('r', touch ? '8' : '5'); dot.setAttribute('fill', lc); dot.setAttribute('cx', x0); dot.setAttribute('cy', y0); svg.appendChild(dot); document.body.appendChild(svg);
     DR.on = true; DR.touch = touch; DR.moved = false; const hd = H.el; try { hd.setPointerCapture(e.pointerId); } catch (er) { /* ohne */ } document.body.style.userSelect = 'none'; hd.style.opacity = '.35';
     let px = x0, py = y0, raf = 0; const sc = scrollers(nd);
-    const at = (x, y) => { const L = document.elementsFromPoint(x, y); for (const z of L) { const t = z.closest ? z.closest('[data-nid]') : null; if (t && t !== nd && t.getAttribute('data-nid') !== from) return t; } return null; };
+    const at = (x, y) => { const L = document.elementsFromPoint(x, y); for (const z of L) { const t = z.closest ? z.closest('[data-nid]') : null; if (t && t !== nd && t.getAttribute('data-nid') !== from && (kind !== 'ver' || inVm(t))) return t; } return null; };
     // Linie und Hervorhebung für die aktuelle Zeigerstelle (px, py) neu berechnen; der Start folgt dem Balken, wenn gescrollt wird
-    const paint = () => { if (nd.isConnected) { const nr = nd.getBoundingClientRect(); ln.setAttribute('x1', nr.right + ox); ln.setAttribute('y1', nr.top + nr.height / 2 + oy); }
-      ln.setAttribute('x2', px); ln.setAttribute('y2', py); dot.setAttribute('cx', px); dot.setAttribute('cy', py); const t = at(px, py); if (!t) return hlClear(); const to = t.getAttribute('data-nid'); hlSet(t, verdict(a, from, to), px, py); };
+    const paint = () => { if (nd.isConnected) { const nr = nd.getBoundingClientRect(); ln.setAttribute('x1', (sideL ? nr.left : nr.right) + ox); ln.setAttribute('y1', nr.top + nr.height / 2 + oy); }
+      ln.setAttribute('x2', px); ln.setAttribute('y2', py); dot.setAttribute('cx', px); dot.setAttribute('cy', py); const t = at(px, py); if (!t) return hlClear(); const to = t.getAttribute('data-nid'); hlSet(t, verdict(a, from, to, kind), px, py); };
     const mv = ev => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 6) DR.moved = true; px = ev.clientX; py = ev.clientY; paint(); };
     // Auto-Scroll: nähert sich der Zeiger dem Rand eines scrollbaren Containers (Gantt/Zeitachse) oder der Seite, scrollt dieser langsam mit (Maus und Finger)
     const EDGE = 56, MAXV = 5; // höchstens 5 px je Bild (ca. 300 px/s), nahe am Rand langsamer
@@ -242,7 +287,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     raf = requestAnimationFrame(step);
     const end = (ev, ok, keep) => { cancelAnimationFrame(raf); raf = 0; hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', cn); document.removeEventListener('keydown', kd, true); try { hd.releasePointerCapture(e.pointerId); } catch (er) { /* ohne */ }
       svg.remove(); hlClear(); DR.on = false; DR.touch = false; hd.style.opacity = ''; document.body.style.userSelect = ''; if (!keep) selClear(); setTimeout(() => { DR.moved = false; }, 400); return ok; };
-    const up = ev => { px = ev.clientX; py = ev.clientY; const t = at(px, py), tap = !DR.moved; end(ev, true, touch && tap); if (touch && tap) { toast('Zieh den Punkt auf einen anderen Balken oder Meilenstein. Er beginnt dann nach diesem.'); return; } if (!t) { if (touch) toast('Verknüpfen abgebrochen: Du hast nicht auf einem Balken oder Meilenstein losgelassen.'); return; } const to = t.getAttribute('data-nid'), res = a.linkCheck(from, to); if (!res.ok) { a.setState({ pnMsg: res.msg, mvMsg: res.msg }); toast(res.msg); } else linkDone(a, from, to); };
+    const up = ev => { px = ev.clientX; py = ev.clientY; const t = at(px, py), tap = !DR.moved; end(ev, true, touch && tap); if (touch && tap) { toast(kind === 'ver' ? 'Zieh den Punkt auf einen Meilenstein der anderen Seite des V. Dann prüft die rechte Seite die linke.' : 'Zieh den Punkt auf einen anderen Balken oder Meilenstein. Er beginnt dann nach diesem.'); return; } if (!t) { if (touch) toast('Verknüpfen abgebrochen: Du hast nicht auf einem Balken oder Meilenstein losgelassen.'); return; } const to = t.getAttribute('data-nid'), res = kind === 'ver' ? a.verCheck(from, to) : a.linkCheck(from, to); if (!res.ok) { a.setState({ pnMsg: res.msg, mvMsg: res.msg }); toast(res.msg); } else if (kind === 'ver') verDone(a, res); else linkDone(a, from, to); };
     const cn = ev => { end(ev, false); if (touch) toast('Verknüpfen abgebrochen.'); }, kd = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(ev, false); toast('Verknüpfen abgebrochen.'); } };
     hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', cn); document.addEventListener('keydown', kd, true);
   }
@@ -262,7 +307,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     const el = document.querySelector('[data-nid="' + SEL + '"]'); if (!el || !el.offsetParent) { if (++selMiss > 4) selClear(); else hdlHide(); return; } selMiss = 0;
     const v = visRect(el); if (!v) return hdlHide(); const top = document.elementFromPoint(v.left + v.width / 2, v.top + v.height / 2);
     if (!top || !((H.el && H.el.contains(top)) || idOfEl(nodeEl(top)) === SEL)) return hdlHide();
-    const hr = H.el && H.el.style.display === 'flex' && H.touch && H.node === el ? H.el.getBoundingClientRect() : null, S = 44, want = Math.min(v.right + 4, document.documentElement.clientWidth - S - 2);
+    const hr = H.el && H.el.style.display === 'flex' && H.touch && H.node === el ? H.el.getBoundingClientRect() : null, S = 44, want = verSideL(app(), el) ? Math.max(2, v.left - 4 - S) : Math.min(v.right + 4, document.documentElement.clientWidth - S - 2);
     if (hr && Math.abs(hr.top - (v.top + v.height / 2 - S / 2)) < 1 && (Math.abs(hr.left - want) < 1 || Math.abs(hr.left - (v.left - 4 - S)) < 1)) return; hdlShow(el, true, v);
   }
   const syncSoon = () => { if (!SEL || selRaf) return; selRaf = requestAnimationFrame(() => { selRaf = 0; hdlSync(); }); };

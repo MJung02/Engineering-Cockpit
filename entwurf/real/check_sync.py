@@ -3,6 +3,7 @@
 Aufruf: python entwurf/real/check_sync.py   (Exit 1, wenn ein neues Feld weder noch ist)
 Neues Feld mit echten Daten -> in sync.js eintragen (SHARED_MAPS / SHARED_LISTS / PREFS).
 Neues Feld, das nur die Anzeige steuert (offen/zu, Meldung, Auswahl) -> unten in NUR_ANZEIGE eintragen.
+Verifikationslinien im V-Modell (verBy, je Projekt eine Liste von Paaren pruefung/gegen/status/datum/notiz) stehen in SHARED_MAPS; verMode (Modus an) und vbOpen (Ebene aufgeklappt) sind nur Anzeige.
 Felder INNERHALB eines Projektobjekts (uprojs) sind mit uprojs gespeichert. Beispiel „art“ (Firma oder privat, 14.12.2026): Der Server legt es beim
 ersten Speichern fest und ignoriert spätere Änderungen aus der Synchronisierung; Umwandeln geht nur über /api/v1/projekte/<pk>/in-firma-umwandeln.
 Die Wahl im Assistenten steckt in newP.art (Anzeige), die Anzeige in den Einstellungen in artSt (reset.js, nicht gespeichert).
@@ -54,7 +55,7 @@ for m in re.finditer(r"setState\(\{", s):
 
 # Felder, die nur die Anzeige steuern oder zu Beispielprojekten gehören (Stand 19.11.2026)
 NUR_ANZEIGE = set("""
-    kiBusy kiErr rkSug rkErr scMsg scPick scNew scLen scZiel scDaily scEnd scDod scDodNew scDor scDorNew vtSel upArb arbKorr arbKorrTxt msel scOpen scTk scAk gLink pnZoom vmxOpen scTie vxMsg vxTie wfMsg wfTie wfErg lsTie kbTie vtF vtMsg olRev apiKeys apiName apiRecht apiNeu apiMsg apiCopied
+    kiBusy kiErr rkSug rkErr scMsg scPick scNew scLen scZiel scDaily scEnd scDod scDodNew scDor scDorNew vtSel verMode vbOpen upArb arbKorr arbKorrTxt msel scOpen scTk scAk gLink pnZoom vmxOpen scTie vxMsg vxTie wfMsg wfTie wfErg lsTie kbTie vtF vtMsg olRev apiKeys apiName apiRecht apiNeu apiMsg apiCopied
     ktoPw ktoLinks prfSkNew artSt
     aAnswered aForm aMsg aSent aStep aTeams aThemeSel absFrom absKind absLast absMsg absTo accept adMsg adview akAmt akBeleg akD akH akKind akMsg
     akSup akSupQ akTyp akView akWho akv akvDraft akvEd akvMsg  akvView ampel anfOpen arbCfg arbTab asRole audF blMsg blOn blane boardMsg
