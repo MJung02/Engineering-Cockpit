@@ -222,6 +222,9 @@
       if (abg !== null) { clearHash(); show('login', st); ssoHinweis(); $('lg-msg').className = abg === 'ungespeichert' ? '' : 'ok'; $('lg-msg').textContent = abg === 'ungespeichert' ? 'Du bist abgemeldet. Die letzten Änderungen konnten vorher nicht mehr gespeichert werden – bitte nach dem Anmelden kurz prüfen.' : 'Du bist abgemeldet.'; return; }
       if (ssoErr !== null) { clearHash(); show('login', st); $('lg-msg').textContent = ssoErr; return; }
       return ecSync.req('GET', 'auth/ich').then(function (r) {
+        // Bestehendes Konto, Einladungslink, Anmeldung über Google/Microsoft/Facebook: der Server reicht den Code in der Adresse zurück (#sso-ok&einladung=…).
+        // Dann genau wie nach der Passwort-Anmeldung: Angaben zeigen, Beitritt bestätigen lassen, Einladung annehmen.
+        if (ssoOk === '' && inviteFromUrl()) return startWithInvite(r.benutzer, inviteFromUrl());
         if (ssoOk !== null) { clearHash(); var pr = ssoOk ? ssoOk.split(':') : null; return start(r.benutzer, null, pr ? { projekt: { key: pr[0], rolle: pr.slice(1).join(':') || 'Bearbeiter' } } : null); }
         startWithInvite(r.benutzer, inviteFromUrl());
       }, function () { var wReg = hashVal('registrieren') !== null; if (wReg) clearHash(); show(st.ersterStart || inviteFromUrl() || wReg ? 'reg' : 'login', st); });

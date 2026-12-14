@@ -155,13 +155,61 @@ def projekt_firma_setzen(cur, projekt, firma_id):
 
 
 def projekt_firma_nachtragen():
-    """Altbestand: Projekte von Firmenpersonen bekommen ihre Firma (läuft bei jedem Start, ergänzt nur Fehlendes)."""
+    """Altbestand: Projekte von Firmenpersonen bekommen ihre Firma (läuft bei jedem Start, ergänzt nur Fehlendes).
+    Ein bewusst privates Projekt (art 'privat' im Projektobjekt) bleibt privat: es wird nie zur Firma gemacht."""
     with db.tx() as cur:
-        cur.execute("""INSERT INTO projekt_firma (projekt, firma_id)
-                       SELECT o.id, b.firma_id FROM objekte o JOIN benutzer b ON b.id = COALESCE(o.ersteller, o.besitzer)
-                       WHERE o.typ = 'proj' AND o.bereich = '' AND b.firma_id IS NOT NULL
-                       ON CONFLICT (projekt) DO NOTHING""")
-        return cur.rowcount
+        zeilen = cur.execute("""SELECT o.id, b.firma_id, o.daten FROM objekte o JOIN benutzer b ON b.id = COALESCE(o.ersteller, o.besitzer)
+                                WHERE o.typ = 'proj' AND o.bereich = '' AND b.firma_id IS NOT NULL
+                                  AND NOT EXISTS (SELECT 1 FROM projekt_firma f WHERE f.projekt = o.id)""").fetchall()
+        n = 0
+        for pk, fid, txt in zeilen:
+            try:
+                daten = json.loads(txt) if txt else None
+            except ValueError:
+                daten = None
+            if art_aus_daten(daten) == 'privat':
+                continue
+            cur.execute('INSERT INTO projekt_firma (projekt, firma_id) VALUES (?, ?) ON CONFLICT (projekt) DO NOTHING', pk, fid)
+            n += cur.rowcount
+        return n
+
+
+# ---------- Projektart: Firmenprojekt oder privates Projekt ----------
+
+def art_aus_daten(daten):
+    """'privat', 'firma' oder None (Altbestand ohne Angabe) aus dem Projektobjekt."""
+    a = daten.get('art') if isinstance(daten, dict) else None
+    return a if a in ('privat', 'firma') else None
+
+
+def projekt_art_neu(user, daten):
+    """Art beim ERSTEN Anlegen: Personen ohne Firma legen immer private Projekte an. Mit Firma gilt die Wahl 'privat', sonst Firmenprojekt (Standard)."""
+    if not user.get('firma_id') or art_aus_daten(daten) == 'privat':
+        return 'privat'
+    return 'firma'
+
+
+def projekt_art(cur, projekt):
+    """Art eines bestehenden Projekts: 'firma', wenn es in projekt_firma steht, sonst 'privat'. Die Tabelle ist maßgeblich."""
+    return 'firma' if projekt_firma(cur, projekt) else 'privat'
+
+
+def projekt_in_firma_umwandeln(cur, user, projekt):
+    """Projektleitung macht ein privates Projekt zum Firmenprojekt ihrer eigenen Firma. Nur von Privat zu Firma, nie zurück (Firmendaten bleiben der Firma).
+    Gibt (None, Hinweis) bei Erfolg zurück, sonst (Statuscode, Grund)."""
+    if not user.get('firma_id'):
+        return 403, 'Du gehörst zu keiner Firma. Nur Mitglieder einer Firma können ein Projekt in ein Firmenprojekt umwandeln.'
+    daten = _json_objekt(cur, 'proj', projekt)
+    if daten is None:
+        return 404, 'Dieses Projekt gibt es nicht.'
+    if rolle_im_projekt(cur, projekt, user['id']) != 'Owner':
+        return 403, 'Das darf nur die Projektleitung.'
+    if projekt_firma(cur, projekt):
+        return 409, 'Dieses Projekt gehört schon zu einer Firma. Ein Firmenprojekt wird nie wieder privat, damit Firmendaten der Firma bleiben.'
+    projekt_firma_setzen(cur, projekt, user['firma_id'])
+    daten['art'] = 'firma'
+    _json_schreiben(cur, 'proj', projekt, daten)
+    return None, 'Das Projekt gehört jetzt zur Firma.'
 
 
 def ist_firmen_admin(user, firma_id):
@@ -564,6 +612,11 @@ def push(user, changes):
                         ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
                         continue
                 zusammen += z
+                # Projektart (Firma oder privat): der Server entscheidet beim ersten Anlegen; später ändert sich das Feld nie über die Synchronisierung
+                art = None
+                if typ == 'proj' and not gel and isinstance(daten, dict):
+                    art = projekt_art_neu(user, daten) if neues_projekt else projekt_art(cur, oid)
+                    daten['art'] = art
                 # Aufgaben-Kennung („RP-101“) vergibt der Server: eindeutig je Projekt, danach unveränderlich (Grundlage für Git)
                 pk_eff = projekt or (row[4] if row else None)
                 if typ == 'task' and pk_eff and not gel:
@@ -594,7 +647,8 @@ def push(user, changes):
                     hk.pruefen(cur, user, typ, oid, pk_eff, daten, alt, not hat_alt)
                 if neues_projekt:
                     mitglied_dazu(cur, oid, user['id'], 'Owner'); meine.add(oid)
-                    projekt_firma_setzen(cur, oid, user.get('firma_id'))
+                    if art == 'firma':
+                        projekt_firma_setzen(cur, oid, user.get('firma_id'))
                 if typ == 'pmem' and not gel:
                     _pmem_abgleichen(cur, oid, daten, user); meine = projekte_von(cur, user['id'])
                 n += 1

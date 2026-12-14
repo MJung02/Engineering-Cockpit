@@ -14,6 +14,9 @@ Bisher galten sie nur im Browser; über die API ließen sie sich umgehen. Hier p
                     Lehrbuch (PO: ordnen, Akzeptanzkriterien, Produktziel, Abnahme, Rollen; Team: schätzen, Tasks; Planning PO + Team;
                     Sprint beenden PO + SM). Sie gilt, sobald ein Product Owner eingetragen ist und die Tabelle gespeichert ist
                     oder die Methodentreue über 75 % liegt. Die Projektleitung darf immer alles.
+  Scrum im Hybrid   Hat ein Plan-Element die Arbeitsweise scrum (Rahmen Gantt oder V-Modell), gelten für seine Aufgaben (und die der
+                    Unterelemente ohne eigene Arbeitsweise) dessen eigene Rollen, Sprints, Methodentreue und Rechtetabelle; ohne eigene Tabelle
+                    die des Projekts, sonst Lehrbuch. Das Element zu ändern (Rollen, Tabelle, Ziel, Sprints) prüft der Server wie beim Projekt.
 
 pruefen() gibt None (erlaubt) oder einen verständlichen Grund zurück.
 """
@@ -183,51 +186,148 @@ class ScrumRollen:
         return '%s dürfen: %s.' % (SCRUM_GRUND[aktion], ', '.join(wer))
 
 
+def _rechte_ok(rechte):
+    """Wie ecScRechteOK im Browser: eine vorhandene, gültige Tabelle (None und Unsinn zählen als „keine“)."""
+    return isinstance(rechte, dict) and scrum_rechte_fehler(rechte) is None
+
+
+def _elemente(tree):
+    """Plan-Elemente nach ID: id -> (Element, ID des übergeordneten Elements oder None)."""
+    out = {}
+
+    def lauf(liste, eltern):
+        for n in liste if isinstance(liste, list) else []:
+            if isinstance(n, dict) and n.get('id') is not None:
+                out[str(n['id'])] = (n, eltern)
+                lauf(n.get('children'), str(n['id']))
+    lauf(tree, None)
+    return out
+
+
+def scrum_element_von(tree, ms, aufgabe_id=None):
+    """Hybrid: das Plan-Element, dessen Scrum für diese Aufgabe gilt, sonst None.
+    Wie ecArbOf im Browser: Ab dem Element der Aufgabe (Feld ms, sonst die Aufgabenliste eines Elements) nach oben zählt die erste ausdrücklich
+    gesetzte Arbeitsweise; Unterelemente ohne eigene Angabe erben sie. Nur „scrum“ führt zu einem Element, alles andere ist frei."""
+    idx = _elemente(tree)
+    kennung = str(ms) if ms is not None and str(ms) in idx else None
+    if kennung is None and aufgabe_id is not None:
+        for i, (n, _) in idx.items():
+            if aufgabe_id in (n.get('tasks') or []):
+                kennung = i
+                break
+    while kennung is not None and kennung in idx:
+        n, eltern = idx[kennung]
+        if n.get('arbeit') in ARBEITSWEISEN:
+            return n if n['arbeit'] == 'scrum' else None
+        kennung = eltern
+    return None
+
+
+def scrum_rollen_element(proj, element, kuerzel):
+    """ScrumRollen eines Hybrid-Elements, dieselbe Regel wie ecScrum2 im Browser: Rollen, Sprints und Methodentreue des Elements;
+    Rechtetabelle des Elements, sonst die des Projekts, sonst Lehrbuch; Mitglieder des Projekts."""
+    esc = element.get('scrum') if isinstance(element.get('scrum'), dict) else {}
+    psc = proj.get('scrum') if isinstance(proj.get('scrum'), dict) else {}
+    sc = dict(esc)
+    if not _rechte_ok(esc.get('rechte')) and _rechte_ok(psc.get('rechte')):
+        sc['rechte'] = psc['rechte']
+    return ScrumRollen({'scrum': sc, 'tiefe': element.get('tiefe') or proj.get('tiefe'), 'members': proj.get('members')}, kuerzel)
+
+
+def _scrum_aenderung(r, sa, sn, tiefe_alt, tiefe_neu):
+    """Darf diese Person die Scrum-Daten (Projekt oder Hybrid-Element) von sa/tiefe_alt auf sn/tiefe_neu ändern? r = Rollen aus dem GESPEICHERTEN Stand."""
+    nein = r.grund
+    if (sa.get('rollen') != sn.get('rollen') or sa.get('rechte') != sn.get('rechte') or tiefe_alt != tiefe_neu) and not r.darf('rollen'):
+        return nein('rollen')
+    if (sa.get('ziel') or '') != (sn.get('ziel') or '') and not r.darf('ziel'):
+        return nein('ziel')
+    alt_sp = {z.get('id'): z for z in (sa.get('sprints') or []) if isinstance(z, dict)}
+    for z in sn.get('sprints') or []:
+        if not isinstance(z, dict) or z.get('id') not in alt_sp:
+            continue
+        vor = alt_sp[z.get('id')]
+        if (vor.get('ziel') or '') != (z.get('ziel') or '') and not r.darf('ziel'):
+            return nein('ziel')
+        if vor.get('status') == 'laufend' and z.get('status') == 'abgeschlossen' and not r.darf('beenden'):
+            return nein('beenden')
+    if len(sn.get('sprints') or []) > len(sa.get('sprints') or []) and not r.darf('planen'):
+        return nein('planen')
+    return None
+
+
+def _scrum_dict(x):
+    return x.get('scrum') if isinstance(x, dict) and isinstance(x.get('scrum'), dict) else {}
+
+
+def _scrum_proj(user, p, alt, daten, hat_alt):
+    """Änderungen am Projektobjekt: Scrum-Daten des Projekts (reines Scrum) und jedes Hybrid-Elements im Plan (eigene Rollen und Tabelle)."""
+    a = alt if isinstance(alt, dict) else {}
+    n = daten if isinstance(daten, dict) else {}
+    sa, sn = _scrum_dict(a), _scrum_dict(n)
+    if sn.get('rechte') != sa.get('rechte'):
+        fehler = scrum_rechte_fehler(sn.get('rechte'))
+        if fehler:
+            return fehler
+    alt_el, neu_el = _elemente(a.get('tree')), _elemente(n.get('tree'))
+    for i, (el, _) in neu_el.items():
+        vor = alt_el.get(i)
+        if el.get('arbeit') == 'scrum' and (vor is None or _scrum_dict(vor[0]).get('rechte') != _scrum_dict(el).get('rechte')):
+            fehler = scrum_rechte_fehler(_scrum_dict(el).get('rechte'))
+            if fehler:
+                return fehler
+    if p.leitung or not hat_alt or not n:
+        return None
+    r = ScrumRollen(p.daten, user.get('kuerzel'))
+    if r.an:
+        grund = _scrum_aenderung(r, sa, sn, a.get('tiefe'), n.get('tiefe'))
+        if grund:
+            return grund
+    # Hybrid: jedes Scrum-Element hat seine eigene Rolle-und-Rechte-Lage (aus dem gespeicherten Stand des Projekts)
+    gespeichert = _elemente(p.daten.get('tree'))
+    for i, (el, _) in neu_el.items():
+        vor = gespeichert.get(i)
+        if vor is None or vor[0].get('arbeit') != 'scrum':
+            continue  # neues oder nicht-scrum Element: die Arbeitsweise legt nur die Projektleitung fest (siehe pruefen)
+        re_ = scrum_rollen_element(p.daten, vor[0], user.get('kuerzel'))
+        if not re_.an:
+            continue
+        grund = _scrum_aenderung(re_, _scrum_dict(vor[0]), _scrum_dict(el), vor[0].get('tiefe'), el.get('tiefe'))
+        if grund:
+            return grund
+    return None
+
+
 def _scrum(cur, user, typ, oid, p, daten, alt, hat_alt):
     """Rechte nach Scrum-Rolle (REQ-SCRUM-014): welche Rolle welche Aktion darf, steht in der Rechtetabelle des Projekts
-    (scrum.rechte; fehlt sie: Vorgabe Lehrbuch). Die Projektleitung darf immer alles. Ohne Product Owner gibt es keine Einschränkung."""
+    (scrum.rechte; fehlt sie: Vorgabe Lehrbuch). Im Hybrid-Projekt hat jedes Scrum-Element seine eigene Tabelle, Rollen und Methodentreue
+    (Rückfall: Tabelle des Projekts, dann Lehrbuch). Die Projektleitung darf immer alles. Ohne Product Owner gibt es keine Einschränkung."""
     if typ not in ('task', 'st_done', 'proj'):
         return None
     a = alt if isinstance(alt, dict) else {}
     n = daten if isinstance(daten, dict) else {}
 
     if typ == 'proj':
-        sa = a.get('scrum') if isinstance(a.get('scrum'), dict) else {}
-        sn = n.get('scrum') if isinstance(n.get('scrum'), dict) else {}
-        if sn.get('rechte') != sa.get('rechte'):
-            fehler = scrum_rechte_fehler(sn.get('rechte'))
-            if fehler:
-                return fehler
-    r = ScrumRollen(p.daten, user.get('kuerzel'))
-    if not r.an or p.leitung:
+        return _scrum_proj(user, p, alt, daten, hat_alt)
+    if p.leitung:
+        return None
+
+    # Aufgaben und Abnahmen: gehört die Aufgabe zu einem Scrum-Element, gilt dessen Tabelle, sonst die des Projekts
+    task = _obj(cur, 'task', oid) if typ == 'st_done' else (a if hat_alt and a else n)
+    task = task if isinstance(task, dict) else {}
+    ms = task.get('ms')
+    if ms is None and task.get('usOf'):
+        story = _obj(cur, 'task', task['usOf'])
+        ms = story.get('ms') if isinstance(story, dict) else None
+    element = scrum_element_von(p.daten.get('tree'), ms, oid)
+    r = scrum_rollen_element(p.daten, element, user.get('kuerzel')) if element else ScrumRollen(p.daten, user.get('kuerzel'))
+    if not r.an:
         return None
     nein = lambda aktion: r.grund(aktion)
-
-    if typ == 'proj':
-        if not hat_alt or not n:
-            return None
-        if (sa.get('rollen') != sn.get('rollen') or sa.get('rechte') != sn.get('rechte') or a.get('tiefe') != n.get('tiefe')) and not r.darf('rollen'):
-            return nein('rollen')
-        if (sa.get('ziel') or '') != (sn.get('ziel') or '') and not r.darf('ziel'):
-            return nein('ziel')
-        alt_sp = {z.get('id'): z for z in (sa.get('sprints') or []) if isinstance(z, dict)}
-        for z in sn.get('sprints') or []:
-            if not isinstance(z, dict) or z.get('id') not in alt_sp:
-                continue
-            vor = alt_sp[z.get('id')]
-            if (vor.get('ziel') or '') != (z.get('ziel') or '') and not r.darf('ziel'):
-                return nein('ziel')
-            if vor.get('status') == 'laufend' and z.get('status') == 'abgeschlossen' and not r.darf('beenden'):
-                return nein('beenden')
-        if len(sn.get('sprints') or []) > len(sa.get('sprints') or []) and not r.darf('planen'):
-            return nein('planen')
-        return None
 
     if typ == 'st_done':
         if daten == alt:
             return None
-        task = _obj(cur, 'task', oid)
-        if not isinstance(task, dict):
+        if not task:
             return None
         if task.get('usOf'):
             return None if r.darf('tasks') else nein('tasks')

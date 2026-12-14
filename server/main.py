@@ -296,6 +296,7 @@ def admin_feedback_aendern(fid: int, body: dict = Body(...), u=Depends(feedback_
 # ---------- Anmeldung über Microsoft / Google / Apple / Facebook ----------
 
 SSO_COOKIE = 'ec_sso'
+_EINLADUNGSCODE = re.compile(r'[A-Za-z0-9_-]{1,80}')
 
 
 def _sso_fehler_redirect(msg):
@@ -347,6 +348,7 @@ async def sso_rueckruf(k: str, request: Request):
             raise sso.SsoFehler('Der Anbieter hat keine Kennung mitgeschickt.')
         u = auth.sso_user(k, info['sub'])
         projekt = None
+        einl_offen = info.get('einladung') or None  # Einladungscode aus dem signierten SSO-Zustand; wird unten eingelöst oder an die App weitergereicht
         if not u:
             email = info.get('email') or ''
             vorhanden = auth.find_user(email=email) if email else None
@@ -360,6 +362,7 @@ async def sso_rueckruf(k: str, request: Request):
                     raise sso.SsoFehler(sso.ANBIETER[k]['label'] + ' hat keine E-Mail-Adresse mitgeschickt. Bitte die Freigabe der E-Mail erlauben oder mit E-Mail und Passwort registrieren.')
                 first = auth.user_count() == 0
                 inv = auth.get_invite(info.get('einladung')) if info.get('einladung') else None
+                einl_offen = None  # neues Konto: die Einladung wird gleich hier eingelöst (wie bei der Registrierung)
                 if inv:
                     prob = auth.invite_problem(inv, email)
                     if prob:
@@ -390,7 +393,11 @@ async def sso_rueckruf(k: str, request: Request):
         return _sso_fehler_redirect(e)
     u = hauptadmin_pruefen(u)
     tok, days = auth.new_session(u['id'], bool(info.get('bleiben')), anbieter=k)
-    r = RedirectResponse('/#sso-ok' + ('=' + urllib.parse.quote(projekt) if projekt else ''), status_code=303)
+    # Bestehendes Konto mit Einladungslink: Der Code darf beim SSO-Umweg nicht verloren gehen. Die App löst ihn danach genauso ein wie nach der
+    # Passwort-Anmeldung (Bestätigung, dann /einladungen/<code>/annehmen mit denselben Prüfungen: Adresse, einmalig, Ablauf).
+    # Hier wird nichts eingelöst und nichts geprüft außer: Der Code ist wohlgeformt und existiert.
+    einl = einl_offen if (einl_offen and _EINLADUNGSCODE.fullmatch(einl_offen) and auth.get_invite(einl_offen)) else None
+    r = RedirectResponse('/#sso-ok' + ('=' + urllib.parse.quote(projekt) if projekt else '') + ('&einladung=' + einl if einl else ''), status_code=303)
     _set_cookie(r, tok, days)
     r.delete_cookie(SSO_COOKIE, path='/api/v1/auth/sso')
     return r
@@ -623,7 +630,11 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
                 if nein:
                     raise HTTPException(403, nein)
                 store.mitglied_dazu(cur, pk, u['id'], 'Owner'); meine = 'Owner'
-                store.projekt_firma_setzen(cur, pk, u.get('firma_id'))
+                # Firma nur setzen, wenn das Projekt schon beim Server liegt und nicht bewusst privat ist; ein noch nicht synchronisiertes Projekt
+                # bekommt seine Art beim ersten Speichern (store.push, Wahl im Assistenten „Neues Projekt“)
+                vorhanden = store._json_objekt(cur, 'proj', pk)
+                if vorhanden is not None and store.art_aus_daten(vorhanden) != 'privat':
+                    store.projekt_firma_setzen(cur, pk, u.get('firma_id'))
             if meine not in EINLADER:
                 raise HTTPException(403, 'Als ' + auth.ROLLE_NAME.get(meine, meine) + ' darfst du niemanden einladen. Das dürfen die Projektleitung und Bearbeiter.')
             if prolle == 'Owner' and meine != 'Owner':
@@ -1231,6 +1242,29 @@ def _firma_verlassen(uid, firma_id):
     with db.tx() as cur:
         store.firma_verlassen(cur, uid, firma_id, neu_msg)
     store.nachrichten_senden(neu_msg)
+
+
+@app.get('/api/v1/projekte/{pk}/art')
+def projekt_art_lesen(pk: str, u=Depends(current_user)):
+    """Gehört das Projekt zu einer Firma oder ist es privat? kann_umwandeln: die Projektleitung darf ein privates Projekt in das Firmenprojekt ihrer Firma umwandeln."""
+    with db.tx() as cur:
+        rolle = store.rolle_im_projekt(cur, pk, u['id'])
+        if rolle is None:
+            raise HTTPException(403, 'Du bist kein Mitglied dieses Projekts.')
+        fid = store.projekt_firma(cur, pk)
+    f = firmen.hole(fid) if fid else None
+    return {'art': 'firma' if fid else 'privat', 'firma': (f or {}).get('name') if fid else None,
+            'kann_umwandeln': bool(not fid and rolle == 'Owner' and u.get('firma_id'))}
+
+
+@app.post('/api/v1/projekte/{pk}/in-firma-umwandeln')
+def projekt_in_firma(pk: str, u=Depends(current_user)):
+    """Projektleitung macht ein privates Projekt zum Firmenprojekt der eigenen Firma. Zurück (Firma zu Privat) gibt es bewusst nicht."""
+    with db.tx() as cur:
+        code, text = store.projekt_in_firma_umwandeln(cur, u, pk)
+    if code:
+        raise HTTPException(code, text)
+    return {'ok': True, 'hinweis': text, 'art': 'firma'}
 
 
 @app.get('/api/v1/firma/projekte')

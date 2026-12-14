@@ -1394,6 +1394,23 @@ function ecGitVals(app, pk) {
   };
 }
 
+// ---------- Projekteinstellungen › Stammdaten: Gehört zu Firma oder privat; Umwandeln nur von Privat zu Firma ----------
+function ecArtVals(app, pk) {
+  const s = app.state, a = (s.artSt && s.artSt.pk === pk) ? s.artSt : { pk };
+  const set = p => app.setState({ artSt: Object.assign({}, app.state.artSt, p) });
+  const call = (m, p) => fetch('api/v1/projekte/' + encodeURIComponent(pk) + p, { method: m, credentials: 'same-origin' }).then(r => r.json().catch(() => ({})).then(j => [r.ok, j]));
+  const laden = () => call('GET', '/art').then(([ok, j]) => set(ok ? { pk, art: j.art, firma: j.firma || '', kann: !!j.kann_umwandeln, geladen: true } : { pk, geladen: true, art: null }));
+  if (!a.geladen && !a.laedt) { app.state.artSt = Object.assign({}, a, { laedt: true }); setTimeout(laden, 0); }
+  const firma = a.art === 'firma', eigene = (typeof window !== 'undefined' && window.EC_FIRMA) || '';
+  // Privatpersonen sehen den Block nur, wenn sie in ein Firmenprojekt eingeladen wurden
+  const show = !!a.art && (firma || !!eigene);
+  const go = () => call('POST', '/in-firma-umwandeln').then(([ok, j]) => { set({ msg: ok ? 'Fertig: ' + (j.hinweis || '') : (j.fehler || j.detail || 'Das hat nicht geklappt.'), msgOk: ok }); if (ok) laden(); });
+  return { show, text: firma ? 'Firma ' + (a.firma || '') : 'Privat (nur du und wen du einlädst)',
+    hint: firma ? 'Firmenprojekt: Firmen-Admins helfen bei der Nachfolge der Projektleitung. Ein Firmenprojekt wird nie wieder privat, damit Firmendaten der Firma bleiben.'
+      : 'Privates Projekt: die Firma hat keinen Zugriff und keine Admin-Nachfolge.' + (a.kann ? ' Die Projektleitung kann es einmalig in ein Firmenprojekt von ' + eigene + ' umwandeln, nie zurück.' : ''),
+    kann: !!a.kann, go, hasMsg: !!a.msg, msg: a.msg || '', msgColor: a.msgOk === false ? '#B42318' : '#107C10' };
+}
+
 // ---------- Projekteinstellungen › Benachrichtigungen (Teams, Slack, Discord, Google Chat, JSON-Webhook) ----------
 function ecHookVals(app, pk) {
   const s = app.state, h = (s.hookSt && s.hookSt.pk === pk) ? s.hookSt : { pk }, set = p => app.setState({ hookSt: Object.assign({}, app.state.hookSt, p) });

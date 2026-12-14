@@ -260,3 +260,147 @@ def test_gespeicherte_tabelle_gilt_auch_ohne_hohe_methodentreue():
     assert sync(t['lead'][0], p)['abgelehnt'] == 0
     assert sync(t['dev'][0], aufgabe(t, sp=5))['abgelehnt'] == 1                                      # Tabelle gespeichert: gilt trotz 50 %
     assert sync(t['po'][0], aufgabe(t, sp=5))['abgelehnt'] == 0
+
+
+# ───────── Hybrid: Scrum-Element mit eigener Rechtetabelle (Rahmen Gantt/V-Modell) ─────────
+# Das Element (Plan-Knoten mit arbeit 'scrum') hat eigene Rollen (scrum.rollen), eigene Tabelle (scrum.rechte) und eigene Methodentreue (tiefe).
+# Hat es keine Tabelle, gilt die des Projekts, sonst Lehrbuch. Die Projektleitung darf überall alles. Elemente mit anderer Arbeitsweise sind frei.
+
+def bauen_hybrid(pid, el_rechte=None, proj_rechte=None, tiefe=100, mit_po=True):
+    lead, ul = neuer_nutzer('Hanna Hybrid ' + pid)
+    leute = {'lead': (lead, ul)}
+    sync(lead, {'typ': 'proj', 'id': pid, 'daten': {'name': 'Hybrid ' + pid, 'pl': ul['kuerzel'], 'tree': []}},
+         {'typ': 'pmem', 'id': pid, 'daten': [[ul['kuerzel'], 'Owner']]})
+    for k, name in (('po', 'Paula Productowner'), ('dev', 'Dora Developer'), ('sm', 'Sami Scrummaster'), ('andere', 'Anton Anderer')):
+        code = lead.post('/api/v1/einladungen', json={'projekt': pid, 'projektRolle': 'Bearbeiter', 'tage': 7, 'max': 1}).json()['code']
+        leute[k] = neuer_nutzer(name, einladung=code)
+    kz = {k: v[1]['kuerzel'] for k, v in leute.items()}
+    sc = {'ziel': '', 'len': 14, 'rollen': {'po': kz['po'] if mit_po else '', 'sm': kz['sm']}, 'sprints': []}
+    if el_rechte is not None:
+        sc['rechte'] = el_rechte
+    tree = [{'id': pid + 'E1', 'type': 'phase', 'name': 'Entwicklung', 'start': '2026-12-01', 'end': '2027-02-28', 'arbeit': 'scrum', 'scrum': sc, 'tiefe': tiefe,
+             'children': [{'id': pid + 'E1a', 'type': 'phase', 'name': 'Software', 'start': '2026-12-01', 'end': '2027-01-31', 'children': []}]},
+            {'id': pid + 'E2', 'type': 'phase', 'name': 'Aufbau', 'start': '2027-03-01', 'end': '2027-04-30', 'arbeit': 'liste', 'children': []}]
+    proj = {'name': 'Hybrid ' + pid, 'pl': kz['lead'], 'model': 'Gantt', 'hybrid': {'rahmen': 'wf'}, 'tiefe': 50, 'members': [kz['po'], kz['dev'], kz['sm']], 'tree': tree}
+    if proj_rechte is not None:
+        proj['scrum'] = {'rechte': proj_rechte}
+    r = sync(lead, {'typ': 'proj', 'id': pid, 'daten': proj},
+             {'typ': 'task', 'id': 'S1' + pid, 'projekt': pid, 'daten': {'title': 'Story', 'us': True, 'ms': pid + 'E1', 'sp': None, 'sprint': None, 'ak': []}},
+             {'typ': 'task', 'id': 'S2' + pid, 'projekt': pid, 'daten': {'title': 'Story im Unterelement', 'us': True, 'ms': pid + 'E1a', 'sp': None, 'sprint': None, 'ak': []}},
+             {'typ': 'task', 'id': 'L1' + pid, 'projekt': pid, 'daten': {'title': 'Aufgabe in der Liste', 'ms': pid + 'E2', 'sp': None, 'ak': []}})
+    assert r['abgelehnt'] == 0, r
+    leute['kz'], leute['pid'] = kz, pid
+    return leute
+
+
+def neues_hybrid(**kw):
+    return bauen_hybrid('PH' + uuid.uuid4().hex[:8], **kw)
+
+
+def hy_task(t, nr, **neu):
+    """Story/Aufgabe des Hybrid-Projekts im gespeicherten Stand plus Änderung."""
+    oid = nr + t['pid']
+    d = copy.deepcopy(lesen(t['lead'][0], 'task', oid))
+    d.update(neu)
+    return {'typ': 'task', 'id': oid, 'projekt': t['pid'], 'daten': d}
+
+
+def hy_proj(t, aendern):
+    p = copy.deepcopy(lesen(t['lead'][0], 'proj', t['pid']))
+    aendern(p['tree'][0], p)
+    return {'typ': 'proj', 'id': t['pid'], 'daten': p}
+
+
+def test_hybrid_element_lehrbuch_gilt_fuer_story_und_unterelement():
+    t = neues_hybrid()
+    for nr in ('S1', 'S2'):                                                                         # Element selbst und Unterelement (erbt)
+        r = sync(t['sm'][0], hy_task(t, nr, sp=5))
+        assert r['abgelehnt'] == 1 and 'Entwicklungsteam' in r['gruende'][0], nr                    # SM schätzt nicht
+        assert sync(t['dev'][0], hy_task(t, nr, sp=5))['abgelehnt'] == 0
+        r = sync(t['dev'][0], hy_task(t, nr, ak=[{'t': 'x', 'ok': False}]))
+        assert r['abgelehnt'] == 1 and 'Product Owner' in r['gruende'][0]
+        assert sync(t['po'][0], hy_task(t, nr, ak=[{'t': 'x', 'ok': False}]))['abgelehnt'] == 0
+        assert sync(t['andere'][0], hy_task(t, nr, sp=8))['abgelehnt'] == 1                         # übrige Mitglieder: nichts
+        assert sync(t['lead'][0], hy_task(t, nr, sp=13, sprint='sp1'))['abgelehnt'] == 0             # Projektleitung darf immer alles
+    assert sync(t['dev'][0], hy_task(t, 'S1', sprint='sp1'))['abgelehnt'] == 0                       # Planning: PO und Team
+
+
+def test_hybrid_abnahme_und_tasks_im_element():
+    t = neues_hybrid()
+    done = {'typ': 'st_done', 'id': 'S1' + t['pid'], 'projekt': t['pid'], 'daten': True}
+    assert sync(t['lead'][0], hy_task(t, 'S1', sprint='sp1'))['abgelehnt'] == 0
+    r = sync(t['dev'][0], done)
+    assert r['abgelehnt'] == 1 and 'Product Owner' in r['gruende'][0]
+    assert sync(t['po'][0], done)['abgelehnt'] == 0
+    sub = {'typ': 'task', 'id': 'SUB' + t['pid'], 'projekt': t['pid'], 'daten': {'title': 'SPS anbinden', 'usOf': 'S1' + t['pid'], 'owner': 'Team', 'ms': t['pid'] + 'E1'}}
+    assert sync(t['sm'][0], sub)['abgelehnt'] == 1                                                   # Tasks: Entwicklungsteam
+    assert sync(t['dev'][0], sub)['abgelehnt'] == 0
+    ohne_ms = {'typ': 'task', 'id': 'SUB2' + t['pid'], 'projekt': t['pid'], 'daten': {'title': 'Test', 'usOf': 'S2' + t['pid'], 'owner': 'Team'}}
+    assert sync(t['sm'][0], ohne_ms)['abgelehnt'] == 1                                               # Zugehörigkeit über die Story
+
+
+def test_hybrid_andere_arbeitsweise_bleibt_frei():
+    t = neues_hybrid()
+    # Aufgabe im Listen-Element: keine Scrum-Rollen (SM darf schätzen und Kriterien pflegen)
+    assert sync(t['sm'][0], hy_task(t, 'L1', sp=3, ak=[{'t': 'x', 'ok': False}]))['abgelehnt'] == 0
+    assert sync(t['andere'][0], hy_task(t, 'L1', sp=5))['abgelehnt'] == 0
+
+
+def test_hybrid_eigene_tabelle_des_elements_und_rueckfall_auf_das_projekt():
+    t = neues_hybrid(proj_rechte={'schaetzen': ['po']})                                              # Element ohne Tabelle: die des Projekts
+    r = sync(t['dev'][0], hy_task(t, 'S1', sp=5))
+    assert r['abgelehnt'] == 1 and 'Product Owner' in r['gruende'][0]
+    assert sync(t['po'][0], hy_task(t, 'S1', sp=5))['abgelehnt'] == 0
+    t = neues_hybrid(el_rechte={'schaetzen': ['sm']}, proj_rechte={'schaetzen': ['po']})            # eigene Tabelle schlägt die des Projekts
+    assert sync(t['po'][0], hy_task(t, 'S1', sp=5))['abgelehnt'] == 1
+    assert sync(t['sm'][0], hy_task(t, 'S1', sp=5))['abgelehnt'] == 0
+    assert sync(t['dev'][0], hy_task(t, 'S1', sp=5, ak=[{'t': 'x', 'ok': False}]))['abgelehnt'] == 1  # Aktion fehlt in der Tabelle: Lehrbuch (ak: PO)
+    t = neues_hybrid(el_rechte=LOCKER)
+    assert sync(t['andere'][0], hy_task(t, 'S1', sp=2, ak=[{'t': 'x', 'ok': False}], sprint='sp1'))['abgelehnt'] == 0
+
+
+def test_hybrid_ohne_product_owner_oder_ohne_lehrbuchstufe_keine_einschraenkung():
+    t = neues_hybrid(mit_po=False)
+    assert sync(t['andere'][0], hy_task(t, 'S1', sp=5))['abgelehnt'] == 0
+    t = neues_hybrid(tiefe=50)                                                                       # Methodentreue 50 %, keine gespeicherte Tabelle
+    assert sync(t['sm'][0], hy_task(t, 'S1', sp=5))['abgelehnt'] == 0
+    t = neues_hybrid(tiefe=50, el_rechte={'schaetzen': ['po']})                                      # gespeicherte Tabelle gilt auch bei 50 %
+    assert sync(t['dev'][0], hy_task(t, 'S1', sp=5))['abgelehnt'] == 1
+
+
+def test_hybrid_rollen_ziel_sprints_und_tabelle_am_element():
+    t = neues_hybrid()
+    r = sync(t['dev'][0], hy_proj(t, lambda el, p: el['scrum']['rollen'].update(po=t['kz']['dev'])))
+    assert r['abgelehnt'] == 1 and 'Rollen' in r['gruende'][0]                                       # sich nicht selbst zum PO machen
+    assert sync(t['dev'][0], hy_proj(t, lambda el, p: el.update(tiefe=60)))['abgelehnt'] == 1         # Methodentreue des Elements
+    assert sync(t['dev'][0], hy_proj(t, lambda el, p: el['scrum'].update(rechte=LOCKER)))['abgelehnt'] == 1
+    assert sync(t['dev'][0], hy_proj(t, lambda el, p: el['scrum'].update(ziel='Prüfstand läuft')))['abgelehnt'] == 1
+    sp = {'id': 'sp1', 'nr': 1, 'start': '2026-12-08', 'end': '2026-12-21', 'status': 'laufend', 'ziel': ''}
+    r = sync(t['sm'][0], hy_proj(t, lambda el, p: el['scrum'].update(sprints=[sp])))                 # Sprint Planning: PO und Team
+    assert r['abgelehnt'] == 1 and 'Sprint Planning' in r['gruende'][0]
+    assert sync(t['dev'][0], hy_proj(t, lambda el, p: el['scrum'].update(sprints=[sp])))['abgelehnt'] == 0
+    ende = dict(sp, status='abgeschlossen')
+    assert sync(t['dev'][0], hy_proj(t, lambda el, p: el['scrum'].update(sprints=[ende])))['abgelehnt'] == 1
+    assert sync(t['sm'][0], hy_proj(t, lambda el, p: el['scrum'].update(sprints=[ende])))['abgelehnt'] == 0   # Lehrbuch: PO und SM
+    assert sync(t['dev'][0], hy_proj(t, lambda el, p: el['scrum'].update(sprints=[dict(ende, ziel='Neu')])))['abgelehnt'] == 1
+    # PO und Projektleitung dürfen
+    assert sync(t['po'][0], hy_proj(t, lambda el, p: el['scrum'].update(ziel='Prüfstand läuft')))['abgelehnt'] == 0
+    assert sync(t['po'][0], hy_proj(t, lambda el, p: el['scrum'].update(rechte={'ordnen': ['po', 'sm']})))['abgelehnt'] == 0
+    assert sync(t['lead'][0], hy_proj(t, lambda el, p: (el.update(tiefe=90), el['scrum']['rollen'].update(po=t['kz']['dev']))))['abgelehnt'] == 0
+    # andere Änderungen am Plan (Name, Termine) bleiben für Bearbeiter erlaubt
+    assert sync(t['andere'][0], hy_proj(t, lambda el, p: el.update(name='Entwicklung 2')))['abgelehnt'] == 0
+
+
+def test_hybrid_ungueltige_tabelle_am_element_wird_abgelehnt():
+    t = neues_hybrid()
+    for schlecht in ({'fliegen': ['po']}, {'ordnen': ['chef']}, {'ordnen': 'po'}, ['po']):
+        r = sync(t['lead'][0], hy_proj(t, lambda el, p: el['scrum'].update(rechte=schlecht)))
+        assert r['abgelehnt'] == 1 and 'Rechtetabelle' in r['gruende'][0], schlecht
+    assert sync(t['lead'][0], hy_proj(t, lambda el, p: el['scrum'].update(rechte={'ordnen': []})))['abgelehnt'] == 0
+
+
+def test_hybrid_selbst_zum_po_machen_im_gleichen_speichern_gewinnt_nichts():
+    t = neues_hybrid()
+    p = hy_proj(t, lambda el, p: el['scrum']['rollen'].update(po=t['kz']['andere']))
+    assert sync(t['andere'][0], p)['abgelehnt'] == 1
+    assert sync(t['andere'][0], hy_task(t, 'S1', ak=[{'t': 'x', 'ok': False}]))['abgelehnt'] == 1
