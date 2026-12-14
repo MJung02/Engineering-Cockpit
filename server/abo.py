@@ -26,20 +26,11 @@ import urllib.request
 
 import db
 from config import CFG
+from tarife import EURO, GRENZEN, MB  # noqa: F401  Preise und Grenzen: tarife.py (ohne Datenbank, auch für die statischen Seiten)
 
 TARIFE = {'frei': 'Free', 'pro': 'Pro', 'proplus': 'Pro Plus', 'test': 'Testphase', 'business': 'Business'}
 RANG = {'frei': 0, 'pro': 1, 'proplus': 2, 'test': 3, 'business': 3}
 PRIVAT = ('pro', 'proplus')
-EURO = {'pro': 3, 'proplus': 6, 'business': 10}  # Anzeige; maßgeblich ist der Preis in Paddle
-MB = 1024 * 1024
-# None = unbegrenzt. speicher bei Business je Platz.
-GRENZEN = {
-    'frei':     {'personen': 0,    'projekte': 3,    'speicher': 100 * MB,   'ki': False, 'integration': False, 'sso': False},
-    'pro':      {'personen': 1,    'projekte': None, 'speicher': 5000 * MB,  'ki': True,  'integration': True,  'sso': False},
-    'proplus':  {'personen': 5,    'projekte': None, 'speicher': 10000 * MB, 'ki': True,  'integration': True,  'sso': False},
-    'test':     {'personen': None, 'projekte': None, 'speicher': 10000 * MB, 'ki': True,  'integration': True,  'sso': True},
-    'business': {'personen': None, 'projekte': None, 'speicher': 10000 * MB, 'ki': True,  'integration': True,  'sso': True},
-}
 LAUFEND = {'active', 'trialing', 'past_due'}  # Paddle-Status, in denen der Tarif gilt (past_due: Zahlung wird nachgeholt)
 MAX_PLAETZE = 1000
 ABO_SPALTEN = 'tarif, abo_status, abo_zyklus, abo_bis, abo_kuendigung, abo_stand, paddle_kunde, paddle_abo'

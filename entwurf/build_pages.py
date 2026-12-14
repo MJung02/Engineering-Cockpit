@@ -2,6 +2,8 @@
 
 Aufruf:  python entwurf/build_pages.py [<ignoriert>] <Zielordner>
 Ergebnis:
+  <Ziel>/*.html  öffentliche Seiten ohne Anmeldung: preise, nutzungsbedingungen (AGB), widerruf, datenschutz, impressum, avv
+                 (aus server/oeffentlich.py, server/recht.py und server/tarife.py, dieselben wie auf dem Server; auch in app/)
   <Ziel>/        Vorschau mit Beispieldaten (SM42, Retrofit, Prüfstand, Instandhaltung): dieselbe Quelle wie die echte App,
                  aber ohne Server (EC_REAL aus) – Stand 13.11.2026, nichts wird gespeichert
   <Ziel>/app/    echte App zum Ausprobieren mit eigenem Konto; entwurf/real/demo-server.js ersetzt den Server
@@ -63,10 +65,10 @@ html = '''<!doctype html>
 ''' + helmet.strip() + '''
 <style>body{background:#F5F5F5}#dc-loading{font:15px 'Segoe UI',system-ui,sans-serif;color:#444;padding:40px}
 /* Handy: Hinweis als Leiste oben im Fluss, nie über dem Inhalt */
-@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}</style>
+@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}@media (min-width:1000px){#login{padding-bottom:72px!important}}</style>
 </head>
 <body>
-<div id="ec-vorschau" style="''' + STIL + '''">Vorschau mit Beispieldaten · nichts wird gespeichert, Neu laden setzt alles zurück · <a href="app/" style="color:#FFF4CE">Mit eigenem Konto ausprobieren ›</a></div>
+<div id="ec-vorschau" style="''' + STIL + '''">Vorschau mit Beispieldaten · nichts wird gespeichert, Neu laden setzt alles zurück · <a href="app/" style="color:#FFF4CE">Mit eigenem Konto ausprobieren ›</a> · <a href="preise.html" style="color:#FFF4CE">Preise</a> · <a href="nutzungsbedingungen.html" style="color:#FFF4CE">AGB</a> · <a href="widerruf.html" style="color:#FFF4CE">Widerruf</a> · <a href="datenschutz.html" style="color:#FFF4CE">Datenschutz</a> · <a href="impressum.html" style="color:#FFF4CE">Impressum</a></div>
 <div id="app"><div id="dc-loading">Engineering Cockpit wird geladen …</div></div>
 <template id="dc-template">''' + tpl + '''</template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
@@ -97,7 +99,30 @@ if os.path.isdir(os.path.join(WEB, 'vendor')):
 h = io.open(os.path.join(WEB, 'index.html'), encoding='utf-8').read()
 assert h.count('<script src="dc-runtime.js') == 1 and h.count('<body>') == 1
 h = h.replace('<script src="dc-runtime.js', '<script src="demo-server.js"></script>\n<script src="dc-runtime.js', 1)
-h = h.replace('<body>', '<body>\n<style>@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}</style>\n<div id="ec-vorschau" style="' + STIL + '">Vorschau: Daten bleiben nur in diesem Browser · KI, Firmen und Anmeldung '
-              'mit Google &amp; Co. gibt es im echten Cockpit · <a href="../" style="color:#FFF4CE">Beispieldaten ansehen</a></div>', 1)
+h = h.replace('<body>', '<body>\n<style>@media (max-width:999px){#ec-vorschau{position:static!important;transform:none!important;left:auto!important;bottom:auto!important;border-radius:0!important;box-shadow:none!important;text-align:center}}@media (min-width:1000px){#login{padding-bottom:72px!important}}</style>\n<div id="ec-vorschau" style="' + STIL + '">Vorschau: Daten bleiben nur in diesem Browser · KI, Firmen und Anmeldung '
+              'mit Google &amp; Co. gibt es im echten Cockpit · <a href="../" style="color:#FFF4CE">Beispieldaten ansehen</a> · <a href="preise.html" style="color:#FFF4CE">Preise</a> · <a href="widerruf.html" style="color:#FFF4CE">Widerruf</a></div>', 1)
+# Links der Anmeldeseite zeigen auf die statischen Seiten (Dateiendung, damit sie auch per file:// gehen)
+for _n in ('preise', 'nutzungsbedingungen', 'widerruf', 'datenschutz', 'impressum', 'avv'):
+    h = h.replace('href="' + _n + '"', 'href="' + _n + '.html"')
 io.open(os.path.join(app, 'index.html'), 'w', encoding='utf-8', newline='\n').write(h)
+
+# ---------- 3) Öffentliche Seiten: Preise, AGB, Widerruf, Datenschutz, Impressum, AVV ----------
+sys.path.insert(0, os.path.join(ROOT, 'server'))
+import oeffentlich  # noqa: E402  (ohne Datenbank: nur tarife.py)
+import recht  # noqa: E402
+# Betreiberangaben aus COCKPIT_BETREIBER_NAME, COCKPIT_KONTAKT_EMAIL … (wie auf dem Server); ohne sie bleiben die Platzhalter stehen
+einst = {k[len('COCKPIT_'):].lower(): v for k, v in os.environ.items() if k.startswith('COCKPIT_')}
+offen = {}
+for ziel, ordner in ((oeffentlich.STATISCH, out), (oeffentlich.STATISCH_APP, app)):
+    seiten = {'preise': oeffentlich.seite('Preise', oeffentlich.preise_inhalt(ziel), ziel, text=False,
+                                          beschreibung='Preise und Tarife von Engineering Cockpit: Free, Pro, Pro Plus und Business, monatlich oder jährlich.')}
+    for art in recht.VORLAGEN:
+        seiten[art] = recht.seite(art, ziel, einst, recht.VORLAGEN[art])
+        for ph in recht.offene_platzhalter(art, einst, recht.VORLAGEN[art]):
+            offen.setdefault(ph, set()).add(art)
+    for name, inhalt in seiten.items():
+        io.open(os.path.join(ordner, name + '.html'), 'w', encoding='utf-8', newline='\n').write(inhalt)
+if offen:
+    print('WARNUNG: %d Platzhalter [[…]] in den Rechtstexten offen (die Seiten tragen den Hinweis „%s“): %s' % (
+        len(offen), oeffentlich.ENTWURF_TITEL, ', '.join('%s (%s)' % (k, ', '.join(sorted(v))) for k, v in sorted(offen.items()))))
 print('ok', out, '| Beispieldaten: index.html | eigenes Konto: app/ | Stand', stamp)

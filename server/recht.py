@@ -1,36 +1,40 @@
-"""Impressum und Datenschutzerklärung: vom Plattform-Admin gepflegt, öffentlich unter /impressum und /datenschutz.
+"""Rechtstexte: Impressum, Datenschutzerklärung, Nutzungsbedingungen (AGB), Widerruf und Rückerstattung, AVV.
 
+Vom Plattform-Admin gepflegt, öffentlich unter /impressum, /datenschutz, /nutzungsbedingungen, /widerruf und /avv.
 Text-Format: Leerzeile = neuer Absatz, Zeile mit „# “ = Überschrift, „## “ = Unterüberschrift, „- “ = Aufzählung.
-Die Vorlagen sind ein Startpunkt mit [Platzhaltern] und ersetzen keine Rechtsberatung.
+Die Vorlagen sind ein Startpunkt mit Platzhaltern der Form [[NAME]] und ersetzen keine Rechtsberatung. Betreiberangaben
+(BETREIBER_NAME, KONTAKT_EMAIL …) setzt der Betreiber in den Einstellungen (COCKPIT_BETREIBER_NAME usw.); sie füllen die Platzhalter
+in allen Texten. Solange irgendwo ein [[Platzhalter]] steht, trägt die Seite den Hinweis „Entwurf – vor Veröffentlichung rechtlich prüfen“.
+Ohne Datenbank nutzbar (db wird erst beim Lesen und Speichern geladen), damit entwurf/build_pages.py dieselben Seiten statisch erzeugt.
 """
 import html
 
-import db
+import oeffentlich
 
 VORLAGE_IMPRESSUM = """# Impressum
 
 Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)
 
-[Vorname Nachname bzw. Firmenname mit Rechtsform]
-[Straße Hausnummer]
-[PLZ Ort]
-[Land]
+[[BETREIBER_NAME]]
+[[BETREIBER_STRASSE]]
+[[BETREIBER_PLZ_ORT]]
+[[BETREIBER_LAND]]
 
 ## Kontakt
-E-Mail: [kontakt@beispiel.de]
-Telefon: [optional]
+E-Mail: [[KONTAKT_EMAIL]]
+Telefon: [[KONTAKT_TELEFON]]
 
 ## Vertreten durch
-[bei Firmen: Geschäftsführung]
+[[VERTRETEN_DURCH]]
 
 ## Registereintrag
-[Registergericht, Registernummer – falls vorhanden]
+[[REGISTER_EINTRAG]]
 
 ## Umsatzsteuer-ID
-[USt-IdNr. nach § 27a UStG – falls vorhanden]
+[[UST_IDNR]]
 
 ## Verantwortlich für den Inhalt
-[Name, Anschrift]
+[[BETREIBER_NAME]], [[BETREIBER_STRASSE]], [[BETREIBER_PLZ_ORT]]
 
 ## Verbraucherstreitbeilegung
 Wir sind nicht bereit und nicht verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.
@@ -47,8 +51,8 @@ VORLAGE_DATENSCHUTZ = """# Datenschutzerklärung
 - Deine Daten lädst du jederzeit unter Profil › Meine Daten herunter; dort löschst du auch dein Konto.
 
 ## 1. Wer verantwortlich ist
-Anbieter des Engineering Cockpit ist [Name bzw. Firma, Anschrift, E-Mail] (siehe Impressum).
-[Datenschutzbeauftragter, falls benannt: Name, Kontakt]
+Anbieter des Engineering Cockpit ist [[BETREIBER_NAME]], [[BETREIBER_STRASSE]], [[BETREIBER_PLZ_ORT]], E-Mail [[KONTAKT_EMAIL]] (siehe Impressum).
+Datenschutzbeauftragter, falls benannt: [[DATENSCHUTZBEAUFTRAGTER]]
 
 Wer für welche Daten verantwortlich ist, hängt davon ab, wie du das Cockpit nutzt:
 - Privatkonto (Free, Pro, Pro Plus, ohne Firma): Wir sind Verantwortlicher im Sinne der DSGVO für alle Daten deines Kontos und deiner Projekte.
@@ -66,7 +70,7 @@ Wer für welche Daten verantwortlich ist, hängt davon ab, wie du das Cockpit nu
 ### Was automatisch anfällt
 - Anmeldung: ein Sitzungs-Cookie. Ohne „Angemeldet bleiben“ endet die Sitzung mit dem Browser, spätestens nach 12 Stunden; mit Häkchen nach 14 Tagen. Beim Abmelden wird sie sofort ungültig.
 - Schutz vor Missbrauch: die IP-Adresse bei Anmelde-, Registrier- und Passwortanfragen, nur im Arbeitsspeicher des Servers und höchstens eine Stunde lang.
-- Technische Protokolle: Zeitpunkt, aufgerufene Schnittstelle und Fehlermeldungen, um Störungen zu beheben ([14] Tage).
+- Technische Protokolle: Zeitpunkt, aufgerufene Schnittstelle und Fehlermeldungen, um Störungen zu beheben ([[LOG_TAGE]] Tage).
 - Verlauf: Änderungen an Aufgaben und Projekten mit Zeitpunkt und Person, damit dein Team nachvollziehen kann, wer was geändert hat.
 
 ### Was wir von anderen erhalten
@@ -99,7 +103,7 @@ Zusammenfassungen, Protokolle, Vorschläge und Antwortentwürfe erstellt ein Spr
 - Dienstleister (Auftragsverarbeiter nach Art. 28 DSGVO):
 - Render Services, Inc. – Betrieb der Anwendung, Rechenzentrum Frankfurt am Main.
 - Neon Inc. – Datenbank, Rechenzentrum in der EU.
-- [E-Mail-Dienst] – Versand von Einladungen, Passwort-Links und Benachrichtigungen.
+- [[EMAIL_DIENST]] – Versand von Einladungen, Passwort-Links und Benachrichtigungen.
 - GitHub, Inc. – Bereitstellung der Installationsdateien der Desktop-App (ohne Kontodaten).
 Neue Dienstleister kündigen wir Firmenkunden mindestens 30 Tage vorher an (siehe AVV).
 - Paddle.com Market Ltd, London (Vereinigtes Königreich, mit Angemessenheitsbeschluss der EU-Kommission): Bezahlte Tarife verkauft Paddle als unser Wiederverkäufer (Merchant of Record). Paddle ist für Bestellung, Zahlung, Rechnung und Umsatzsteuer selbst verantwortlich und erhebt dafür Name, E-Mail-Adresse, Rechnungsadresse, USt-IdNr. und Zahlungsdaten; es gilt die Datenschutzerklärung von Paddle. Wir übermitteln Paddle nur die Kennung deines Kontos bzw. deiner Firma, damit die Buchung zugeordnet wird.
@@ -117,10 +121,10 @@ Verbindungen sind verschlüsselt (HTTPS). Passwörter speichern wir nur als Hash
 ## 9. Wie lange wir Daten speichern
 - Konto und Inhalte (Privatkonto): solange dein Konto besteht. Löschst du es, entfernen wir deine privaten Daten sofort. Was du mit anderen geteilt hast, bleibt deren Projekt erhalten; dein Name wird dort durch „Gelöschte Person“ ersetzt.
 - Bezahlte Tarife (Pro, Pro Plus, Business): Nach Vertragsende bleiben mit anderen geteilte Projekte 30 Tage lesbar und exportierbar; danach können wir sie löschen. Abrechnungsdaten bewahrt Paddle nach den Aufbewahrungspflichten des Handels- und Steuerrechts auf.
-- Datensicherungen: werden nach [7] Tagen überschrieben; bis dahin sind gelöschte Daten dort noch enthalten, aber nicht mehr in Benutzung.
-- Gelöschte Aufgaben und Projekte: liegen [30] Tage im Papierkorb und lassen sich wiederherstellen, danach werden sie endgültig gelöscht.
+- Datensicherungen: werden nach [[BACKUP_TAGE]] Tagen überschrieben; bis dahin sind gelöschte Daten dort noch enthalten, aber nicht mehr in Benutzung.
+- Gelöschte Aufgaben und Projekte: liegen [[PAPIERKORB_TAGE]] Tage im Papierkorb und lassen sich wiederherstellen, danach werden sie endgültig gelöscht.
 - Rechnungen und Buchungsbelege: 10 Jahre (§ 147 AO, § 257 HGB).
-- IP-Adressen zum Missbrauchsschutz: höchstens 1 Stunde; technische Protokolle: [14] Tage.
+- IP-Adressen zum Missbrauchsschutz: höchstens 1 Stunde; technische Protokolle: [[LOG_TAGE]] Tage.
 
 ## 10. Deine Rechte und Wahlmöglichkeiten
 Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO).
@@ -128,7 +132,7 @@ Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Vera
 - Einwilligungen widerrufst du jederzeit mit Wirkung für die Zukunft.
 - Gegen Verarbeitungen aus berechtigtem Interesse kannst du aus Gründen deiner besonderen Situation widersprechen.
 - Bei Firmenkonten entscheidet deine Firma über die Arbeitsinhalte; wende dich zuerst an sie. Wir unterstützen sie dabei.
-- Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. [zuständige Landesbehörde].
+- Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, z. B. [[AUFSICHTSBEHOERDE]].
 Wir antworten innerhalb eines Monats. Rechte anderer Personen können eine Auskunft im Einzelfall einschränken.
 
 ## 11. Cookies
@@ -141,15 +145,15 @@ Das Cockpit richtet sich an Personen ab 16 Jahren. Erfahren wir, dass ein jünge
 Wesentliche Änderungen teilen wir dir vorher per E-Mail oder in der App mit. Die jeweils gültige Fassung steht unter /datenschutz.
 
 ## 14. Kontakt
-Fragen zum Datenschutz und zur Ausübung deiner Rechte: [datenschutz@beispiel.de]
+Fragen zum Datenschutz und zur Ausübung deiner Rechte: [[DATENSCHUTZ_EMAIL]]
 
-Stand: [Datum]
+Stand: [[STAND_DATUM]]
 """
 
-VORLAGE_NUTZUNG = """# Nutzungsbedingungen
+VORLAGE_NUTZUNG = """# Nutzungsbedingungen (AGB)
 
 ## 1. Anbieter und Geltung
-Anbieter des Engineering Cockpit ist [Name bzw. Firma] (siehe Impressum). Diese Bedingungen gelten für Privatpersonen (Verbraucher) und Firmen (Unternehmer), die das Cockpit im Browser oder als Desktop-App nutzen. Für Firmen gilt zusätzlich der Auftragsverarbeitungsvertrag (/avv).
+Anbieter des Engineering Cockpit ist [[BETREIBER_NAME]] (siehe Impressum). Diese Bedingungen gelten für Privatpersonen (Verbraucher) und Firmen (Unternehmer), die das Cockpit im Browser oder als Desktop-App nutzen. Für Firmen gilt zusätzlich der Auftragsverarbeitungsvertrag (/avv).
 
 ## 2. Leistung
 - Das Cockpit ist ein Werkzeug für Projekte, Aufgaben, Termine und Zusammenarbeit, auch über Firmengrenzen hinweg.
@@ -161,7 +165,7 @@ Anbieter des Engineering Cockpit ist [Name bzw. Firma] (siehe Impressum). Diese 
 - Business (10 € je Nutzer und Monat): nur für Firmen (Unternehmer im Sinne von § 14 BGB). Beliebig viele Personen, auch aus anderen Firmen, dazu Anmeldung über das Firmenkonto (SSO). Ein Platz ist eine Person der Firma.
 - Jahresabos kosten 10 Monatsbeiträge. Preise für Free, Pro und Pro Plus einschließlich, für Business zuzüglich gesetzlicher Umsatzsteuer.
 - Testphase: Jede neue Firma kann Business 30 Tage kostenlos testen. Die Testphase endet automatisch und wird nur zu einem bezahlten Tarif, wenn ein Firmen-Admin ausdrücklich bestellt.
-- Bestellung und Abrechnung: Bezahlte Tarife kaufst du bei Paddle.com Market Ltd, unserem Wiederverkäufer (Merchant of Record). Paddle stellt die Rechnung, zieht die Zahlung ein und führt die Umsatzsteuer ab; für den Kauf gelten zusätzlich die Bedingungen von Paddle. Abrechnung im Voraus für den gewählten Zeitraum; Wechsel des Tarifs oder der Zahl der Plätze wird anteilig sofort verrechnet.
+- Bestellung und Abrechnung: Bezahlte Tarife kaufst du bei Paddle.com Market Ltd (Paddle), unserem Wiederverkäufer und Merchant of Record. Paddle ist beim Kauf dein Verkäufer: Paddle stellt die Rechnung, zieht die Zahlung ein, führt die Umsatzsteuer ab und wickelt Erstattungen ab. Wir erbringen den Dienst. Für den Kauf gelten zusätzlich die Bedingungen von Paddle für Käufer, die dir die Kasse vor der Zahlung anzeigt. Abrechnung im Voraus für den gewählten Zeitraum; Wechsel des Tarifs oder der Zahl der Plätze wird anteilig sofort verrechnet.
 - Reicht ein Tarif nicht mehr (z. B. nach Ablauf), bleiben mit anderen geteilte Projekte lesbar und exportierbar, aber schreibgeschützt, bis wieder gebucht oder Personen entfernt werden.
 
 ## 4. Konto
@@ -175,7 +179,7 @@ Anbieter des Engineering Cockpit ist [Name bzw. Firma] (siehe Impressum). Diese 
 - Du kannst deine Daten jederzeit unter Profil › Meine Daten herunterladen.
 
 ## 6. Verbraucher: Widerrufsrecht
-Bestellst du Pro oder Pro Plus als Verbraucher, kannst du den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. Der Widerruf und die Erstattung laufen über Paddle als Verkäufer. [Widerrufsbelehrung und Muster-Widerrufsformular prüfen lassen.]
+Bestellst du Pro oder Pro Plus als Verbraucher, kannst du den Vertrag innerhalb von 14 Tagen ohne Angabe von Gründen widerrufen. Der Widerruf und die Erstattung laufen über Paddle als Verkäufer. Die vollständige Widerrufsbelehrung, das Muster-Widerrufsformular und unsere Regeln zur Rückerstattung stehen unter /widerruf. Business ist nur für Unternehmer; dafür gilt kein gesetzliches Widerrufsrecht.
 
 ## 7. Laufzeit, Kündigung und Daten nach Vertragsende
 - Free: Du beendest die Nutzung jederzeit, indem du dein Konto löschst.
@@ -190,16 +194,74 @@ Wir haften unbeschränkt bei Vorsatz, grober Fahrlässigkeit und Verletzung von 
 Wie wir mit Daten umgehen, steht in der Datenschutzerklärung (/datenschutz), für Firmen zusätzlich im Auftragsverarbeitungsvertrag (/avv).
 
 ## 10. Schluss
-Es gilt deutsches Recht; zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt. Gerichtsstand für Unternehmer ist [Ort]. Änderungen dieser Bedingungen teilen wir mindestens 4 Wochen vorher per E-Mail mit. Wesentliche Änderungen (z. B. an Preis oder Leistungsumfang) gelten nur mit deiner Zustimmung; stimmst du nicht zu, kannst du zum Änderungszeitpunkt kündigen.
+Es gilt deutsches Recht; zwingende Verbraucherschutzvorschriften deines Wohnsitzlandes bleiben unberührt. Gerichtsstand für Unternehmer ist [[GERICHTSSTAND_ORT]]. Änderungen dieser Bedingungen teilen wir mindestens 4 Wochen vorher per E-Mail mit. Wesentliche Änderungen (z. B. an Preis oder Leistungsumfang) gelten nur mit deiner Zustimmung; stimmst du nicht zu, kannst du zum Änderungszeitpunkt kündigen.
 
-Stand: [Datum]
+Stand: [[STAND_DATUM]]
+"""
+
+VORLAGE_WIDERRUF = """# Widerruf und Rückerstattung
+
+Stand: [[STAND_DATUM]]
+
+## Auf einen Blick
+- Als Verbraucher in der EU kannst du Pro oder Pro Plus innerhalb von 14 Tagen nach dem Kauf ohne Angabe von Gründen widerrufen.
+- Wir erstatten den gezahlten Preis innerhalb von 14 Tagen nach Zugang deines Widerrufs, auf demselben Zahlungsweg. Die Erstattung läuft über Paddle, unseren Wiederverkäufer.
+- Free ist kostenlos und braucht keinen Widerruf. Die Testphase für Firmen kostet nichts und endet von selbst.
+- Kündigen kannst du jederzeit unter Profil › Abo. Das beendet das Abo zum Ende der bezahlten Laufzeit.
+
+## 1. Wer verkauft
+Bezahlte Tarife kaufst du bei Paddle.com Market Ltd (Paddle). Paddle ist Wiederverkäufer und Merchant of Record: Paddle schließt den Kaufvertrag mit dir, zieht die Zahlung ein, stellt die Rechnung und zahlt Erstattungen aus. Den Dienst selbst (Engineering Cockpit) erbringt [[BETREIBER_NAME]]. Kontaktdaten von Paddle stehen in deiner Bestellbestätigung und Rechnung sowie unter paddle.net.
+
+## 2. Widerrufsrecht für Verbraucher
+Verbraucher ist, wer den Tarif zu Zwecken kauft, die überwiegend weder seiner gewerblichen noch seiner selbstständigen beruflichen Tätigkeit zugerechnet werden können. Das betrifft vor allem Pro und Pro Plus.
+
+### Widerrufsbelehrung
+Du hast das Recht, binnen 14 Tagen ohne Angabe von Gründen diesen Vertrag zu widerrufen. Die Widerrufsfrist beträgt 14 Tage ab dem Tag des Vertragsabschlusses, also ab dem Kauf.
+
+Um dein Widerrufsrecht auszuüben, musst du uns oder Paddle mit einer eindeutigen Erklärung (z. B. ein Brief oder eine E-Mail) über deinen Entschluss, diesen Vertrag zu widerrufen, informieren:
+- Per E-Mail an [[KONTAKT_EMAIL]]. Wir leiten deinen Widerruf an Paddle weiter und bestätigen dir den Eingang.
+- Oder direkt bei Paddle über paddle.net, mit der Bestellnummer aus deiner Rechnung.
+- Oder per Post an [[BETREIBER_NAME]], [[BETREIBER_STRASSE]], [[BETREIBER_PLZ_ORT]], [[BETREIBER_LAND]].
+Du kannst das Muster-Widerrufsformular unten verwenden, das aber nicht vorgeschrieben ist. Zur Wahrung der Widerrufsfrist reicht es aus, dass du die Mitteilung über die Ausübung des Widerrufsrechts vor Ablauf der Widerrufsfrist absendest.
+
+### Folgen des Widerrufs
+Wenn du diesen Vertrag widerrufst, erstatten wir dir alle Zahlungen, die wir von dir erhalten haben, unverzüglich und spätestens binnen 14 Tagen ab dem Tag, an dem die Mitteilung über deinen Widerruf eingegangen ist. Für diese Rückzahlung verwenden wir dasselbe Zahlungsmittel, das du bei der ursprünglichen Transaktion eingesetzt hast; dir werden wegen dieser Rückzahlung keine Entgelte berechnet. Die Rückzahlung veranlasst Paddle.
+
+Hast du verlangt, dass die Leistung während der Widerrufsfrist beginnen soll, so hast du uns einen angemessenen Betrag zu zahlen, der dem Anteil der bis zu dem Zeitpunkt, zu dem du uns von der Ausübung des Widerrufsrechts unterrichtest, bereits erbrachten Leistungen im Vergleich zum Gesamtumfang der im Vertrag vorgesehenen Leistungen entspricht. Der Betrag wird von der Erstattung abgezogen.
+
+Das gilt nur, wenn du ausdrücklich verlangt hast, dass wir vor Ablauf der Widerrufsfrist mit der Leistung beginnen. Sonst bekommst du den vollen Preis zurück.
+
+### Muster-Widerrufsformular
+Wenn du den Vertrag widerrufen willst, kannst du dieses Formular ausfüllen und zurücksenden:
+- An: [[BETREIBER_NAME]], [[BETREIBER_STRASSE]], [[BETREIBER_PLZ_ORT]], E-Mail [[KONTAKT_EMAIL]]
+- Hiermit widerrufe(n) ich/wir (*) den von mir/uns (*) abgeschlossenen Vertrag über den Kauf der folgenden Dienstleistung: Abonnement Engineering Cockpit, Tarif (Pro / Pro Plus), Bestellnummer
+- Bestellt am (*)
+- Name des/der Verbraucher(s)
+- Anschrift des/der Verbraucher(s)
+- Unterschrift des/der Verbraucher(s) (nur bei Mitteilung auf Papier)
+- Datum
+(*) Unzutreffendes streichen.
+
+## 3. Rückerstattung im Überblick
+- Monatsabo und Jahresabo, Verbraucher: Widerruf binnen 14 Tagen nach dem ersten Kauf, Erstattung wie oben. Das gilt auch für den ersten Kauf eines Jahresabos.
+- Verlängerungen: Dein Abo verlängert sich um denselben Zeitraum, wenn du nicht vorher kündigst. Eine laufende Laufzeit erstatten wir nicht anteilig, wenn du mitten im Zeitraum kündigst; du nutzt das Abo bis zum Ende der bezahlten Laufzeit weiter.
+- Tarifwechsel und zusätzliche Plätze: Der Aufpreis wird anteilig sofort verrechnet (siehe Nutzungsbedingungen).
+- Doppelte oder fehlerhafte Abbuchung: Schreib uns oder Paddle; zu viel gezahlte Beträge erstatten wir immer.
+- Business (nur für Unternehmer): Es gibt kein gesetzliches Widerrufsrecht. Gekündigte Abos laufen bis zum Ende der bezahlten Laufzeit. Erstattungen sind eine Kulanz im Einzelfall: [[KULANZ_ERSTATTUNG_UNTERNEHMER]]
+- Testphase (Firmen): kostenlos, wird nie automatisch zu einem bezahlten Tarif. Es gibt nichts zu erstatten.
+
+## 4. Was nach der Erstattung passiert
+Nach Widerruf oder Erstattung endet das bezahlte Abo, und dein Konto wechselt zu Free. Eigene Projekte bleiben. Mit anderen geteilte Projekte bleiben 30 Tage lesbar und exportierbar, aber schreibgeschützt (siehe Nutzungsbedingungen). Deine Daten exportierst du jederzeit unter Profil › Meine Daten.
+
+## 5. Kontakt
+Fragen zu Widerruf und Erstattung: [[KONTAKT_EMAIL]]. Fragen zu Zahlung und Rechnung beantwortet auch Paddle (paddle.net).
 """
 
 VORLAGE_AVV = """# Auftragsverarbeitungsvertrag (AVV)
 
-nach Art. 28 DSGVO zwischen der Firma, die das Engineering Cockpit nutzt (Verantwortlicher, „Kunde“), und [Name bzw. Firma des Anbieters] (Auftragsverarbeiter, „Anbieter“).
+nach Art. 28 DSGVO zwischen der Firma, die das Engineering Cockpit nutzt (Verantwortlicher, „Kunde“), und [[BETREIBER_NAME]] (Auftragsverarbeiter, „Anbieter“).
 
-Der Vertrag gilt für jede Firma im Cockpit und ist Teil der Nutzungsbedingungen. Er wird mit dem Anlegen der Firma bzw. der Bestellung eines Tarifs geschlossen. Auf Wunsch stellen wir eine unterschriebene Fassung bereit: [vertrag@beispiel.de].
+Der Vertrag gilt für jede Firma im Cockpit und ist Teil der Nutzungsbedingungen. Er wird mit dem Anlegen der Firma bzw. der Bestellung eines Tarifs geschlossen. Auf Wunsch stellen wir eine unterschriebene Fassung bereit: [[KONTAKT_EMAIL]].
 
 ## 1. Gegenstand und Dauer
 Der Anbieter verarbeitet personenbezogene Daten, die der Kunde und seine Nutzer im Cockpit speichern, ausschließlich zur Bereitstellung des Cockpits. Der Vertrag läuft so lange, wie der Kunde das Cockpit nutzt, einschließlich der Exportfrist nach Vertragsende (Nr. 8).
@@ -223,7 +285,7 @@ Der Anbieter unterstützt den Kunden bei Anfragen betroffener Personen (Auskunft
 Der Anbieter meldet dem Kunden eine Verletzung des Schutzes personenbezogener Daten unverzüglich, spätestens innerhalb von 48 Stunden, nachdem er sie bemerkt hat, mit den Angaben, die der Kunde für seine eigene Meldung (72 Stunden, Art. 33 DSGVO) braucht. Er ergreift sofort Maßnahmen zur Eindämmung und Aufklärung.
 
 ## 8. Löschung und Rückgabe
-Während der Laufzeit kann der Kunde seine Daten jederzeit im Cockpit exportieren und löschen. Nach Vertragsende bleiben die Daten 30 Tage zum Export verfügbar und werden danach gelöscht. Datensicherungen werden innerhalb von [7] Tagen überschrieben. Daten, die der Anbieter gesetzlich aufbewahren muss, sperrt er und verarbeitet sie nicht weiter.
+Während der Laufzeit kann der Kunde seine Daten jederzeit im Cockpit exportieren und löschen. Nach Vertragsende bleiben die Daten 30 Tage zum Export verfügbar und werden danach gelöscht. Datensicherungen werden innerhalb von [[BACKUP_TAGE]] Tagen überschrieben. Daten, die der Anbieter gesetzlich aufbewahren muss, sperrt er und verarbeitet sie nicht weiter.
 
 ## 9. Nachweise und Kontrollen
 Der Anbieter stellt die zur Prüfung nötigen Informationen bereit (insbesondere Anlage 2 und auf Anfrage weitere Auskünfte). Vor-Ort-Prüfungen sind nach Absprache mit angemessener Vorankündigung (in der Regel 30 Tage) und höchstens einmal im Jahr möglich, außer nach einer Datenpanne oder auf Anordnung einer Behörde. Der Kunde trägt seine eigenen Kosten.
@@ -247,33 +309,39 @@ Es gilt Art. 82 DSGVO; im Übrigen die Haftungsregeln der Nutzungsbedingungen. B
 - Zugriff: Rechteprüfung auf dem Server bei jeder Anfrage nach Firma, Projektrolle und Freigaben; private Aufgaben nur für die eigene Person sichtbar; Datentrennung zwischen Firmen.
 - Weitergabe: Transportverschlüsselung (HTTPS/TLS); Zugangsschlüssel zu verknüpften Diensten verschlüsselt gespeichert; keine Weitergabe an fremde KI-Anbieter.
 - Eingabekontrolle: Verlauf aller Änderungen mit Zeitpunkt und Person.
-- Verfügbarkeit: regelmäßige Datensicherungen; Wiederherstellung getestet [Intervall].
+- Verfügbarkeit: regelmäßige Datensicherungen; Wiederherstellung getestet [[WIEDERHERSTELLUNG_TEST_INTERVALL]].
 - Trennung: Daten verschiedener Firmen sind logisch getrennt (Mandantenkennung, serverseitig geprüft).
 - Überprüfung: automatische Tests für Rechte, Mandantentrennung und Anmeldung bei jeder Änderung der Software; Überprüfung dieser Maßnahmen mindestens jährlich.
 
 ## Anlage 3: Unterauftragsverarbeiter
 - Render Services, Inc., San Francisco (USA) – Betrieb der Anwendung – Rechenzentrum Frankfurt am Main (EU)
 - Neon Inc., San Francisco (USA) – Datenbank (PostgreSQL) – Rechenzentrum in der EU
-- [E-Mail-Dienst] – Versand von Benachrichtigungen – [Ort]
+- [[EMAIL_DIENST]] – Versand von Benachrichtigungen – [[EMAIL_DIENST_ORT]]
 
-Stand: [Datum]
+Stand: [[STAND_DATUM]]
 """
 
-SCHLUESSEL = {'impressum': 'recht_impressum', 'datenschutz': 'recht_datenschutz', 'nutzungsbedingungen': 'recht_nutzung', 'avv': 'recht_avv'}
-VORLAGEN = {'impressum': VORLAGE_IMPRESSUM, 'datenschutz': VORLAGE_DATENSCHUTZ, 'nutzungsbedingungen': VORLAGE_NUTZUNG, 'avv': VORLAGE_AVV}
-TITEL = {'impressum': 'Impressum', 'datenschutz': 'Datenschutzerklärung', 'nutzungsbedingungen': 'Nutzungsbedingungen', 'avv': 'Auftragsverarbeitungsvertrag'}
+SCHLUESSEL = {'impressum': 'recht_impressum', 'datenschutz': 'recht_datenschutz', 'nutzungsbedingungen': 'recht_nutzung', 'widerruf': 'recht_widerruf', 'avv': 'recht_avv'}
+VORLAGEN = {'impressum': VORLAGE_IMPRESSUM, 'datenschutz': VORLAGE_DATENSCHUTZ, 'nutzungsbedingungen': VORLAGE_NUTZUNG, 'widerruf': VORLAGE_WIDERRUF, 'avv': VORLAGE_AVV}
+TITEL = {'impressum': 'Impressum', 'datenschutz': 'Datenschutzerklärung', 'nutzungsbedingungen': 'Nutzungsbedingungen (AGB)',
+         'widerruf': 'Widerruf und Rückerstattung', 'avv': 'Auftragsverarbeitungsvertrag'}
 
 
 def lesen(art):
+    import db
     return db.get_setting(SCHLUESSEL[art], '') or ''
 
 
 def speichern(art, text):
+    import db
     db.set_setting(SCHLUESSEL[art], (text or '').strip()[:60000])
 
 
 def _absaetze(text):
     out, liste = [], []
+
+    def markiert(z):  # noch offene [[PLATZHALTER]] gelb hervorheben
+        return oeffentlich.PLATZHALTER.sub(lambda m: '<mark>' + m.group(0) + '</mark>', html.escape(z.strip()))
 
     def liste_zu():
         if liste:
@@ -282,7 +350,7 @@ def _absaetze(text):
     for block in text.replace('\r\n', '\n').split('\n\n'):
         absatz = []
         for z in [z for z in block.split('\n') if z.strip()]:
-            e = html.escape(z.strip())
+            e = markiert(z)
             if z.startswith('### '):
                 liste_zu(); out.append('<h3>' + e[4:] + '</h3>')
             elif z.startswith('## '):
@@ -299,22 +367,25 @@ def _absaetze(text):
     return '\n'.join(out)
 
 
-ENTWURF = ('<p style="padding:10px 14px;border-radius:8px;background:#FFF4CE;color:#5C4400;border:1px solid #E5C54C">'
-           '<b>Entwurf:</b> Der Betreiber hat diesen Text noch nicht abschließend geprüft und freigegeben. Angaben in [eckigen Klammern] werden noch ergänzt.</p>')
+def einstellungen():
+    """Betreiberangaben aus den Einstellungen (COCKPIT_BETREIBER_NAME usw.)."""
+    from config import CFG
+    return CFG
 
 
-def seite(art):
-    text = lesen(art)
-    if text:
-        inhalt = _absaetze(text)
-    elif art == 'impressum':
-        inhalt = '<h1>' + TITEL[art] + '</h1><p>Der Betreiber hat diese Seite noch nicht ausgefüllt.</p>'
-    else:  # bis zur Freigabe gilt die Vorlage, deutlich als Entwurf gekennzeichnet
-        inhalt = ENTWURF + _absaetze(VORLAGEN[art])
-    return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<title>' + TITEL[art] + ' – Engineering Cockpit</title><link rel="icon" type="image/png" href="/favicon.png">'
-            '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.55;color:#1b1b1b}'
-            'h1{font-size:26px}h2{font-size:18px;margin-top:28px}h3{font-size:15px;margin:18px 0 4px}a{color:#0F6CBD}nav{margin-bottom:24px;font-size:14px}'
-            '@media (prefers-color-scheme: dark){body{background:#1b1b1b;color:#eee}a{color:#6cb8f6}}</style></head><body>'
-            '<nav><a href="/">← Engineering Cockpit</a> · <a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a> · <a href="/nutzungsbedingungen">Nutzungsbedingungen</a> · <a href="/avv">AVV für Firmen</a></nav>'
-            + inhalt + '</body></html>')
+def wirksamer_text(art, einstell=None, text=None):
+    """Text einer Seite mit eingesetzten Betreiberangaben: der gespeicherte Text, sonst die Vorlage."""
+    t = text if text is not None else (lesen(art) or VORLAGEN[art])
+    return oeffentlich.fuellen(t, einstell if einstell is not None else einstellungen())
+
+
+def offene_platzhalter(art, einstell=None, text=None):
+    return oeffentlich.platzhalter(wirksamer_text(art, einstell, text))
+
+
+def seite(art, ziel=oeffentlich.SERVER, einstell=None, text=None):
+    """Öffentliche Seite. Solange noch [[Platzhalter]] offen sind, steht oben „Entwurf – vor Veröffentlichung rechtlich prüfen“.
+    ziel/einstell/text: für die statische Vorschau (build_pages.py), im Server nicht nötig."""
+    t = wirksamer_text(art, einstell, text)
+    inhalt = oeffentlich.hinweis_entwurf(oeffentlich.platzhalter(t)) + _absaetze(t)
+    return oeffentlich.seite(TITEL[art], inhalt, ziel)

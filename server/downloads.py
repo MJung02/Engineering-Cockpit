@@ -13,6 +13,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import oeffentlich
+
 REPO = os.environ.get('COCKPIT_RELEASE_REPO', 'MJung02/Engineering-Cockpit')
 TOKEN = os.environ.get('COCKPIT_RELEASE_TOKEN', '')
 API = 'https://api.github.com/repos/'
@@ -159,14 +161,10 @@ def seite():
                 continue   # eine Mac-Datei für beide Chips
             if sysname == 'mac' and not any('arm64' in x for x in rel['dateien']):
                 label = 'Mac'
-            zeilen.append('<li><a class="b" href="/download/%s">%s herunterladen</a> <small>%s · %s</small><br><small>%s</small></li>' % (sysname, label, n, mb(n), hinweis))
-        inhalt = '<p>Version %s%s</p><ul>%s</ul>' % (rel['version'], (' vom ' + rel['datum']) if rel['datum'] else '', ''.join(zeilen) or '<li>Noch keine Installationsdateien.</li>')
+            zeilen.append('<li><a class="knopf" href="/download/%s">%s herunterladen</a> <small class="klein">%s · %s</small><br><small class="klein">%s</small></li>' % (sysname, label, n, mb(n), hinweis))
+        inhalt = '<p>Version %s%s</p><ul style="list-style:none;padding:0">%s</ul>' % (rel['version'], (' vom ' + rel['datum']) if rel['datum'] else '', ''.join(zeilen) or '<li>Noch keine Installationsdateien.</li>')
     except DownloadFehler as e:
         inhalt = '<p>' + e.text + '</p>'
-    return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
-            '<title>Desktop-App – Engineering Cockpit</title><link rel="icon" type="image/png" href="/favicon.png">'
-            '<style>body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:760px;margin:0 auto;padding:32px 20px 64px;line-height:1.55;color:#1b1b1b}'
-            'ul{list-style:none;padding:0}li{margin:18px 0}a{color:#0F6CBD}.b{display:inline-block;background:#0F6CBD;color:#fff;padding:10px 16px;border-radius:8px;text-decoration:none;font-weight:600}'
-            'small{color:#616161}@media (prefers-color-scheme: dark){body{background:#1b1b1b;color:#eee}small{color:#adadad}}</style></head><body>'
-            '<p><a href="/">← Engineering Cockpit</a></p><h1>Desktop-App</h1>' + inhalt +
-            '<p><small>Die Desktop-App ist die Web-App in einem eigenen Fenster, mit Outlook-Anbindung und Benachrichtigungen. Die Web-App im Browser kann alles andere genauso.</small></p></body></html>')
+    return oeffentlich.seite('Desktop-App', '<h1>Desktop-App</h1>' + inhalt +
+                             '<p class="klein">Die Desktop-App ist die Web-App in einem eigenen Fenster, mit Outlook-Anbindung und Benachrichtigungen. '
+                             'Die Web-App im Browser kann alles andere genauso.</p>')

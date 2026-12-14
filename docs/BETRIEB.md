@@ -72,7 +72,7 @@ docker compose up -d --build
 
 ## Abo (Paddle)
 
-Tarife: **Free** 0 €, **Pro** 3 €, **Pro Plus** 6 € (je Person), **Business** 10 € je Nutzer und Monat (Firma); jährlich = 10 Monate. Grenzen stehen in `server/abo.py` (`GRENZEN`). Jede neue Firma testet Business 30 Tage, ohne automatische Umstellung. Reicht ein Tarif nicht mehr, sind geteilte Projekte schreibgeschützt (lesen und exportieren geht). Auf eigenen Servern bleibt `abo = 0`: dann gilt nichts davon.
+Tarife: **Free** 0 €, **Pro** 3 €, **Pro Plus** 6 € (je Person), **Business** 10 € je Nutzer und Monat (Firma); jährlich = 10 Monate. Preise und Grenzen stehen in `server/tarife.py` (`EURO`, `GRENZEN`; `abo.py` liest von dort). Jede neue Firma testet Business 30 Tage, ohne automatische Umstellung. Reicht ein Tarif nicht mehr, sind geteilte Projekte schreibgeschützt (lesen und exportieren geht). Auf eigenen Servern bleibt `abo = 0`: dann gilt nichts davon.
 
 Einrichten (erst Sandbox, dann live):
 1. Paddle-Konto anlegen (sandbox-vendors.paddle.com), unter *Catalog* ein Produkt „Engineering Cockpit“ mit sechs Preisen: Pro 3 €/30 €, Pro Plus 6 €/60 € (Steuer „inklusive“, Privatkunden), Business 10 €/100 € je Platz (Steuer „exklusiv“), jeweils monatlich/jährlich.
@@ -83,6 +83,42 @@ Einrichten (erst Sandbox, dann live):
 6. Test mit Paddle-Testkarte `4242 4242 4242 4242`. Für live: `COCKPIT_PADDLE_UMGEBUNG=live` und die Live-Schlüssel und -Preise eintragen.
 
 Bestehende Firmen bekommen beim ersten Start nach dem Update eine Testphase von 30 Tagen.
+
+### Paddle-Freigabe (Website-Prüfung)
+
+Paddle prüft vor der Freischaltung als Merchant of Record die Website des Betreibers. Diese Seiten gibt es ohne Anmeldung und sie sind im Fuß jeder öffentlichen Seite und auf der Anmeldeseite (Startseite) verlinkt:
+
+| Seite | Adresse | Inhalt |
+|---|---|---|
+| Preise | `/preise` | alle Tarife mit Preis in Euro, Monats- und Jahrespreis, **Ersparnis im Jahresabo** (2 Monate geschenkt, −17 %), Leistungsumfang; Handy: Karten untereinander |
+| Nutzungsbedingungen (AGB) | `/nutzungsbedingungen` (auch `/agb`, `/terms`) | nennt Paddle als Wiederverkäufer und Merchant of Record |
+| Widerruf und Rückerstattung | `/widerruf` (auch `/refund`) | 14 Tage Widerruf für Verbraucher, Widerrufsbelehrung, Muster-Widerrufsformular, Erstattung über Paddle |
+| Datenschutz | `/datenschutz` | nennt Paddle als Zahlungsabwickler |
+| Impressum | `/impressum` | Betreiberangaben |
+| AVV für Firmen | `/avv` | Auftragsverarbeitung |
+
+Die Preise stehen nur in `server/tarife.py` (`EURO`, `GRENZEN`; `abo.py` und die Preisseite lesen von dort). Ändert sich ein Preis, ändert man ihn dort **und** in Paddle (Preis-IDs in `COCKPIT_PADDLE_PREISE`). Die Vorschau (GitHub Pages) erzeugt dieselben Seiten statisch: `python entwurf/build_pages.py .`
+
+**Checkliste**
+
+Erledigt (im Code):
+- [x] Öffentliche Preisseite mit Preis, Währung, Intervall, Leistungsumfang und Jahresersparnis
+- [x] AGB mit Paddle als Wiederverkäufer/Merchant of Record
+- [x] Widerrufs- und Rückerstattungsseite (EU, 14 Tage), Muster-Widerrufsformular
+- [x] Datenschutzerklärung nennt Paddle
+- [x] Impressum-Vorlage (erscheint jetzt auch ohne gespeicherten Text, mit Entwurfs-Hinweis)
+- [x] Fußzeile mit allen Links auf Preise, AGB, Widerruf, Datenschutz, Impressum, AVV auf jeder öffentlichen Seite (Anmeldeseite, Preise, Rechtstexte, Desktop-App, Von-Jira-Seite, Kasse)
+- [x] Produktbeschreibung („Was ist das Engineering Cockpit?“, „Was wird verkauft?“) auf der Anmeldeseite
+- [x] Der Build warnt vor offenen `[[…]]`-Platzhaltern; jede Seite mit offenem Platzhalter zeigt oben „Entwurf – vor Veröffentlichung rechtlich prüfen“ (gelb markierte Stellen)
+
+Vom Betreiber zu erledigen:
+- [ ] **Betreiberangaben** in Render setzen (füllen die Platzhalter in allen Rechtstexten): `COCKPIT_BETREIBER_NAME`, `COCKPIT_BETREIBER_STRASSE`, `COCKPIT_BETREIBER_PLZ_ORT`, `COCKPIT_BETREIBER_LAND`, `COCKPIT_KONTAKT_EMAIL`, `COCKPIT_KONTAKT_TELEFON` (oder Zeile im Impressum streichen), `COCKPIT_VERTRETEN_DURCH` (nur bei Firmen), `COCKPIT_REGISTER_EINTRAG` (falls vorhanden), `COCKPIT_UST_IDNR` (falls vorhanden), `COCKPIT_DATENSCHUTZ_EMAIL`
+- [ ] **Übrige Platzhalter** in der Verwaltung › Rechtstexte ausfüllen: `STAND_DATUM`, `GERICHTSSTAND_ORT`, `AUFSICHTSBEHOERDE` (zuständige Datenschutzbehörde), `DATENSCHUTZBEAUFTRAGTER` (Zeile streichen, wenn keiner benannt ist), `EMAIL_DIENST`, `EMAIL_DIENST_ORT`, `LOG_TAGE` (Vorschlag 14), `BACKUP_TAGE` (Vorschlag 7), `PAPIERKORB_TAGE` (Vorschlag 30), `WIEDERHERSTELLUNG_TEST_INTERVALL`, `KULANZ_ERSTATTUNG_UNTERNEHMER` (Kulanzregel für Business, z. B. „Auf Anfrage binnen 14 Tagen nach dem ersten Kauf“)
+- [ ] Alle Rechtstexte **rechtlich prüfen lassen** (AGB, Widerrufsbelehrung inkl. Wertersatz bei sofortigem Leistungsbeginn, Datenschutz, Impressum). Erst danach ist der Entwurfs-Hinweis weg.
+- [ ] Prüfen, dass im Impressum zusätzlich zur E-Mail ein zweiter schneller Kontaktweg steht (Telefon oder Kontaktformular).
+- [ ] Preise in Paddle (Catalog) stimmen mit `tarife.py` überein; Steuer „inklusive“ für Pro/Pro Plus, „exklusiv“ für Business.
+- [ ] Domain unter Paddle › *Website approval* eintragen und prüfen lassen; Seiten vorher selbst öffnen: `/preise`, `/nutzungsbedingungen`, `/widerruf`, `/datenschutz`, `/impressum` (kein „Entwurf“-Hinweis, keine gelben `[[…]]`).
+- [ ] Nach der Freigabe `COCKPIT_PADDLE_UMGEBUNG=live` und `COCKPIT_ABO=1` setzen (siehe oben).
 
 ## Passwort vergessen
 

@@ -63,6 +63,18 @@ _DEFAULTS = {
     'paddle_webhook_secret': '',
     # Preis-IDs aus Paddle: pro_monat=pri_…, pro_jahr=…, proplus_monat=…, proplus_jahr=…, business_monat=…, business_jahr=…
     'paddle_preise': '',
+    # Betreiberangaben für Impressum, Nutzungsbedingungen, Widerruf und Datenschutz. Ersetzen die Platzhalter [[BETREIBER_NAME]] usw.
+    # in den öffentlichen Rechtstexten (siehe recht.py); leer = Platzhalter bleibt sichtbar und die Seiten tragen den Entwurfs-Hinweis.
+    'betreiber_name': '',
+    'betreiber_strasse': '',
+    'betreiber_plz_ort': '',
+    'betreiber_land': '',
+    'kontakt_email': '',
+    'kontakt_telefon': '',
+    'vertreten_durch': '',
+    'register_eintrag': '',
+    'ust_idnr': '',
+    'datenschutz_email': '',
     'secret': '',
 }
 

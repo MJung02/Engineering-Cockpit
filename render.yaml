@@ -38,3 +38,24 @@ services:
         sync: false
       - key: COCKPIT_PADDLE_PREISE
         sync: false            # pro_monat=pri_…, pro_jahr=…, proplus_monat=…, proplus_jahr=…, business_monat=…, business_jahr=…
+      # Betreiberangaben für Impressum, AGB, Widerruf und Datenschutz (füllen die Platzhalter [[BETREIBER_NAME]] usw.; Anleitung: docs/BETRIEB.md › Paddle-Freigabe)
+      - key: COCKPIT_BETREIBER_NAME
+        sync: false
+      - key: COCKPIT_BETREIBER_STRASSE
+        sync: false
+      - key: COCKPIT_BETREIBER_PLZ_ORT
+        sync: false
+      - key: COCKPIT_BETREIBER_LAND
+        sync: false
+      - key: COCKPIT_KONTAKT_EMAIL
+        sync: false
+      - key: COCKPIT_KONTAKT_TELEFON
+        sync: false
+      - key: COCKPIT_VERTRETEN_DURCH
+        sync: false
+      - key: COCKPIT_REGISTER_EINTRAG
+        sync: false
+      - key: COCKPIT_UST_IDNR
+        sync: false
+      - key: COCKPIT_DATENSCHUTZ_EMAIL
+        sync: false
