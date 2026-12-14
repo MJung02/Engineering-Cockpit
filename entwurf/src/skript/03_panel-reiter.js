@@ -169,3 +169,13 @@ function ecPanelStory(app, c, rt, G) {
     rt.estShow = true;
   }
 }
+
+// V-Modell: Verifikations-Verbindungen eines Meilensteins im Reiter „Verbindungen“ (Klick: Status setzen, Notiz, entfernen)
+EC_VERB_QUELLEN.push((app, node) => {
+  if (!node || typeof app.verOf !== 'function') return null;
+  const L = app.verOf(node.id);
+  if (!L.length) return null;
+  return { titel: 'Verifikation (V-Modell)', hinweis: 'Welche Prüfung welche Spezifikation prüft. Antippen: Status setzen, Notiz oder entfernen.', leer: '',
+    items: L.map(v => ({ label: v.symbol + ' ' + v.text, sub: v.statusLabel + (v.datum ? ' · ' + v.datum : '') + (v.notiz ? ' · ' + v.notiz : ''),
+      go: ev => (v.canEdit ? v.menu(ev) : v.open()) })) };
+});

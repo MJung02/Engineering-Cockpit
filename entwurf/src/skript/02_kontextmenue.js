@@ -193,7 +193,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   function verRemoveUi(a, pk, pr, ge) { const r = a.verRemove(pk, pr, ge); if (r.ok) say(a, r.msg, r.undo); else toast(r.msg); }
   function verMenu(a, pk, pr, ge, x, y, key) {
     const e = a.verList(pk).find(z => z.pruefung === pr && z.gegen === ge); if (!e || !NODE[pr] || !NODE[ge]) return; const ok = planOk(a, pk), off = ok ? false : planWhy(pk), L = VER_LB[e.status] || VER_LB.offen, d = e.datum ? ' seit ' + dm(e.datum) : '';
-    const st = (k, ic) => ({ l: (e.status === k ? '● ' : '') + VER_LB[k][1].charAt(0).toUpperCase() + VER_LB[k][1].slice(1), i: ic, off, run: () => { if (e.status !== k) verSetStatus(a, pk, pr, ge, k); } });
+    const st = (k, ic) => ({ l: VER_LB[k][1].charAt(0).toUpperCase() + VER_LB[k][1].slice(1) + (e.status === k ? ' (aktuell)' : ''), i: ic, off, run: () => { if (e.status !== k) verSetStatus(a, pk, pr, ge, k); } });
     menuOpen([{ head: 'Verifikation · ' + L[1] + d }, { l: '„' + shortT(NODE[pr].name, 24) + '“ prüft „' + shortT(NODE[ge].name, 24) + '“', i: '↦', run: () => a.openNode(pr, a.state.screen === 'pn' ? 'pn' : 'planung') }, { sep: true },
       st('bestanden', '✓'), st('nicht_bestanden', '✕'), st('offen', '○'), { sep: true },
       { l: e.notiz ? 'Notiz: „' + shortT(e.notiz, 26) + '“ ändern …' : 'Notiz hinzufügen …', i: '✎', off, run: () => verNoteDlg(a, pk, pr, ge) },
