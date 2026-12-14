@@ -95,6 +95,32 @@ try {
   const m1 = go({ screen: 'projekt', proj: hy.key, ptab: 'uebersicht' }, 'hybrid/meta1').pj.meta, m2 = go({ screen: 'projekt', proj: hg.key, ptab: 'uebersicht' }, 'hybrid/meta2').pj.meta;
   chk('Anzeige Hybrid', /^Hybrid: V-Modell mit Kanban/.test(m1) && /^Hybrid: Gantt \(Wasserfall\) mit Spirale/.test(m2));
 } catch (e) { fails++; errs.add('Spirale/Hybrid: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+// Seitenfeld: Reiter je Objekttyp (Aufgabe, Planungselement, User Story, Task einer Story)
+try {
+  const { TASK, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug } = window.__ec;
+  const sc = neu(/^Scrum/, 'Scrumanlage'); chk('Scrum angelegt', !!sc);
+  const st = c.quickTask({ title: 'Linie am HMI starten', proj: sc.name, owner: 'Du' }); Object.assign(TASK[st], { owner: 'Team', mine: false, us: true, sp: 3, desc: 'Als Bediener möchte ich die Linie starten, damit ich nicht zum Pult laufen muss.', ak: [{ t: 'Start unter 1 s', ok: false }], rank: 1 });
+  const tk = c.quickTask({ title: 'SPS-Baustein anlegen', proj: sc.name, owner: 'Du' }); Object.assign(TASK[tk], { owner: 'Team', mine: false, usOf: st, desc: 'Task zur Story' });
+  chk('Typ Story', ecArt(TASK[st]) === 'story' && VTYP.story[0] === 'User Story'); chk('Typ Task', ecArt(TASK[tk]) === 'task');
+  const tabsOf = (k, id, pan) => { c.setState({ panel: pan || { kind: k, id, from: 'pn' }, pSub: null, pTabBy: {} }); const v = R('panel/' + k + '/' + id); return v && v.rt && v.rt.tabs ? v.rt.tabs.map(z => z.label.split(' ')[0]).join(',') : ''; };
+  const tabNames = ['aufgabe', 'plan', 'story', 'task'];
+  const tS = tabsOf('task', st), tT = tabsOf('task', tk), tA = tabsOf('task', window.__ec.TASKS.find(z => !z.us && !z.usOf).id);
+  chk('Reiter Story: ' + tS, /Übersicht,Akzeptanzkriterien,Tasks,Kommentare/.test(tS));
+  chk('Reiter Task nur Übersicht, Checkliste, Kommentare: ' + tT, tT === 'Übersicht,Checkliste,Kommentare');
+  chk('Reiter Aufgabe: ' + tA, /^Übersicht,Checkliste,Kommentare,Dateien/.test(tA) && !/Verbindungen/.test(tA));
+  [['task', st], ['task', tk]].forEach(([k, id]) => ['details', 'ak', 'tasks', 'checkliste', 'kommentare', 'dateien', 'verlauf'].forEach(sub => { c.setState({ panel: { kind: k, id, from: 'pn' }, pSub: sub }); R('panel/' + id + '/' + sub); }));
+  const nd = (sc.tree || [])[0]; if (nd) { const tn = tabsOf('node', nd.id); chk('Reiter Planungselement: ' + tn, /Übersicht,Aufgaben/.test(tn) && /Verbindungen/.test(tn));
+    ['details', 'aufgaben', 'kids', 'verbindungen', 'dateien', 'doku', 'zeit', 'kosten', 'verlauf'].forEach(sub => { c.setState({ panel: { kind: 'node', id: nd.id, from: 'pn' }, pSub: sub }); R('panel/node/' + sub); }); }
+  // Merken je Typ: Kommentare gewählt, nächste Story zeigt Kommentare, Task (kein Reiter „Aufgaben“) fällt auf Übersicht
+  c.setState({ panel: { kind: 'task', id: st, from: 'pn' }, pSub: null, pTabBy: {} }); R('merk0'); c.state.panel && ecPanelGo(c, 'story', 'kommentare'); R('merk1');
+  c.setState({ panel: { kind: 'task', id: tk, from: 'pn' }, pSub: null }); let vm = R('merk-task'); chk('Task: Übersicht, weil „Kommentare“ je Typ gemerkt wird, nicht typübergreifend', vm.rt.key === 'details');
+  c.openTask(st, 'pn'); vm = R('merk-story'); chk('Story merkt Reiter Kommentare', vm.rt.key === 'kommentare');
+  // Story erst abnehmbar, wenn alle Tasks erledigt sind
+  chk('Story mit offenem Task nicht abnehmbar', /noch nicht Done/.test(ecStoryOffen(c, TASK[st])));
+  c.toggleDone(tk); chk('Task erledigt, Kriterium offen', /Akzeptanzkriterium/.test(ecStoryOffen(c, TASK[st])) && !/Task/.test(ecStoryOffen(c, TASK[st])));
+  // Meine Arbeit: Task mit Bezug zur Story
+  TASK[tk].owner = 'Du'; TASK[tk].mine = true; chk('Bezug Task → Story', /^Task · .*Linie am HMI starten/.test(ecTaskBezug(c, TASK[tk])));
+} catch (e) { fails++; errs.add('Seitenfeld: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 go({ panel: null, screen: 'start' }, 'start2');
 ['tag', 'aufgaben'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit2/' + t));
 console.log('Aufgaben:', window.__ec.TASKS.length, '| Projekte:', (c.state.uprojs || []).length);

@@ -1,8 +1,9 @@
 
     // Akte am Objekt: Überblick, Doku, Dateien, Zeiten, Kosten
-    const akKind = pan && (pan.kind === 'task' || pan.kind === 'node') ? pan.kind : null;
-    const akObj = akKind === 'task' ? TASK[pan.id] : (akKind === 'node' ? NODE[pan.id] : null);
-    const akKey = akObj ? akKind[0] + ':' + pan.id : '__';
+    const akKind = pan && (pan.kind === 'task' || pan.kind === 'node') ? pan.kind : (pan && pan.kind === 'story' ? 'task' : null);   // die Story der Beispieldaten hängt an ihrer Aufgabe rt<Story>
+    const akId = pan ? (pan.kind === 'story' ? 'rt' + pan.id : pan.id) : '';
+    const akObj = akKind === 'task' ? TASK[akId] : (akKind === 'node' ? NODE[pan.id] : null);
+    const akKey = akObj ? akKind[0] + ':' + akId : '__';
     const akPk = akKind === 'task' ? this.pkOf(akObj) : (akKind === 'node' ? this.pkOfNode(pan.id) : 'sm42');
     const AK0 = AKTE_SEED[akKey] || {};
     const akCur = () => Object.assign({ doku: [], files: [], times: [], inv: [] }, (this.state.akte || {})[akKey] || {});
@@ -18,7 +19,8 @@
         download: () => this.setState({ akMsg: '„' + name + '“ würde jetzt heruntergeladen. (Vorschau: Beispieldatei, im fertigen Cockpit kommt sie aus der Dokumentenablage.)' }),
         hint: url ? 'Echte Datei aus deinem Upload, nur in diesem Browser.' : 'Beispieldatei: Die Vorschau ist im Entwurf nachgebildet. Dateien, die du über „Datei wählen …“ hochlädst, zeigt die Vorschau echt an. Im fertigen Cockpit öffnen PDFs und Bilder direkt hier, Office-Dateien in Word oder Excel Online.' }; })();
     const setAk = (k, item, msg, extra) => { const cur = akCur(); cur[k] = cur[k].concat([item]); this.setState(Object.assign({ akte: Object.assign({}, this.state.akte, { [akKey]: cur }), akMsg: msg }, extra || {})); };
-    const akSub = akObj ? (s.pSub || 'details') : 'details';
+    const rtTyp = ecPanelTyp(pan), rtKeys = rtTyp ? ecPanelKeys(rtTyp, pan) : [], rtAct = rtTyp ? ecPanelAktiv(s, rtTyp, rtKeys) : 'details';
+    const akSub = akObj ? rtAct : 'details';
     const pk3 = (on, label, go) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
     const akTitle = akObj ? (akObj.title || akObj.name) : '';
     const DOKC = { Notiz: '#5C5C5C', Protokoll: '#0F6CBD', Entscheidung: '#5B2D90', Messwert: '#0E7A6E', Abnahme: GREEN };
@@ -38,8 +40,6 @@
       descSet: e => { if (!akObj) return; akObj.desc = e && e.target ? e.target.value : akObj.desc; this.setState({ rev: (this.state.rev || 0) + 1 }); },
       has: !!akObj, details: akSub === 'details', doku: akSub === 'doku', dateien: akSub === 'dateien', zeit: akSub === 'zeit', kosten: akSub === 'kosten', verlauf: akSub === 'verlauf',
       hist: ((s.hist || {})[akKey] || HIST_SEED[akKey] || []).slice().reverse().map(([when, who, field, old, nw]) => ({ when, who, field, old: old || '–', nw: nw || '–', ini: ini(who), av: AV[who] || '#5C5C5C' })), noHist: !((s.hist || {})[akKey] || HIST_SEED[akKey] || []).length,
-      tabs: [['details', 'Überblick', 0], ['doku', 'Doku', akAll('doku').length], ['dateien', 'Dateien', akAll('files').length], ['zeit', 'Zeiten', tList.length], ['kosten', 'Kosten', invAll.length], ['verlauf', 'Verlauf', ((s.hist || {})[akKey] || HIST_SEED[akKey] || []).length]].map(([k, l, n2]) => { const on = akSub === k;
-        return { label: l + (n2 ? ' · ' + n2 : ''), sel: on ? 'true' : 'false', bg: on ? t.surface : 'transparent', fg: on ? t.text : t.muted, sh: on ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: () => this.setState({ pSub: k, akMsg: '' }) }; }),
       hasMsg: !!s.akMsg, msg: s.akMsg || '',
       // Doku
       dokuTypes: Object.keys(DOKC).map(k => pk3(s.akTyp === k, k, () => this.setState({ akTyp: k }))),
@@ -97,7 +97,7 @@
     if (pan && pan.kind === 'task') {
       const x = TASK[pan.id], ts = this.taskStatus(x), ms = x.ms ? NODE[x.ms] : null;
       p = Object.assign(p, {
-        isTask: true, isTaskD: ak.details, kindLabel: VTYP[ecArt(x)][0], title: x.title, chip: this.chip(ts, t, accent), dates: 'Fällig ' + fmt(D(x.due)) + '2026',
+        isTask: true, kindLabel: VTYP[ecArt(x)][0], title: x.title, chip: this.chip(ts, t, accent), dates: 'Fällig ' + fmt(D(x.due)) + '2026',
         crumbs: ms ? nodeCrumbs(ms.id).concat([{ label: ms.name, open: () => this.openNode(ms.id, pan.from) }]) : [{ label: x.proj, open: () => {} }],
         proj: x.proj, bucket: this.bucketName(x, this.bucketOf(x)), bucketBg: this.bucketColor(x, this.bucketOf(x)), prio: x.prio, prioBg: PRIO[x.prio], owner: this.ownerOf(x), desc: x.desc,
         hasMs: !!ms, msName: ms ? ms.name : '', msChip: ms ? this.chip(this.nodeStatus(ms), t, accent) : blankChip,
@@ -125,14 +125,14 @@
             lnkHits: hits.map(z => ({ kid: this.kenn(z), title: z.title, proj: z.proj, go: () => { setL2(Object.assign({}, L, { [x.id]: (L[x.id] || []).concat([[lnkType, z.id]]) })); this.logH('t:' + x.id, 'Verknüpfung', '', lnkType + ' ' + this.kenn(z)); this.setState({ lnkQ: '', pMsg: '„' + x.title + '“ ' + lnkType + ' „' + z.title + '“.' }); } })),
             delAsk, delIdle: !delAsk, delAskGo: () => this.setState({ delAsk: x.id }), delNo: () => this.setState({ delAsk: null }), delYes: () => this.trashTask(x.id) };
           const zsA = x.zs;
-          return { ...lnkPart, hasTaskBtns: !x.story && !x.kb, dupTask: () => window.ecTask.dup(x.id), zsLabel: zsA ? '▶ Fortsetzen' : '⏸ Zurückstellen', zsTitle: zsA ? 'Aufgabe wieder aktiv machen' : 'Vorübergehend zurückstellen: wartet auf … oder später', zsRun: () => (zsA ? window.ecZs.resume(x.id) : window.ecZs.dialog(x.id)), hasZs: !!zsA, zsBadge: zsA ? window.ecZsText(zsA) + ' · Status und Fälligkeit bleiben erhalten.' : '', chkImp: () => window.ecTask.chkImport(x.id), hasDoneBtn: true, titleEdit: editable, titleStatic: !editable, setTitle: e => { const v = e && e.target ? e.target.value : x.title; if (!v.trim()) return; x.title = v; this.setState({ rev: (s.rev || 0) + 1 }); },
+          return { ...lnkPart, hasTaskBtns: !x.story && !x.kb, hasChkImp: !x.story && !x.kb, dupTask: () => window.ecTask.dup(x.id), zsLabel: zsA ? '▶ Fortsetzen' : '⏸ Zurückstellen', zsTitle: zsA ? 'Aufgabe wieder aktiv machen' : 'Vorübergehend zurückstellen: wartet auf … oder später', zsRun: () => (zsA ? window.ecZs.resume(x.id) : window.ecZs.dialog(x.id)), hasZs: !!zsA, zsBadge: zsA ? window.ecZsText(zsA) + ' · Status und Fälligkeit bleiben erhalten.' : '', chkImp: () => window.ecTask.chkImport(x.id), hasDoneBtn: true, titleEdit: editable, titleStatic: !editable, setTitle: e => { const v = e && e.target ? e.target.value : x.title; if (!v.trim()) return; x.title = v; this.setState({ rev: (s.rev || 0) + 1 }); },
             doneA: dn ? 'true' : 'false', doneMark: dn ? '✓' : '', doneFill: dn ? GREEN : 'transparent', doneRing: dn ? GREEN : t.strong, doneStrike: dn ? 'line-through' : 'none',
             props: [prop('proj', '▣', 'Projekt', x.proj, PROJCOL[x.proj] || null, null),
               prop('bucket', '▤', 'Bucket', this.bucketName(x, curB), this.bucketColor(x, curB), editable ? bks.map(b => ({ label: b.name, dot: b.color, pressed: curB === b.key ? 'true' : 'false', ring: curB === b.key ? accent : t.border, go: () => { this.bucketTo(x.id, b.key); this.setState({ propOpen: null }); } })) : null),
               prop('priv', '🔒', 'Sichtbarkeit', x.priv ? 'Privat (nur ich)' : 'Normal', x.priv ? '#5C5C5C' : null, this.ownerOf(x) === 'Du' ? [[false, 'Normal'], [true, 'Privat (nur ich)']].map(([v0, l]) => ({ label: l, dot: v0 ? '#5C5C5C' : 'transparent', pressed: !!x.priv === v0 ? 'true' : 'false', ring: !!x.priv === v0 ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Sichtbarkeit', x.priv ? 'privat' : 'normal', v0 ? 'privat' : 'normal'); x.priv = v0; this.setState({ rev: (s.rev || 0) + 1, propOpen: null, panelMsg: v0 ? 'Privat: Kollegen und Vorgesetzte sehen nur „🔒 privat“ und die Dauer.' : '' }); } })) : null),
               prop('prio', '⚑', 'Priorität', x.prio, PRIO[x.prio], Object.keys(PRIO).map(pr => ({ label: pr, dot: PRIO[pr], pressed: x.prio === pr ? 'true' : 'false', ring: x.prio === pr ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Priorität', x.prio, pr); x.prio = pr; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); } }))),
               ...(() => { const art = ecArt(x), setX = (feld, label, alt, neu, wert) => { this.logH('t:' + x.id, label, alt, neu); if (wert === undefined || wert === null) delete x[feld]; else x[feld] = wert; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); };
-                const out = [prop('art', VTYP[art][1], 'Typ', VTYP[art][0], VTYP[art][2], editable ? Object.keys(VTYP).map(k => ({ label: VTYP[k][1] + ' ' + VTYP[k][0], dot: VTYP[k][2], pressed: art === k ? 'true' : 'false', ring: art === k ? accent : t.border,
+                const out = [prop('art', VTYP[art][1], 'Typ', VTYP[art][0], VTYP[art][2], editable ? VTYP_WAHL.map(k => ({ label: VTYP[k][1] + ' ' + VTYP[k][0], dot: VTYP[k][2], pressed: art === k ? 'true' : 'false', ring: art === k ? accent : t.border,
                   go: () => { setX('art', 'Typ', VTYP[art][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; } })) : null)];
                 if (art === 'bug') { const sv = x.sev || 'Normal'; out.push(prop('sev', '⚠', 'Schweregrad', sv, SEV[sv], editable ? Object.keys(SEV).map(k => ({ label: k, dot: SEV[k], pressed: sv === k ? 'true' : 'false', ring: sv === k ? accent : t.border, go: () => setX('sev', 'Schweregrad', sv, k, k) })) : null)); }
                 if (art === 'epic') { const kids = TASKS.filter(z => z.epic === x.id && TASK[z.id]), nD = kids.filter(z => this.isDone(z)).length;
@@ -277,14 +277,14 @@
       const tks = (n.tasks || []).map(id => { const x = TASK[id], ts = this.taskStatus(x); return { title: x.title, code: this.codeOf('t:' + id), chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(id, pan.from) }; });
       const items = (n.children || []).map(k => this.nodeStatus(k) === 'erledigt').concat((n.tasks || []).map(id => this.isDone(TASK[id])));
       const nPk = this.pkOfNode(n.id), nProj = this.pnm(nPk), nMem = uniqA(['Du'].concat((PMEMBERS[nPk] || []).map(m => m[0]).filter(m => m !== 'Kunde'))), ntW = nMem.includes(s.ntWho) ? s.ntWho : (nMem.includes(n.owner) ? n.owner : 'Du');
-      const loose = TASKS.filter(x => x.proj === nProj && !x.ms && !x.story && !x.kb && !this.isDone(x) && !(n.tasks || []).includes(x.id)).slice(0, 6);
+      const loose = TASKS.filter(x => x.proj === nProj && !x.ms && !x.story && !x.kb && !x.us && !x.usOf && !this.isDone(x) && !(n.tasks || []).includes(x.id)).slice(0, 6);
       const linkTask = (id, msg) => { const x = TASK[id]; Object.values(NODE).forEach(o => { if (o.tasks && o.id !== n.id) o.tasks = o.tasks.filter(z => z !== id); }); x.ms = n.id; n.tasks = (n.tasks || []).concat([id]); this.setState({ rev: (this.state.rev || 0) + 1, akMsg: msg }); };
       const ntAddF = () => { const tt = (this.state.ntText || '').trim(); if (!tt) return this.setState({ akMsg: 'Erst einen Titel eingeben.' }); const due = (this.state.ntDueBy || {})[n.id] || n.end;
         const id = this.quickTask({ title: tt, proj: nProj, owner: ntW, due, ms: n.id }); n.tasks = (n.tasks || []).concat([id]);
         this.setState({ ntText: '', akMsg: '„' + tt + '“ angelegt' + (ntW !== 'Du' ? ' für ' + ntW + ', ohne Annahme (im Projekt)' : '') + ', fällig ' + fmt(D(due)) + ' Zählt jetzt in den Fortschritt von „' + n.name + '“.' + (due > n.end ? ' Achtung: liegt nach dem Ende des ' + (n.kindLabel || 'Meilensteins') + '.' : '') }); };
       const nDone = items.filter(Boolean).length;
       p = Object.assign(p, {
-        isNode: true, isNodeD: ak.details, titleEdit: !n.pd, titleStatic: !!n.pd, hasDoneBtn: false, doneStrike: 'none', setTitle: e => { const v = e && e.target ? e.target.value : n.name; if (!v.trim()) return; n.name = v; this.setState({ rev: (s.rev || 0) + 1 }); }, kindLabel: n.kindLabel || KIND[n.type], title: n.name, chip: gr0 ? GATE_CHIP[gr0.r] : this.chip(ns, t, accent),
+        isNode: true, titleEdit: !n.pd, titleStatic: !!n.pd, hasDoneBtn: false, doneStrike: 'none', setTitle: e => { const v = e && e.target ? e.target.value : n.name; if (!v.trim()) return; n.name = v; this.setState({ rev: (s.rev || 0) + 1 }); }, kindLabel: n.kindLabel || KIND[n.type], title: n.name, chip: gr0 ? GATE_CHIP[gr0.r] : this.chip(ns, t, accent),
         dates: n.type === 'gate' ? 'Termin ' + fmt(D(n.end)) : fmt(D(n.start)) + ' – ' + fmt(D(n.end)),
         crumbs: nodeCrumbs(n.id), owner: n.owner,
         progress: items.length ? Math.round(nDone / items.length * 100) + ' % (' + nDone + ' von ' + items.length + ')' : (ns === 'erledigt' ? '100 %' : 'noch nicht begonnen'),
@@ -362,7 +362,13 @@
     } else if (pan && pan.kind === 'settings') {
       p = Object.assign(p, { isSettings: true, kindLabel: 'Projekteinstellungen', title: set.title, crumbs: [{ label: PJS.name, open: () => (SKU ? this.setState({ panel: null }) : this.openProject(SK)) }] });
     }
+    if (pan && pan.kind === 'story' && akObj) { const x = akObj, cm = (COMMENTS[x.id] || []).concat(s.comments[x.id] || []), mention = Array.from(new Set([STORIES[pan.id].owner].concat((PMEMBERS[akPk] || []).map(m => m[0])).filter(n2 => n2 !== 'Du' && n2 !== 'Kunde'))).slice(0, 3);
+      Object.assign(p, { comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ini(who), av: AV[who] || '#5C5C5C' })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
+        cmCmp: cmp('cm:' + x.id, { always: true, title: 'Kommentar oder Nachricht', ph: 'Schreiben … mit @Name erwähnen (Vorschläge erscheinen beim Tippen)', chips: mention.map(n2 => '@' + (typeof ecMentionName === 'function' ? ecMentionName(n2) : n2)), send: 'Senden', err: 'Bitte etwas schreiben.',
+          onSend: v => this.setState({ comments: Object.assign({}, this.state.comments, { [x.id]: (this.state.comments[x.id] || []).concat([['Du', 'gerade eben', v]]) }), pMsg: 'Kommentar gespeichert. Alle Beteiligten sehen ihn an der Story.' }) }) }); }
     { const pc0 = !pan ? '' : (pan.kind === 'task' ? this.codeOf('t:' + pan.id) : ((pan.kind === 'node' || pan.kind === 'vnode') ? this.codeOf(pan.id) : '')); p.code = pc0; p.hasCode = !!pc0; }
+
+    const rt = rtTyp ? ecPanelBuild(this, { s, t, accent, accentText, pan, p, ak, akObj, akKey, typ: rtTyp, keys: rtKeys, act: rtAct }) : { has: false };
 
     return {
       t, accent, accentText, rowH, tr, nav, is, other: { title: o[0], text: o[1] },
@@ -457,7 +463,7 @@
           cancel: () => this.setState({ wEd: null, wMsg: '' }) }; })(),
       wCats, wTagOn: !!s.wtag, wTag: s.wtag || '', wClearTag: () => this.setState({ wtag: null }), wHasMsg: !!s.wMsg, wMsg: s.wMsg,
       wSuggest, wList, wEmpty: wList.length === 0, wTopics, wProj,
-      panelOpen: !!pan, p: Object.assign(p, { ppl: mkPpl(p.ownPick || [], p.coPick || [], p.coText || '', 'p') }), settings,
+      panelOpen: !!pan, rt, p: Object.assign(p, { ppl: mkPpl(p.ownPick || [], p.coPick || [], p.coText || '', 'p') }), settings,
       closePanel: () => this.setState({ panel: null, highlight: null }),
       openSettings: () => this.setState({ panel: { kind: 'settings', id: 'settings', from: s.screen === 'pn' ? 'pn' : 'projekt' }, setSub: null, setMsg: '' }), set
     };

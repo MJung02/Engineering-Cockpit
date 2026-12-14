@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 14.12.2026 15:34 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 14.12.2026 19:34 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -76,19 +76,22 @@ const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stro
 const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true], ['abwesenheit', '🏖', 'Abwesenheit', true]];
 const PRIO = { 'Dringend': '#C50F1F', 'Hoch': '#5B2D90', 'Mittel': '#0E6E7A', 'Niedrig': '#5C5C5C' }; const PRIO0 = Object.assign({}, PRIO);
 // Vorgangstypen (Feld „art“ an der Aufgabe, fehlt = Aufgabe) und Schweregrad für Bugs (Feld „sev“)
-const VTYP = { aufgabe: ['Aufgabe', '☑', '#0F6CBD'], story: ['Story', '📗', '#107C10'], bug: ['Bug', '🐞', '#C50F1F'], epic: ['Epic', '⚡', '#8764B8'] };
+// „task“ ist kein wählbarer Typ: Er ergibt sich aus der Zuordnung zu einer User Story (Feld usOf). „story“ ergibt sich bei Scrum aus us (eigene Projekte) bzw. story (Beispieldaten).
+const VTYP = { aufgabe: ['Aufgabe', '☑', '#0F6CBD'], story: ['User Story', '📗', '#107C10'], task: ['Task', '☐', '#5C5C5C'], bug: ['Bug', '🐞', '#C50F1F'], epic: ['Epic', '⚡', '#8764B8'] };
+const VTYP_WAHL = ['aufgabe', 'story', 'bug', 'epic'];
 const SEV = { 'Blocker': '#750B1C', 'Kritisch': '#C50F1F', 'Normal': '#CA5010', 'Gering': '#5C5C5C' };
-const ecArt = x => (x && VTYP[x.art] ? x.art : 'aufgabe');
+const ecArt = x => (!x ? 'aufgabe' : (x.us || x.story ? 'story' : (x.usOf ? 'task' : (VTYP_WAHL.includes(x.art) ? x.art : 'aufgabe'))));
 const ecArtVorsilbe = title => { const m = /^\s*(bug|fehler|story|epic|aufgabe|task)\s*:\s*/i.exec(String(title || '')); return m ? [{ bug: 'bug', fehler: 'bug', story: 'story', epic: 'epic', aufgabe: 'aufgabe', task: 'aufgabe' }[m[1].toLowerCase()], String(title).slice(m[0].length)] : [null, String(title || '')]; };
 const ecArtTitel = x => (ecArt(x) === 'aufgabe' ? '' : VTYP[ecArt(x)][1] + ' ') + (x ? x.title : '');
 // Releases (S4): Release-Notes als Markdown aus den erledigten Vorgängen, nach Typ gruppiert
+const ecArtRel = x => (ecArt(x) === 'task' ? 'aufgabe' : ecArt(x));
 const REL_GRP = [['bug', '🐞 Behobene Fehler'], ['story', '📗 Neue Funktionen'], ['epic', '⚡ Epics'], ['aufgabe', '☑ Weitere Änderungen']];
 const ecDatDE = iso => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? String(iso).slice(8, 10) + '.' + String(iso).slice(5, 7) + '.' + String(iso).slice(0, 4) : '');
 function ecReleaseNotes(r, erledigt, kenn) {
   const zeile = x => { const k = kenn ? kenn(x) : ''; return '- ' + (k ? k + ' ' : '') + String(x.title || '').replace(/\s+/g, ' ').trim(); };
   let md = '## ' + (r.name || 'Release') + (r.frei ? ' · ' + ecDatDE(r.frei) : '') + '\n';
   if (r.notiz) md += '\n' + String(r.notiz).trim() + '\n';
-  REL_GRP.forEach(([k, l]) => { const xs = erledigt.filter(x => ecArt(x) === k); if (xs.length) md += '\n### ' + l + '\n' + xs.map(zeile).join('\n') + '\n'; });
+  REL_GRP.forEach(([k, l]) => { const xs = erledigt.filter(x => ecArtRel(x) === k); if (xs.length) md += '\n### ' + l + '\n' + xs.map(zeile).join('\n') + '\n'; });
   if (!erledigt.length) md += '\nNoch keine erledigten Vorgänge.\n';
   return md;
 }
@@ -568,6 +571,13 @@ Object.keys(STORIES).forEach((sid, i) => {
   TASKS.push(x); TASK[id] = x; if (sp) NODE[sp].tasks.push(id);
 });
 
+// Tasks zu Stories (Beispieldaten): Arbeitseinheiten der Story, Prüfung über die Akzeptanzkriterien der Story (Feld usOf)
+[['s2', [['Störtexte und Abhilfen aus dem Katalog einlesen', 'F. Roth', 'Erledigt', 4], ['Störungshistorie 24 h speichern', 'F. Roth', 'Erledigt', 3], ['Quittieren nur für Instandhaltung freigeben', 'F. Roth', 'Fokus', 2]]],
+  ['s3', [['Safety-SPS Not-Halt-Kreis verdrahten', 'J. Novak', 'Erledigt', 6], ['Diskrepanzüberwachung beider Kanäle programmieren', 'Du', 'Fokus', 5], ['Validierung nach ISO 13849-2 vorbereiten', 'J. Novak', 'Backlog', 4]]],
+  ['s5', [['Schaltplan für die Zuhaltung ergänzen', 'Team', 'Backlog', 3], ['Türüberwachung auf PL d prüfen', 'Team', 'Backlog', 4]]]].forEach(([sid, tl]) => tl.forEach(([title, owner, bucket, est], i) => {
+  const st = STORIES[sid], id = 'rtk' + sid + i, x = { id, title, proj: 'Retrofit Linie 2', due: st.sprint === 4 ? TODAY_ISO : '2026-11-27', bucket, prio: 'Mittel', owner, mine: owner === 'Du', ms: null, usOf: 'rt' + sid, est, desc: 'Task zur Story „' + st.title + '“' };
+  TASKS.push(x); TASK[id] = x; }));
+
 // ── Kanban: Karten als Aufgaben, Wartungstermine als Meilensteine ──
 const KB_BUCKET = { neu: 'Backlog', eingang: 'Backlog', geplant: 'Backlog', arbeit: 'Fokus', teile: 'Warten auf', erledigt: 'Erledigt' };
 const IH_DUE = { k1: TODAY_ISO, k4: '2026-11-16', k7: '2026-11-17', k2: TODAY_ISO, k6: '2026-11-30', k5: '2026-11-20', k11: '2026-11-19', k3: '2026-11-18', k8: '2026-11-12', k9: '2026-11-10', k10: '2026-11-12', k12: TODAY_ISO };
@@ -708,8 +718,8 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
       const g = 'Diese Aufgabe: ' + x.title.slice(0, 40), dn = a.isDone(x), inF = a.bucketOf(x) === 'Fokus';
       add(g, dn ? '↺' : '✓', dn ? 'Wieder öffnen' : 'Als erledigt markieren', () => a.toggleDone(x.id), 'status erledigt fertig done', 'E');
       add(g, inF ? '☆' : '★', inF ? 'Aus dem Fokus nehmen' : 'In den Fokus legen', () => a.toggleFocus(x.id), 'status fokus', 'F');
-      Object.keys(PRIO).forEach((pr, i) => { if (x.prio !== pr) add(g, '⚑', 'Priorität: ' + pr, () => setFeld(x, 'prio', 'Priorität', x.prio, pr, pr), 'prio', String(i + 1)); });
-      Object.keys(VTYP).forEach(k => { if (ecArt(x) !== k) add(g, VTYP[k][1], 'Typ: ' + VTYP[k][0], () => { setFeld(x, 'art', 'Typ', VTYP[ecArt(x)][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; }, 'typ art vorgangstyp', ''); });
+      if (!x.usOf) Object.keys(PRIO).forEach((pr, i) => { if (x.prio !== pr) add(g, '⚑', 'Priorität: ' + pr, () => setFeld(x, 'prio', 'Priorität', x.prio, pr, pr), 'prio', String(i + 1)); });
+      if (!x.us && !x.usOf && !x.story) VTYP_WAHL.forEach(k => { if (ecArt(x) !== k) add(g, VTYP[k][1], 'Typ: ' + VTYP[k][0], () => { setFeld(x, 'art', 'Typ', VTYP[ecArt(x)][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; }, 'typ art vorgangstyp', ''); });
       { const pk = a.pkOf(x), R = a.state.rel || {}; Object.values(R).filter(r => r && r.pk === pk && r.status !== 'frei' && r.id !== x.rel).forEach(r => add(g, '🏷', 'Version: ' + r.name, () => setFeld(x, 'rel', 'Version', x.rel && R[x.rel] ? R[x.rel].name : '', r.name, r.id), 'version release fix', ''));
         if (x.rel && R[x.rel]) add(g, '🏷', 'Version entfernen (' + R[x.rel].name + ')', () => setFeld(x, 'rel', 'Version', R[x.rel].name, '', null), 'version release', ''); }
       if (ecArt(x) === 'bug') Object.keys(SEV).forEach(k => { if ((x.sev || 'Normal') !== k) add(g, '⚠', 'Schweregrad: ' + k, () => setFeld(x, 'sev', 'Schweregrad', x.sev || 'Normal', k, k), 'bug', ''); });
@@ -1244,6 +1254,177 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     else { const here = document.querySelector('[data-ctx^="t:"]') || document.querySelector('[data-paste-bucket]'); if (!here || !CLIP.d) { if (here && !CLIP.d) { /* nichts kopiert: stiller Hinweis nur auf Wunsch */ } return; } e.preventDefault(); taskPaste(a, document.querySelector('[data-paste-bucket]:hover') || document.activeElement); }
   });
   window.ecCtxReady = true;
+}
+// ───────── Seitenfeld (Detail-Panel): Reiter je Objekttyp ─────────
+// Typen: aufgabe (normale Aufgabe, Bug, Epic), plan (Meilenstein, Phase, Arbeitspaket, Gate), story (User Story), task (Task einer User Story).
+// Reiter, die zum Typ nicht passen, gibt es gar nicht. Der zuletzt gewählte Reiter je Typ steht in pTabBy (wird mit den Einstellungen gespeichert);
+// fehlt er beim nächsten Objekt, gilt „Übersicht“. pSub ist die ausdrückliche Wahl für das gerade offene Objekt (Suche, Verknüpfungen, Tests); die Schlüssel der alten Reiter bleiben gleich.
+
+// Erweiterungspunkt „Verbindungen“ bei Planungselementen (Meilenstein, Phase, Arbeitspaket): Weitere Quellen (z. B. V-Modell: Verifikation) tragen hier eine Funktion ein.
+// Aufruf: quelle(app, node, t, accent) → null oder { titel, hinweis, leer, items: [{ label, sub, go }] }. Die Verbindungen erscheinen unter den Vorgängern und Nachfolgern.
+const EC_VERB_QUELLEN = [];
+
+const ecPanelTyp = pan => {
+  if (!pan) return null;
+  if (pan.kind === 'story') return 'story';
+  if (pan.kind === 'node') return VNODE[pan.id] ? null : 'plan';
+  if (pan.kind !== 'task') return null;
+  const x = TASK[pan.id]; if (!x) return null;
+  return x.us ? 'story' : (x.usOf ? 'task' : 'aufgabe');
+};
+// Reihenfolge und Beschriftung der Reiter je Typ
+const ecPanelKeys = (typ, pan) => {
+  const U = [['details', 'Übersicht']];
+  if (typ === 'aufgabe') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['doku', 'Doku'], ['zeit', 'Zeit'], ['kosten', 'Kosten'], ['verlauf', 'Verlauf']]);
+  if (typ === 'task') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare']]);
+  if (typ === 'story') return U.concat([['ak', 'Akzeptanzkriterien'], ['tasks', 'Tasks'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['verlauf', 'Verlauf']]);
+  if (typ === 'plan') { const n = NODE[pan.id], kids = !!n && (n.type === 'phase' || n.type === 'ms' || (n.children || []).length > 0);
+    return U.concat([['aufgaben', 'Aufgaben']], kids ? [['kids', 'Untermeilensteine']] : [], [['verbindungen', 'Verbindungen'], ['dateien', 'Dateien'], ['doku', 'Doku'], ['zeit', 'Zeit'], ['kosten', 'Kosten'], ['verlauf', 'Verlauf']]); }
+  return [];
+};
+const ecPanelAktiv = (s, typ, keys) => {
+  const has = k => !!k && keys.some(z => z[0] === k);
+  if (has(s.pSub)) return s.pSub;
+  const m = (s.pTabBy || {})[typ]; return has(m) ? m : 'details';
+};
+const ecPanelGo = (app, typ, k) => {
+  app.setState({ pSub: k, pTabBy: Object.assign({}, app.state.pTabBy, { [typ]: k }), akMsg: '', pMsg: '' });
+  setTimeout(() => { try { const el = document.getElementById('ecpt-' + k); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (er) { /* ohne Browser */ } }, 30);
+};
+
+// Titel des Elements in einer Liste: Task zeigt seine Story
+const ecTaskBezug = (app, x) => { const st = x && x.usOf ? TASK[x.usOf] : null; if (!st) return ''; const k = app.kenn(st); return 'Task · ' + (k ? k + ' ' : '') + st.title; };
+
+// Story-Text „Als … möchte ich … damit …“ zerlegen
+const ecStoryText = d => { const m = /^\s*Als\s+(.+?)\s+möchte ich\s+(.+?)(?:,\s*damit\s+(.+?))?\.?\s*$/is.exec(String(d || '')); return m ? { role: m[1], goal: m[2], benefit: m[3] || '' } : null; };
+const ecDm = iso => (/^\d{4}-\d\d-\d\d/.test(String(iso || '')) ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '');
+
+// Eine Story ist erst abnehmbar, wenn alle Tasks erledigt sind; danach hakt der Product Owner die Akzeptanzkriterien ab. Gibt den Grund zurück, sonst ''.
+const ecStoryOffen = (app, x) => {
+  if (!x || !x.us) return '';
+  const o = TASKS.filter(y => y && y.usOf === x.id && TASK[y.id] && !app.isDone(y)).length, a = (Array.isArray(x.ak) ? x.ak : []).filter(z => !z.ok).length;
+  return o || a ? '„' + x.title + '“ ist noch nicht Done: ' + [o ? o + (o === 1 ? ' Task offen' : ' Tasks offen') : '', a ? a + (a === 1 ? ' Akzeptanzkriterium' : ' Akzeptanzkriterien') + ' nicht erfüllt' : ''].filter(Boolean).join(', ') + '.' : '';
+};
+
+// Alles, was die Vorlage für Reiter, Story und Task braucht. c: s, t, accent, accentText, pan, p, ak, akObj, typ, keys, act, noCmp
+function ecPanelBuild(app, c) {
+  const { s, t, accent, pan, p, ak, akObj, typ, keys, act } = c, G = '#107C10';
+  const nChk = (p.chk || []).length, nChkDone = (p.chk || []).filter(z => z.checked === 'true').length;
+  const cnt = { checkliste: nChk ? nChkDone + '/' + nChk : '0', kommentare: (p.comments || []).length, dateien: (ak.files || []).length, doku: (ak.dokuList || []).length, zeit: (ak.times || []).length, kosten: (ak.invList || []).length, verlauf: (ak.hist || []).length,
+    aufgaben: (p.tasks || []).length, kids: (p.kids || []).length, verbindungen: (p.depPreds || []).length + (p.depSuccs || []).length };
+  p.noComments = !(p.comments || []).length;
+  const rt = { has: keys.length > 0, typ, key: act, aria: { aufgabe: 'Aufgabe', plan: 'Planungselement', story: 'User Story', task: 'Task' }[typ] || 'Details' };
+  rt.tabs = keys.map(([k, l]) => { const on = k === act, v = cnt[k]; return { id: 'ecpt-' + k, label: l, count: v === undefined ? '' : String(v), hasCount: v !== undefined, sel: on ? 'true' : 'false', ti: on ? '0' : '-1', line: on ? accent : 'transparent', fg: on ? t.text : t.muted, fw: on ? '700' : '500', go: () => ecPanelGo(app, typ, k) }; });
+  rt.onKey = e => { const k = e && e.key; if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(k)) return; const i = Math.max(0, keys.findIndex(z => z[0] === act)); const j = k === 'Home' ? 0 : (k === 'End' ? keys.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + keys.length) % keys.length);
+    if (e.preventDefault) e.preventDefault(); ecPanelGo(app, typ, keys[j][0]); setTimeout(() => { try { const el = document.getElementById('ecpt-' + keys[j][0]); if (el) el.focus(); } catch (er) { /* ohne Browser */ } }, 40); };
+  rt.panelLabel = 'ecpt-' + act;
+  // Welcher Inhalt steht gerade da (Typ und Reiter)
+  const on = k => act === k;
+  Object.assign(rt, { uebAufgabe: typ === 'aufgabe' && on('details'), uebPlan: typ === 'plan' && on('details'), uebStory: typ === 'story' && on('details'), uebTask: typ === 'task' && on('details'),
+    chk: on('checkliste'), kom: on('kommentare'), dat: on('dateien'), doku: on('doku'), zeit: on('zeit'), kosten: on('kosten'), verlauf: on('verlauf'),
+    aufg: typ === 'plan' && on('aufgaben'), kids: typ === 'plan' && on('kids'), verb: typ === 'plan' && on('verbindungen'), ak: typ === 'story' && on('ak'), tasks: typ === 'story' && on('tasks') });
+  Object.assign(ak, { doku: rt.doku, dateien: rt.dat, zeit: rt.zeit, kosten: rt.kosten, verlauf: rt.verlauf });
+  // Verbindungen: Erweiterungspunkt
+  rt.verbExtras = [];
+  if (typ === 'plan') EC_VERB_QUELLEN.forEach(f => { try { const r = f(app, NODE[pan.id], t, accent); if (r) rt.verbExtras.push(Object.assign({ hinweis: '', leer: '', items: [] }, r, { hasItems: (r.items || []).length > 0, noItems: !(r.items || []).length })); } catch (er) { /* Quelle fehlerhaft: Reiter bleibt benutzbar */ } });
+  rt.hasVerbExtras = rt.verbExtras.length > 0;
+  if (typ === 'aufgabe') { p.props = (p.props || []).filter(z => z.label !== 'Projekt'); p.dates = ''; }
+  if (typ === 'plan' && p.nodeDateEdit) p.dates = '';
+  // Zeigen/Verstecken kleiner Teile in der Übersicht
+  p.pplTitle = typ === 'task' ? 'Zuständige' : 'Beteiligte';
+  p.lnkShow = typ === 'aufgabe';
+  if (typ === 'story' || typ === 'task') ecPanelStory(app, c, rt, G);
+  rt.addAufgabe = s.pAdd === 'aufgabe'; rt.addKid = s.pAdd === 'kid';
+  rt.addAufgabeBtn = s.pAdd === 'aufgabe' ? '− Aufgabe' : '+ Aufgabe'; rt.addKidBtn = s.pAdd === 'kid' ? '− Untermeilenstein' : '+ Untermeilenstein';
+  rt.toggleAufgabe = () => app.setState({ pAdd: s.pAdd === 'aufgabe' ? null : 'aufgabe' }); rt.toggleKid = () => app.setState({ pAdd: s.pAdd === 'kid' ? null : 'kid' });
+  rt.showMsg = !!(s.akMsg || s.pMsg); rt.msg = s.akMsg || s.pMsg || '';
+  return rt;
+}
+
+// User Story (eigene Projekte: Aufgabe mit us; Beispieldaten: STORIES) und Task (usOf): Übersicht, Akzeptanzkriterien, Tasks
+function ecPanelStory(app, c, rt, G) {
+  const { s, t, accent, pan, p, ak, akObj, typ } = c, demo = pan.kind === 'story', sid = demo ? pan.id : null, st2 = demo ? STORIES[sid] : null;
+  const x = akObj, RED_ = '#C50F1F';
+  const story = typ === 'task' ? TASK[x.usOf] : x;
+  const info = !demo && typeof ecScPanelInfo === 'function' ? ecScPanelInfo(app, x) : null;
+  const can = k => demo || !info || !!info.rr[k];
+  const deny = k => { app.setState({ pMsg: info ? info.grund(k) : '' }); return false; };
+  const need = k => can(k) || deny(k);
+  const bump = (extra) => app.setState(Object.assign({ rev: (app.state.rev || 0) + 1 }, extra || {}));
+  const subs = TASKS.filter(y => y && story && y.usOf === story.id && TASK[y.id]), nOpen = subs.filter(y => !app.isDone(y)).length, nDone = subs.length - nOpen;
+  const dsid = demo ? sid : (story && story.story) || null, dst = dsid ? STORIES[dsid] : null;
+  const sprintTxt = (() => { if (dsid) return dst.sprint === 4 ? 'Sprint 4 · 02.11.–' + TODAY_DM : (s.plan5 && s.plan5.includes(dsid) ? 'Sprint 5 (geplant)' : 'Product Backlog');
+    if (info && info.sprint) return 'Sprint ' + info.sprint.nr + ' · ' + ecDm(info.sprint.start) + '–' + ecDm(info.sprint.end); return story && story.sprint ? 'im Sprint' : 'Product Backlog (noch kein Sprint)'; })();
+  const own = u => (u === 'Team' || !u ? 'noch niemand' : (u === 'Du' ? 'du' : u));
+  // ---- Akzeptanzkriterien der Story ----
+  const acs = demo ? (s.acs[sid] || []).map((ok, i) => ({ t: st2.ac[i], ok })) : (Array.isArray(story.ak) ? story.ak : []).map(a => ({ t: a.t, ok: !!a.ok }));
+  const acOk = acs.filter(a => a.ok).length;
+  const acGate = nOpen > 0 ? 'Erst alle Tasks erledigen (' + nOpen + (nOpen === 1 ? ' ist' : ' sind') + ' noch offen), danach hakt der Product Owner die Kriterien ab.' : '';
+  const acToggle = i => () => {
+    if (!acs[i].ok && acGate) return app.setState({ pMsg: acGate });
+    if (demo) { const o = Object.assign({}, s.acs), a = (o[sid] || []).slice(); a[i] = !a[i]; o[sid] = a; return app.setState({ acs: o, pMsg: '' }); }
+    if (!need('ak')) return; story.ak = acs.map((a, k) => ({ t: a.t, ok: k === i ? !a.ok : a.ok })); bump({ pMsg: '' }); };
+  const edAk = !demo && can('ak');
+  // ---- Abnahme ----
+  const done = app.isDone(story), dQ = !demo && s.scDod && s.scDod.id === story.id ? s.scDod : null;
+  const ready = !done && nOpen === 0 && acs.length > 0 && acOk === acs.length;
+  const state = done ? '✓ Abgenommen (Done)' : (nOpen > 0 ? 'Noch nicht abnehmbar: ' + nOpen + (nOpen === 1 ? ' Task ist' : ' Tasks sind') + ' offen.' : (!acs.length ? 'Noch keine Akzeptanzkriterien: Ohne sie lässt sich die Story nicht prüfen.' : (acOk < acs.length ? 'Alle Tasks erledigt. Der Product Owner prüft jetzt die Akzeptanzkriterien (' + acOk + ' von ' + acs.length + ' erfüllt).' : 'Alle Tasks erledigt, alle Kriterien erfüllt: Die Story kann abgenommen werden.')));
+  const abnehmen = () => {
+    if (done) { if (demo) return app.storyTo(sid, 'Review'); if (!need('abnehmen')) return; app.bucketTo(story.id, 'Fokus'); return bump({ pMsg: '' }); }
+    if (!demo && !need('abnehmen')) return;
+    if (nOpen > 0) return app.setState({ pMsg: acGate.replace('Erst alle Tasks erledigen', 'Abnehmen geht erst, wenn alle Tasks erledigt sind').replace(', danach hakt der Product Owner die Kriterien ab', '') });
+    if (acs.length && acOk < acs.length) return app.setState({ pMsg: (acs.length - acOk) + ' von ' + acs.length + ' Akzeptanzkriterien sind noch nicht erfüllt. Der Product Owner hakt sie unter „Akzeptanzkriterien“ ab.' });
+    if (demo) { app.storyTo(sid, 'Done'); return bump({ pMsg: '' }); }
+    if (info && info.F.dodCheck) return app.setState({ scDod: { id: story.id, ok: {} }, pMsg: '' });
+    app.bucketTo(story.id, 'Erledigt'); bump({ pMsg: '„' + story.title + '“ ist abgenommen.' }); };
+  const dod = dQ && info ? { open: true, items: info.dod.map((d0, i) => ({ text: d0, checked: dQ.ok[i] ? 'true' : 'false', mark: dQ.ok[i] ? '✓' : '', bg: dQ.ok[i] ? G : 'transparent', bd: dQ.ok[i] ? G : t.strong, toggle: () => app.setState({ scDod: Object.assign({}, app.state.scDod, { ok: Object.assign({}, app.state.scDod.ok, { [i]: !dQ.ok[i] }) }) }) })),
+    confirm: () => { if (!info.dod.every((d0, i) => dQ.ok[i])) return app.setState({ pMsg: 'Erst alle Punkte der Definition of Done abhaken.' }); app.bucketTo(story.id, 'Erledigt'); app.setState({ scDod: null, pMsg: '„' + story.title + '“ ist Done.' }); },
+    cancel: () => app.setState({ scDod: null }) } : { open: false, items: [], confirm: () => {}, cancel: () => {} };
+  // ---- Tasks der Story ----
+  const taskRows = subs.map(y => { const d = app.isDone(y), wo = y.owner === 'Team' || !y.owner;
+    return { title: y.title, who: own(y.owner), checked: d ? 'true' : 'false', mark: d ? '✓' : '', bg: d ? G : 'transparent', bd: d ? G : t.strong, strike: d ? 'line-through' : 'none', est: (y.est ? y.est.toLocaleString('de-DE') + ' h' : ''), hasEst: !!y.est,
+      toggle: () => { if (!need('tasks')) return; app.toggleDone(y.id); bump({ pMsg: '' }); }, canTake: wo && !d, take: () => { if (!need('tasks')) return; y.owner = 'Du'; y.mine = true; bump({ pMsg: 'Du übernimmst „' + y.title + '“. Er steht jetzt auch in Meine Arbeit.' }); },
+      open: () => app.openTask(y.id, pan.from), del: () => { if (!need('tasks')) return; app.trashTask(y.id); app.setState({ panel: pan, pMsg: 'Task „' + y.title + '“ liegt im Papierkorb.' }); } }; });
+  const addTask = () => { if (!need('tasks')) return; const v = (app.state.pNewTk || '').trim(); if (!v) return app.setState({ pMsg: 'Task kurz beschreiben, z. B. „Schnittstelle zur SPS anlegen“.' });
+    const id = app.quickTask({ title: v, proj: story.proj, owner: 'Du' }), y = TASK[id];
+    Object.assign(y, { ms: story.ms || y.ms, owner: 'Team', mine: false, usOf: story.id, sprint: null, rank: null, due: info && info.sprint ? info.sprint.end : (demo ? story.due : ''), desc: 'Task zur Story „' + story.title + '“' });
+    bump({ pNewTk: '', pMsg: 'Task „' + v + '“ zu „' + story.title + '“ angelegt.' }); };
+  const parsed = ecStoryText(story.desc) || (demo ? { role: st2.role, goal: st2.goal, benefit: st2.benefit } : null);
+  const SPV = [1, 2, 3, 5, 8, 13];
+  const sp = demo ? st2.sp : story.sp;
+  p.sty = { acCount: acs.length ? acOk + ' von ' + acs.length + ' erfüllt' : 'noch keine', acs: acs.map((a, i) => ({ text: a.t, pressed: a.ok ? 'true' : 'false', mark: a.ok ? '✓' : '', bg: a.ok ? G : 'transparent', bd: a.ok ? G : t.strong, strike: a.ok ? 'line-through' : 'none', toggle: acToggle(i),
+      canDel: edAk, del: () => { if (!need('ak')) return; story.ak = acs.filter((z, k) => k !== i).map(z => ({ t: z.t, ok: z.ok })); bump(); } })),
+    noAc: acs.length === 0, hasGate: !!acGate && acs.length > 0, gate: acGate, canAdd: edAk, newAk: s.pNewAk || '', setNewAk: e => app.setState({ pNewAk: e && e.target ? e.target.value : '' }),
+    addAk: () => { if (!need('ak')) return; const v = (app.state.pNewAk || '').trim(); if (!v) return app.setState({ pMsg: 'Akzeptanzkriterium formulieren, z. B. „Drehmoment wird in Nm mit einer Nachkommastelle angezeigt“.' }); story.ak = acs.map(z => ({ t: z.t, ok: z.ok })).concat([{ t: v, ok: false }]); bump({ pNewAk: '', pMsg: '' }); },
+    tkCount: subs.length ? nDone + ' von ' + subs.length + ' erledigt' : 'noch keine', tasks: taskRows, noTasks: taskRows.length === 0, newTk: s.pNewTk || '', setNewTk: e => app.setState({ pNewTk: e && e.target ? e.target.value : '' }), addTask, canAddTask: can('tasks'),
+    hasText: !!parsed, role: parsed ? parsed.role : '', goal: parsed ? parsed.goal : '', benefit: parsed ? parsed.benefit : '', hasBenefit: !!(parsed && parsed.benefit), plainText: !parsed, descEdit: () => { if (!need('story')) return; app.setState({ descEdit: c.akKey }); },
+    sprint: sprintTxt, status: done ? 'Done' : (demo ? (st2.sprint === 4 ? s.sst[sid] : (s.plan5.includes(sid) ? 'Sprint 5 geplant' : 'Product Backlog')) : (story.sprint ? ({ Backlog: 'Offen', Fokus: 'In Arbeit', 'Warten auf': 'Review', Erledigt: 'Done' })[app.bucketOf(story)] || 'Offen' : 'Product Backlog')),
+    spText: typeof sp === 'number' ? sp + ' SP' : 'noch nicht geschätzt', spEdit: !demo, spChips: SPV.map(v => ({ label: String(v), pressed: sp === v ? 'true' : 'false', ring: sp === v ? accent : t.border, bg: sp === v ? t.soft : t.surface, go: () => { if (!need('schaetzen')) return; story.sp = v; bump(); } })).concat([{ label: '?', pressed: typeof sp !== 'number' ? 'true' : 'false', ring: typeof sp !== 'number' ? accent : t.border, bg: typeof sp !== 'number' ? t.soft : t.surface, go: () => { if (!need('schaetzen')) return; story.sp = null; bump(); } }]),
+    demoFacts: demo, epic: demo ? st2.epic : '', mo: demo ? st2.mo : '', owner: demo ? st2.owner : '',
+    abState: state, abReady: ready ? 'true' : 'false', abBtn: done ? 'Wieder öffnen' : 'Story abnehmen (Done)', abGo: abnehmen, abBg: done ? t.surface : (ready ? G : t.surface), abFg: done ? t.text : (ready ? '#FFFFFF' : t.text), abBd: done ? t.strong : (ready ? G : t.strong), abIcon: done ? '✓' : (ready ? '✓' : '⏳'), abCan: can('abnehmen'), dod, hasDod: dod.open,
+    dodNote: 'Done ist erst möglich, wenn alle Tasks erledigt und alle Akzeptanzkriterien abgehakt sind' + (info && info.F.dodCheck ? ' und die Definition of Done geprüft ist.' : '.') };
+  rt.tabs.forEach(tb => { if (tb.id === 'ecpt-ak') { tb.count = acs.length ? acOk + '/' + acs.length : '0'; tb.hasCount = true; } if (tb.id === 'ecpt-tasks') { tb.count = subs.length ? nDone + '/' + subs.length : '0'; tb.hasCount = true; } });
+  p.hasActions = !demo;
+  if (typ === 'story') {
+    p.pplTitle = 'Beteiligte';
+    if (!demo) { p.hasDoneBtn = false; p.titleEdit = can('story'); p.titleStatic = !can('story'); p.hasTaskBtns = false; p.dates = ''; }
+    else { p.hasDoneBtn = false; p.titleEdit = false; p.titleStatic = true; p.dates = ''; }
+    ak.descStart = () => { if (!need('story')) return; app.setState({ descEdit: c.akKey }); };
+  }
+  if (typ === 'task') {
+    const st = story, stK = app.kenn(st);
+    const STAT = [['Backlog', 'To Do'], ['Fokus', 'In Arbeit'], ['Erledigt', 'Erledigt']], cur = app.isDone(x) ? 'Erledigt' : (app.bucketOf(x) === 'Backlog' ? 'Backlog' : 'Fokus');
+    const mem = Array.from(new Set((PMEMBERS[app.pkOf(x)] || []).map(m => m[0]).filter(n => n !== 'Kunde')));
+    p.tk = { storyKid: dsid ? '' : stK, storyTitle: st.title, openStory: () => app.openTask(st.id, pan.from), sprint: sprintTxt,
+      stats: STAT.map(([b, l]) => ({ label: l, pressed: cur === b ? 'true' : 'false', ring: cur === b ? accent : t.border, bg: cur === b ? t.soft : t.surface, fw: cur === b ? '700' : '500', go: () => { if (cur === b || !need('tasks')) return; app.bucketTo(x.id, b); bump({ pMsg: '' }); } })),
+      owners: mem.map(m => ({ label: m === 'Du' ? 'ich' : m, pressed: x.owner === m ? 'true' : 'false', ring: x.owner === m ? accent : t.border, bg: x.owner === m ? t.soft : t.surface, go: () => { if (x.owner === m || !need('tasks')) return; app.logH('t:' + x.id, 'Verantwortlich', own(x.owner), own(m)); x.owner = m; x.mine = m === 'Du'; if ((app.state.ownerOv || {})[x.id]) { const o = Object.assign({}, app.state.ownerOv); delete o[x.id]; app.setState({ ownerOv: o }); } bump({ pMsg: '' }); } })),
+      ownerNow: own(x.owner), nobody: x.owner === 'Team' || !x.owner, delGo: () => { if (!need('tasks')) return; app.setState({ delAsk: x.id }); } };
+    p.hasDoneBtn = true; p.hasTaskBtns = false; p.dates = '';
+    p.toggleDone = () => { if (!need('tasks')) return; app.toggleDone(x.id); bump({ pMsg: '' }); };
+    p.delAskGo = p.tk.delGo;
+    p.pplTitle = 'Zuständige';
+    rt.estShow = true;
+  }
 }
 
 class Component extends DCLogic {
@@ -2498,8 +2679,8 @@ class Component extends DCLogic {
   }
   dueLabel(x) { const ts = this.taskStatus(x); return (ts === 'ueberfaellig' ? '! ' : (ts === 'erledigt' ? '✓ ' : '')) + fmt(D(x.due)); }
 
-  openTask(id, from) { const x = TASK[id]; if (x && x.story) return this.setState({ panel: { kind: 'story', id: x.story, from } }); this.setState({ panel: { kind: 'task', id, from }, pSub: 'details', akMsg: '' }); }
-  openNode(id, from) { if (VNODE[id]) return this.setState({ panel: { kind: 'vnode', id, from } }); this.setState({ panel: { kind: 'node', id, from }, pSub: 'details', akMsg: '' }); }
+  openTask(id, from) { const x = TASK[id]; if (x && x.story) return this.setState({ panel: { kind: 'story', id: x.story, from }, pSub: null, akMsg: '', pMsg: '' }); this.setState({ panel: { kind: 'task', id, from }, pSub: null, akMsg: '', pMsg: '', pAdd: null }); }
+  openNode(id, from) { if (VNODE[id]) return this.setState({ panel: { kind: 'vnode', id, from } }); this.setState({ panel: { kind: 'node', id, from }, pSub: null, akMsg: '', pMsg: '', pAdd: null }); }
   jumpTo(nodeId) {
     if (NODE[nodeId] && NODE[nodeId].pd) { const mview = Object.assign({}, this.state.mview, { pdp: 'vmodel' }); return this.setState({ screen: 'projekt', proj: 'pd', ptab: 'planung', mview, panel: VNODE[nodeId] ? { kind: 'vnode', id: nodeId, from: 'vmodel' } : null }); }
     const expanded = Object.assign({}, this.state.expanded);
@@ -2509,6 +2690,7 @@ class Component extends DCLogic {
   }
   toggleDone(id) {
     const t = TASK[id];
+    if (t.us && !this.isDone(t)) { const g = ecStoryOffen(this, t); if (g) return this.setState({ boardMsg: g, akMsg: g }); }
     if (t.story) return t.ms ? this.storyTo(t.story, this.isDone(t) ? 'Review' : 'Done') : this.setState({ boardMsg: STORIES[t.story].key + ' liegt im Product Backlog und wird über die Sprint-Planung eingeplant.' });
     if (t.kb) return this.kbTo(t.kb, this.isDone(t) ? 'arbeit' : 'erledigt');
     const done = Object.assign({}, this.state.done), was = this.isDone(t); done[id] = !was; t.doneAt = !was ? TODAY_ISO_EC() : null; this.setState({ done }); this.logH('t:' + id, 'Status', was ? 'erledigt' : 'offen', was ? 'offen' : 'erledigt');
@@ -2611,7 +2793,7 @@ class Component extends DCLogic {
       const rows = items.map(a => {
         const x = a.x, done = a.s === 'erledigt';
         return {
-          title: x.title, proj: x.proj, projColor: PROJCOL[x.proj] || accent,
+          title: ecArtTitel(x), proj: ecTaskBezug(this, x) || x.proj, projColor: PROJCOL[x.proj] || accent,
           bucket: this.bucketOf(x), bucketBg: BUCKET[this.bucketOf(x)], prio: x.prio, prioBg: PRIO[x.prio],
           chip: this.chip(a.s, t, accent), dueLabel: this.dueLabel(x),
           rowBg: s.panel && s.panel.id === x.id ? t.hl : 'transparent', strike: done ? 'line-through' : 'none',
@@ -3879,7 +4061,7 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
     const WN_VER = '2026-11-18b', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['14.12.', 'Preise und Rechtstexte auch auf Englisch', 'Preise, Nutzungsbedingungen, Widerruf, Datenschutz, Impressum und AVV gibt es jetzt auch auf Englisch (/en/pricing, /en/terms, /en/refund, /en/privacy, /en/imprint, /en/dpa), mit Sprachumschalter „Deutsch | English“ oben. Verbindlich bleibt die deutsche Fassung. Die Verwaltung hat dafür eigene englische Felder; wurde nur der deutsche Text gepflegt, weist die englische Seite darauf hin.'],['14.12.', 'Scrum-Rechte: ein Knopf „Auf Lehrbuch zurücksetzen“', 'Die Knöpfe „Lehrbuch“ und „Zurücksetzen“ taten dasselbe und sind jetzt einer: „Auf Lehrbuch zurücksetzen“. Er fragt vorher nach und bietet danach „Rückgängig“ an. „Locker“ bleibt. Gilt auch für ein Scrum-Element im Hybrid-Projekt.'],['14.12.', 'Abhängigkeiten auch mit dem Finger ziehen', 'Tippe auf einen Balken oder Meilenstein: Neben ihm erscheint ein großer Punkt. Zieh ihn mit dem Finger auf einen anderen Eintrag, der Ziel wird grün (geht) oder rot mit Grund (geht nicht), und beim Loslassen beginnt er nach dem ersten. Dasselbe Rückgängig wie mit der Maus. Am Rand des Zeitplans scrollt die Ansicht beim Ziehen langsam mit, mit Maus und Finger. Das Menü per Lang-Drücken gibt es weiter.'],['14.12.', 'Projekt privat oder für die Firma anlegen', 'Gehörst du zu einer Firma, wählst du beim Anlegen eines Projekts: „Firmenprojekt“ (Standard) oder „Privates Projekt“. Ein privates Projekt gehört nur dir: Die Firma hat keinen Zugriff und keine Admin-Nachfolge. In den Projekteinstellungen unter Stammdaten steht „Gehört zu: …“. Die Projektleitung kann ein privates Projekt einmalig in ein Firmenprojekt umwandeln, zurück geht es nicht, damit Firmendaten der Firma bleiben.'],['14.12.', 'Einladung bleibt bei der Anmeldung über Google, Microsoft oder Facebook erhalten', 'Hast du schon ein Konto und öffnest einen Einladungslink, kannst du dich jetzt auch über Google, Microsoft oder Facebook anmelden. Danach fragt die App wie bei der Anmeldung mit Passwort, ob du der Einladung folgen willst, und nimmt dich ins Projekt oder Team auf. Bisher ging der Link dabei verloren.'],['14.12.', 'Scrum-Rechte gelten auch in Scrum-Elementen von Hybrid-Projekten', 'Hat ein Element im Gantt oder V-Modell die Arbeitsweise Scrum, gelten dafür die Rollen und die Tabelle „Rechte nach Rolle“ dieses Elements, ohne eigene Tabelle die des Projekts. Der Server prüft das jetzt auch, nicht nur die Oberfläche. Die Projektleitung darf weiterhin alles.'],['14.12.', 'Kopfzeile auf dem Handy in einer Zeile', 'Die Suche ist auf dem Handy ein Lupen-Knopf und öffnet sich beim Antippen. „+ Neu“ ist nur noch ein „+“. Damit passen Menü, Suche, Glocke, Papierkorb, „+“ und Profilbild in eine Zeile, das Profilbild rutscht nicht mehr nach unten.'],['14.12.', 'Aufgaben zurückstellen', 'Mit ⏸ Zurückstellen (Rechtsklick, Aufgaben-Fenster) legst du eine Aufgabe auf Eis: „Wartet auf …“ (mit Person) oder „Später, gerade keine Priorität“, auf Wunsch mit Wiedervorlage (Morgen, Nächste Woche, In 2 Wochen oder Datum). Sie verschwindet aus Meine Arbeit, Mein Tag, Fokus, Tagesplanung, Auslastung und den Überfällig-Zählern, bleibt in Listen und Boards aber sichtbar (abgeblendet, mit Hinweis). Am Wiedervorlage-Tag kommt sie mit Meldung zurück, oder du nimmst sie mit ▶ Fortsetzen selbst wieder auf. Wer genannt ist, sieht es unter „Andere warten auf dich“. Filter: „Zurückgestellte“.'],['14.12.', 'Aufgaben duplizieren, kopieren und einfügen', 'Duplizieren legt eine Kopie an (Titel mit „(Kopie)“, Beschreibung, Checkliste ohne Haken, Projekt, Spalte, Zuständige, Aufwand, Priorität, Labels, Fälligkeit) und öffnet sie sofort. Kommentare, Zeiten, Anhänge, Verlauf und Status kommen nicht mit. Strg/Cmd+C kopiert eine markierte oder geöffnete Aufgabe, Strg/Cmd+V fügt sie in einer Liste oder einem Board als Duplikat ein. Im Fenster übernimmt „Checkliste aus anderer Aufgabe übernehmen“ die Punkte einer anderen Aufgabe.'],['14.12.', 'Ein Menü für alles: Rechtsklick', 'Rechtsklick (am Handy: lang drücken, per Tastatur: Umschalt+F10 oder Menütaste) öffnet bei Phasen, Meilensteinen, Arbeitspaketen und Aufgaben ein Menü: öffnen, umbenennen, Termin verschieben, erledigt, Abhängigkeiten, Unterelement, duplizieren, löschen (mit Rückgängig), bei Aufgaben auch Status, Zuweisen, Fälligkeit, Priorität und Link kopieren. Was du nicht darfst, ist abgeblendet und sagt dir warum. Die Projektleitung darf immer alles.'],['14.12.', 'Abhängigkeiten per Linie ziehen', 'Fahre in Gantt, Meilensteinen oder V-Modell über einen Balken oder Meilenstein: rechts erscheint ein runder Anfasser. Zieh ihn auf ein anderes Element, dann gilt „Ende → Anfang“. Grün heißt erlaubt, rot zeigt den Grund (z. B. Kreis oder verschachtelt). Esc bricht ab, Strg+Z macht es rückgängig. Vorhandene Linien kannst du anklicken und mit „Abhängigkeit entfernen“ löschen.'],['12.12.', 'Jedes Projekt hat immer eine Projektleitung', 'Die letzte Projektleitung lässt sich nicht mehr entfernen oder herabstufen: Übergib die Rolle zuerst an jemand anderen. Fällt sie weg (Konto gelöscht oder gesperrt, Firma verlassen), wird automatisch jemand anderes Projektleitung: erst Bearbeiter, dann Mitwirkende, dann Leser, nie ein Gast. In Firmenprojekten kommen nur Kollegen aus der Firma infrage, sonst ein Firmen-Admin. Firmen-Admins können die Projektleitung in der Verwaltung jederzeit ändern.'], ['12.12.', 'Hinweis nach dem Abmelden', 'Hast du dich mit Google, Microsoft oder Facebook angemeldet, bist du dort im Browser weiter angemeldet. Nach dem Abmelden zeigt die Anmeldeseite dafür einen Hinweis mit Link zum Abmelden beim Anbieter. Das ist wichtig an fremden Rechnern.'], ['11.12.', 'Einladen: ein Dialog für Kollegen, E-Mail und Link', 'Überall dieselbe Einladung: Kollegen sofort hinzufügen, per E-Mail einladen (jede Adresse bekommt einen eigenen Link, einmal nutzbar, 7 Tage gültig) oder einen Link teilen (mit Optionen). Die Rollen sind überall gleich: Projektleitung, Bearbeiter, Mitwirkender, Leser, Gast. Offene Einladungen stehen in der Mitgliederliste, mit „Erneut senden“ und „Zurückziehen“. Gäste lädst du nur noch mit Adresse oder Link ein.', () => { this.invDialog({ s: 'firma', k: 'firma', tab: 'mail' }); this.setState({ wnOpen: false }); }], ['11.12.', 'Feedback kommt jetzt an', '„💬 Feedback geben“ speichert deine Rückmeldung auf dem Server. Beim Tippen zeigt das Cockpit ähnliche Meldungen: Dann reicht ein „👍 Das meine ich auch“. Unter „Meine Rückmeldungen“ siehst du Status und Antwort, bei einer Antwort kommt auch eine Nachricht in die Glocke.', () => { this.setState({ fbOpen: true, wnOpen: false, fbMsg: '', fbTab: 'meine' }); this.fbLade(); }], ['11.12.', 'Scrum: Rechte nach Rolle festlegen', 'In den Projekteinstellungen unter Vorgehensmodell legst du für Scrum in einer Tabelle fest, wer was darf: Backlog ordnen, schätzen, abnehmen, Sprint beenden und mehr, je nach Product Owner, Scrum Master, Entwicklungsteam oder übrigen Mitgliedern. Vorgaben: Lehrbuch, Locker. Die Projektleitung darf immer alles. Am Handy steht je Rolle eine Karte.', null], ['11.12.', 'Spiralmodell (einfach)', 'Neues Vorgehen im Assistenten und als Arbeitsweise einer Phase: Zyklen mit je vier Schritten (Ziele, Risiken, Entwickeln, Review). In der Planung zeigt eine Spirale die Zyklen von innen nach außen; „+ Nächster Zyklus“ hängt den nächsten an. Am Handy steht eine senkrechte Liste.', null], ['11.12.', 'Hybrid im Assistenten, Arbeitsweise gesperrt', 'Neue Kachel „Hybrid“: Rahmen Gantt (Wasserfall) oder V-Modell, nie beides, dazu die Arbeitsweise je Phase (Liste, Kanban, Scrum, Spirale). Die Arbeitsweise legt nur die Projektleitung fest; läuft ein Element schon, ist sie gesperrt und lässt sich nur mit Begründung als Fehlauswahl korrigieren. „Wasserfall“ als Arbeitsweise entfällt.', null], ['10.12.', 'Methodentreue in den Einstellungen', 'Wie streng ein Projekt nach Lehrbuch läuft, legst du jetzt beim Anlegen fest oder unter Projekteinstellungen › Vorgehensmodell. In der Planung steht nur noch der aktuelle Stand mit „In Einstellungen ändern“.', null], ['10.12.', 'Hybrid: Arbeitsweise je Phase', 'Im Detail einer Phase, eines Meilensteins oder einer V-Ebene: Liste, Kanban, Scrum oder Spirale wählen. Kanban öffnet das Board nur mit diesen Aufgaben, Scrum einen eigenen Backlog mit Sprints. Fortschritt steht am Gantt-Balken.', null], ['10.12.', 'V-Modell: Nachweise Spezifikation → Test', 'Unter dem V: Spezifikationselemente auf den prüfenden Test ziehen (am Handy 🔗 und Test antippen). Jedes Element zeigt, ob es nachgewiesen ist; oben steht, wie viele durch erledigte Tests belegt sind.', null], ['10.12.', 'Gantt: Art der Abhängigkeit und Puffer', 'Im Detail eines Elements je Vorgänger: Ende → Anfang, Anfang → Anfang, Ende → Ende oder Anfang → Ende, dazu Puffer in Tagen (negativ = Überlappung). Nachfolger rücken automatisch nach, Pfeile im Gantt zeigen die Art.', null], ['08.12.', 'Scrum: Rechte nach Rolle', 'Ist ein Product Owner eingetragen, ordnet nur er das Backlog, formuliert Akzeptanzkriterien und nimmt ab. Das Entwicklungsteam schätzt und zerlegt Stories in Tasks; oben steht „Deine Rolle“.', null], ['08.12.', 'V-Modell: Status je Ebene und Verifikation', 'Jede Ebene zeigt, ob sie nicht begonnen, in Arbeit, abgeschlossen ist oder am Gate hängt. Unter dem V: Spezifikation ↔ Test je Ebene mit Abdeckung, Unterelementen und „Quality Gate am Ende der Ebene“.', null], ['07.12.', 'Gantt: Zoom, Verknüpfen, Rückgängig', 'In der Planung eigener Projekte: Zoom von Tag bis Jahr, „🔗 Verknüpfen“ legt Abhängigkeiten direkt im Diagramm an (Vorgänger, dann Nachfolger antippen), ↶ ↷ bzw. Strg+Z/Strg+Y nehmen Planänderungen zurück.', null], ['07.12.', 'Scrum: Stories in Tasks zerlegen', 'An jeder Story „+ Tasks“: Das Entwicklungsteam zerlegt sie im Sprint Planning in Tasks, übernimmt und hakt sie ab; der Product Owner pflegt die Akzeptanzkriterien. Done geht erst, wenn alles erledigt ist.', null], ['07.12.', 'Scrum: Definition of Ready', 'In eigenen Scrum-Projekten zeigt das Product Backlog an jeder Story „DoR 3/5“. Abhaken per Klick; ist die DoR Pflicht (Planung › DoD & DoR), kommen nur bereite Einträge in den Sprint.', null], ['07.12.', 'Mehrere Aufgaben auf einmal ändern', 'In der Liste „☐ Mehrere bearbeiten“ antippen, Aufgaben markieren (oder „Alle sichtbaren“) und dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle gemeinsam. Die Leiste zeigt immer, wie viele Aufgaben betroffen sind.', () => this.setState({ screen: 'arbeit', panel: null, wnOpen: false })], ['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
+    const WN = [['15.12.', 'Fenster mit Reitern', 'Das Fenster einer Aufgabe, eines Meilensteins, einer Phase, eines Arbeitspakets oder einer User Story hat jetzt Reiter wie im Projekt: oben Übersicht, dann je nach Art Checkliste, Aufgaben, Untermeilensteine, Verbindungen, Akzeptanzkriterien, Tasks, Kommentare, Dateien und Verlauf. Unter der Leiste siehst du nur den gewählten Reiter. Zahlen zeigen, wie viel drin ist (z. B. Checkliste 2/5). Mit den Pfeiltasten wechselst du den Reiter; das Cockpit merkt sich den letzten Reiter je Art. Am Handy wischst du die Leiste seitlich.'],['15.12.', 'User Story mit Tasks', 'Eine User Story ist jetzt eine eigene Art mit eigenem Symbol und heißt überall „User Story“, nie „Aufgabe“. Sie hat Akzeptanzkriterien und Tasks. Ein Task hat nur Titel, Zuständige, Status (To Do, In Arbeit, Erledigt), eine Schätzung in Stunden und auf Wunsch eine Checkliste. Oben steht „Teil von: …“ als Link zur Story. Die Story lässt sich erst abnehmen, wenn alle Tasks erledigt sind; danach hakt der Product Owner die Akzeptanzkriterien ab. In Meine Arbeit steht „Task · Story“. Die Rechte nach Rolle gelten wie bisher, die Projektleitung darf alles. Das gilt auch in Scrum-Elementen von Hybrid-Projekten.'],['14.12.', 'Preise und Rechtstexte auch auf Englisch', 'Preise, Nutzungsbedingungen, Widerruf, Datenschutz, Impressum und AVV gibt es jetzt auch auf Englisch (/en/pricing, /en/terms, /en/refund, /en/privacy, /en/imprint, /en/dpa), mit Sprachumschalter „Deutsch | English“ oben. Verbindlich bleibt die deutsche Fassung. Die Verwaltung hat dafür eigene englische Felder; wurde nur der deutsche Text gepflegt, weist die englische Seite darauf hin.'],['14.12.', 'Scrum-Rechte: ein Knopf „Auf Lehrbuch zurücksetzen“', 'Die Knöpfe „Lehrbuch“ und „Zurücksetzen“ taten dasselbe und sind jetzt einer: „Auf Lehrbuch zurücksetzen“. Er fragt vorher nach und bietet danach „Rückgängig“ an. „Locker“ bleibt. Gilt auch für ein Scrum-Element im Hybrid-Projekt.'],['14.12.', 'Abhängigkeiten auch mit dem Finger ziehen', 'Tippe auf einen Balken oder Meilenstein: Neben ihm erscheint ein großer Punkt. Zieh ihn mit dem Finger auf einen anderen Eintrag, der Ziel wird grün (geht) oder rot mit Grund (geht nicht), und beim Loslassen beginnt er nach dem ersten. Dasselbe Rückgängig wie mit der Maus. Am Rand des Zeitplans scrollt die Ansicht beim Ziehen langsam mit, mit Maus und Finger. Das Menü per Lang-Drücken gibt es weiter.'],['14.12.', 'Projekt privat oder für die Firma anlegen', 'Gehörst du zu einer Firma, wählst du beim Anlegen eines Projekts: „Firmenprojekt“ (Standard) oder „Privates Projekt“. Ein privates Projekt gehört nur dir: Die Firma hat keinen Zugriff und keine Admin-Nachfolge. In den Projekteinstellungen unter Stammdaten steht „Gehört zu: …“. Die Projektleitung kann ein privates Projekt einmalig in ein Firmenprojekt umwandeln, zurück geht es nicht, damit Firmendaten der Firma bleiben.'],['14.12.', 'Einladung bleibt bei der Anmeldung über Google, Microsoft oder Facebook erhalten', 'Hast du schon ein Konto und öffnest einen Einladungslink, kannst du dich jetzt auch über Google, Microsoft oder Facebook anmelden. Danach fragt die App wie bei der Anmeldung mit Passwort, ob du der Einladung folgen willst, und nimmt dich ins Projekt oder Team auf. Bisher ging der Link dabei verloren.'],['14.12.', 'Scrum-Rechte gelten auch in Scrum-Elementen von Hybrid-Projekten', 'Hat ein Element im Gantt oder V-Modell die Arbeitsweise Scrum, gelten dafür die Rollen und die Tabelle „Rechte nach Rolle“ dieses Elements, ohne eigene Tabelle die des Projekts. Der Server prüft das jetzt auch, nicht nur die Oberfläche. Die Projektleitung darf weiterhin alles.'],['14.12.', 'Kopfzeile auf dem Handy in einer Zeile', 'Die Suche ist auf dem Handy ein Lupen-Knopf und öffnet sich beim Antippen. „+ Neu“ ist nur noch ein „+“. Damit passen Menü, Suche, Glocke, Papierkorb, „+“ und Profilbild in eine Zeile, das Profilbild rutscht nicht mehr nach unten.'],['14.12.', 'Aufgaben zurückstellen', 'Mit ⏸ Zurückstellen (Rechtsklick, Aufgaben-Fenster) legst du eine Aufgabe auf Eis: „Wartet auf …“ (mit Person) oder „Später, gerade keine Priorität“, auf Wunsch mit Wiedervorlage (Morgen, Nächste Woche, In 2 Wochen oder Datum). Sie verschwindet aus Meine Arbeit, Mein Tag, Fokus, Tagesplanung, Auslastung und den Überfällig-Zählern, bleibt in Listen und Boards aber sichtbar (abgeblendet, mit Hinweis). Am Wiedervorlage-Tag kommt sie mit Meldung zurück, oder du nimmst sie mit ▶ Fortsetzen selbst wieder auf. Wer genannt ist, sieht es unter „Andere warten auf dich“. Filter: „Zurückgestellte“.'],['14.12.', 'Aufgaben duplizieren, kopieren und einfügen', 'Duplizieren legt eine Kopie an (Titel mit „(Kopie)“, Beschreibung, Checkliste ohne Haken, Projekt, Spalte, Zuständige, Aufwand, Priorität, Labels, Fälligkeit) und öffnet sie sofort. Kommentare, Zeiten, Anhänge, Verlauf und Status kommen nicht mit. Strg/Cmd+C kopiert eine markierte oder geöffnete Aufgabe, Strg/Cmd+V fügt sie in einer Liste oder einem Board als Duplikat ein. Im Fenster übernimmt „Checkliste aus anderer Aufgabe übernehmen“ die Punkte einer anderen Aufgabe.'],['14.12.', 'Ein Menü für alles: Rechtsklick', 'Rechtsklick (am Handy: lang drücken, per Tastatur: Umschalt+F10 oder Menütaste) öffnet bei Phasen, Meilensteinen, Arbeitspaketen und Aufgaben ein Menü: öffnen, umbenennen, Termin verschieben, erledigt, Abhängigkeiten, Unterelement, duplizieren, löschen (mit Rückgängig), bei Aufgaben auch Status, Zuweisen, Fälligkeit, Priorität und Link kopieren. Was du nicht darfst, ist abgeblendet und sagt dir warum. Die Projektleitung darf immer alles.'],['14.12.', 'Abhängigkeiten per Linie ziehen', 'Fahre in Gantt, Meilensteinen oder V-Modell über einen Balken oder Meilenstein: rechts erscheint ein runder Anfasser. Zieh ihn auf ein anderes Element, dann gilt „Ende → Anfang“. Grün heißt erlaubt, rot zeigt den Grund (z. B. Kreis oder verschachtelt). Esc bricht ab, Strg+Z macht es rückgängig. Vorhandene Linien kannst du anklicken und mit „Abhängigkeit entfernen“ löschen.'],['12.12.', 'Jedes Projekt hat immer eine Projektleitung', 'Die letzte Projektleitung lässt sich nicht mehr entfernen oder herabstufen: Übergib die Rolle zuerst an jemand anderen. Fällt sie weg (Konto gelöscht oder gesperrt, Firma verlassen), wird automatisch jemand anderes Projektleitung: erst Bearbeiter, dann Mitwirkende, dann Leser, nie ein Gast. In Firmenprojekten kommen nur Kollegen aus der Firma infrage, sonst ein Firmen-Admin. Firmen-Admins können die Projektleitung in der Verwaltung jederzeit ändern.'], ['12.12.', 'Hinweis nach dem Abmelden', 'Hast du dich mit Google, Microsoft oder Facebook angemeldet, bist du dort im Browser weiter angemeldet. Nach dem Abmelden zeigt die Anmeldeseite dafür einen Hinweis mit Link zum Abmelden beim Anbieter. Das ist wichtig an fremden Rechnern.'], ['11.12.', 'Einladen: ein Dialog für Kollegen, E-Mail und Link', 'Überall dieselbe Einladung: Kollegen sofort hinzufügen, per E-Mail einladen (jede Adresse bekommt einen eigenen Link, einmal nutzbar, 7 Tage gültig) oder einen Link teilen (mit Optionen). Die Rollen sind überall gleich: Projektleitung, Bearbeiter, Mitwirkender, Leser, Gast. Offene Einladungen stehen in der Mitgliederliste, mit „Erneut senden“ und „Zurückziehen“. Gäste lädst du nur noch mit Adresse oder Link ein.', () => { this.invDialog({ s: 'firma', k: 'firma', tab: 'mail' }); this.setState({ wnOpen: false }); }], ['11.12.', 'Feedback kommt jetzt an', '„💬 Feedback geben“ speichert deine Rückmeldung auf dem Server. Beim Tippen zeigt das Cockpit ähnliche Meldungen: Dann reicht ein „👍 Das meine ich auch“. Unter „Meine Rückmeldungen“ siehst du Status und Antwort, bei einer Antwort kommt auch eine Nachricht in die Glocke.', () => { this.setState({ fbOpen: true, wnOpen: false, fbMsg: '', fbTab: 'meine' }); this.fbLade(); }], ['11.12.', 'Scrum: Rechte nach Rolle festlegen', 'In den Projekteinstellungen unter Vorgehensmodell legst du für Scrum in einer Tabelle fest, wer was darf: Backlog ordnen, schätzen, abnehmen, Sprint beenden und mehr, je nach Product Owner, Scrum Master, Entwicklungsteam oder übrigen Mitgliedern. Vorgaben: Lehrbuch, Locker. Die Projektleitung darf immer alles. Am Handy steht je Rolle eine Karte.', null], ['11.12.', 'Spiralmodell (einfach)', 'Neues Vorgehen im Assistenten und als Arbeitsweise einer Phase: Zyklen mit je vier Schritten (Ziele, Risiken, Entwickeln, Review). In der Planung zeigt eine Spirale die Zyklen von innen nach außen; „+ Nächster Zyklus“ hängt den nächsten an. Am Handy steht eine senkrechte Liste.', null], ['11.12.', 'Hybrid im Assistenten, Arbeitsweise gesperrt', 'Neue Kachel „Hybrid“: Rahmen Gantt (Wasserfall) oder V-Modell, nie beides, dazu die Arbeitsweise je Phase (Liste, Kanban, Scrum, Spirale). Die Arbeitsweise legt nur die Projektleitung fest; läuft ein Element schon, ist sie gesperrt und lässt sich nur mit Begründung als Fehlauswahl korrigieren. „Wasserfall“ als Arbeitsweise entfällt.', null], ['10.12.', 'Methodentreue in den Einstellungen', 'Wie streng ein Projekt nach Lehrbuch läuft, legst du jetzt beim Anlegen fest oder unter Projekteinstellungen › Vorgehensmodell. In der Planung steht nur noch der aktuelle Stand mit „In Einstellungen ändern“.', null], ['10.12.', 'Hybrid: Arbeitsweise je Phase', 'Im Detail einer Phase, eines Meilensteins oder einer V-Ebene: Liste, Kanban, Scrum oder Spirale wählen. Kanban öffnet das Board nur mit diesen Aufgaben, Scrum einen eigenen Backlog mit Sprints. Fortschritt steht am Gantt-Balken.', null], ['10.12.', 'V-Modell: Nachweise Spezifikation → Test', 'Unter dem V: Spezifikationselemente auf den prüfenden Test ziehen (am Handy 🔗 und Test antippen). Jedes Element zeigt, ob es nachgewiesen ist; oben steht, wie viele durch erledigte Tests belegt sind.', null], ['10.12.', 'Gantt: Art der Abhängigkeit und Puffer', 'Im Detail eines Elements je Vorgänger: Ende → Anfang, Anfang → Anfang, Ende → Ende oder Anfang → Ende, dazu Puffer in Tagen (negativ = Überlappung). Nachfolger rücken automatisch nach, Pfeile im Gantt zeigen die Art.', null], ['08.12.', 'Scrum: Rechte nach Rolle', 'Ist ein Product Owner eingetragen, ordnet nur er das Backlog, formuliert Akzeptanzkriterien und nimmt ab. Das Entwicklungsteam schätzt und zerlegt Stories in Tasks; oben steht „Deine Rolle“.', null], ['08.12.', 'V-Modell: Status je Ebene und Verifikation', 'Jede Ebene zeigt, ob sie nicht begonnen, in Arbeit, abgeschlossen ist oder am Gate hängt. Unter dem V: Spezifikation ↔ Test je Ebene mit Abdeckung, Unterelementen und „Quality Gate am Ende der Ebene“.', null], ['07.12.', 'Gantt: Zoom, Verknüpfen, Rückgängig', 'In der Planung eigener Projekte: Zoom von Tag bis Jahr, „🔗 Verknüpfen“ legt Abhängigkeiten direkt im Diagramm an (Vorgänger, dann Nachfolger antippen), ↶ ↷ bzw. Strg+Z/Strg+Y nehmen Planänderungen zurück.', null], ['07.12.', 'Scrum: Stories in Tasks zerlegen', 'An jeder Story „+ Tasks“: Das Entwicklungsteam zerlegt sie im Sprint Planning in Tasks, übernimmt und hakt sie ab; der Product Owner pflegt die Akzeptanzkriterien. Done geht erst, wenn alles erledigt ist.', null], ['07.12.', 'Scrum: Definition of Ready', 'In eigenen Scrum-Projekten zeigt das Product Backlog an jeder Story „DoR 3/5“. Abhaken per Klick; ist die DoR Pflicht (Planung › DoD & DoR), kommen nur bereite Einträge in den Sprint.', null], ['07.12.', 'Mehrere Aufgaben auf einmal ändern', 'In der Liste „☐ Mehrere bearbeiten“ antippen, Aufgaben markieren (oder „Alle sichtbaren“) und dann Bucket, Person, Priorität, Fälligkeit, Erledigt oder Löschen für alle gemeinsam. Die Leiste zeigt immer, wie viele Aufgaben betroffen sind.', () => this.setState({ screen: 'arbeit', panel: null, wnOpen: false })], ['18.11.', 'Integrationen: LPA-Tool', 'Maßnahmen aus dem LPA-Tool laufen als Aufgaben ein. „Erledigt“ bestätigt der Auditor, Konflikte werden sichtbar.', () => this.setState({ screen: 'admin', adview: 'integ', wnOpen: false, panel: null })],
       ['18.11.', 'Word-Berichte', 'Status, Abnahme, Abschluss und Besprechung als .docx, auch aus deiner Word-Vorlage mit Platzhaltern.', goP('status', { wordOpen: true })],
       ['18.11.', 'Plan gegen Ist mit Prognose', 'Geplant, erreicht und Kosten im Vergleich, mit Prognose für Ende und Gesamtkosten.', goP('status')],
       ['18.11.', 'Erster Start als neuer Nutzer', 'Anmelden mit E-Mail, Apple, Google, Facebook oder Firmen-SSO, leere App mit Start, Aufgaben und Projekten, interaktives Tutorial.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? null : this.setState(this.erStartPatch(null)))],
@@ -4081,7 +4263,7 @@ class Component extends DCLogic {
     const mvSelToggle = id => () => { const m = this.state.msel || {}, ids = Object.assign({}, m.ids); if (ids[id]) delete ids[id]; else ids[id] = true; this.setState({ msel: Object.assign({}, m, { ids }) }); };
     const mvRow = x => {
       const ts = this.taskStatus(x), dn = ts === 'erledigt', b = this.bucketOf(x), inF = b === 'Fokus', o = ownerOf(x);
-      const c2 = mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj, xc = this.codeOf('t:' + x.id);
+      const c2 = ecTaskBezug(this, x) || (mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj), xc = this.codeOf('t:' + x.id);
       const r = { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x) + (x.zs && typeof ecZsText === 'function' ? '  ' + ecZsText(x.zs) : ''), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
         owner: nm(o), ini: ini(o), av: AV[o] || accent,
         open: () => this.openTask(x.id, mvFrom), toggle: () => this.toggleDone(x.id), checkLabel: (dn ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title,
@@ -4143,7 +4325,7 @@ class Component extends DCLogic {
       const ckL = (s.chk || {})[x.id] || (CHK_SEED[x.id] || []).map(([tt, d]) => ({ t: tt, d })), lbL = ((s.lbl || {})[x.id] || LBL_SEED[x.id] || []).map(k => this.lblName(this.pkOf(x), k)).filter(Boolean);
       const co3 = this.coOf(x), parts = [this.blockersOf(x.id).length ? '⛔ blockiert' : '', ecArt(x) === 'bug' && /Blocker|Kritisch/.test(x.sev || '') ? '⚠ ' + x.sev : '', ecArt(x) === 'epic' ? (() => { const k = TASKS.filter(z => z.epic === x.id); return k.length ? '▦ ' + k.filter(z => this.isDone(z)).length + '/' + k.length : ''; })() : '', lbL.length ? '● ' + lbL.join(', ') : '', x.zs && typeof ecZsText === 'function' ? ecZsText(x.zs) : '', ckL.length ? '☑ ' + ckL.filter(c => c.d).length + '/' + ckL.length : '', x.repeat ? '🔁 ' + x.repeat : '', wt ? '⏳ wartet auf ' + w.who : '', co3.length ? '👥 +' + co3.join(', ') : '', nC ? '💬 ' + nC : ''].filter(Boolean); return { hasMeta: parts.length > 0, meta: parts.join(' · ') }; };
     const cardOf = x => { const ts = this.taskStatus(x), o = ownerOf(x), ci = colNames.indexOf(BOARD.colOf(x));
-      return { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x), sub: mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj, owner: nm(o), ini: ini(o), av: AV[o] || accent, chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
+      return { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x), sub: ecTaskBezug(this, x) || (mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj), owner: nm(o), ini: ini(o), av: AV[o] || accent, chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
         edge: stc(ts), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(x.id, mvFrom), drag: this.dragStart(x.id), dragEnd: this.dragEnd(),
         left: () => ci > 0 && BOARD.to(x.id, colNames[ci - 1]), right: () => ci < colNames.length - 1 && BOARD.to(x.id, colNames[ci + 1]), leftOp: ci === 0 ? '0.3' : '1', rightOp: ci === colNames.length - 1 ? '0.3' : '1',
         leftLabel: x.title + ' nach ' + (colNames[ci - 1] || '–'), rightLabel: x.title + ' nach ' + (colNames[ci + 1] || '–'), ...cardMeta(x) }; };
@@ -4387,7 +4569,7 @@ class Component extends DCLogic {
         const st = isFrei ? ['Freigegeben ' + ecDatDE(r.frei), GREEN, '#FFFFFF'] : (ueber ? ['Überfällig', RED, '#FFFFFF'] : ['Geplant', t.surface2, t.text]);
         const pr = tk.length ? Math.round(dn.length / tk.length * 100) : 0, open = s.relOpen === r.id;
         const naechste = geplant.find(z => z.id !== r.id);
-        const typen = REL_GRP.map(([k]) => [k, tk.filter(x => ecArt(x) === k).length]).filter(z => z[1]).map(([k, n]) => n + ' ' + VTYP[k][1]).join(' · ');
+        const typen = REL_GRP.map(([k]) => [k, tk.filter(x => ecArtRel(x) === k).length]).filter(z => z[1]).map(([k, n]) => n + ' ' + VTYP[k][1]).join(' · ');
         const ohne = !isFrei && open ? pTasks.filter(x => !x.rel && !this.isDone(x)).slice(0, 8) : [];
         const zu = (x, rid) => { if (rid) x.rel = rid; else delete x.rel; this.logH('t:' + x.id, 'Version', '', rid ? R[rid].name : ''); };
         return { id: r.id, name: r.name, datum: r.datum || '', datumTxt: r.datum ? 'Ziel ' + ecDatDE(r.datum) : 'ohne Zieldatum', isFrei, notFrei: !isFrei,
@@ -5348,7 +5530,7 @@ class Component extends DCLogic {
                 fw: n.type === 'phase' ? 700 : 500, indent: (8 + depth * 22) + 'px', dates: point ? fmt(b1) : fmt(a1) + ' – ' + fmt(b1),
                 hasKids, noKids: !hasKids, expanded: op ? 'true' : 'false', chev: op ? 'rotate(90deg)' : 'none', toggleLabel: (op ? 'Zuklappen: ' : 'Aufklappen: ') + n.name,
                 toggle: () => this.setState({ pnExp: Object.assign({}, ex, { [n.id]: !op }) }),
-                open: LK ? () => lkClick(n) : () => this.setState({ panel: { kind: 'node', id: n.id, from: 'pn' }, pSub: 'details', akMsg: '' }),
+                open: LK ? () => lkClick(n) : () => this.setState({ panel: { kind: 'node', id: n.id, from: 'pn' }, pSub: null, akMsg: '' }),
                 hasHint: hint > 0 && st !== 'ueberfaellig', hint: hint + ' überfällig', chip: ch,
                 left: pct(dd(G0, a1) / GS * 100), width: point ? '16px' : pct(Math.max((dd(a1, b1) + 1) / GS * 100, 0.8)),
                 barH: point ? '16px' : (n.type === 'phase' ? '22px' : '16px'), barMt: point ? '-8px' : (n.type === 'phase' ? '-11px' : '-8px'),
@@ -5360,7 +5542,7 @@ class Component extends DCLogic {
           return { name: n.name, icon: n.type === 'phase' ? (d ? '▭' : '▬') : (isG ? '◈' : '◆'), iconColor: isG ? '#5B2D90' : (n.type === 'phase' ? accent : t.text), indent: (8 + d * 20) + 'px', fw: n.type === 'phase' && !d ? '700' : '500',
             dates: isPt ? fmt(b0) : fmt(a0) + ' – ' + fmt(b0), st: gr ? ({ ok: '✓ bestanden', auflage: '✓ mit Auflage', nein: '✗ nicht bestanden', bestanden: '✓ bestanden', nicht: '✗ nicht bestanden' })[gr.r || gr] || ch.label : ch.label, stBg: ch.bg, stFg: ch.fg, stBd: ch.bd,
             left: pct(Math.max(0, dd(D(p0), a0) / span * 100)), width: isPt ? '14px' : pct(Math.max(1.5, (dd(a0, b0) + 1) / span * 100)), h: isPt ? '14px' : (d ? '12px' : '18px'), mt: isPt ? '-7px' : (d ? '-6px' : '-9px'), tf: isPt ? 'translateX(-50%) rotate(45deg)' : 'none', rad: isPt ? '3px' : '5px',
-            bar: st === 'erledigt' ? GREEN : (st === 'ueberfaellig' ? RED : (isG ? '#5B2D90' : (n.type === 'phase' && !d ? (ups.color || u.color) : accent))), open: () => this.setState({ panel: { kind: 'node', id: n.id, from: 'pn' }, pSub: 'details', akMsg: '' }) }; }),
+            bar: st === 'erledigt' ? GREEN : (st === 'ueberfaellig' ? RED : (isG ? '#5B2D90' : (n.type === 'phase' && !d ? (ups.color || u.color) : accent))), open: () => this.setState({ panel: { kind: 'node', id: n.id, from: 'pn' }, pSub: null, akMsg: '' }) }; }),
         addKinds: [['phase', '▭ Phase'], ['ms', '◆ Meilenstein (Termin)'], ['msr', '▬ Meilenstein (von–bis)'], ['gate', '▣ Quality Gate']].map(([k, l]) => ({ label: l, pressed: (s.upAddK || 'phase') === k ? 'true' : 'false', ring: (s.upAddK || 'phase') === k ? accent : t.border, bg: (s.upAddK || 'phase') === k ? t.soft : t.surface, go: () => this.setState({ upAddK: k }) })),
         addIsPhase: (s.upAddK || 'phase') === 'phase', addHasEnd: ['phase', 'msr'].includes(s.upAddK || 'phase'), addNotPhase: (s.upAddK || 'phase') !== 'phase',
         msEnd: s.upMsE || addDays(s.upMsD || addDays(u.start, 30), s.upDur || 28), setMsEnd: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ upMsE: v, upDur: 0 }); },
@@ -5801,9 +5983,10 @@ class Component extends DCLogic {
     const nodeCrumbs = id => { const chain = []; let c = PARENT[id]; while (c) { chain.unshift(c); c = PARENT[c]; } const rpk = this.pkOfNode(id), ru = (s.uprojs || []).find(u => u.key === rpk); return [NODE[id] && NODE[id].pd ? { label: 'Prüfstand Drehmoment', open: () => this.openProject('pd') } : (ru ? { label: ru.name, open: () => this.setState({ screen: 'pn', upSel: ru.key, upTab: 'planung', panel: null }) } : (PNAME_OF[rpk] ? { label: PNAME_OF[rpk], open: () => this.openProject(rpk) } : projCrumb))].concat(chain.map(cid => ({ label: NODE[cid].name, open: () => this.openNode(cid, pan.from) }))); };
     const inPlanung = s.screen === 'projekt' && s.ptab === 'planung';
     // Akte am Objekt: Überblick, Doku, Dateien, Zeiten, Kosten
-    const akKind = pan && (pan.kind === 'task' || pan.kind === 'node') ? pan.kind : null;
-    const akObj = akKind === 'task' ? TASK[pan.id] : (akKind === 'node' ? NODE[pan.id] : null);
-    const akKey = akObj ? akKind[0] + ':' + pan.id : '__';
+    const akKind = pan && (pan.kind === 'task' || pan.kind === 'node') ? pan.kind : (pan && pan.kind === 'story' ? 'task' : null);   // die Story der Beispieldaten hängt an ihrer Aufgabe rt<Story>
+    const akId = pan ? (pan.kind === 'story' ? 'rt' + pan.id : pan.id) : '';
+    const akObj = akKind === 'task' ? TASK[akId] : (akKind === 'node' ? NODE[pan.id] : null);
+    const akKey = akObj ? akKind[0] + ':' + akId : '__';
     const akPk = akKind === 'task' ? this.pkOf(akObj) : (akKind === 'node' ? this.pkOfNode(pan.id) : 'sm42');
     const AK0 = AKTE_SEED[akKey] || {};
     const akCur = () => Object.assign({ doku: [], files: [], times: [], inv: [] }, (this.state.akte || {})[akKey] || {});
@@ -5819,7 +6002,8 @@ class Component extends DCLogic {
         download: () => this.setState({ akMsg: '„' + name + '“ würde jetzt heruntergeladen. (Vorschau: Beispieldatei, im fertigen Cockpit kommt sie aus der Dokumentenablage.)' }),
         hint: url ? 'Echte Datei aus deinem Upload, nur in diesem Browser.' : 'Beispieldatei: Die Vorschau ist im Entwurf nachgebildet. Dateien, die du über „Datei wählen …“ hochlädst, zeigt die Vorschau echt an. Im fertigen Cockpit öffnen PDFs und Bilder direkt hier, Office-Dateien in Word oder Excel Online.' }; })();
     const setAk = (k, item, msg, extra) => { const cur = akCur(); cur[k] = cur[k].concat([item]); this.setState(Object.assign({ akte: Object.assign({}, this.state.akte, { [akKey]: cur }), akMsg: msg }, extra || {})); };
-    const akSub = akObj ? (s.pSub || 'details') : 'details';
+    const rtTyp = ecPanelTyp(pan), rtKeys = rtTyp ? ecPanelKeys(rtTyp, pan) : [], rtAct = rtTyp ? ecPanelAktiv(s, rtTyp, rtKeys) : 'details';
+    const akSub = akObj ? rtAct : 'details';
     const pk3 = (on, label, go) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
     const akTitle = akObj ? (akObj.title || akObj.name) : '';
     const DOKC = { Notiz: '#5C5C5C', Protokoll: '#0F6CBD', Entscheidung: '#5B2D90', Messwert: '#0E7A6E', Abnahme: GREEN };
@@ -5839,8 +6023,6 @@ class Component extends DCLogic {
       descSet: e => { if (!akObj) return; akObj.desc = e && e.target ? e.target.value : akObj.desc; this.setState({ rev: (this.state.rev || 0) + 1 }); },
       has: !!akObj, details: akSub === 'details', doku: akSub === 'doku', dateien: akSub === 'dateien', zeit: akSub === 'zeit', kosten: akSub === 'kosten', verlauf: akSub === 'verlauf',
       hist: ((s.hist || {})[akKey] || HIST_SEED[akKey] || []).slice().reverse().map(([when, who, field, old, nw]) => ({ when, who, field, old: old || '–', nw: nw || '–', ini: ini(who), av: AV[who] || '#5C5C5C' })), noHist: !((s.hist || {})[akKey] || HIST_SEED[akKey] || []).length,
-      tabs: [['details', 'Überblick', 0], ['doku', 'Doku', akAll('doku').length], ['dateien', 'Dateien', akAll('files').length], ['zeit', 'Zeiten', tList.length], ['kosten', 'Kosten', invAll.length], ['verlauf', 'Verlauf', ((s.hist || {})[akKey] || HIST_SEED[akKey] || []).length]].map(([k, l, n2]) => { const on = akSub === k;
-        return { label: l + (n2 ? ' · ' + n2 : ''), sel: on ? 'true' : 'false', bg: on ? t.surface : 'transparent', fg: on ? t.text : t.muted, sh: on ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: () => this.setState({ pSub: k, akMsg: '' }) }; }),
       hasMsg: !!s.akMsg, msg: s.akMsg || '',
       // Doku
       dokuTypes: Object.keys(DOKC).map(k => pk3(s.akTyp === k, k, () => this.setState({ akTyp: k }))),
@@ -5898,7 +6080,7 @@ class Component extends DCLogic {
     if (pan && pan.kind === 'task') {
       const x = TASK[pan.id], ts = this.taskStatus(x), ms = x.ms ? NODE[x.ms] : null;
       p = Object.assign(p, {
-        isTask: true, isTaskD: ak.details, kindLabel: VTYP[ecArt(x)][0], title: x.title, chip: this.chip(ts, t, accent), dates: 'Fällig ' + fmt(D(x.due)) + '2026',
+        isTask: true, kindLabel: VTYP[ecArt(x)][0], title: x.title, chip: this.chip(ts, t, accent), dates: 'Fällig ' + fmt(D(x.due)) + '2026',
         crumbs: ms ? nodeCrumbs(ms.id).concat([{ label: ms.name, open: () => this.openNode(ms.id, pan.from) }]) : [{ label: x.proj, open: () => {} }],
         proj: x.proj, bucket: this.bucketName(x, this.bucketOf(x)), bucketBg: this.bucketColor(x, this.bucketOf(x)), prio: x.prio, prioBg: PRIO[x.prio], owner: this.ownerOf(x), desc: x.desc,
         hasMs: !!ms, msName: ms ? ms.name : '', msChip: ms ? this.chip(this.nodeStatus(ms), t, accent) : blankChip,
@@ -5926,14 +6108,14 @@ class Component extends DCLogic {
             lnkHits: hits.map(z => ({ kid: this.kenn(z), title: z.title, proj: z.proj, go: () => { setL2(Object.assign({}, L, { [x.id]: (L[x.id] || []).concat([[lnkType, z.id]]) })); this.logH('t:' + x.id, 'Verknüpfung', '', lnkType + ' ' + this.kenn(z)); this.setState({ lnkQ: '', pMsg: '„' + x.title + '“ ' + lnkType + ' „' + z.title + '“.' }); } })),
             delAsk, delIdle: !delAsk, delAskGo: () => this.setState({ delAsk: x.id }), delNo: () => this.setState({ delAsk: null }), delYes: () => this.trashTask(x.id) };
           const zsA = x.zs;
-          return { ...lnkPart, hasTaskBtns: !x.story && !x.kb, dupTask: () => window.ecTask.dup(x.id), zsLabel: zsA ? '▶ Fortsetzen' : '⏸ Zurückstellen', zsTitle: zsA ? 'Aufgabe wieder aktiv machen' : 'Vorübergehend zurückstellen: wartet auf … oder später', zsRun: () => (zsA ? window.ecZs.resume(x.id) : window.ecZs.dialog(x.id)), hasZs: !!zsA, zsBadge: zsA ? window.ecZsText(zsA) + ' · Status und Fälligkeit bleiben erhalten.' : '', chkImp: () => window.ecTask.chkImport(x.id), hasDoneBtn: true, titleEdit: editable, titleStatic: !editable, setTitle: e => { const v = e && e.target ? e.target.value : x.title; if (!v.trim()) return; x.title = v; this.setState({ rev: (s.rev || 0) + 1 }); },
+          return { ...lnkPart, hasTaskBtns: !x.story && !x.kb, hasChkImp: !x.story && !x.kb, dupTask: () => window.ecTask.dup(x.id), zsLabel: zsA ? '▶ Fortsetzen' : '⏸ Zurückstellen', zsTitle: zsA ? 'Aufgabe wieder aktiv machen' : 'Vorübergehend zurückstellen: wartet auf … oder später', zsRun: () => (zsA ? window.ecZs.resume(x.id) : window.ecZs.dialog(x.id)), hasZs: !!zsA, zsBadge: zsA ? window.ecZsText(zsA) + ' · Status und Fälligkeit bleiben erhalten.' : '', chkImp: () => window.ecTask.chkImport(x.id), hasDoneBtn: true, titleEdit: editable, titleStatic: !editable, setTitle: e => { const v = e && e.target ? e.target.value : x.title; if (!v.trim()) return; x.title = v; this.setState({ rev: (s.rev || 0) + 1 }); },
             doneA: dn ? 'true' : 'false', doneMark: dn ? '✓' : '', doneFill: dn ? GREEN : 'transparent', doneRing: dn ? GREEN : t.strong, doneStrike: dn ? 'line-through' : 'none',
             props: [prop('proj', '▣', 'Projekt', x.proj, PROJCOL[x.proj] || null, null),
               prop('bucket', '▤', 'Bucket', this.bucketName(x, curB), this.bucketColor(x, curB), editable ? bks.map(b => ({ label: b.name, dot: b.color, pressed: curB === b.key ? 'true' : 'false', ring: curB === b.key ? accent : t.border, go: () => { this.bucketTo(x.id, b.key); this.setState({ propOpen: null }); } })) : null),
               prop('priv', '🔒', 'Sichtbarkeit', x.priv ? 'Privat (nur ich)' : 'Normal', x.priv ? '#5C5C5C' : null, this.ownerOf(x) === 'Du' ? [[false, 'Normal'], [true, 'Privat (nur ich)']].map(([v0, l]) => ({ label: l, dot: v0 ? '#5C5C5C' : 'transparent', pressed: !!x.priv === v0 ? 'true' : 'false', ring: !!x.priv === v0 ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Sichtbarkeit', x.priv ? 'privat' : 'normal', v0 ? 'privat' : 'normal'); x.priv = v0; this.setState({ rev: (s.rev || 0) + 1, propOpen: null, panelMsg: v0 ? 'Privat: Kollegen und Vorgesetzte sehen nur „🔒 privat“ und die Dauer.' : '' }); } })) : null),
               prop('prio', '⚑', 'Priorität', x.prio, PRIO[x.prio], Object.keys(PRIO).map(pr => ({ label: pr, dot: PRIO[pr], pressed: x.prio === pr ? 'true' : 'false', ring: x.prio === pr ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Priorität', x.prio, pr); x.prio = pr; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); } }))),
               ...(() => { const art = ecArt(x), setX = (feld, label, alt, neu, wert) => { this.logH('t:' + x.id, label, alt, neu); if (wert === undefined || wert === null) delete x[feld]; else x[feld] = wert; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); };
-                const out = [prop('art', VTYP[art][1], 'Typ', VTYP[art][0], VTYP[art][2], editable ? Object.keys(VTYP).map(k => ({ label: VTYP[k][1] + ' ' + VTYP[k][0], dot: VTYP[k][2], pressed: art === k ? 'true' : 'false', ring: art === k ? accent : t.border,
+                const out = [prop('art', VTYP[art][1], 'Typ', VTYP[art][0], VTYP[art][2], editable ? VTYP_WAHL.map(k => ({ label: VTYP[k][1] + ' ' + VTYP[k][0], dot: VTYP[k][2], pressed: art === k ? 'true' : 'false', ring: art === k ? accent : t.border,
                   go: () => { setX('art', 'Typ', VTYP[art][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; } })) : null)];
                 if (art === 'bug') { const sv = x.sev || 'Normal'; out.push(prop('sev', '⚠', 'Schweregrad', sv, SEV[sv], editable ? Object.keys(SEV).map(k => ({ label: k, dot: SEV[k], pressed: sv === k ? 'true' : 'false', ring: sv === k ? accent : t.border, go: () => setX('sev', 'Schweregrad', sv, k, k) })) : null)); }
                 if (art === 'epic') { const kids = TASKS.filter(z => z.epic === x.id && TASK[z.id]), nD = kids.filter(z => this.isDone(z)).length;
@@ -6078,14 +6260,14 @@ class Component extends DCLogic {
       const tks = (n.tasks || []).map(id => { const x = TASK[id], ts = this.taskStatus(x); return { title: x.title, code: this.codeOf('t:' + id), chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(id, pan.from) }; });
       const items = (n.children || []).map(k => this.nodeStatus(k) === 'erledigt').concat((n.tasks || []).map(id => this.isDone(TASK[id])));
       const nPk = this.pkOfNode(n.id), nProj = this.pnm(nPk), nMem = uniqA(['Du'].concat((PMEMBERS[nPk] || []).map(m => m[0]).filter(m => m !== 'Kunde'))), ntW = nMem.includes(s.ntWho) ? s.ntWho : (nMem.includes(n.owner) ? n.owner : 'Du');
-      const loose = TASKS.filter(x => x.proj === nProj && !x.ms && !x.story && !x.kb && !this.isDone(x) && !(n.tasks || []).includes(x.id)).slice(0, 6);
+      const loose = TASKS.filter(x => x.proj === nProj && !x.ms && !x.story && !x.kb && !x.us && !x.usOf && !this.isDone(x) && !(n.tasks || []).includes(x.id)).slice(0, 6);
       const linkTask = (id, msg) => { const x = TASK[id]; Object.values(NODE).forEach(o => { if (o.tasks && o.id !== n.id) o.tasks = o.tasks.filter(z => z !== id); }); x.ms = n.id; n.tasks = (n.tasks || []).concat([id]); this.setState({ rev: (this.state.rev || 0) + 1, akMsg: msg }); };
       const ntAddF = () => { const tt = (this.state.ntText || '').trim(); if (!tt) return this.setState({ akMsg: 'Erst einen Titel eingeben.' }); const due = (this.state.ntDueBy || {})[n.id] || n.end;
         const id = this.quickTask({ title: tt, proj: nProj, owner: ntW, due, ms: n.id }); n.tasks = (n.tasks || []).concat([id]);
         this.setState({ ntText: '', akMsg: '„' + tt + '“ angelegt' + (ntW !== 'Du' ? ' für ' + ntW + ', ohne Annahme (im Projekt)' : '') + ', fällig ' + fmt(D(due)) + ' Zählt jetzt in den Fortschritt von „' + n.name + '“.' + (due > n.end ? ' Achtung: liegt nach dem Ende des ' + (n.kindLabel || 'Meilensteins') + '.' : '') }); };
       const nDone = items.filter(Boolean).length;
       p = Object.assign(p, {
-        isNode: true, isNodeD: ak.details, titleEdit: !n.pd, titleStatic: !!n.pd, hasDoneBtn: false, doneStrike: 'none', setTitle: e => { const v = e && e.target ? e.target.value : n.name; if (!v.trim()) return; n.name = v; this.setState({ rev: (s.rev || 0) + 1 }); }, kindLabel: n.kindLabel || KIND[n.type], title: n.name, chip: gr0 ? GATE_CHIP[gr0.r] : this.chip(ns, t, accent),
+        isNode: true, titleEdit: !n.pd, titleStatic: !!n.pd, hasDoneBtn: false, doneStrike: 'none', setTitle: e => { const v = e && e.target ? e.target.value : n.name; if (!v.trim()) return; n.name = v; this.setState({ rev: (s.rev || 0) + 1 }); }, kindLabel: n.kindLabel || KIND[n.type], title: n.name, chip: gr0 ? GATE_CHIP[gr0.r] : this.chip(ns, t, accent),
         dates: n.type === 'gate' ? 'Termin ' + fmt(D(n.end)) : fmt(D(n.start)) + ' – ' + fmt(D(n.end)),
         crumbs: nodeCrumbs(n.id), owner: n.owner,
         progress: items.length ? Math.round(nDone / items.length * 100) + ' % (' + nDone + ' von ' + items.length + ')' : (ns === 'erledigt' ? '100 %' : 'noch nicht begonnen'),
@@ -6163,7 +6345,13 @@ class Component extends DCLogic {
     } else if (pan && pan.kind === 'settings') {
       p = Object.assign(p, { isSettings: true, kindLabel: 'Projekteinstellungen', title: set.title, crumbs: [{ label: PJS.name, open: () => (SKU ? this.setState({ panel: null }) : this.openProject(SK)) }] });
     }
+    if (pan && pan.kind === 'story' && akObj) { const x = akObj, cm = (COMMENTS[x.id] || []).concat(s.comments[x.id] || []), mention = Array.from(new Set([STORIES[pan.id].owner].concat((PMEMBERS[akPk] || []).map(m => m[0])).filter(n2 => n2 !== 'Du' && n2 !== 'Kunde'))).slice(0, 3);
+      Object.assign(p, { comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ini(who), av: AV[who] || '#5C5C5C' })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
+        cmCmp: cmp('cm:' + x.id, { always: true, title: 'Kommentar oder Nachricht', ph: 'Schreiben … mit @Name erwähnen (Vorschläge erscheinen beim Tippen)', chips: mention.map(n2 => '@' + (typeof ecMentionName === 'function' ? ecMentionName(n2) : n2)), send: 'Senden', err: 'Bitte etwas schreiben.',
+          onSend: v => this.setState({ comments: Object.assign({}, this.state.comments, { [x.id]: (this.state.comments[x.id] || []).concat([['Du', 'gerade eben', v]]) }), pMsg: 'Kommentar gespeichert. Alle Beteiligten sehen ihn an der Story.' }) }) }); }
     { const pc0 = !pan ? '' : (pan.kind === 'task' ? this.codeOf('t:' + pan.id) : ((pan.kind === 'node' || pan.kind === 'vnode') ? this.codeOf(pan.id) : '')); p.code = pc0; p.hasCode = !!pc0; }
+
+    const rt = rtTyp ? ecPanelBuild(this, { s, t, accent, accentText, pan, p, ak, akObj, akKey, typ: rtTyp, keys: rtKeys, act: rtAct }) : { has: false };
 
     return {
       t, accent, accentText, rowH, tr, nav, is, other: { title: o[0], text: o[1] },
@@ -6258,7 +6446,7 @@ class Component extends DCLogic {
           cancel: () => this.setState({ wEd: null, wMsg: '' }) }; })(),
       wCats, wTagOn: !!s.wtag, wTag: s.wtag || '', wClearTag: () => this.setState({ wtag: null }), wHasMsg: !!s.wMsg, wMsg: s.wMsg,
       wSuggest, wList, wEmpty: wList.length === 0, wTopics, wProj,
-      panelOpen: !!pan, p: Object.assign(p, { ppl: mkPpl(p.ownPick || [], p.coPick || [], p.coText || '', 'p') }), settings,
+      panelOpen: !!pan, rt, p: Object.assign(p, { ppl: mkPpl(p.ownPick || [], p.coPick || [], p.coText || '', 'p') }), settings,
       closePanel: () => this.setState({ panel: null, highlight: null }),
       openSettings: () => this.setState({ panel: { kind: 'settings', id: 'settings', from: s.screen === 'pn' ? 'pn' : 'projekt' }, setSub: null, setMsg: '' }), set
     };
@@ -6702,6 +6890,19 @@ function ecScCtx(u, kz) {
   return { po, sm, devs, expl, tab: ecScTab(sc), an: !!po && (expl || tie > 75), meine, lead: ecScLeitung(u, kz) };
 }
 function ecScDarf(u, kz, aktion) { const c = ecScCtx(u, kz); if (!c.an || c.lead) return true; return (c.tab[aktion] || []).some(r => c.meine.includes(r)); }
+// Seitenfeld einer User Story oder eines Tasks: Rechte nach Rolle, Methodentreue, Sprint und Definition of Done (gleiche Auflösung wie ecScrum2, auch im Hybrid-Element). null = kein Scrum
+function ecScPanelInfo(app, x) {
+  const st = x && x.usOf ? TASK[x.usOf] : x; if (!st) return null;
+  const U0 = (app.state.uprojs || []).find(z => z.name === st.proj); if (!U0) return null;
+  let EN = null;
+  if (U0.hybrid) { const a = st.ms && NODE[st.ms] ? ecArbOf(NODE[st.ms]) : null; if (!a || a.k !== 'scrum' || !a.from) return null; EN = a.from; }
+  else if (!/Scrum/.test(U0.model || '')) return null;
+  const u = EN ? Object.assign({}, U0, { scrum: EN.scrum && !ecScRechteOK(EN.scrum.rechte) && U0.scrum && ecScRechteOK(U0.scrum.rechte) ? Object.assign({}, EN.scrum, { rechte: U0.scrum.rechte }) : EN.scrum, tiefe: EN.tiefe || U0.tiefe, tree: [] }) : U0;
+  const sc = Object.assign(ecScDefault(), u.scrum || {}), uu = Object.assign({}, u, { scrum: sc }), F = ecScFeat(ecTiefe(u)), RC = ecScCtx(uu, 'Du'), rr = {};
+  EC_SC_AKT.forEach(([k]) => { rr[k] = ecScDarf(uu, 'Du', k); });
+  const my = !RC.an ? '' : (RC.lead ? ['Projektleitung'] : []).concat(RC.meine.map(r => ({ po: 'Product Owner', sm: 'Scrum Master', dev: 'Entwicklungsteam', andere: 'Übriges Mitglied' })[r])).join(' und ');
+  return { rr, F, dod: sc.dod || [], sprint: (sc.sprints || []).find(z => z.id === st.sprint) || null, grund: k => ecScGrund(uu, k) + (my ? ' Deine Rolle: ' + my + '.' : '') };
+}
 // „Das dürfen: …“ – nennt Rollen und Personen, damit klar ist, wen man fragen kann
 function ecScGrund(u, aktion) {
   const c = ecScCtx(u, 'Du'), nm = m => (m === 'Du' ? 'du' : m), wer = [];

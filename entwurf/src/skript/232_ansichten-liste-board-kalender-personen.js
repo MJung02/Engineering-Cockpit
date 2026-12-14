@@ -47,7 +47,7 @@
     const mvSelToggle = id => () => { const m = this.state.msel || {}, ids = Object.assign({}, m.ids); if (ids[id]) delete ids[id]; else ids[id] = true; this.setState({ msel: Object.assign({}, m, { ids }) }); };
     const mvRow = x => {
       const ts = this.taskStatus(x), dn = ts === 'erledigt', b = this.bucketOf(x), inF = b === 'Fokus', o = ownerOf(x);
-      const c2 = mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj, xc = this.codeOf('t:' + x.id);
+      const c2 = ecTaskBezug(this, x) || (mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj), xc = this.codeOf('t:' + x.id);
       const r = { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x) + (x.zs && typeof ecZsText === 'function' ? '  ' + ecZsText(x.zs) : ''), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
         owner: nm(o), ini: ini(o), av: AV[o] || accent,
         open: () => this.openTask(x.id, mvFrom), toggle: () => this.toggleDone(x.id), checkLabel: (dn ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title,

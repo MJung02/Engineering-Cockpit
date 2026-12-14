@@ -26,7 +26,7 @@
       const rows = items.map(a => {
         const x = a.x, done = a.s === 'erledigt';
         return {
-          title: x.title, proj: x.proj, projColor: PROJCOL[x.proj] || accent,
+          title: ecArtTitel(x), proj: ecTaskBezug(this, x) || x.proj, projColor: PROJCOL[x.proj] || accent,
           bucket: this.bucketOf(x), bucketBg: BUCKET[this.bucketOf(x)], prio: x.prio, prioBg: PRIO[x.prio],
           chip: this.chip(a.s, t, accent), dueLabel: this.dueLabel(x),
           rowBg: s.panel && s.panel.id === x.id ? t.hl : 'transparent', strike: done ? 'line-through' : 'none',

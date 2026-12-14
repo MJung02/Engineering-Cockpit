@@ -1251,8 +1251,8 @@ class Component extends DCLogic {
   }
   dueLabel(x) { const ts = this.taskStatus(x); return (ts === 'ueberfaellig' ? '! ' : (ts === 'erledigt' ? '✓ ' : '')) + fmt(D(x.due)); }
 
-  openTask(id, from) { const x = TASK[id]; if (x && x.story) return this.setState({ panel: { kind: 'story', id: x.story, from } }); this.setState({ panel: { kind: 'task', id, from }, pSub: 'details', akMsg: '' }); }
-  openNode(id, from) { if (VNODE[id]) return this.setState({ panel: { kind: 'vnode', id, from } }); this.setState({ panel: { kind: 'node', id, from }, pSub: 'details', akMsg: '' }); }
+  openTask(id, from) { const x = TASK[id]; if (x && x.story) return this.setState({ panel: { kind: 'story', id: x.story, from }, pSub: null, akMsg: '', pMsg: '' }); this.setState({ panel: { kind: 'task', id, from }, pSub: null, akMsg: '', pMsg: '', pAdd: null }); }
+  openNode(id, from) { if (VNODE[id]) return this.setState({ panel: { kind: 'vnode', id, from } }); this.setState({ panel: { kind: 'node', id, from }, pSub: null, akMsg: '', pMsg: '', pAdd: null }); }
   jumpTo(nodeId) {
     if (NODE[nodeId] && NODE[nodeId].pd) { const mview = Object.assign({}, this.state.mview, { pdp: 'vmodel' }); return this.setState({ screen: 'projekt', proj: 'pd', ptab: 'planung', mview, panel: VNODE[nodeId] ? { kind: 'vnode', id: nodeId, from: 'vmodel' } : null }); }
     const expanded = Object.assign({}, this.state.expanded);
@@ -1262,6 +1262,7 @@ class Component extends DCLogic {
   }
   toggleDone(id) {
     const t = TASK[id];
+    if (t.us && !this.isDone(t)) { const g = ecStoryOffen(this, t); if (g) return this.setState({ boardMsg: g, akMsg: g }); }
     if (t.story) return t.ms ? this.storyTo(t.story, this.isDone(t) ? 'Review' : 'Done') : this.setState({ boardMsg: STORIES[t.story].key + ' liegt im Product Backlog und wird über die Sprint-Planung eingeplant.' });
     if (t.kb) return this.kbTo(t.kb, this.isDone(t) ? 'arbeit' : 'erledigt');
     const done = Object.assign({}, this.state.done), was = this.isDone(t); done[id] = !was; t.doneAt = !was ? TODAY_ISO_EC() : null; this.setState({ done }); this.logH('t:' + id, 'Status', was ? 'erledigt' : 'offen', was ? 'offen' : 'erledigt');

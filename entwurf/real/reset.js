@@ -435,6 +435,19 @@ function ecScCtx(u, kz) {
   return { po, sm, devs, expl, tab: ecScTab(sc), an: !!po && (expl || tie > 75), meine, lead: ecScLeitung(u, kz) };
 }
 function ecScDarf(u, kz, aktion) { const c = ecScCtx(u, kz); if (!c.an || c.lead) return true; return (c.tab[aktion] || []).some(r => c.meine.includes(r)); }
+// Seitenfeld einer User Story oder eines Tasks: Rechte nach Rolle, Methodentreue, Sprint und Definition of Done (gleiche Auflösung wie ecScrum2, auch im Hybrid-Element). null = kein Scrum
+function ecScPanelInfo(app, x) {
+  const st = x && x.usOf ? TASK[x.usOf] : x; if (!st) return null;
+  const U0 = (app.state.uprojs || []).find(z => z.name === st.proj); if (!U0) return null;
+  let EN = null;
+  if (U0.hybrid) { const a = st.ms && NODE[st.ms] ? ecArbOf(NODE[st.ms]) : null; if (!a || a.k !== 'scrum' || !a.from) return null; EN = a.from; }
+  else if (!/Scrum/.test(U0.model || '')) return null;
+  const u = EN ? Object.assign({}, U0, { scrum: EN.scrum && !ecScRechteOK(EN.scrum.rechte) && U0.scrum && ecScRechteOK(U0.scrum.rechte) ? Object.assign({}, EN.scrum, { rechte: U0.scrum.rechte }) : EN.scrum, tiefe: EN.tiefe || U0.tiefe, tree: [] }) : U0;
+  const sc = Object.assign(ecScDefault(), u.scrum || {}), uu = Object.assign({}, u, { scrum: sc }), F = ecScFeat(ecTiefe(u)), RC = ecScCtx(uu, 'Du'), rr = {};
+  EC_SC_AKT.forEach(([k]) => { rr[k] = ecScDarf(uu, 'Du', k); });
+  const my = !RC.an ? '' : (RC.lead ? ['Projektleitung'] : []).concat(RC.meine.map(r => ({ po: 'Product Owner', sm: 'Scrum Master', dev: 'Entwicklungsteam', andere: 'Übriges Mitglied' })[r])).join(' und ');
+  return { rr, F, dod: sc.dod || [], sprint: (sc.sprints || []).find(z => z.id === st.sprint) || null, grund: k => ecScGrund(uu, k) + (my ? ' Deine Rolle: ' + my + '.' : '') };
+}
 // „Das dürfen: …“ – nennt Rollen und Personen, damit klar ist, wen man fragen kann
 function ecScGrund(u, aktion) {
   const c = ecScCtx(u, 'Du'), nm = m => (m === 'Du' ? 'du' : m), wer = [];

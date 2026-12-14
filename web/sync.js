@@ -14,7 +14,7 @@
   var ITEM_LISTS = ['sent', 'trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd'];
   // persönliche Einstellungen (nur für mich)
   var PREFS = ['result', 'porder', 'arbMore', 'absOff', 'thOrder', 'prfCat', 'upPlanV', 'pTabPin', 'pTabMe', 'wnHide', 'kiUse', 'kiSkip', 'planOv', 'wHelp', 'prioC', 'lay', 'dH', 'dHidden', 'dOpt', 'dSize', 'dOrder', 'dExtra', 'dNote', 'mview', 'ovBy', 'svBy', 'mvf', 'mvg', 'navHide', 'kiPref', 'notif', 'kiToneBy', 'kiNoteBy', 'tplHide', 'arbHide',
-    'calP', 'showArch', 'projF', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'focus', 'kiSum'];
+    'calP', 'showArch', 'projF', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'pTabBy', 'focus', 'kiSum'];
 
   var me = null, app = null, ec = null, sent = {}, version = 0, busy = false, lastErr = '', online = true, statusEl = null, loaded = false;
 

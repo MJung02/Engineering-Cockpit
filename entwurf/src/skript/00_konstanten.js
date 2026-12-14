@@ -74,19 +74,22 @@ const HIST_SEED = { 't:t1': [['12.11. 15:40', 'T. Brandt', 'Angelegt', '', 'Stro
 const ARB_T = [['aufgaben', '☰', 'Meine Aufgaben', false], ['fokus', '★', 'Fokus', true], ['tag', '🕘', 'Mein Tag planen', true], ['besprechung', '🗒', 'Besprechungsnotizen', true], ['abwesenheit', '🏖', 'Abwesenheit', true]];
 const PRIO = { 'Dringend': '#C50F1F', 'Hoch': '#5B2D90', 'Mittel': '#0E6E7A', 'Niedrig': '#5C5C5C' }; const PRIO0 = Object.assign({}, PRIO);
 // Vorgangstypen (Feld „art“ an der Aufgabe, fehlt = Aufgabe) und Schweregrad für Bugs (Feld „sev“)
-const VTYP = { aufgabe: ['Aufgabe', '☑', '#0F6CBD'], story: ['Story', '📗', '#107C10'], bug: ['Bug', '🐞', '#C50F1F'], epic: ['Epic', '⚡', '#8764B8'] };
+// „task“ ist kein wählbarer Typ: Er ergibt sich aus der Zuordnung zu einer User Story (Feld usOf). „story“ ergibt sich bei Scrum aus us (eigene Projekte) bzw. story (Beispieldaten).
+const VTYP = { aufgabe: ['Aufgabe', '☑', '#0F6CBD'], story: ['User Story', '📗', '#107C10'], task: ['Task', '☐', '#5C5C5C'], bug: ['Bug', '🐞', '#C50F1F'], epic: ['Epic', '⚡', '#8764B8'] };
+const VTYP_WAHL = ['aufgabe', 'story', 'bug', 'epic'];
 const SEV = { 'Blocker': '#750B1C', 'Kritisch': '#C50F1F', 'Normal': '#CA5010', 'Gering': '#5C5C5C' };
-const ecArt = x => (x && VTYP[x.art] ? x.art : 'aufgabe');
+const ecArt = x => (!x ? 'aufgabe' : (x.us || x.story ? 'story' : (x.usOf ? 'task' : (VTYP_WAHL.includes(x.art) ? x.art : 'aufgabe'))));
 const ecArtVorsilbe = title => { const m = /^\s*(bug|fehler|story|epic|aufgabe|task)\s*:\s*/i.exec(String(title || '')); return m ? [{ bug: 'bug', fehler: 'bug', story: 'story', epic: 'epic', aufgabe: 'aufgabe', task: 'aufgabe' }[m[1].toLowerCase()], String(title).slice(m[0].length)] : [null, String(title || '')]; };
 const ecArtTitel = x => (ecArt(x) === 'aufgabe' ? '' : VTYP[ecArt(x)][1] + ' ') + (x ? x.title : '');
 // Releases (S4): Release-Notes als Markdown aus den erledigten Vorgängen, nach Typ gruppiert
+const ecArtRel = x => (ecArt(x) === 'task' ? 'aufgabe' : ecArt(x));
 const REL_GRP = [['bug', '🐞 Behobene Fehler'], ['story', '📗 Neue Funktionen'], ['epic', '⚡ Epics'], ['aufgabe', '☑ Weitere Änderungen']];
 const ecDatDE = iso => (/^\d{4}-\d{2}-\d{2}/.test(String(iso || '')) ? String(iso).slice(8, 10) + '.' + String(iso).slice(5, 7) + '.' + String(iso).slice(0, 4) : '');
 function ecReleaseNotes(r, erledigt, kenn) {
   const zeile = x => { const k = kenn ? kenn(x) : ''; return '- ' + (k ? k + ' ' : '') + String(x.title || '').replace(/\s+/g, ' ').trim(); };
   let md = '## ' + (r.name || 'Release') + (r.frei ? ' · ' + ecDatDE(r.frei) : '') + '\n';
   if (r.notiz) md += '\n' + String(r.notiz).trim() + '\n';
-  REL_GRP.forEach(([k, l]) => { const xs = erledigt.filter(x => ecArt(x) === k); if (xs.length) md += '\n### ' + l + '\n' + xs.map(zeile).join('\n') + '\n'; });
+  REL_GRP.forEach(([k, l]) => { const xs = erledigt.filter(x => ecArtRel(x) === k); if (xs.length) md += '\n### ' + l + '\n' + xs.map(zeile).join('\n') + '\n'; });
   if (!erledigt.length) md += '\nNoch keine erledigten Vorgänge.\n';
   return md;
 }
@@ -565,6 +568,13 @@ Object.keys(STORIES).forEach((sid, i) => {
     desc: 'Als ' + st.role + ' möchte ich ' + st.goal + ', damit ' + st.benefit + '.' };
   TASKS.push(x); TASK[id] = x; if (sp) NODE[sp].tasks.push(id);
 });
+
+// Tasks zu Stories (Beispieldaten): Arbeitseinheiten der Story, Prüfung über die Akzeptanzkriterien der Story (Feld usOf)
+[['s2', [['Störtexte und Abhilfen aus dem Katalog einlesen', 'F. Roth', 'Erledigt', 4], ['Störungshistorie 24 h speichern', 'F. Roth', 'Erledigt', 3], ['Quittieren nur für Instandhaltung freigeben', 'F. Roth', 'Fokus', 2]]],
+  ['s3', [['Safety-SPS Not-Halt-Kreis verdrahten', 'J. Novak', 'Erledigt', 6], ['Diskrepanzüberwachung beider Kanäle programmieren', 'Du', 'Fokus', 5], ['Validierung nach ISO 13849-2 vorbereiten', 'J. Novak', 'Backlog', 4]]],
+  ['s5', [['Schaltplan für die Zuhaltung ergänzen', 'Team', 'Backlog', 3], ['Türüberwachung auf PL d prüfen', 'Team', 'Backlog', 4]]]].forEach(([sid, tl]) => tl.forEach(([title, owner, bucket, est], i) => {
+  const st = STORIES[sid], id = 'rtk' + sid + i, x = { id, title, proj: 'Retrofit Linie 2', due: st.sprint === 4 ? TODAY_ISO : '2026-11-27', bucket, prio: 'Mittel', owner, mine: owner === 'Du', ms: null, usOf: 'rt' + sid, est, desc: 'Task zur Story „' + st.title + '“' };
+  TASKS.push(x); TASK[id] = x; }));
 
 // ── Kanban: Karten als Aufgaben, Wartungstermine als Meilensteine ──
 const KB_BUCKET = { neu: 'Backlog', eingang: 'Backlog', geplant: 'Backlog', arbeit: 'Fokus', teile: 'Warten auf', erledigt: 'Erledigt' };

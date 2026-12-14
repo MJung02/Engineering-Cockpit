@@ -26,7 +26,7 @@
         const st = isFrei ? ['Freigegeben ' + ecDatDE(r.frei), GREEN, '#FFFFFF'] : (ueber ? ['Überfällig', RED, '#FFFFFF'] : ['Geplant', t.surface2, t.text]);
         const pr = tk.length ? Math.round(dn.length / tk.length * 100) : 0, open = s.relOpen === r.id;
         const naechste = geplant.find(z => z.id !== r.id);
-        const typen = REL_GRP.map(([k]) => [k, tk.filter(x => ecArt(x) === k).length]).filter(z => z[1]).map(([k, n]) => n + ' ' + VTYP[k][1]).join(' · ');
+        const typen = REL_GRP.map(([k]) => [k, tk.filter(x => ecArtRel(x) === k).length]).filter(z => z[1]).map(([k, n]) => n + ' ' + VTYP[k][1]).join(' · ');
         const ohne = !isFrei && open ? pTasks.filter(x => !x.rel && !this.isDone(x)).slice(0, 8) : [];
         const zu = (x, rid) => { if (rid) x.rel = rid; else delete x.rel; this.logH('t:' + x.id, 'Version', '', rid ? R[rid].name : ''); };
         return { id: r.id, name: r.name, datum: r.datum || '', datumTxt: r.datum ? 'Ziel ' + ecDatDE(r.datum) : 'ohne Zieldatum', isFrei, notFrei: !isFrei,
