@@ -66,7 +66,7 @@ Who is responsible for which data depends on how you use the Cockpit:
 
 ## 2. Which data we process
 ### What you give us
-- Account and profile: name, email address, password (only as a secure hash, never in plain text), initials, profile details such as role, location, weekly working time, skills and settings.
+- Account and profile: name, email address, password (only as a secure hash, never in plain text), initials, profile picture (optional), profile details such as role, location, weekly working time, skills and settings.
 - Content: projects, tasks, appointments, comments, files, messages, absences and everything else you create in the Cockpit.
 - Consent: the time at which you agreed to this policy and the Terms of Service.
 - Support and feedback: what you write to us, and your contact details for the reply.
@@ -104,7 +104,7 @@ We send advertising by email only with your express consent.
 Summaries, minutes, suggestions and draft replies are created by a language model on our own server. Content is not sent to third-party AI providers for this and is not used to train a model. Companies can switch the AI off for their employees. AI results are suggestions: you decide what is adopted or sent.
 
 ## 6. Who receives data
-- Other users: members of your projects and your company see your name, your initials and your contributions there. You decide whom you invite.
+- Other users: members of your projects and your company see your name, your initials, your profile picture (if you upload one) and your contributions there. You decide whom you invite.
 - Service providers (processors under Art. 28 GDPR):
 - Render Services, Inc. – operation of the application, data center in Frankfurt am Main.
 - Neon Inc. – database, data center in the EU.

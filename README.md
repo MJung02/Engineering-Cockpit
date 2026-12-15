@@ -24,6 +24,15 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 - **Schnittstellen:** dokumentierte REST-API v1 und ein **MCP-Server**, damit KI-Assistenten und andere Systeme mit den Rechten des Nutzers lesen und schreiben können.
 - **LPA-Tool:** Maßnahmen aus Layered Process Audits laufen automatisch als Aufgaben ins Cockpit. Statuswechsel und „erledigt“ werden in beiden Apps synchron gehalten und gegenvalidiert; bei Widerspruch gibt es einen Konflikt mit Klärungsaufgabe. Details in `docs/ANFORDERUNGEN.md`, REQ-INT-024 bis -032, und im Konzept `docs/LPA_ANBINDUNG.md`.
 
+## Neu am 15.12.2026
+
+- **Preise:** Neue Kästen „Welcher Tarif passt?“ (allein Free, zu zweit Pro, 3 bis 6 Personen ohne Firmenkonto Pro Plus: 6 € für alle statt 60 € mit Business; Firmen Business) und „So zählt der Speicher“.
+- **Speicher zählt beim Projektinhaber:** Dateien in einem Projekt zählen beim Owner, der den Tarif bezahlt, egal wer sie hochlädt; Eingeladene verbrauchen nichts. Ohne Projekt zählt die hochladende Person, Business hat einen gemeinsamen Firmenspeicher (10 GB je Platz).
+- **Profilbild für alle sichtbar:** Das Foto aus dem Profil liegt jetzt auf dem Server und erscheint bei allen, mit denen man in Projekten oder der Firma zusammenarbeitet, statt des Kürzels. Fremde bekommen es nicht.
+- **Spirale im Seitenfeld:** Runde und Schritt heißen so (nicht mehr „Meilenstein“), neuer Reiter „Ziele und Risiken“ mit Bewertung und Notizen, „Aufgaben“ zeigt auch die Aufgaben der Schritte. Spiral-Vorlagen legen ihre Aufgaben gleich in die passende Runde.
+- **Scrum-Ablauf:** Die Grafik erscheint auch ohne laufenden Sprint.
+- **Auslastung:** zählt Aufgaben nach Arbeitstag, ohne Schätzung mit 1 h und Liegengebliebenes in der laufenden Woche (vorher oft 0 %).
+
 ## Neu nach der siebten Testrunde (18.11.2026)
 
 - **Einladungslinks** (Verwaltung › Einladungen, im Erst-Start unter Projekte und auf der Startseite „👥 Leute einladen“): Link für Firma, Team oder Projekt mit Rolle (auch „Gast“ für Kunden und Lieferanten), Gültigkeit (1, 7, 30 Tage), Nutzbarkeit (einmal, bis 10×, unbegrenzt), optional nur für eine Domain und mit Admin-Freigabe. Kopieren, per Mail schicken oder in neuem Tab testen. Wer den Link öffnet, sieht die Einladung auf der Anmeldeseite und tritt nach der Anmeldung direkt bei. Abgelaufene, aufgebrauchte oder widerrufene Links werden abgelehnt.

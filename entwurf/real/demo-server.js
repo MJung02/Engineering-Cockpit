@@ -53,7 +53,8 @@
     if (p === 'auth/passwort-vergessen') return res(200, { ok: true, hinweis: 'In der Vorschau gibt es keine Passwörter – einfach mit der E-Mail anmelden.' });
     if (!u) return res(401, { fehler: 'Bitte anmelden.' });
     if (p === 'auth/ich') return res(200, { benutzer: pub(u), freigeber: '' });
-    if (p === 'benutzer') return res(200, [{ id: u.id, name: u.name, kuerzel: u.kuerzel, email: u.email, rolle: 'benutzer', aktiv: true }]);
+    if (p === 'benutzer') return res(200, [{ id: u.id, name: u.name, kuerzel: u.kuerzel, email: u.email, rolle: 'benutzer', aktiv: true, foto: u.foto || '' }]);
+    if (p === 'ich/foto' && method === 'PUT') { u.foto = String(body.foto || ''); save(db); return res(200, { foto: u.foto }); }
     if (p === 'auth/verknuepfungen') return res(200, []);
     if (p === 'sync' && method === 'GET') {
       var seit = +(qs.get('seit') || 0), out = Object.keys(db.obj).filter(function (k) { return k.indexOf(u.id + '|') === 0 && db.obj[k].version > seit; })

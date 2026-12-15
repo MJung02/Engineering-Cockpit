@@ -189,3 +189,65 @@ def test_kasse_seite():
     c, _ = neuer_nutzer()
     html = c.get('/abo/kasse').text
     assert '"test_tok"' in html and 'Paddle.Environment.set' in html and '__TOKEN__' not in html and 'if (true)' in html
+
+
+def _tarif(u, t):
+    with db.tx() as cur:
+        cur.execute("UPDATE benutzer SET tarif = ?, abo_status = 'active', paddle_abo = 'sub_test' WHERE id = ?", t, u['id'])
+
+
+def test_speicher_zaehlt_beim_projektinhaber(monkeypatch):
+    """Dateien im Projekt zählen beim Owner (der zahlt), nicht bei der eingeladenen Person; Dateien ohne Projekt bei der hochladenden Person."""
+    monkeypatch.setitem(abo.GRENZEN['pro'], 'speicher', 1000)
+    monkeypatch.setitem(abo.GRENZEN['frei'], 'speicher', 100)
+    c1, owner = neuer_nutzer('Owner Speicher')
+    c2, gast = neuer_nutzer('Gast Speicher')
+    _tarif(owner, 'pro')
+    projekt(c1, owner, 'SPX1')
+    assert not mitglieder(c1, 'SPX1', owner, gast)['abgelehnt']
+    # Die eingeladene Person (Free, 100 Bytes) lädt 800 Bytes ins Projekt: zählt beim Owner (Pro, 1000 Bytes)
+    r = c2.post('/api/v1/dateien?projekt=SPX1', files={'datei': ('a.txt', b'x' * 800)})
+    assert r.status_code == 200, r.text
+    assert c1.get('/api/v1/abo').json()['nutzung']['speicher'] == 800
+    assert c2.get('/api/v1/abo').json()['nutzung']['speicher'] == 0
+    # Speicher des Owners ist fast voll: die Meldung an die eingeladene Person nennt die Projektleitung
+    r = c2.post('/api/v1/dateien?projekt=SPX1', files={'datei': ('b.txt', b'x' * 300)})
+    assert r.status_code == 413 and 'Projektleitung' in str(r.json())
+    # Ohne Projekt zählt der eigene Speicher der hochladenden Person
+    assert c2.post('/api/v1/dateien', files={'datei': ('c.txt', b'x' * 300)}).status_code == 413
+    assert c2.post('/api/v1/dateien', files={'datei': ('d.txt', b'x' * 90)}).status_code == 200
+
+
+PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+
+def test_profilbild_sehen_nur_mitarbeitende():
+    c1, a = neuer_nutzer('Foto Anna')
+    c2, b = neuer_nutzer('Foto Ben')
+    c3, fremd = neuer_nutzer('Foto Fremd')
+    assert c1.put('/api/v1/ich/foto', json={'foto': 'javascript:alert(1)'}).status_code == 400
+    assert c1.put('/api/v1/ich/foto', json={'foto': 'data:image/png;base64,###'}).status_code == 400
+    r = c1.put('/api/v1/ich/foto', json={'foto': PNG})
+    assert r.status_code == 200 and r.json()['foto'].startswith('api/v1/benutzer/' + a['id'] + '/foto?v=')
+    projekt(c1, a, 'FOTO1')
+    assert not mitglieder(c1, 'FOTO1', a, b)['abgelehnt']
+    # Ben arbeitet mit Anna zusammen: sieht die Bildadresse und das Bild
+    url = next(x['foto'] for x in c2.get('/api/v1/benutzer').json() if x['id'] == a['id'])
+    assert url
+    bild = c2.get('/' + url)
+    assert bild.status_code == 200 and bild.headers['content-type'] == 'image/png' and bild.content[:4] == b'\x89PNG'
+    # Wer nicht mit Anna zusammenarbeitet, bekommt das Bild nicht
+    assert c3.get('/api/v1/benutzer/' + a['id'] + '/foto').status_code == 404
+    # Entfernen: keine Adresse mehr
+    assert c1.put('/api/v1/ich/foto', json={'foto': ''}).json() == {'foto': ''}
+    assert next(x['foto'] for x in c2.get('/api/v1/benutzer').json() if x['id'] == a['id']) == ''
+    assert c2.get('/' + url).status_code == 404
+
+
+def test_preisseite_erklaert_tarife_und_speicher():
+    import oeffentlich
+    h = oeffentlich.preise_inhalt()
+    assert 'Welcher Tarif passt?' in h and 'So zählt der Speicher' in h
+    assert 'Pro Plus für 6\xa0€' in h and '60\xa0€' in h and 'zusammen 6' in h
+    e = oeffentlich.preise_inhalt(sprache='en')
+    assert 'Which plan fits?' in e and 'How storage is counted' in e

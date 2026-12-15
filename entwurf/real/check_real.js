@@ -94,6 +94,18 @@ try {
   w.spiral.det.risiken[0].lvls[2].go(); w = R('spirale/risiko-bewertet'); chk('Spirale: Risiko bewertet', sp.tree[0].risiken[0].lvl === 'hoch' && /Weiter zu: Entwickeln/.test(w.spiral.box.btn));
   w.spiral.box.back(); w = R('spirale/zurueck'); chk('Spirale: Schritt zurück', sp.tree[0].pos === 1 && !sp.tree[0].children[0].done); w.spiral.box.go(); w = R('spirale/wieder-schritt2');
   w.spiral.box.go(); w = R('spirale/schritt3'); chk('Spirale: Schritt 3, Aufgabe nötig', sp.tree[0].pos === 3 && /Erste Aufgabe anlegen/.test(w.spiral.box.btn));
+  { // Seitenfeld einer Runde: kein „Meilenstein“, eigener Reiter „Ziele und Risiken“, Aufgaben der Schritte sichtbar, keine Meilensteine anlegbar
+    const z1 = sp.tree[0], q3 = z1.children[2]; let pv = go({ panel: { kind: 'node', id: z1.id, from: 'pn' }, pSub: null, pTabBy: {} }, 'spirale/panel');
+    const tl = pv.rt.tabs.map(x => x.label).join(',');
+    chk('Spirale Seitenfeld: Runde statt Meilenstein (' + pv.p.kindLabel + ' / ' + tl + ')', /Runde/.test(pv.p.kindLabel) && !/Meilenstein/.test(pv.p.kindLabel + tl) && /Ziele und Risiken/.test(tl) && /Schritte/.test(tl));
+    pv = go({ pSub: 'spirale' }, 'spirale/panel-zr'); chk('Spirale Seitenfeld: Ziele und Risiken der Runde', pv.rt.spir && pv.p.sp.ziele.length === z1.ziele.length && pv.p.sp.risiken.length === z1.risiken.length && /Runde 1/.test(pv.p.sp.head));
+    pv.p.sp.setZ({ target: { value: 'Zweites Ziel aus dem Seitenfeld' } }); pv = R('spirale/panel-ziel-tippen'); pv.p.sp.addZ(); pv = R('spirale/panel-ziel');
+    chk('Spirale Seitenfeld: Ziel hinzufügen', z1.ziele.some(g => g.t === 'Zweites Ziel aus dem Seitenfeld') && pv.p.sp.ziele.length === z1.ziele.length);
+    pv.p.sp.setNotiz({ target: { value: 'Prototyp gebaut' } }); pv = R('spirale/panel-notiz'); chk('Spirale Seitenfeld: Notiz', z1.notiz === 'Prototyp gebaut' && pv.p.sp.notiz === 'Prototyp gebaut');
+    z1.ziele = z1.ziele.filter(g => g.t !== 'Zweites Ziel aus dem Seitenfeld');
+    pv = go({ pSub: 'kids' }, 'spirale/panel-schritte'); chk('Spirale Seitenfeld: vier Schritte, kein „+ Untermeilenstein“', pv.p.kids.length === 4 && /Schritte/.test(pv.p.kidsTitle) && pv.rt.kidAdd === false);
+    c.setState({ panel: { kind: 'node', id: q3.id, from: 'pn' }, pSub: 'spirale' }); pv = R('spirale/panel-schritt'); chk('Spirale Seitenfeld: Schritt zeigt Ziele der Runde', /Schritt 3/.test(pv.p.kindLabel) && pv.p.sp.has && /Schritt 3 von 4/.test(pv.p.sp.stepInfo) && !pv.rt.tabs.some(x => x.label.startsWith('Schritte')));
+    c.setState({ panel: null, pSub: null, pTabBy: {} }); w = R('spirale/panel-zu'); }
   w.spiral.det.setA({ target: { value: 'Prototyp kleben' } }); w = R('spirale/aufgabe-tippen'); w.spiral.det.addA(); w = R('spirale/aufgabe'); chk('Spirale: Aufgabe in der Runde', w.spiral.det.tasks.length === 1 && /h/.test(w.spiral.marks[0].label) && /Weiter zu: Nächste Runde/.test(w.spiral.box.btn));
   { const lab0 = w.spiral.marks[0].label; chk('Stundensatz: ohne Satz kein Eurobetrag an der Marke der Spirale', /h/.test(lab0) && !/€/.test(lab0) && !/Stundensatz/.test(w.spiral.marks[0].title));
     sp.stundensatz = 90; w = R('spirale/satz'); chk('Stundensatz: Marke zeigt Runde · Stunden · Stunden × Satz', /^R1 · [\d,.]+ h · [\d.]+ €$/.test(w.spiral.marks[0].label) && /Stundensatz aus den Projekteinstellungen/.test(w.spiral.marks[0].title));
@@ -178,6 +190,12 @@ try {
 try {
   const { TASK, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug } = window.__ec;
   const sc = neu(/^Scrum/, 'Scrumanlage'); chk('Scrum angelegt', !!sc);
+  { const sv = go({ screen: 'projekt', proj: sc.key, ptab: 'planung', upPlanV: Object.assign({}, c.state.upPlanV, { [sc.key]: 'scrum' }) }, 'scrum/ablauf');
+    chk('Scrum-Ablauf: Grafik auch ohne laufenden Sprint', sv.upv.isScrum && sv.scr.showZy && !sv.scr.hasCur && sv.scr.hasNone && sv.scr.zy && sv.scr.zy.sprint && sv.scr.zy.label === 'SPRINT'); }
+  { // Auslastung: Aufgaben ohne Schätzung zählen 1 h, nicht 0
+    const iso = window.EC_TODAY, x0 = { id: 'lastT1', title: 'Ohne Schätzung', proj: '', due: iso, bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, co: [] }; window.__ec.TASKS.push(x0); window.__ec.TASK.lastT1 = x0;
+    const sv = go({ screen: 'start' }, 'auslastung'); chk('Auslastung: Aufgabe ohne Schätzung zählt (' + sv.myLoad[0].label + ')', parseInt(sv.myLoad[0].label, 10) > 0);
+    window.__ec.TASKS.splice(window.__ec.TASKS.indexOf(x0), 1); delete window.__ec.TASK.lastT1; }
   const st = c.quickTask({ title: 'Linie am HMI starten', proj: sc.name, owner: 'Du' }); Object.assign(TASK[st], { owner: 'Team', mine: false, us: true, sp: 3, desc: 'Als Bediener möchte ich die Linie starten, damit ich nicht zum Pult laufen muss.', ak: [{ t: 'Start unter 1 s', ok: false }], rank: 1 });
   const tk = c.quickTask({ title: 'SPS-Baustein anlegen', proj: sc.name, owner: 'Du' }); Object.assign(TASK[tk], { owner: 'Team', mine: false, usOf: st, desc: 'Task zur Story' });
   chk('Typ Story', ecArt(TASK[st]) === 'story' && VTYP.story[0] === 'User Story'); chk('Typ Task', ecArt(TASK[tk]) === 'task');

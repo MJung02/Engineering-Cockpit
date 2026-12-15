@@ -137,6 +137,24 @@ function ecQuickParse(title) {
 }
 const AV = { 'Du': '#5B2D90', 'T. Brandt': '#0E6E7A', 'S. Keller': '#A33F06', 'L. Wagner': '#0F6CBD', 'M. Yilmaz': '#8A3707', 'J. Novak': '#2B5797', 'R. Fischer': '#6B4E16', 'K. Weber': '#0E6E7A', 'A. Schulz': '#5C2E91', 'D. Petrov': '#A4262C', 'P. Hoffmann': '#33691E', 'N. Becker': '#004E8C', 'E. Lang': '#8E562E', 'F. Roth': '#5B5FC7', 'System': '#5C5C5C', 'Kunde': '#3B3A39', 'H. Lorenz': '#4A4A8C' };
 function ini(n) { return n === 'Du' ? 'DU' : (n === 'System' ? 'EC' : n.split(/[ .]+/).filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase()); }
+// Profilbilder: window.EC_FOTO[Kürzel] = Bildadresse vom Server (sichtbar für alle, mit denen man zusammenarbeitet); „Du“ = eigenes Bild aus dem Profil.
+// Nur geprüfte Adressen (Server-Pfad oder Bild als data:-URL), weil sie direkt in einer CSS-Angabe landen.
+const EC_FOTO_OK = /^(api\/v1\/benutzer\/[\w-]{1,60}\/foto\?v=\w{1,20}|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+)$/;
+function ecFotoOf(n) { let f = '';
+  try { if (n === 'Du') { const a = typeof window !== 'undefined' ? window.dcApp : null, pf = a && a.state && a.state.prof; f = (pf && pf.photo && pf.photoUrl) || ''; }
+    else if (typeof window !== 'undefined' && window.EC_FOTO) f = window.EC_FOTO[n] || ''; } catch (e) { f = ''; }
+  return typeof f === 'string' && EC_FOTO_OK.test(f) ? f : ''; }
+// Hintergrund eines Avatars: Bild (falls vorhanden) über der Personenfarbe; ecIni liefert dann kein Kürzel, damit nichts über dem Bild steht
+function ecAv(n, fb) { const c = AV[n] || fb, f = ecFotoOf(n); return f ? c + ' center / cover no-repeat url(' + f + ')' : c; }
+function ecIni(n) { return ecFotoOf(n) ? '' : ini(n); }
+// Eigenes Profilbild an den Server schicken (nur echte App); leer = entfernen
+// Auslastung: offene Stunden einer Person in der Woche A–B. Es zählt der Arbeitstag („Geplant am“, sonst die Fälligkeit), ohne Schätzung 1 h
+// wie überall im Cockpit; Liegengebliebenes (vor dieser Woche geplant, noch offen) zählt in die laufende Woche (first), weil es noch zu tun ist.
+function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x)).reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
+  return d && ((d >= A && d <= B) || (first && d < A)) ? h + (+EST[x.id] || +x.est || 1) : h; }, 0); }
+function ecFotoPush(url) { if (!(typeof EC_REAL !== 'undefined' && EC_REAL) || typeof fetch === 'undefined') return Promise.resolve(true);
+  return fetch('api/v1/ich/foto', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foto: url || '' }) })
+    .then(r => r.ok).catch(() => false); }
 
 const TR = {
   de: { start: 'Start', arbeit: 'Meine Arbeit', projekte: 'Projekte', teams: 'Teams', wissen: 'Wissen', berichte: 'Berichte', eingang: 'Posteingang', search: 'Projekte, Aufgaben, Wissen durchsuchen', neu: 'Neu', greeting: 'Guten Morgen', date: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'Freitag, 13. November 2026'), tabs: ['Übersicht', 'Aufgaben', 'Planung', 'Team', 'Analyse', 'Dokumente', 'Finanzen'] },
@@ -457,7 +475,7 @@ function ecSpZyklus(prefix, nr, start, end) {
   const tage = Math.max(1, dd(D(start), D(end)) + 1), add = k => ecAddIso(start, k);
   const kids = EC_SP_Q.map((nm, i) => { const a = Math.min(tage - 1, Math.floor(i * tage / 4)), b = Math.max(a, Math.floor((i + 1) * tage / 4) - 1);
     return { id: id + 'q' + (i + 1), name: nm, type: 'phase', start: add(a), end: add(i === 3 ? tage - 1 : b), children: [], owner: 'Du', tasks: [], kindLabel: 'Schritt', spq: i + 1 }; });
-  return { id, name: 'Zyklus ' + nr, type: 'phase', start, end, children: kids, owner: 'Du', tasks: [], kindLabel: 'Zyklus', spz: nr };
+  return { id, name: 'Runde ' + nr, type: 'phase', start, end, children: kids, owner: 'Du', tasks: [], kindLabel: 'Runde', spz: nr };
 }
 // Anzeigename des Vorgehens eines Projekts: Hybrid zeigt Rahmen und Arbeitsweisen („Hybrid: V-Modell mit Scrum“)
 function ecModelLabel(u) {
@@ -481,8 +499,8 @@ const P_TPL = {
   sw: { fam: 'scrum', icon: '⌘', name: 'Softwareprojekt', desc: 'Sprints à 2 Wochen mit Review.', stufe: 2, model: 'Scrum, Sprints à 2 Wochen', phases: [['Sprint 1', 0, 13, 'Review Sprint 1'], ['Sprint 2', 14, 27, 'Review Sprint 2'], ['Sprint 3', 28, 41, 'Release']], tasks: ['Backlog füllen', 'Definition of Done festlegen', 'CI-Pipeline einrichten'] },
   v: { fam: 'v', icon: 'V', name: 'Sicherheitsfunktion', desc: 'Anforderungen bis Validierung, mit Nachweisen.', stufe: 4, model: 'V-Modell', phases: [['Anforderungen', 0, 20, 'Review Anforderungen'], ['Entwurf', 21, 45, 'Review Entwurf'], ['Umsetzung', 46, 75, 'Code-Review'], ['Verifikation und Validierung', 76, 110, 'Validierung (PL/SIL)']], tasks: ['Sicherheitsanforderungen (SRS)', 'PLr bestimmen', 'Testfälle ableiten', 'Validierungsbericht'] },
   wart: { fam: 'kanban', icon: '🔧', name: 'Wartungsplanung', desc: 'Board mit WIP-Limits und wiederkehrenden Aufgaben.', stufe: 1, model: 'Kanban mit WIP-Limits', phases: [], tasks: ['Wartungsplan anlegen', 'Ersatzteilliste prüfen'] },
-  sp0: { fam: 'spirale', icon: '◎', name: 'Leer', desc: 'Ein Zyklus mit vier Schritten. Weitere Zyklen legst du mit „+ Nächster Zyklus“ an.', stufe: 2, model: 'Spiralmodell (einfach)', phases: [['Zyklus 1', 0, 27, null]], tasks: [] },
-  spx: { fam: 'spirale', icon: '🔩', name: 'Neue Fügetechnik – Prototyp', desc: 'Drei Zyklen: Machbarkeit, Prototyp, Erprobung. Jeder Zyklus mit Ziele, Risiken, Entwickeln, Review.', stufe: 2, model: 'Spiralmodell (einfach)', phases: [['Zyklus 1', 0, 27, null], ['Zyklus 2', 28, 62, null], ['Zyklus 3', 63, 97, null]], tasks: ['Anforderungen an die Fügestelle sammeln', 'Verfahren vergleichen', 'Versuchsaufbau planen', 'Prototyp bauen', 'Prüfplan für die Versuche erstellen'] },
+  sp0: { fam: 'spirale', icon: '◎', name: 'Leer', desc: 'Eine Runde mit vier Schritten. Die nächste Runde startest du in der Spirale mit einem Klick.', stufe: 2, model: 'Spiralmodell (einfach)', phases: [['Runde 1', 0, 27, null]], tasks: [] },
+  spx: { fam: 'spirale', icon: '🔩', name: 'Neue Fügetechnik – Prototyp', desc: 'Drei Runden: Machbarkeit, Prototyp, Erprobung. Jede Runde mit Zielen, Risiken, Entwickeln und Rückblick; die Aufgaben stehen schon in der passenden Runde.', stufe: 2, model: 'Spiralmodell (einfach)', phases: [['Runde 1', 0, 27, null], ['Runde 2', 28, 62, null], ['Runde 3', 63, 97, null]], tasks: ['Anforderungen an die Fügestelle sammeln', 'Verfahren vergleichen', 'Versuchsaufbau planen', 'Prototyp bauen', 'Prüfplan für die Versuche erstellen'] },
   hyg: { fam: 'hybrid', rahmen: 'wf', icon: '⧉', name: 'Gantt + Scrum in der Umsetzung', desc: 'Gantt (Wasserfall) als Rahmen. Konzept und Konstruktion als Liste, die Umsetzung in Sprints.', stufe: 3, model: 'Gantt (Wasserfall) mit Quality Gates', phases: [['Konzept', 0, 20, 'G1 Konzeptfreigabe', 'liste'], ['Konstruktion', 21, 70, 'G2 Konstruktionsfreigabe', 'liste'], ['Umsetzung', 71, 120, 'G3 FAT', 'scrum'], ['Inbetriebnahme', 121, 150, 'G4 Abnahme', 'liste']], tasks: ['Lastenheft prüfen', 'Pflichtenheft erstellen', 'Stückliste', 'Backlog für die Umsetzung füllen', 'FAT-Protokoll vorbereiten'] },
   hyv: { fam: 'hybrid', rahmen: 'v', icon: '⧉', name: 'V-Modell + Kanban in der Inbetriebnahme', desc: 'V-Modell als Rahmen. Entwurf als Liste, Tests und Inbetriebnahme als Kanban-Board.', stufe: 4, model: 'V-Modell', phases: [['Anforderungsdefinition', 0, 14, 'Review Anforderungen', 'liste'], ['Systementwurf', 15, 29, 'Systementwurf freigegeben', 'liste'], ['Architektur / Grobentwurf', 30, 44, null, 'liste'], ['Modulentwurf', 45, 59, null, 'liste'], ['Implementierung', 60, 84, null, 'liste'], ['Modultest', 85, 94, null, 'liste'], ['Integrationstest', 95, 104, null, 'kanban'], ['Systemtest', 105, 114, null, 'kanban'], ['Inbetriebnahme und Abnahme', 115, 134, 'Abnahme', 'kanban']], tasks: ['Anforderungen erfassen', 'Testfälle ableiten', 'Inbetriebnahme-Schritte aufs Board', 'Abnahmeprotokoll vorbereiten'] } };
 const P_MODS = [['tasks', 'Aufgaben, Board, Liste, Kalender, Dateien', 1], ['plan', 'Meilensteine, Phasen, Zeitplan', 2], ['zeit', 'Zeiterfassung', 2], ['docs', 'Dokumente', 2], ['res', 'Ressourcen und Kapazität', 3], ['budget', 'Budget und Rechnungen', 3], ['risk', 'Risiken', 3], ['raci', 'RACI / AKV', 3], ['status', 'Statusbericht', 3], ['opl', 'Offene Punkte und Entscheidungen', 2], ['close', 'Projektabschluss', 2], ['req', 'Anforderungen mit Verfolgbarkeit', 4], ['cr', 'Change Requests', 4], ['test', 'Testfälle', 4], ['audit', 'Audit-Ansicht', 4]];

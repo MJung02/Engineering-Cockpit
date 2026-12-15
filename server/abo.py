@@ -217,20 +217,40 @@ def neues_projekt_grund(cur, uid):
 # ---------- Speicher und Plätze ----------
 
 def _speicher(cur, uid):
-    """(belegt, Grenze) in Bytes: Firma mit Business/Testphase gemeinsam, sonst je Person."""
+    """(belegt, Grenze) in Bytes. Es zählt, wer den Speicher bezahlt:
+    Dateien in einem Projekt zählen beim Projektinhaber (Owner), egal wer sie hochlädt; Dateien ohne Projekt bei der Person,
+    die sie hochlädt. Firma mit Business/Testphase: ein gemeinsamer Speicher für die ganze Firma (Business: je gebuchtem Platz)."""
     p = _person(cur, uid)
     f = _firma(cur, p.get('firma_id')) if p else None
     s = stufe(cur, uid)
     if f and s in ('business', 'test') and stufe_firma(f) in ('business', 'test'):
-        belegt = cur.execute('SELECT COALESCE(SUM(d.groesse), 0) FROM dateien d JOIN benutzer b ON b.id = d.hochgeladen_von WHERE b.firma_id = ?', f['id']).fetchone()[0]
+        belegt = cur.execute(
+            'SELECT COALESCE(SUM(d.groesse), 0) FROM dateien d '
+            'WHERE (d.projekt IS NULL AND d.hochgeladen_von IN (SELECT id FROM benutzer WHERE firma_id = ?)) '
+            "OR d.projekt IN (SELECT m.projekt FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id WHERE b.firma_id = ? AND m.rolle = 'Owner')",
+            f['id'], f['id']).fetchone()[0]
         return int(belegt), GRENZEN[s]['speicher'] * (max(int(f.get('plaetze') or 1), 1) if s == 'business' else 1)
-    belegt = cur.execute('SELECT COALESCE(SUM(groesse), 0) FROM dateien WHERE hochgeladen_von = ?', uid).fetchone()[0]
+    belegt = cur.execute(
+        'SELECT COALESCE(SUM(groesse), 0) FROM dateien WHERE (projekt IS NULL AND hochgeladen_von = ?) '
+        "OR projekt IN (SELECT projekt FROM projekt_mitglied WHERE benutzer_id = ? AND rolle = 'Owner')", uid, uid).fetchone()[0]
     return int(belegt), GRENZEN[s]['speicher']
 
 
-def speicher_grund(cur, uid, groesse):
+def speicher_grund(cur, uid, groesse, projekt=None):
+    """Ablehnungsgrund für einen Upload (oder None). Mit Projekt zählt der Speicher der Projektleitung (Owner); es reicht,
+    wenn eine Owner-Person noch Platz hat. Eingeladene verbrauchen in fremden Projekten nichts von ihrem eigenen Speicher."""
     if not an():
         return None
+    owner = [r[0] for r in cur.execute("SELECT benutzer_id FROM projekt_mitglied WHERE projekt = ? AND rolle = 'Owner'", projekt).fetchall()] if projekt else []
+    if owner:
+        stand = [_speicher(cur, o) for o in owner]
+        if any(b + groesse <= lim for b, lim in stand):
+            return None
+        belegt, lim = stand[0]
+        if uid not in owner:
+            return ('Der Speicher der Projektleitung ist voll (%s von %s belegt). Dateien in diesem Projekt zählen beim Tarif der Projektleitung; '
+                    'mehr Platz bekommt sie mit einem höheren Tarif.') % (_gr(belegt), _gr(lim))
+        return 'Speicher voll (%s von %s belegt). Mehr Platz gibt es mit einem höheren Tarif unter Profil › Abo.' % (_gr(belegt), _gr(lim))
     belegt, lim = _speicher(cur, uid)
     if belegt + groesse > lim:
         return 'Speicher voll (%s von %s belegt). Mehr Platz gibt es mit einem höheren Tarif unter Profil › Abo.' % (_gr(belegt), _gr(lim))

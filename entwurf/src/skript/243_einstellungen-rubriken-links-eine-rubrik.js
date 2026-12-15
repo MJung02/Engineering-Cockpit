@@ -19,9 +19,10 @@
       avBg: PF.photo && PF.photoUrl ? 'center / cover no-repeat url(' + PF.photoUrl + ')' : (PF.pic || '#5B2D90'), avFg: PF.photo && PF.photoUrl ? 'transparent' : '#FFFFFF', hasPhoto: !!PF.photo,
       pickPhoto: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return; if (!/^image\//.test(f.type)) return this.setState({ profMsg: 'Bitte ein Bild wählen (JPG, PNG).' });
         try { const rd = new FileReader(); rd.onload = () => { const img = new Image(); img.onload = () => { const S = 256, c = document.createElement('canvas'); c.width = S; c.height = S; const g = c.getContext('2d'), m = Math.min(img.width, img.height);
-          g.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S); setPf({ photo: true, photoUrl: c.toDataURL('image/jpeg', 0.85) }); this.setState({ profMsg: 'Profilbild gespeichert.' }); };
+          g.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S); const url = c.toDataURL('image/jpeg', 0.85); setPf({ photo: true, photoUrl: url }); this.setState({ profMsg: 'Profilbild gespeichert. Alle, mit denen du in Projekten oder deiner Firma zusammenarbeitest, sehen es statt deines Kürzels.' });
+          ecFotoPush(url).then(ok => { if (!ok) this.setState({ profMsg: 'Profilbild gespeichert, aber noch nicht an den Server übertragen. Die anderen sehen es nach dem nächsten Versuch.' }); }); };
           img.onerror = () => this.setState({ profMsg: 'Das Bild konnte nicht gelesen werden.' }); img.src = String(rd.result); }; rd.readAsDataURL(f); } catch (er) { this.setState({ profMsg: 'Das Bild konnte nicht gelesen werden.' }); } },
-      removePhoto: () => { setPf({ photo: false, photoUrl: '' }); this.setState({ profMsg: 'Profilbild entfernt. Es wird wieder dein Kürzel angezeigt.' }); },
+      removePhoto: () => { setPf({ photo: false, photoUrl: '' }); ecFotoPush(''); this.setState({ profMsg: 'Profilbild entfernt. Es wird wieder dein Kürzel angezeigt, auch bei den anderen.' }); },
       setPhoto: () => { setPf({ photo: true }); this.setState({ profMsg: 'Profilbild hochgeladen. Es erscheint überall, wo bisher dein Kürzel stand.' }); },
       pics: ['#5B2D90', '#0F6CBD', '#0E7A6E', '#A33F06', '#A4262C'].map(c => ({ c, ring: PF.pic === c ? t.text : 'transparent', go: () => setPf({ pic: c, photo: false }) })),
       title: PF.title, setTitle: e => setPf({ title: e && e.target ? e.target.value : PF.title }),

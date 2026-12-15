@@ -131,6 +131,8 @@
     $('login').hidden = true; $('app').hidden = false; $('app').innerHTML = '<div id="dc-loading">Daten werden geladen …</div>';
     ecSync.req('GET', 'benutzer').then(function (users) {
       window.EC_USERS = users.map(function (u, i) { return { id: u.id, name: u.name, kuerzel: u.kuerzel, email: u.email, rolle: u.rolle, ich: u.id === me.id }; });
+      // Profilbilder der anderen (nur Personen aus dem eigenen Kreis liefert der Server); das eigene Bild kommt aus dem Profil
+      window.EC_FOTO = {}; users.forEach(function (u) { if (u.foto && u.id !== me.id) window.EC_FOTO[u.kuerzel] = u.foto; });
       var AV = (window.__ec && window.__ec.AV) || {};
       users.forEach(function (u, i) { if (!AV[u.kuerzel]) AV[u.kuerzel] = PAL[i % PAL.length]; });
       var EC = window.__ec || {};
@@ -148,6 +150,9 @@
         prof: Object.assign({}, inst.state.prof, { title: '', site: '', phone: '', levels: {}, extra: [], certs: [] }) });
       return ecSync.start(me, inst).then(function () {
         if (inst.state.erst && !inst.state.erst.stage) inst.setState({ erst: null });
+        // Profilbild aus der Zeit vor dem Server-Abgleich: einmal nachreichen, damit die anderen es sehen
+        var pf = inst.state.prof || {}, mine = users.filter(function (u) { return u.id === me.id; })[0];
+        if (pf.photo && /^data:image\//.test(pf.photoUrl || '') && !(mine && mine.foto) && window.__ec && window.__ec.ecFotoPush) window.__ec.ecFotoPush(pf.photoUrl);
         if (regResult && regResult.projekt) {
           var k = regResult.projekt.key, PM = window.__ec.PMEMBERS;
           PM[k] = (PM[k] || []).filter(function (m) { return m[0] !== 'Du'; }).concat([['Du', regResult.projekt.rolle || 'Bearbeiter', '', '–']]);

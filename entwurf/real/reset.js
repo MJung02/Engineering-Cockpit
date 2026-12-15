@@ -76,7 +76,7 @@ function ecKws() { const m = ecMonday(TODAY), out = []; for (let i = 0; i < 6; i
 function ecDays() { const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], out = []; const d = new Date(TODAY); while (out.length < 5) { if (d.getDay() > 0 && d.getDay() < 6) out.push([WD[d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.', ecIso(d)]); d.setDate(d.getDate() + 1); } return out; }
 function ecMyLoad(app) { const m = ecMonday(TODAY), share = projPctOf('Du').sum, out = [];
   for (let i = 0; i < 6; i++) { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); const A = ecIso(a), B = ecIso(b);
-    const h = TASKS.filter(x => app.ownerOf(x) === 'Du' && !x.zs && !app.isDone(x) && x.due >= A && x.due <= B).reduce((s0, x) => s0 + (+x.est || 0), 0);
+    const h = ecWeekH(app, 'Du', A, B, i === 0);
     out.push(Math.round(h / CAP_WEEK_H * 100 + share)); }
   return out; }
 // leere Besprechung als Platzhalter (bis die erste angelegt ist)
@@ -172,23 +172,27 @@ function ecScrum(app, key, t, accent) {
   const back = tk.filter(x => !used.has(x.id) && !app.isDone(x)).length;
   // Werte für den Scrum-Zyklus der Vorlage
   const GR = '#107C10', node = (sub, go, hot) => ({ sub, go, bd: hot ? accent : t.border, bg: hot ? t.soft : t.surface });
-  const ci = cur ? ph.indexOf(cur) : -1, nxt = ci >= 0 ? ph[ci + 1] : null, curDone = curTasks.filter(x => app.isDone(x)).length;
+  // ohne laufenden Sprint: der nächste geplante Sprint (die Grafik erscheint trotzdem, als Übersicht des Ablaufs)
+  const ci = cur ? ph.indexOf(cur) : -1, nxt = ci >= 0 ? ph[ci + 1] : (ph.find(p => (p.sc ? p.status === 'geplant' : p.start > iso)) || null), curDone = curTasks.filter(x => app.isDone(x)).length;
   const days = cur ? Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1) : 1, day = cur ? Math.min(days, Math.max(1, Math.round((TODAY - D(cur.start)) / 864e5) + 1)) : 0;
   const openNode = p => () => (p ? (p.sc ? scGo(p.status === 'laufend' ? 'sprint' : 'velo')() : app.openNode(p.id, 'planung')) : null), toTasks = scM || u.scrum ? scGo('backlog') : () => app.setState({ ptab: 'aufgaben' });
   const zy = { backlog: node((back ? back : 0) + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' ohne Sprint', toTasks),
     planning: node(nxt ? nxt.name + ' ab ' + fmt(D(nxt.start)) : 'kein weiterer Sprint geplant', openNode(nxt)),
     sprintBacklog: node(curTasks.length + (curTasks.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Sprint', openNode(cur)),
-    sprint: { go: openNode(cur), day: 'Tag ' + day + ' / ' + days, sp: curDone + ' von ' + curTasks.length + ' erledigt', aria: (cur ? cur.name : '') + ', Tag ' + day + ' von ' + days + ', ' + curDone + ' von ' + curTasks.length + ' Aufgaben erledigt.' },
+    sprint: cur ? { go: openNode(cur), day: 'Tag ' + day + ' / ' + days, sp: curDone + ' von ' + curTasks.length + ' erledigt', aria: cur.name + ', Tag ' + day + ' von ' + days + ', ' + curDone + ' von ' + curTasks.length + ' Aufgaben erledigt.' }
+      : { go: nxt ? openNode(nxt) : toTasks, day: '–', sp: nxt ? 'startet ' + fmt(D(nxt.start)) : 'noch kein Sprint', aria: 'Gerade läuft kein Sprint.' + (nxt ? ' ' + nxt.name + ' startet am ' + fmt(D(nxt.start)) + '.' : ' Plane den ersten Sprint.') },
     increment: node(curDone + (curDone === 1 ? ' Aufgabe fertig' : ' Aufgaben fertig'), openNode(cur)),
     review: node(cur && cur.end === iso ? 'heute: Ergebnisse vorstellen' : (cur ? 'am ' + fmt(D(cur.end)) : '–'), openNode(cur), !!(cur && cur.end === iso)),
     retro: node('Verbesserungen im Wissen festhalten', () => app.setState({ screen: 'wissen' })),
-    range: cur ? fmt(D(cur.start)) + '–' + fmt(D(cur.end)) : '', label: cur ? cur.name.toUpperCase() : '', ziel: cur && cur.desc ? 'Ziel: ' + cur.desc : (cur ? 'Sprintziel in der Phase eintragen' : ''),
+    range: cur ? fmt(D(cur.start)) + '–' + fmt(D(cur.end)) : '', label: cur ? cur.name.toUpperCase() : 'SPRINT', ziel: cur && cur.desc ? 'Ziel: ' + cur.desc : (cur ? 'Sprintziel in der Phase eintragen' : ''),
     end: u.end ? 'Ende ' + fmt(D(u.end)) : 'Projektende', reviewTag: cur && cur.end === iso ? 'heute' : 'Sprintende' };
   const ring = { time: Math.round(597 * (cur ? day / days : 0)) + ' 597', sp: Math.round(490 * (curTasks.length ? curDone / curTasks.length : 0)) + ' 490' };
   const strip = ph.map(p => { const a2 = tasksOf(p), d2 = a2.filter(x => app.isDone(x)).length, past = p.end < iso, now = p === cur;
     return { label: p.name, sub: past ? '✓ ' + d2 + ' von ' + a2.length + ' erledigt' : (now ? 'läuft · bis ' + fmt(D(p.end)) : 'geplant · ab ' + fmt(D(p.start))), bg: past ? GR : (now ? accent : t.surface), fg: past || now ? '#FFFFFF' : t.text, bd: past ? GR : (now ? accent : t.border), go: openNode(p) }; });
   const lastP = ph[ph.length - 1], nStart = lastP ? ecIsoPlus(lastP.end, 1) : ecIso(TODAY);
-  return { next: u.scrum ? scGo('backlog') : () => ecNextSprint(app, key), nextTitle: 'Sprint ' + (ph.length + 1) + ' anlegen: ' + fmt(D(nStart)) + ' – ' + fmt(D(ecIsoPlus(nStart, 13))) + ' (2 Wochen, mit Review am Ende)', zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
+  const noneText = !ph.length ? (scM || u.scrum ? 'Noch kein Sprint. Im Reiter „⟳ Sprint“ planst du den ersten; die Grafik zeigt dir schon jetzt den Ablauf.' : 'Noch keine Sprints. In der Ansicht „Gantt“ für jeden Sprint eine Phase anlegen (z. B. „Sprint 1“, 2 Wochen).')
+    : (!cur ? 'Gerade läuft kein Sprint' + (nxt ? ': ' + nxt.name + ' startet am ' + fmt(D(nxt.start)) + '.' : '.') : '');
+  return { showZy: true, noneText, hasNone: !!noneText, next: u.scrum ? scGo('backlog') : () => ecNextSprint(app, key), nextTitle: 'Sprint ' + (ph.length + 1) + ' anlegen: ' + fmt(D(nStart)) + ' – ' + fmt(D(ecIsoPlus(nStart, 13))) + ' (2 Wochen, mit Review am Ende)', zy, ring, strip, none: !ph.length, sprints, cols, hasCur: !!cur, curName: cur ? cur.name + ' · ' + fmt(D(cur.start)) + ' – ' + fmt(D(cur.end)) : '', backlog: back ? back + (back === 1 ? ' Aufgabe' : ' Aufgaben') + ' im Produkt-Backlog (keinem Sprint zugeordnet)' : '' };
 }
 
 // Feiertags-Regionen: bei Firmen nur die vom Firmen-Admin freigegebenen
@@ -533,6 +537,7 @@ function ecSpCan(app, pk) { return !!(app.canPlan(pk) || PL_OF[pk] === 'Du'); }
 // Spirale: Runden eines Elements (oder oberste Ebene des Projekts), jede Runde mit ihren vier Schritten
 function ecSpScope(app, pk, nid) { const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u) return null;
   const list = nid ? ((NODE[nid] && NODE[nid].children) || []) : (u.tree || []), cyc = list.filter(n => n.spz).sort((a, b) => (a.spz - b.spz)), cur = cyc.find(z => !ecSpClosed(z)) || null;
+  cyc.forEach(z => { if (/^Zyklus \d+$/.test(z.name || '')) z.name = 'Runde ' + z.spz; if (z.kindLabel === 'Zyklus') z.kindLabel = 'Runde'; });  // ältere Projekte: „Runde“ statt „Zyklus“
   return { u, host: nid ? NODE[nid] : null, cur, ende: !cur && cyc.length > 0 && cyc[cyc.length - 1].review === 'ende',
     cycles: cyc.map(z => { const q = ecSpSteps(z), done = ecSpClosed(z), pos = done ? 4 : ecSpPos(z); return { z, q, done, pos, act: z === cur ? (q[pos - 1] || null) : null }; }) }; }
 // Aufgaben einer Runde: Stunden (Schätzung), erledigte Stunden, Kosten (falls an den Aufgaben vorhanden)
@@ -656,6 +661,36 @@ function ecSpiralUI(app, pk, nid, t, accent) {
   return { none: false, hasCyc: n > 0, noCyc: n === 0, canAdd: false, segs, wedges, marks, qlabs, legend, dot, hasDot: !!dot, tag, vb: '0 0 ' + W + ' ' + W, track: '', trackW: String(f(Math.max(2, sw * 0.3))), trackCol: t.strong, ghost: line(nR, tot3), centerCol: t.muted,
     title: host ? 'Spirale in „' + host.name + '“' : 'Spiralmodell', where, sub: n ? n + (n === 1 ? ' Runde' : ' Runden') + ' · Aufwand gesamt ' + hl(tot) + (totC > 0 ? ' · ' + eur(totC) : '') : 'Noch keine Runde.', box, det, dlg, help, cycles: rounds, msg: st.spMsg || '', hasMsg: !!st.spMsg, dismissMsg: () => app.setState({ spMsg: '' }) };
 }
+// Seitenfeld einer Runde oder eines Schritts: Ziele, Risiken (mit Bewertung) und Notizen der Runde direkt bearbeiten, Reiter „Ziele und Risiken“
+function ecSpRunde(n) { return n && n.spz ? n : (n && n.spq ? NODE[PARENT[n.id]] || null : null); }
+function ecSpName(n) { return n && n.spz && /^Zyklus \d+$/.test(n.name || '') ? 'Runde ' + n.spz : (n ? n.name : ''); }
+function ecSpPanel(app, n, t, accent) {
+  const z = ecSpRunde(n); if (!z || !z.spz) return { has: false, ziele: [], risiken: [], noZiele: true, noRisiken: true };
+  const own = app.nodeOwner(z.id), pk = own ? own.key : null, can = !!pk && ecSpCan(app, pk), key = z.id, sin = app.state.spPin || {}, v = sin[key] || {};
+  const save = () => ecSpSave(app, ''), deny = () => app.setState({ akMsg: 'Ziele und Risiken pflegt die Projektleitung oder wer im Projekt planen darf.' });
+  const act = fn => () => (can ? fn() : deny());
+  const setIn = (f, val) => app.setState({ spPin: Object.assign({}, app.state.spPin, { [key]: Object.assign({}, (app.state.spPin || {})[key], { [f]: val }) }) });
+  const gi = () => z.ziele || [], ri = () => z.risiken || [];
+  const addZ = act(() => { const s = String(v.z || '').trim(); if (!s) return app.setState({ akMsg: 'Erst ein Ziel eingeben.' }); z.ziele = gi().concat([{ t: s, ok: false }]); setIn('z', ''); save(); });
+  const addR = act(() => { const s = String(v.r || '').trim(); if (!s) return app.setState({ akMsg: 'Erst ein Risiko eingeben.' }); z.risiken = ri().concat([{ t: s, lvl: '', ok: false }]); setIn('r', ''); save(); });
+  const enter = fn => e => { if (e && e.key === 'Enter') { if (e.preventDefault) e.preventDefault(); fn(); } };
+  const pos = ecSpPos(z), done = ecSpClosed(z), st = n.spq || 0, host = NODE[PARENT[z.id]] || null;
+  const hoch = ri().filter(r => !r.ok && r.lvl === 'hoch').length, offenR = ri().filter(r => !r.ok).length, okZ = gi().filter(g => g.ok).length;
+  const openSp = () => { if (!pk) return; app.openProject(pk); app.setState({ ptab: 'planung', upArb: host && host.arbeit === 'spirale' ? { pk, nid: host.id } : null, upPlanV: Object.assign({}, app.state.upPlanV, { [pk]: 'spirale' }), spSel: Object.assign({}, app.state.spSel, { [ecSpKey(pk, host && host.arbeit === 'spirale' ? host.id : null)]: { r: z.spz, q: st } }) }); };
+  return { has: true, can, ro: !can, roText: 'Du kannst Ziele und Risiken ansehen. Pflegen darf sie die Projektleitung oder wer im Projekt planen darf.',
+    head: 'Runde ' + z.spz + (done ? ' · abgeschlossen' : ' · jetzt dran: Schritt ' + pos + ' ' + EC_SP_KURZ[pos - 1]),
+    stepInfo: st ? 'Schritt ' + st + ' von 4: ' + EC_SP_LANG[st - 1] + '. ' + EC_SP_SATZ[st - 1] : 'Jede Runde hat vier Schritte: Ziele festlegen, Risiken analysieren, Entwickeln und testen, nächste Runde planen.',
+    sum: gi().length + (gi().length === 1 ? ' Ziel' : ' Ziele') + (gi().length ? ' (' + okZ + ' erreicht)' : '') + ' · ' + ri().length + (ri().length === 1 ? ' Risiko' : ' Risiken') + (offenR ? ' (' + offenR + ' offen' + (hoch ? ', ' + hoch + ' hoch' : '') + ')' : ''),
+    ziele: gi().map((g, i) => ({ t: g.t, mark: g.ok ? '✓' : '○', fg: g.ok ? '#107C10' : t.muted, tf: g.ok ? t.muted : t.text, deco: g.ok ? 'line-through' : 'none', aria: (g.ok ? 'Ziel wieder öffnen: ' : 'Ziel als erreicht markieren: ') + g.t,
+      toggle: act(() => { g.ok = !g.ok; save(); }), del: act(() => { z.ziele = gi().filter((x, k) => k !== i); save(); }), delAria: 'Ziel entfernen: ' + g.t })), noZiele: !gi().length,
+    risiken: ri().map((r, i) => ({ t: r.t, mark: r.ok ? '✓' : '○', fg: r.ok ? '#107C10' : t.muted, tf: r.ok ? t.muted : t.text, deco: r.ok ? 'line-through' : 'none', aria: (r.ok ? 'Risiko wieder öffnen: ' : 'Risiko als entschärft markieren: ') + r.t,
+      toggle: act(() => { r.ok = !r.ok; save(); }), del: act(() => { z.risiken = ri().filter((x, k) => k !== i); save(); }), delAria: 'Risiko entfernen: ' + r.t,
+      lvls: EC_SP_LVL.map(([k, nm, col]) => ({ label: nm, pressed: r.lvl === k ? 'true' : 'false', bg: r.lvl === k ? col : 'transparent', fg: r.lvl === k ? '#FFFFFF' : t.text, bd: r.lvl === k ? col : t.strong, aria: 'Risiko „' + r.t + '“ bewerten: ' + nm, go: act(() => { r.lvl = r.lvl === k ? '' : k; save(); }) })) })), noRisiken: !ri().length,
+    vz: v.z || '', vr: v.r || '', setZ: e => setIn('z', e && e.target ? e.target.value : ''), setR: e => setIn('r', e && e.target ? e.target.value : ''), addZ, addR, keyZ: enter(addZ), keyR: enter(addR),
+    notiz: z.notiz || '', setNotiz: e => { if (!can) return deny(); z.notiz = e && e.target ? String(e.target.value).slice(0, 4000) : ''; save(); },
+    notizPh: 'z. B. Prototyp gebaut, Ergebnis der Tests, was wir in der nächsten Runde anders machen',
+    open: openSp };
+}
 // Arbeitsweise eines Elements ändern (nur Projektleitung; nach dem Start nur als Korrektur mit Begründung)
 function ecArbSet(app, n, k, grund) { const pk = (app.nodeOwner(n.id) || {}).key, a = ecArbOf(n), von = EC_ARB[a.k][1], msg = m => app.setState({ akMsg: m });
   if (!pk) return;
@@ -676,7 +711,7 @@ function ecArbProg(app, nid) { const n = NODE[nid], a = ecArbOf(n), L = ecArbTas
     return { pct: tot ? Math.round(dn / tot * 100) : 0, txt: tot ? dn + '/' + tot + ' SP' : 'noch keine Stories', sub: cur ? 'Sprint ' + cur.nr + ' läuft' : (sprints.length ? sprints.length + ' Sprints' : 'noch kein Sprint') }; }
   const w = x => (+x.est > 0 ? +x.est : 1), tot = L.reduce((q, x) => q + w(x), 0), dn = L.filter(x => app.isDone(x)).reduce((q, x) => q + w(x), 0), nd = L.filter(x => app.isDone(x)).length;
   if (a.k === 'spirale') { const host = a.from, cyc = ((host && host.children) || []).filter(z => z.spz), qs = [].concat(...cyc.map(z => (z.children || []).filter(k => k.spq))), qd = qs.filter(k => k.done || app.nodeStatus(k) === 'erledigt').length, cur = cyc.find(z => !ecSpClosed(z));
-    return { pct: tot ? Math.round(dn / tot * 100) : (qs.length ? Math.round(qd / qs.length * 100) : 0), txt: L.length ? nd + '/' + L.length + ' erledigt' : (qs.length ? qd + '/' + qs.length + ' Schritte' : 'noch kein Zyklus'), sub: cyc.length ? (cur ? 'Zyklus ' + cur.spz : 'alle ' + cyc.length + ' Zyklen fertig') + ' von ' + cyc.length : '' }; }
+    return { pct: tot ? Math.round(dn / tot * 100) : (qs.length ? Math.round(qd / qs.length * 100) : 0), txt: L.length ? nd + '/' + L.length + ' erledigt' : (qs.length ? qd + '/' + qs.length + ' Schritte' : 'noch keine Runde'), sub: cyc.length ? (cur ? 'Runde ' + cur.spz : 'alle ' + cyc.length + ' Runden fertig') + ' von ' + cyc.length : '' }; }
   return { pct: tot ? Math.round(dn / tot * 100) : 0, txt: L.length ? nd + '/' + L.length + ' erledigt' : 'noch keine Aufgaben', sub: '' }; }
 function ecArbOpen(app, pk, nid) { const a = ecArbOf(NODE[nid]), s = app.state;
   if (a.k === 'liste' || a.k === 'kanban') { const MF0 = { who: null, prio: null, due: null, lbl: null, art: null, q: '' };
@@ -1416,9 +1451,9 @@ function ecAboVals(app) {
   const D = h.d || {}, G = D.grenzen || {}, N = D.nutzung || {}, P = D.privat || {}, F = D.firma || null, E = D.euro || {};
   const dat = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '';
   const NAME = { frei: 'Free', pro: 'Pro', proplus: 'Pro Plus', business: 'Business', test: 'Testphase' }, ZY = { monat: 'monatlich', jahr: 'jährlich · 17 % sparen' };
-  const WAS = { pro: 'Eine weitere Person in deinen Projekten, beliebig viele Projekte, 5 GB, KI-Assistent, Git, API und Webhooks.',
-    proplus: 'Alles aus Pro, dazu ein Team: bis zu 5 Personen per Link einladen, die nichts zahlen. 10 GB.',
-    business: 'Für Firmen: beliebig viele Personen, 10 GB je Platz, Anmeldung mit dem Firmenkonto, Organigramm und Freigabewege.' };
+  const WAS = { pro: 'Für zwei: du und eine weitere Person in deinen Projekten. Beliebig viele Projekte, 5 GB für alle deine Projekte, KI-Assistent, Git, API und Webhooks.',
+    proplus: 'Für ein kleines Team ohne Firmenkonto: du und bis zu 5 Personen (zusammen 6), die nichts zahlen. Alles aus Pro, 10 GB. Mit Business kostet dasselbe Team 60 € im Monat.',
+    business: 'Für Firmen: beliebig viele Personen, je Nutzer abgerechnet. 10 GB je Platz als gemeinsamer Firmenspeicher, Firmen-Admin, Anmeldung mit dem Firmenkonto, Organigramm und Freigabewege.' };
   const preis = k => E[k] ? E[k] + ' €' + (k === 'business' ? ' je Nutzer' : '') + ' im Monat · jährlich ' + E[k] * 10 + ' € statt ' + E[k] * 12 + ' € (−17 %, 2 Monate gratis)' : '';
   const f = h.form || { tarif: (P.angebot || [])[0] || 'pro', zyklus: (D.zyklen || [])[0] || 'monat', plaetze: '', ok: false };
   const setF = p => set({ form: Object.assign({}, f, p), msg: '' });
@@ -1448,7 +1483,7 @@ function ecAboVals(app) {
     nutzung: [
       ['Weitere Personen in deinen Projekten', zahl(N.personen || 0, G.personen, G.personen === 1 ? 'Person' : 'Personen')],
       ['Eigene Projekte', zahl(N.projekte || 0, G.projekte, '')],
-      ['Speicher', N.speicherText || ''],
+      ['Speicher (Dateien in deinen Projekten, egal wer sie hochlädt)', N.speicherText || ''],
       ['KI-Assistent', G.ki ? '✓ dabei' : '– ab Pro'],
       ['Git, API, Webhooks', G.integration ? '✓ dabei' : '– ab Pro'],
       ['Anmeldung mit dem Firmenkonto', G.sso ? '✓ dabei' : '– nur Business']].map(([k, v]) => ({ k, v })),

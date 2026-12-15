@@ -12,7 +12,7 @@
         name: def.name, setName: e => { const v = e && e.target ? e.target.value : ''; save({ name: v, code: ((w0 => (w0.length > 1 ? w0[0][0] + w0[1][0] : (w0[0] || 'T').slice(0, 2)))(v.split(/\s+/).filter(Boolean))).toUpperCase() }); },
         colors: COLS.map(c => ({ color: c, ring: def.color === c ? t.text : 'transparent', go: () => save({ color: c }) })),
         leads: def.members.map(([n]) => chip(def.lead === n, n, () => save({ lead: n }, n + ' leitet jetzt das Team.'))),
-        members: def.members.map(([n, r], i) => ({ name: n, ini: ini(n), av: AV[n] || accent, role: r || '', setRole: e => save({ members: def.members.map((m, j) => (j === i ? [m[0], e && e.target ? e.target.value : ''] : m)) }), canRm: n !== def.lead,
+        members: def.members.map(([n, r], i) => ({ name: n, ini: ecIni(n), av: ecAv(n, accent), role: r || '', setRole: e => save({ members: def.members.map((m, j) => (j === i ? [m[0], e && e.target ? e.target.value : ''] : m)) }), canRm: n !== def.lead,
           rm: () => save({ members: def.members.filter((m, j) => j !== i) }, n + ' ist nicht mehr im Team.') })),
         addable: people.filter(n => !def.members.some(m => m[0] === n)).slice(0, 40).map(n => chip(false, '+ ' + n, () => save({ members: def.members.concat([[n, 'Mitarbeiter']]) }, n + ' ist jetzt im Team.'))),
         hasAddable: people.some(n => !def.members.some(m => m[0] === n)),

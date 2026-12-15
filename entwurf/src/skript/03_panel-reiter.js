@@ -22,6 +22,8 @@ const ecPanelKeys = (typ, pan) => {
   if (typ === 'task') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare']]);
   if (typ === 'story') return U.concat([['ak', 'Akzeptanzkriterien'], ['tasks', 'Tasks'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['verlauf', 'Verlauf']]);
   if (typ === 'plan') { const n = NODE[pan.id], kids = !!n && (n.type === 'phase' || n.type === 'ms' || (n.children || []).length > 0);
+    // Spiralmodell: Runde und Schritt sind keine Meilensteine. Eigener Reiter „Ziele und Risiken“, die Runde zeigt ihre vier Schritte, ein Schritt hat keine Unterelemente
+    if (n && (n.spz || n.spq)) return U.concat([['spirale', 'Ziele und Risiken'], ['aufgaben', 'Aufgaben']], n.spz ? [['kids', 'Schritte']] : [], [['verbindungen', 'Verbindungen'], ['dateien', 'Dateien'], ['mehr', 'Mehr'], ['verlauf', 'Verlauf']]);
     return U.concat([['aufgaben', 'Aufgaben']], kids ? [['kids', 'Untermeilensteine']] : [], [['verbindungen', 'Verbindungen'], ['dateien', 'Dateien'], ['mehr', 'Mehr'], ['verlauf', 'Verlauf']]); }
   return [];
 };
@@ -62,7 +64,7 @@ function ecPanelBuild(app, c) {
   const { s, t, accent, pan, p, ak, akObj, typ, keys, act } = c, G = '#107C10';
   const nChk = (p.chk || []).length, nChkDone = (p.chk || []).filter(z => z.checked === 'true').length;
   const cnt = { checkliste: nChk ? nChkDone + '/' + nChk : '0', kommentare: (p.comments || []).length, dateien: (ak.files || []).length, doku: (ak.dokuList || []).length, zeit: (ak.times || []).length, kosten: (ak.invList || []).length, mehr: (ak.dokuList || []).length + (ak.times || []).length + (ak.invList || []).length, verlauf: (ak.hist || []).length,
-    aufgaben: (p.tasks || []).length, kids: (p.kids || []).length, verbindungen: (p.depPreds || []).length + (p.depSuccs || []).length };
+    aufgaben: (p.tasks || []).length, kids: (p.kids || []).length, spirale: ((p.sp || {}).ziele || []).length + ((p.sp || {}).risiken || []).length, verbindungen: (p.depPreds || []).length + (p.depSuccs || []).length };
   p.noComments = !(p.comments || []).length;
   const rt = { has: keys.length > 0, typ, key: act, aria: { aufgabe: 'Aufgabe', plan: 'Planungselement', story: 'User Story', task: 'Task' }[typ] || 'Details' };
   rt.tabs = keys.map(([k, l]) => { const on = k === act, v = cnt[k]; return { id: 'ecpt-' + k, label: l, count: v === undefined ? '' : String(v), hasCount: v !== undefined, sel: on ? 'true' : 'false', ti: on ? '0' : '-1', line: on ? accent : 'transparent', fg: on ? t.text : t.muted, fw: on ? '700' : '500', go: () => ecPanelGo(app, typ, k) }; });
@@ -73,7 +75,7 @@ function ecPanelBuild(app, c) {
   const on = k => act === k;
   Object.assign(rt, { uebAufgabe: typ === 'aufgabe' && on('details'), uebPlan: typ === 'plan' && on('details'), uebStory: typ === 'story' && on('details'), uebTask: typ === 'task' && on('details'),
     chk: on('checkliste'), kom: on('kommentare'), dat: on('dateien'), mehr: on('mehr'), verlauf: on('verlauf'),
-    aufg: typ === 'plan' && on('aufgaben'), kids: typ === 'plan' && on('kids'), verb: typ === 'plan' && on('verbindungen'), ak: typ === 'story' && on('ak'), tasks: typ === 'story' && on('tasks') });
+    aufg: typ === 'plan' && on('aufgaben'), kids: typ === 'plan' && on('kids'), spir: typ === 'plan' && on('spirale') && !!(p.sp && p.sp.has), verb: typ === 'plan' && on('verbindungen'), ak: typ === 'story' && on('ak'), tasks: typ === 'story' && on('tasks') });
   // Reiter „Mehr“: drei Abschnitte untereinander. Leer = eingeklappt, gefüllt = aufgeklappt; ein gemerkter alter Schlüssel (doku, zeit, kosten) öffnet seinen Abschnitt; die eigene Wahl gilt zuerst.
   const fokus = ecPanelMehrFokus(s, typ, keys), ov = s.pMehr || {};
   [['doku', 'Doku'], ['zeit', 'Zeit'], ['kosten', 'Kosten']].forEach(([k, l]) => {
@@ -95,6 +97,8 @@ function ecPanelBuild(app, c) {
   rt.addAufgabe = s.pAdd === 'aufgabe'; rt.addKid = s.pAdd === 'kid';
   rt.addAufgabeBtn = s.pAdd === 'aufgabe' ? '− Aufgabe' : '+ Aufgabe'; rt.addKidBtn = s.pAdd === 'kid' ? '− Untermeilenstein' : '+ Untermeilenstein';
   rt.toggleAufgabe = () => app.setState({ pAdd: s.pAdd === 'aufgabe' ? null : 'aufgabe' }); rt.toggleKid = () => app.setState({ pAdd: s.pAdd === 'kid' ? null : 'kid' });
+  // In einer Spiralrunde legt man keine Meilensteine an: Die vier Schritte sind fest
+  { const nn = typ === 'plan' && pan ? NODE[pan.id] : null; rt.kidAdd = !(nn && (nn.spz || nn.spq)); if (!rt.kidAdd) rt.addKid = false; }
   rt.showMsg = !!(s.akMsg || s.pMsg); rt.msg = s.akMsg || s.pMsg || '';
   return rt;
 }

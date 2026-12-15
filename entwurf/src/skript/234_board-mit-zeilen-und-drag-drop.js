@@ -20,14 +20,14 @@
     const laneBtnsMv = laneOpts.map(([k, l]) => ({ label: l, sel: laneMode === k ? 'true' : 'false', bg: laneMode === k ? t.surface : 'transparent', fg: laneMode === k ? t.text : t.muted, go: () => { const o = Object.assign({}, s.blane); o[mvCtx] = k; this.setState({ blane: o }); } }));
     const uniq = arr => arr.filter((v, i) => arr.indexOf(v) === i);
     let laneList;
-    if (laneMode === 'person') laneList = uniq(ctxTasks.map(ownerOf)).sort().map(p => ({ key: p, title: nm(p), ini: ini(p), av: AV[p] || accent, test: x => ownerOf(x) === p }));
+    if (laneMode === 'person') laneList = uniq(ctxTasks.map(ownerOf)).sort().map(p => ({ key: p, title: nm(p), ini: ecIni(p), av: ecAv(p, accent), test: x => ownerOf(x) === p }));
     else if (laneMode === 'projekt') laneList = uniq(ctxTasks.map(x => x.proj)).map(p => ({ key: p, title: p, ini: p.slice(0, 2).toUpperCase(), av: PROJCOL[p] || accent, test: x => x.proj === p }));
     else laneList = [{ key: '-', title: '', ini: '', av: accent, test: () => true }];
     const cardMeta = x => { const w = s.wait[x.id], nC = (COMMENTS[x.id] || []).length + (s.comments[x.id] || []).length, wt = w && !x.story && !x.kb && this.catOf(x, this.bucketOf(x)) === 'wartet';
       const ckL = (s.chk || {})[x.id] || (CHK_SEED[x.id] || []).map(([tt, d]) => ({ t: tt, d })), lbL = ((s.lbl || {})[x.id] || LBL_SEED[x.id] || []).map(k => this.lblName(this.pkOf(x), k)).filter(Boolean);
       const co3 = this.coOf(x), parts = [this.blockersOf(x.id).length ? '⛔ blockiert' : '', ecArt(x) === 'bug' && /Blocker|Kritisch/.test(x.sev || '') ? '⚠ ' + x.sev : '', ecArt(x) === 'epic' ? (() => { const k = TASKS.filter(z => z.epic === x.id); return k.length ? '▦ ' + k.filter(z => this.isDone(z)).length + '/' + k.length : ''; })() : '', lbL.length ? '● ' + lbL.join(', ') : '', x.zs && typeof ecZsText === 'function' ? ecZsText(x.zs) : '', ckL.length ? '☑ ' + ckL.filter(c => c.d).length + '/' + ckL.length : '', x.repeat ? '🔁 ' + x.repeat : '', wt ? '⏳ wartet auf ' + w.who : '', co3.length ? '👥 +' + co3.join(', ') : '', nC ? '💬 ' + nC : ''].filter(Boolean); return { hasMeta: parts.length > 0, meta: parts.join(' · ') }; };
     const cardOf = x => { const ts = this.taskStatus(x), o = ownerOf(x), ci = colNames.indexOf(BOARD.colOf(x));
-      return { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x), sub: ecTaskBezug(this, x) || (mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj), owner: nm(o), ini: ini(o), av: AV[o] || accent, chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
+      return { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x), sub: ecTaskBezug(this, x) || (mvProj ? (x.ms ? NODE[x.ms].name : noMs) : x.proj), owner: nm(o), ini: ecIni(o), av: ecAv(o, accent), chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
         edge: stc(ts), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(x.id, mvFrom), drag: this.dragStart(x.id), dragEnd: this.dragEnd(),
         left: () => ci > 0 && BOARD.to(x.id, colNames[ci - 1]), right: () => ci < colNames.length - 1 && BOARD.to(x.id, colNames[ci + 1]), leftOp: ci === 0 ? '0.3' : '1', rightOp: ci === colNames.length - 1 ? '0.3' : '1',
         leftLabel: x.title + ' nach ' + (colNames[ci - 1] || '–'), rightLabel: x.title + ' nach ' + (colNames[ci + 1] || '–'), ...cardMeta(x) }; };

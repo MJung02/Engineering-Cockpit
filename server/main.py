@@ -3,6 +3,8 @@
 Start:  python server\\main.py      (oder START_COCKPIT.bat)
 Liefert die Oberfläche aus web/ und die REST-API unter /api/v1.
 """
+import base64
+import binascii
 import datetime as dt
 import hashlib
 import json
@@ -516,7 +518,59 @@ def admin_pw_link(uid: str, u=Depends(current_user)):
 def benutzer(u=Depends(current_user)):
     with db.tx() as cur:
         kr = store.kreis(cur, u['id'])
-    return [{'id': x['id'], 'name': x['name'], 'kuerzel': x['kuerzel'], 'email': x['email'], 'rolle': x['rolle'], 'aktiv': bool(x['aktiv'])} for x in auth.all_users() if x['id'] in kr]
+    return [{'id': x['id'], 'name': x['name'], 'kuerzel': x['kuerzel'], 'email': x['email'], 'rolle': x['rolle'], 'aktiv': bool(x['aktiv']),
+             'foto': _foto_url(x)} for x in auth.all_users() if x['id'] in kr]
+
+
+# ---------- Profilbild: sehen alle, mit denen man zusammenarbeitet (gemeinsames Projekt oder gleiche Firma) ----------
+
+FOTO_MAX = 300 * 1024  # Bytes nach dem Dekodieren; die Oberfläche schickt 256 × 256 Pixel als JPEG (meist unter 30 KB)
+FOTO_ARTEN = {'data:image/jpeg;base64,': 'image/jpeg', 'data:image/png;base64,': 'image/png', 'data:image/webp;base64,': 'image/webp'}
+
+
+def _foto_url(x):
+    """Relative Bildadresse (wie die übrigen API-Aufrufe der Oberfläche) mit Versionsteil, oder ''."""
+    return 'api/v1/benutzer/%s/foto?v=%s' % (x['id'], x['foto_v']) if x.get('foto_v') else ''
+
+
+@app.put('/api/v1/ich/foto')
+def foto_setzen(body: dict = Body(...), u=Depends(current_user)):
+    """Eigenes Profilbild setzen ({foto: 'data:image/jpeg;base64,…'}) oder entfernen ({foto: ''})."""
+    foto = body.get('foto') or ''
+    if not isinstance(foto, str):
+        raise HTTPException(400, 'Ungültiges Bild.')
+    if not foto:
+        with db.tx() as cur:
+            cur.execute('UPDATE benutzer SET foto = NULL, foto_v = NULL WHERE id = ?', u['id'])
+        return {'foto': ''}
+    art = next((a for a in FOTO_ARTEN if foto.startswith(a)), None)
+    if not art:
+        raise HTTPException(400, 'Bitte ein Bild als JPEG, PNG oder WebP hochladen.')
+    try:
+        roh = base64.b64decode(foto[len(art):], validate=True)
+    except (ValueError, binascii.Error):
+        raise HTTPException(400, 'Ungültiges Bild.')
+    if not roh or len(roh) > FOTO_MAX:
+        raise HTTPException(413, 'Das Bild ist zu groß (höchstens 300 KB).')
+    v = hashlib.sha256(roh).hexdigest()[:12]
+    with db.tx() as cur:
+        cur.execute('UPDATE benutzer SET foto = ?, foto_v = ? WHERE id = ?', foto, v, u['id'])
+    return {'foto': _foto_url({'id': u['id'], 'foto_v': v})}
+
+
+@app.get('/api/v1/benutzer/{bid}/foto')
+def foto_holen(bid: str, u=Depends(current_user)):
+    """Profilbild einer Person aus dem eigenen Kreis (gemeinsames Projekt oder gleiche Firma); sonst 404."""
+    with db.tx() as cur:
+        if bid not in store.kreis(cur, u['id']):
+            raise HTTPException(404, 'Kein Bild.')
+        r = cur.execute('SELECT foto FROM benutzer WHERE id = ?', bid).fetchone()
+    foto = r[0] if r else None
+    art = next((a for a in FOTO_ARTEN if foto and foto.startswith(a)), None)
+    if not art:
+        raise HTTPException(404, 'Kein Bild.')
+    return Response(base64.b64decode(foto[len(art):]), media_type=FOTO_ARTEN[art],
+                    headers={'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff'})
 
 
 @app.get('/api/v1/admin/benutzer')
@@ -852,7 +906,7 @@ async def datei_hoch(datei: UploadFile = File(...), projekt: str = '', u=Depends
     if len(data) > MAX_FILE:
         raise HTTPException(413, 'Datei zu groß (max. 50 MB).')
     with db.tx() as cur:
-        voll = abo.speicher_grund(cur, u['id'], len(data))
+        voll = abo.speicher_grund(cur, u['id'], len(data), projekt or None)
     if voll:
         raise HTTPException(413, voll)
     fid = uuid.uuid4().hex

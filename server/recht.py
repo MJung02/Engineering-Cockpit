@@ -69,7 +69,7 @@ Wer für welche Daten verantwortlich ist, hängt davon ab, wie du das Cockpit nu
 
 ## 2. Welche Daten wir verarbeiten
 ### Was du uns gibst
-- Konto und Profil: Name, E-Mail-Adresse, Passwort (nur als sicherer Hash, nie im Klartext), Kürzel, Profilangaben wie Rolle, Standort, Wochenarbeitszeit, Fähigkeiten und Einstellungen.
+- Konto und Profil: Name, E-Mail-Adresse, Passwort (nur als sicherer Hash, nie im Klartext), Kürzel, Profilbild (freiwillig), Profilangaben wie Rolle, Standort, Wochenarbeitszeit, Fähigkeiten und Einstellungen.
 - Inhalte: Projekte, Aufgaben, Termine, Kommentare, Dateien, Nachrichten, Abwesenheiten und alles, was du sonst im Cockpit anlegst.
 - Zustimmung: Zeitpunkt, zu dem du dieser Erklärung und den Nutzungsbedingungen zugestimmt hast.
 - Support und Feedback: was du uns schreibst, und deine Kontaktdaten für die Antwort.
@@ -107,7 +107,7 @@ Werbung per E-Mail schicken wir nur mit deiner ausdrücklichen Einwilligung.
 Zusammenfassungen, Protokolle, Vorschläge und Antwortentwürfe erstellt ein Sprachmodell auf unserem eigenen Server. Inhalte gehen dafür nicht an fremde KI-Anbieter und werden nicht zum Training eines Modells verwendet. Firmen können die KI für ihre Mitarbeitenden abschalten. KI-Ergebnisse sind Vorschläge: Du entscheidest, was übernommen oder versendet wird.
 
 ## 6. An wen Daten gehen
-- Andere Nutzer: Mitglieder deiner Projekte und deiner Firma sehen deinen Namen, dein Kürzel und deine Beiträge dort. Wen du einlädst, entscheidest du.
+- Andere Nutzer: Mitglieder deiner Projekte und deiner Firma sehen deinen Namen, dein Kürzel, dein Profilbild (falls du eins hochlädst) und deine Beiträge dort. Wen du einlädst, entscheidest du.
 - Dienstleister (Auftragsverarbeiter nach Art. 28 DSGVO):
 - Render Services, Inc. – Betrieb der Anwendung, Rechenzentrum Frankfurt am Main.
 - Neon Inc. – Datenbank, Rechenzentrum in der EU.

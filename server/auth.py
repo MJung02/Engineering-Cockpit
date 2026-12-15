@@ -89,7 +89,7 @@ def find_user(email=None, uid=None):
 
 def all_users():
     with db.tx() as cur:
-        cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login, firma_id, firma_rolle FROM benutzer ORDER BY name')
+        cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login, firma_id, firma_rolle, foto_v FROM benutzer ORDER BY name')
         return db.rows(cur)
 
 

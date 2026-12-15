@@ -207,27 +207,79 @@ def tarif_zeilen(testtage=None, sprache='de'):
         out = [{'id': 'frei', 'name': 'Free', 'wer': 'To try it out and for working alone', 'monat': 0, 'jahr': None, 'ersparnis': 0,
                 'personen': 'Just you', 'projekte': 'Up to %d own projects' % g['frei']['projekte'], 'speicher': _speicher(g['frei']['speicher']),
                 'funktionen': [gemeinsam, 'No AI assistant', 'No Git, API and webhooks']}]
-        reihe = (('pro', 'Pro', 'When one more person should join in', '%d additional person in your projects' % g['pro']['personen'], []),
-                 ('proplus', 'Pro Plus', 'For a small team', 'Up to %d invited people who pay nothing' % g['proplus']['personen'], []),
-                 ('business', 'Business', 'For companies', 'Any number of people, including from other companies',
-                  ['Sign-in with company account (SSO)', 'Org chart', '%d days free trial' % testtage]))
-        rest = ('Unlimited projects', ' per seat', ['AI assistant', 'Git, API keys, webhooks'])
+        reihe = (('pro', 'Pro', 'You and one more person, e.g. you and a colleague or a customer',
+                  'You + %d person (%d in total). The invited person pays nothing.' % (g['pro']['personen'], g['pro']['personen'] + 1), []),
+                 ('proplus', 'Pro Plus', 'Small team without a company account: club, student project, workshop',
+                  'You + up to %d people (%d in total) for one price. Invited people pay nothing.' % (g['proplus']['personen'], g['proplus']['personen'] + 1), []),
+                 ('business', 'Business', 'Companies that manage accounts centrally',
+                  'Any number of people, billed per user. Guests from other companies too.',
+                  ['Company admin manages accounts and rights', 'Sign-in with company account (SSO)', 'Org chart', '%d days free trial' % testtage]))
+        rest = ('Unlimited projects', ' per seat, shared by the company', ['AI assistant', 'Git, API keys, webhooks'], ' for all your projects')
     else:
         gemeinsam = 'Aufgaben, Kanban, Gantt, Berichte'
         out = [{'id': 'frei', 'name': 'Free', 'wer': 'Zum Ausprobieren und für die Arbeit allein', 'monat': 0, 'jahr': None, 'ersparnis': 0,
                 'personen': 'Nur du', 'projekte': 'Bis zu %d eigene Projekte' % g['frei']['projekte'], 'speicher': _speicher(g['frei']['speicher']),
                 'funktionen': [gemeinsam, 'Ohne KI-Assistent', 'Ohne Git, API und Webhooks']}]
-        reihe = (('pro', 'Pro', 'Wenn eine weitere Person mitarbeiten soll', '%d weitere Person in deinen Projekten' % g['pro']['personen'], []),
-                 ('proplus', 'Pro Plus', 'Für ein kleines Team', 'Bis zu %d eingeladene Personen, die nichts zahlen' % g['proplus']['personen'], []),
-                 ('business', 'Business', 'Für Firmen', 'Beliebig viele Personen, auch aus anderen Firmen',
-                  ['Anmeldung mit Firmenkonto (SSO)', 'Organigramm', '%d Tage kostenlos testen' % testtage]))
-        rest = ('Unbegrenzt Projekte', ' je Platz', ['KI-Assistent', 'Git, API-Schlüssel, Webhooks'])
+        reihe = (('pro', 'Pro', 'Du und eine weitere Person, z. B. ein Kollege oder ein Kunde',
+                  'Du + %d Person (zusammen %d). Die eingeladene Person zahlt nichts.' % (g['pro']['personen'], g['pro']['personen'] + 1), []),
+                 ('proplus', 'Pro Plus', 'Kleines Team ohne Firmenkonto: Verein, Studienprojekt, Werkstatt',
+                  'Du + bis zu %d Personen (zusammen %d) zum Festpreis. Eingeladene zahlen nichts.' % (g['proplus']['personen'], g['proplus']['personen'] + 1), []),
+                 ('business', 'Business', 'Firmen, die Konten zentral verwalten',
+                  'Beliebig viele Personen, abgerechnet je Nutzer. Auch Gäste aus anderen Firmen.',
+                  ['Firmen-Admin verwaltet Konten und Rechte', 'Anmeldung mit Firmenkonto (SSO)', 'Organigramm', '%d Tage kostenlos testen' % testtage]))
+        rest = ('Unbegrenzt Projekte', ' je Platz, gemeinsam für die Firma', ['KI-Assistent', 'Git, API-Schlüssel, Webhooks'], ' für alle deine Projekte')
     for t, name, wer, personen, extra in reihe:
         out.append({'id': t, 'name': name, 'wer': wer, 'monat': e[t], 'jahr': e[t] * m, 'ersparnis': e[t] * (12 - m), 'prozent': round(100 * (12 - m) / 12),
                     'monat_im_jahr': e[t] * m / 12, 'personen': personen, 'projekte': rest[0],
-                    'speicher': _speicher(g[t]['speicher']) + (rest[1] if t == 'business' else ''),
+                    'speicher': _speicher(g[t]['speicher']) + (rest[1] if t == 'business' else rest[3]),
                     'funktionen': [gemeinsam] + rest[2] + extra, 'firma': t == 'business', 'hervor': t == 'pro'})
     return out
+
+
+def _ratgeber(sprache='de'):
+    """Zwei Kästen unter der Tariftabelle: Welcher Tarif passt (mit Rechenbeispiel) und wie der Speicher zählt. Zahlen aus tarife.py."""
+    g, e = tarife.GRENZEN, tarife.EURO
+    pro_n, plus_n = g['pro']['personen'] + 1, g['proplus']['personen'] + 1
+    biz = e['business'] * plus_n
+    gb = lambda t: _speicher(g[t]['speicher'])
+    if sprache == 'en':
+        return (
+            '<div class="kasten"><h2>Which plan fits?</h2><ul>'
+            '<li><b>Alone:</b> Free. Take Pro if you want the AI assistant, Git and the API.</li>'
+            '<li><b>Two of you</b> (you and a colleague, a customer or a supplier): Pro for ' + _euro(e['pro'], 'en') + ' a month.</li>'
+            '<li><b>3 to ' + str(plus_n) + ' people without a company account</b> (club, student project, small workshop): Pro Plus for '
+            + _euro(e['proplus'], 'en') + ' a month for everyone together. Pro is only enough for ' + str(pro_n) + ' people. The same team on Business would cost '
+            + _euro(biz, 'en') + ' a month (' + str(plus_n) + ' × ' + _euro(e['business'], 'en') + ').</li>'
+            '<li><b>Company:</b> Business, as soon as a company wants to manage accounts and rights centrally (company admin, sign-in with the company account, '
+            'org chart, approval workflows) or more than ' + str(plus_n) + ' people work together.</li></ul>'
+            '<p class="klein">Only the person who owns a project needs the plan. Everyone invited works in it for free.</p></div>'
+            '<div class="kasten"><h2>How storage is counted</h2><ul>'
+            '<li><b>What counts:</b> uploaded files (attachments, documents, templates). Tasks, texts, comments and plans do not count.</li>'
+            '<li><b>Files in a project</b> count towards the project owner, who pays for the plan, no matter who uploads them. Invited people use none of their own storage.</li>'
+            '<li><b>Files without a project</b> count towards the person who uploads them.</li>'
+            '<li><b>Business:</b> one shared storage for the whole company, ' + gb('business') + ' per booked seat (10 seats = ' + _speicher(10 * g['business']['speicher']) + ').</li>'
+            '<li><b>Per file:</b> up to 50 MB.</li>'
+            '<li><b>When it is full,</b> nothing is deleted. New uploads are refused with a note until there is more space (higher plan). '
+            'You see how much is used under Profile › Subscription.</li></ul></div>')
+    return (
+        '<div class="kasten"><h2>Welcher Tarif passt?</h2><ul>'
+        '<li><b>Allein:</b> Free. Pro, wenn du den KI-Assistenten, Git und die API willst.</li>'
+        '<li><b>Zu zweit</b> (du und ein Kollege, ein Kunde oder ein Lieferant): Pro für ' + _euro(e['pro']) + ' im Monat.</li>'
+        '<li><b>3 bis ' + str(plus_n) + ' Personen ohne Firmenkonto</b> (Verein, Studienprojekt, kleine Werkstatt): Pro Plus für '
+        + _euro(e['proplus']) + ' im Monat für alle zusammen. Pro reicht nur für ' + str(pro_n) + ' Personen. Dasselbe Team kostet mit Business '
+        + _euro(biz) + ' im Monat (' + str(plus_n) + ' × ' + _euro(e['business']) + ').</li>'
+        '<li><b>Firma:</b> Business, sobald eine Firma Konten und Rechte zentral verwalten will (Firmen-Admin, Anmeldung mit dem Firmenkonto, '
+        'Organigramm, Freigabewege) oder mehr als ' + str(plus_n) + ' Personen zusammenarbeiten.</li></ul>'
+        '<p class="klein">Den Tarif braucht nur, wem das Projekt gehört. Alle Eingeladenen arbeiten darin kostenlos mit.</p></div>'
+        '<div class="kasten"><h2>So zählt der Speicher</h2><ul>'
+        '<li><b>Was zählt:</b> hochgeladene Dateien (Anhänge, Dokumente, Vorlagen). Aufgaben, Texte, Kommentare und Pläne zählen nicht.</li>'
+        '<li><b>Dateien in einem Projekt</b> zählen bei der Person, der das Projekt gehört und die den Tarif bezahlt, egal wer sie hochlädt. '
+        'Eingeladene verbrauchen nichts von ihrem eigenen Speicher.</li>'
+        '<li><b>Dateien ohne Projekt</b> zählen bei der Person, die sie hochlädt.</li>'
+        '<li><b>Business:</b> ein gemeinsamer Speicher für die ganze Firma, ' + gb('business') + ' je gebuchtem Platz (10 Plätze = ' + _speicher(10 * g['business']['speicher']) + ').</li>'
+        '<li><b>Je Datei:</b> bis 50 MB.</li>'
+        '<li><b>Ist er voll,</b> wird nichts gelöscht. Neue Uploads lehnt das Cockpit mit Hinweis ab, bis wieder Platz da ist (höherer Tarif). '
+        'Wie viel belegt ist, siehst du unter Profil › Abo.</li></ul></div>')
 
 
 def preise_inhalt(ziel=SERVER, testtage=None, sprache='de'):
@@ -277,6 +329,7 @@ def preise_inhalt(ziel=SERVER, testtage=None, sprache='de'):
             '<p class="klein">All prices in euros (EUR). Free, Pro and Pro Plus for private individuals include statutory VAT, '
             'Business is for companies only and excludes VAT. VAT depends on your country; the checkout shows the exact total before payment.</p>'
             '<p><a class="knopf" href="' + z.anmelden + '">Start for free</a></p>'
+            + _ratgeber('en') +
             '<div class="kasten"><h2>Sales and invoicing</h2>'
             '<p>You buy paid plans from <strong>Paddle.com Market Ltd</strong>, our reseller (Merchant of Record). '
             'Paddle issues the invoice, collects the payment (card, PayPal and other payment methods) and remits the VAT. '
@@ -301,6 +354,7 @@ def preise_inhalt(ziel=SERVER, testtage=None, sprache='de'):
         '<p class="klein">Alle Preise in Euro (EUR). Free, Pro und Pro Plus für Privatpersonen inklusive gesetzlicher Umsatzsteuer, '
         'Business nur für Firmen zuzüglich Umsatzsteuer. Die Umsatzsteuer richtet sich nach deinem Land; die genaue Summe zeigt die Kasse vor der Zahlung.</p>'
         '<p><a class="knopf" href="' + ziel.anmelden + '">Kostenlos starten</a></p>'
+        + _ratgeber() +
         '<div class="kasten"><h2>Verkauf und Rechnung</h2>'
         '<p>Bezahlte Tarife kaufst du bei <strong>Paddle.com Market Ltd</strong>, unserem Wiederverkäufer (Merchant of Record). '
         'Paddle stellt die Rechnung, zieht die Zahlung ein (Karte, PayPal und weitere Zahlarten) und führt die Umsatzsteuer ab. '

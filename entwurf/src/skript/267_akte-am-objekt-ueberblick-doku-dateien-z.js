@@ -39,11 +39,11 @@
       descStart: () => this.setState({ descEdit: akKey }), descDone: () => this.setState({ descEdit: null, akMsg: 'Beschreibung gespeichert.' }),
       descSet: e => { if (!akObj) return; akObj.desc = e && e.target ? e.target.value : akObj.desc; this.setState({ rev: (this.state.rev || 0) + 1 }); },
       has: !!akObj, details: akSub === 'details', doku: akSub === 'doku', dateien: akSub === 'dateien', zeit: akSub === 'zeit', kosten: akSub === 'kosten', verlauf: akSub === 'verlauf',
-      hist: ((s.hist || {})[akKey] || HIST_SEED[akKey] || []).slice().reverse().map(([when, who, field, old, nw]) => ({ when, who, field, old: old || '–', nw: nw || '–', ini: ini(who), av: AV[who] || '#5C5C5C' })), noHist: !((s.hist || {})[akKey] || HIST_SEED[akKey] || []).length,
+      hist: ((s.hist || {})[akKey] || HIST_SEED[akKey] || []).slice().reverse().map(([when, who, field, old, nw]) => ({ when, who, field, old: old || '–', nw: nw || '–', ini: ecIni(who), av: ecAv(who, '#5C5C5C') })), noHist: !((s.hist || {})[akKey] || HIST_SEED[akKey] || []).length,
       hasMsg: !!s.akMsg, msg: s.akMsg || '',
       // Doku
       dokuTypes: Object.keys(DOKC).map(k => pk3(s.akTyp === k, k, () => this.setState({ akTyp: k }))),
-      dokuList: akAll('doku').slice().reverse().map(([typ, who, when, text]) => ({ typ, who, when, text, ini: ini(who), av: AV[who] || '#5C5C5C', typBg: DOKC[typ] || t.strong })), noDoku: akAll('doku').length === 0,
+      dokuList: akAll('doku').slice().reverse().map(([typ, who, when, text]) => ({ typ, who, when, text, ini: ecIni(who), av: ecAv(who, '#5C5C5C'), typBg: DOKC[typ] || t.strong })), noDoku: akAll('doku').length === 0,
       dokuCmp: akObj ? cmp('dk:' + akKey, { always: true, title: 'Neuer Eintrag: ' + s.akTyp, ph: 'Was ist passiert, was wurde festgelegt, welche Werte …', chips: DOKCH[s.akTyp] || [], send: 'Speichern', err: 'Bitte etwas eintragen.',
         onSend: v => setAk('doku', [s.akTyp, 'Du', 'heute 09:15', v], s.akTyp + ' gespeichert. Steht auch im Projekt-Logbuch, verknüpft mit „' + akTitle + '“.') }) : noCmp,
       // Dateien und Fotos
@@ -62,7 +62,7 @@
       estVal: akEst, estInput: e => { const v = parseFloat(String(e && e.target ? e.target.value : '').replace(',', '.')); if (v > 0) akEstSet(v); },
       estMinus: () => akEstSet(akEst - 0.5),
       estPlus: () => akEstSet(akEst + 0.5),
-      times: tList.slice().reverse().map(([day, who, h, note]) => ({ day, who, h: h.toLocaleString('de-DE') + ' h', note: note || '–', ini: ini(who), av: AV[who] || '#5C5C5C' })), noTimes: tList.length === 0,
+      times: tList.slice().reverse().map(([day, who, h, note]) => ({ day, who, h: h.toLocaleString('de-DE') + ' h', note: note || '–', ini: ecIni(who), av: ecAv(who, '#5C5C5C') })), noTimes: tList.length === 0,
       tHours: [0.5, 1, 1.5, 2, 3, 4].map(h => pk3(s.akH === h, h.toLocaleString('de-DE') + ' h', () => this.setState({ akH: h }))),
       tDays: [['heute', 'heute ' + TODAY_DM + ''], ['gestern', 'Do 12.11.'], ['mi', 'Mi 11.11.']].map(([k, l]) => pk3(s.akD === k, l, () => this.setState({ akD: k }))),
       tWho: (akPk === 'sm42' ? ['Du'].concat(memA.filter(n2 => n2 !== 'Du')) : ['Du']).map(n2 => pk3(s.akWho === n2, n2, () => this.setState({ akWho: n2 }))), tWhoNote: akPk === 'sm42' ? 'Als Projektleitung kannst du auch für andere buchen (z. B. nachgetragen).' : '',
@@ -198,7 +198,7 @@
         waitCmp: editing ? cmp('wt:' + x.id, { always: true, optional: true, title: 'Warum wartest du? (freiwillig, hilft beim Nachfassen)', ph: 'z. B. Angebot angefragt am 04.11., Rückmeldung zugesagt bis 11.11.', chips: ['Angebot', 'Freigabe', 'Zeichnung / Plan', 'Teile / Lieferung', 'Rückmeldung Kunde'], send: 'Speichern',
           onSend: v => this.setState({ wait: Object.assign({}, this.state.wait, { [x.id]: { who: wd.who, why: v || (w ? w.why : ''), until: wd.until, since: w ? w.since : TODAY_DM } }), waitAsk: null, waitEdit: null, pMsg: wd.who + ' sieht in der Aufgabe, dass du wartest.' }) }) : noCmp,
         waitChange: () => this.setState({ waitEdit: x.id }), waitNudge: () => this.setState({ pMsg: 'Nachricht an ' + (w ? w.who : '') + ' gesendet: „Kurze Erinnerung: ' + x.title + '. Wie ist der Stand?“ Steht auch unten im Verlauf.', comments: Object.assign({}, s.comments, { [x.id]: (s.comments[x.id] || []).concat([['Du', 'gerade eben', 'Erinnerung an ' + (w ? w.who : '') + ': Wie ist der Stand?']]) }) }),
-        comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ini(who), av: AV[who] || '#5C5C5C' })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
+        comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ecIni(who), av: ecAv(who, '#5C5C5C') })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
         cmCmp: cmp('cm:' + x.id, { always: true, title: 'Kommentar oder Nachricht', ph: 'Schreiben … mit @Name erwähnen (Vorschläge erscheinen beim Tippen)', chips: mentionable.map(n2 => '@' + (typeof ecMentionName === 'function' ? ecMentionName(n2) : n2)), send: 'Senden', err: 'Bitte etwas schreiben.',
           onSend: v => this.setState({ comments: Object.assign({}, this.state.comments, { [x.id]: (this.state.comments[x.id] || []).concat([['Du', 'gerade eben', v]]) }), pMsg: /@/.test(v) ? 'Gesendet. Erwähnte Personen bekommen eine Nachricht im Posteingang.' : 'Kommentar gespeichert. Alle Beteiligten sehen ihn an der Aufgabe.' }) }),
         hasPMsg: !!s.pMsg, pMsgText: s.pMsg || ''
@@ -242,7 +242,7 @@
           const pill = (k, kc) => ({ label: EC_ARB[k][0] + ' ' + EC_ARB[k][1], pressed: a.k === k ? 'true' : 'false', ring: a.k === k ? accent : t.border, bg: a.k === k ? t.soft : t.surface, fw: a.k === k ? '700' : '500',
             confirm: kc ? 'Arbeitsweise von „' + n.name + '“ von ' + nm(a.k) + ' auf ' + nm(k) + ' ändern? Die Aufgaben bleiben erhalten. Begründung: ' + reason : '',
             go: () => { if (kc) return ecArbSet(this, n, k, reason); if (!leit) return this.setState({ akMsg: 'Die Arbeitsweise legt die Projektleitung fest.' }); if (started) return this.setState({ akMsg: LOCK + '.' }); ecArbSet(this, n, k, ''); } });
-          Object.assign(p, { arbShow: true, arbFix: fix, arbNotFix: !fix, arbCan: leit && !started, arbInfo: fix ? 'Teil der Spirale: ' + (n.spz ? 'ein Zyklus mit vier Schritten.' : 'ein Schritt im Zyklus.') : (a.own ? '' : (a.from ? 'geerbt von „' + a.from.name + '“ · ' : 'Standard · ')) + EC_ARB[a.k][2],
+          Object.assign(p, { arbShow: true, arbFix: fix, arbNotFix: !fix, arbCan: leit && !started, arbInfo: fix ? 'Teil der Spirale: ' + (n.spz ? 'eine Runde mit vier Schritten.' : 'Schritt ' + n.spq + ' von 4 einer Runde.') + (typeof ecSpPanel === 'function' ? ' ' + ecSpPanel(this, n, t, accent).sum + '. Pflegen im Reiter „Ziele und Risiken“.' : '') : (a.own ? '' : (a.from ? 'geerbt von „' + a.from.name + '“ · ' : 'Standard · ')) + EC_ARB[a.k][2],
             arbOpts: K.map(k => pill(k, false)), arbKorrOpts: K.map(k => pill(k, true)),
             arbNoLeit: !fix && !leit, arbNoLeitText: 'Die Arbeitsweise legt die Projektleitung fest (' + ((PL_OF[pkA] || 'Du') === 'Du' ? 'du' : PL_OF[pkA]) + ').',
             arbLocked: !fix && started, arbLockText: LOCK, arbKorrBtnShow: !fix && leit && started, arbKorrBtn: korr ? 'Abbrechen' : 'Fehlauswahl korrigieren', arbKorrToggle: () => this.setState({ arbKorr: korr ? null : n.id, arbKorrTxt: '' }),
@@ -274,31 +274,35 @@
         gateNote: 'Bestanden: Gate grün. Mit Auflage: bestanden, die Auflage wird eine Aufgabe mit Termin. Nicht bestanden: Gate bleibt offen, das Team sieht die Begründung.',
         gateReset: () => { const o = Object.assign({}, s.gateRes); delete o[n.id]; n.done = false; this.setState({ gateRes: o, rev: (s.rev || 0) + 1 }); } });
       const kids = (n.children || []).map(k => ({ icon: k.msPoint ? '◆' : (k.type === 'gate' ? '◈' : '▭'), code: this.codeOf(k.id), name: k.name, date: fmt(D(k.end)), chip: this.chip(this.nodeStatus(k), t, accent), open: () => this.openNode(k.id, pan.from) }));
-      const tks = (n.tasks || []).map(id => { const x = TASK[id], ts = this.taskStatus(x); return { title: x.title, code: this.codeOf('t:' + id), chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(id, pan.from) }; });
-      const items = (n.children || []).map(k => this.nodeStatus(k) === 'erledigt').concat((n.tasks || []).map(id => this.isDone(TASK[id])));
+      // Aufgaben am Element: verknüpfte (n.tasks) und alle mit ms am Element; bei einer Spiralrunde auch die ihrer vier Schritte
+      const spN = !!(n.spz || n.spq), tIds = uniqA((n.tasks || []).filter(id => TASK[id]).concat(TASKS.filter(x => x && (x.ms === n.id || (n.spz && typeof ecInNode === 'function' && ecInNode(x, n.id)))).map(x => x.id)));
+      const tks = tIds.map(id => { const x = TASK[id], ts = this.taskStatus(x); return { title: x.title, code: this.codeOf('t:' + id), chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x), strike: ts === 'erledigt' ? 'line-through' : 'none', open: () => this.openTask(id, pan.from) }; });
+      const items = (spN ? [] : (n.children || []).map(k => this.nodeStatus(k) === 'erledigt')).concat(tIds.map(id => this.isDone(TASK[id])));
       const nPk = this.pkOfNode(n.id), nProj = this.pnm(nPk), nMem = uniqA(['Du'].concat((PMEMBERS[nPk] || []).map(m => m[0]).filter(m => m !== 'Kunde'))), ntW = nMem.includes(s.ntWho) ? s.ntWho : (nMem.includes(n.owner) ? n.owner : 'Du');
       const loose = TASKS.filter(x => x.proj === nProj && !x.ms && !x.story && !x.kb && !x.us && !x.usOf && !this.isDone(x) && !(n.tasks || []).includes(x.id)).slice(0, 6);
       const linkTask = (id, msg) => { const x = TASK[id]; Object.values(NODE).forEach(o => { if (o.tasks && o.id !== n.id) o.tasks = o.tasks.filter(z => z !== id); }); x.ms = n.id; n.tasks = (n.tasks || []).concat([id]); this.setState({ rev: (this.state.rev || 0) + 1, akMsg: msg }); };
       const ntAddF = () => { const tt = (this.state.ntText || '').trim(); if (!tt) return this.setState({ akMsg: 'Erst einen Titel eingeben.' }); const due = (this.state.ntDueBy || {})[n.id] || n.end;
-        const id = this.quickTask({ title: tt, proj: nProj, owner: ntW, due, ms: n.id }); n.tasks = (n.tasks || []).concat([id]);
+        // Spiralrunde: neue Aufgabe in den aktuellen Schritt der Runde (sonst stünde sie in keinem Schritt)
+        const tgt = n.spz && typeof ecSpSteps === 'function' ? (ecSpSteps(n)[(typeof ecSpPos === 'function' ? ecSpPos(n) : 3) - 1] || n) : n;
+        const id = this.quickTask({ title: tt, proj: nProj, owner: ntW, due, ms: tgt.id }); tgt.tasks = (tgt.tasks || []).concat([id]);
         this.setState({ ntText: '', akMsg: '„' + tt + '“ angelegt' + (ntW !== 'Du' ? ' für ' + ntW + ', ohne Annahme (im Projekt)' : '') + ', fällig ' + fmt(D(due)) + ' Zählt jetzt in den Fortschritt von „' + n.name + '“.' + (due > n.end ? ' Achtung: liegt nach dem Ende des ' + (n.kindLabel || 'Meilensteins') + '.' : '') }); };
       const nDone = items.filter(Boolean).length;
       p = Object.assign(p, {
-        isNode: true, titleEdit: !n.pd, titleStatic: !!n.pd, hasDoneBtn: false, doneStrike: 'none', setTitle: e => { const v = (e && e.target ? e.target.value : n.name).replace(/\s*\n+\s*/g, ' '); if (!v.trim()) return; n.name = v; this.setState({ rev: (s.rev || 0) + 1 }); }, kindLabel: n.kindLabel || KIND[n.type], title: n.name, chip: gr0 ? GATE_CHIP[gr0.r] : this.chip(ns, t, accent),
+        isNode: true, titleEdit: !n.pd, titleStatic: !!n.pd, hasDoneBtn: false, doneStrike: 'none', setTitle: e => { const v = (e && e.target ? e.target.value : n.name).replace(/\s*\n+\s*/g, ' '); if (!v.trim()) return; n.name = v; this.setState({ rev: (s.rev || 0) + 1 }); }, kindLabel: n.spz ? 'Spiralmodell · Runde' : (n.spq ? 'Spiralmodell · Schritt ' + n.spq + ' von 4' : (n.kindLabel || KIND[n.type])), title: n.spz && typeof ecSpName === 'function' ? ecSpName(n) : n.name, chip: gr0 ? GATE_CHIP[gr0.r] : this.chip(ns, t, accent),
         dates: n.type === 'gate' ? 'Termin ' + fmt(D(n.end)) : fmt(D(n.start)) + ' – ' + fmt(D(n.end)),
         crumbs: nodeCrumbs(n.id), owner: n.owner,
         progress: items.length ? Math.round(nDone / items.length * 100) + ' % (' + nDone + ' von ' + items.length + ')' : (ns === 'erledigt' ? '100 %' : 'noch nicht begonnen'),
         noTasks: tks.length === 0, tkSum: tks.length ? tks.filter(z => z.strike !== 'none').length + ' von ' + tks.length + ' erledigt' : '',
         ntText: s.ntText || '', setNtText: e => this.setState({ ntText: e && e.target ? e.target.value : '' }), ntDue: (s.ntDueBy || {})[n.id] || n.end, setNtDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ ntDueBy: Object.assign({}, this.state.ntDueBy, { [n.id]: v }) }); },
-        ntWho: nMem.slice(0, 7).map(m => ({ name: m, short: m === 'Du' ? 'ich' : m.split(' ').pop(), ini: ini(m), av: AV[m] || accent, pressed: ntW === m ? 'true' : 'false', ring: ntW === m ? accent : t.border, go: () => this.setState({ ntWho: m }) })),
-        kidsShow: n.type === 'phase' || n.type === 'ms' || kids.length > 0, noKids: kids.length === 0, kidsTitle: n.type === 'phase' ? 'Arbeitspakete, Meilensteine und Gates' : 'Untermeilensteine und Gates', kidsSum: kids.length ? kids.filter(k => k.chip.label === '✓ Erledigt' || /erledigt/i.test(k.chip.label)).length + ' von ' + kids.length + ' erledigt' : '',
+        ntWho: nMem.slice(0, 7).map(m => ({ name: m, short: m === 'Du' ? 'ich' : m.split(' ').pop(), ini: ecIni(m), av: ecAv(m, accent), pressed: ntW === m ? 'true' : 'false', ring: ntW === m ? accent : t.border, go: () => this.setState({ ntWho: m }) })),
+        kidsShow: n.type === 'phase' || n.type === 'ms' || kids.length > 0, noKids: kids.length === 0, kidsTitle: n.spz ? 'Die vier Schritte dieser Runde' : (n.type === 'phase' ? 'Arbeitspakete, Meilensteine und Gates' : 'Untermeilensteine und Gates'), kidsSum: kids.length ? kids.filter(k => k.chip.label === '✓ Erledigt' || /erledigt/i.test(k.chip.label)).length + ' von ' + kids.length + ' erledigt' : '',
         ...(() => { const nk = s.nkKind || 'ms', nkS = (s.nkStartBy || {})[n.id] || n.start, nkE = (s.nkEndBy || {})[n.id] || n.end, nkW = nMem.includes(s.nkWho) ? s.nkWho : (nMem.includes(n.owner) ? n.owner : 'Du');
           const KINDS = [['ms', '◆', 'Meilenstein (Termin)'], ['msr', '▬', 'Meilenstein (von–bis)'], ['gate', '▣', 'Quality Gate'], ['ap', '▭', 'Arbeitspaket']], rng = nk === 'ap' || nk === 'msr';
           const setBy = (key, v) => this.setState({ [key]: Object.assign({}, this.state[key], { [n.id]: v }) });
           return { nkKinds: KINDS.map(([k, ic, l]) => ({ icon: ic, label: l, pressed: nk === k ? 'true' : 'false', ring: nk === k ? accent : t.border, bg: nk === k ? t.soft : t.surface, go: () => this.setState({ nkKind: k }) })),
             nkName: s.nkName || '', setNkName: e => this.setState({ nkName: e && e.target ? e.target.value : '' }), nkPh: ({ ms: 'z. B. Grundgestell ausgerichtet', msr: 'z. B. Mechanik montiert', gate: 'z. B. Abnahme Montage', ap: 'z. B. Pneumatik verschlauchen' })[nk],
             nkIsAp: rng, nkIsGate: nk === 'gate', nkStart: nkS, nkEnd: nkE, nkDateLabel: rng ? 'Ende' : 'Termin', setNkStart: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) setBy('nkStartBy', v); }, setNkEnd: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) setBy('nkEndBy', v); },
-            nkWhoLabel: nk === 'gate' ? 'Entscheidet' : 'Verantwortlich', nkWho: nMem.concat(nk === 'gate' ? ['Geschäftsführung'] : []).slice(0, 8).map(m => ({ name: m, short: m === 'Du' ? 'ich' : m.split(' ').pop(), ini: ini(m), av: AV[m] || '#5C5C5C', pressed: nkW === m ? 'true' : 'false', ring: nkW === m ? accent : t.border, go: () => this.setState({ nkWho: m }) })),
+            nkWhoLabel: nk === 'gate' ? 'Entscheidet' : 'Verantwortlich', nkWho: nMem.concat(nk === 'gate' ? ['Geschäftsführung'] : []).slice(0, 8).map(m => ({ name: m, short: m === 'Du' ? 'ich' : m.split(' ').pop(), ini: ecIni(m), av: ecAv(m, '#5C5C5C'), pressed: nkW === m ? 'true' : 'false', ring: nkW === m ? accent : t.border, go: () => this.setState({ nkWho: m }) })),
             nkBtn: ({ ms: 'Meilenstein anlegen', msr: 'Meilenstein anlegen', gate: 'Gate anlegen', ap: 'Arbeitspaket anlegen' })[nk],
             nkAdd: () => { const name = (this.state.nkName || '').trim(); if (!name) return this.setState({ akMsg: 'Erst einen Namen eingeben.' }); if (rng && nkE < nkS) return this.setState({ akMsg: 'Das Ende liegt vor dem Beginn.' });
               const id = 'nk' + (s.rev || 0) + '_' + Object.keys(NODE).length, kl = ({ ms: 'Meilenstein', msr: 'Meilenstein', gate: 'Quality Gate', ap: 'Arbeitspaket' })[nk];
@@ -308,7 +312,8 @@
               const fitM = this.fitInto(c, n) + this.autoDep(id);
               this.setState({ rev: (s.rev || 0) + 1, nkName: '', akMsg: kl + ' „' + name + '“ unter „' + n.name + '“ angelegt, ' + (rng ? fmt(D(c.start)) + ' bis ' + fmt(D(c.end)) : 'Termin ' + fmt(D(c.end))) + '. Steht sofort im Gantt' + (nkW !== 'Du' ? ', ' + nkW + ' ist benachrichtigt' : '') + '.' + fitM }); } }; })(),
         ntAdd: ntAddF, ntHasLoose: loose.length > 0, ntLoose: loose.map(x => ({ label: x.title, title: x.title + ' · fällig ' + fmt(D(x.due)) + ' · ' + this.ownerOf(x), go: () => linkTask(x.id, '„' + x.title + '“ gehört jetzt zu „' + n.name + '“.') })),
-        kids, hasKids: kids.length > 0, shiftBtns: [['◀ 1 Woche früher', 'move', -7], ['1 Woche später ▶', 'move', 7]].concat(n.type !== 'gate' ? [['Start +1 Woche (kürzer)', 'start', 7], ['Ende −1 Woche (kürzer)', 'end', -7], ['Ende +1 Woche (länger)', 'end', 7]] : []).map(([label, md, d]) => ({ label, go: () => this.shiftNode(n.id, md, d) })), tasks: tks, hasTasks: tks.length > 0, canJump: !inPlanung, jump: () => this.jumpTo(n.id)
+        kids, hasKids: kids.length > 0, shiftBtns: [['◀ 1 Woche früher', 'move', -7], ['1 Woche später ▶', 'move', 7]].concat(n.type !== 'gate' ? [['Start +1 Woche (kürzer)', 'start', 7], ['Ende −1 Woche (kürzer)', 'end', -7], ['Ende +1 Woche (länger)', 'end', 7]] : []).map(([label, md, d]) => ({ label, go: () => this.shiftNode(n.id, md, d) })), tasks: tks, hasTasks: tks.length > 0, canJump: !inPlanung, jump: () => this.jumpTo(n.id),
+        sp: spN && typeof ecSpPanel === 'function' ? ecSpPanel(this, n, t, accent) : { has: false, ziele: [], risiken: [], noZiele: true, noRisiken: true }
       });
     } else if (pan && pan.kind === 'crs') {
       p = Object.assign(p, { isCrList: true, kindLabel: 'SM42 Schraubstation', title: 'Change Requests', crumbs: [{ label: 'SM42 Schraubstation', open: () => this.openProject('sm42') }] });
@@ -363,7 +368,7 @@
       p = Object.assign(p, { isSettings: true, kindLabel: 'Projekteinstellungen', title: set.title, crumbs: [{ label: PJS.name, open: () => (SKU ? this.setState({ panel: null }) : this.openProject(SK)) }] });
     }
     if (pan && pan.kind === 'story' && akObj) { const x = akObj, cm = (COMMENTS[x.id] || []).concat(s.comments[x.id] || []), mention = Array.from(new Set([STORIES[pan.id].owner].concat((PMEMBERS[akPk] || []).map(m => m[0])).filter(n2 => n2 !== 'Du' && n2 !== 'Kunde'))).slice(0, 3);
-      Object.assign(p, { comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ini(who), av: AV[who] || '#5C5C5C' })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
+      Object.assign(p, { comments: cm.map(([who, when, text]) => ({ who, when, text, ini: ecIni(who), av: ecAv(who, '#5C5C5C') })), hasComments: cm.length > 0, cmCount: cm.length ? '(' + cm.length + ')' : '',
         cmCmp: cmp('cm:' + x.id, { always: true, title: 'Kommentar oder Nachricht', ph: 'Schreiben … mit @Name erwähnen (Vorschläge erscheinen beim Tippen)', chips: mention.map(n2 => '@' + (typeof ecMentionName === 'function' ? ecMentionName(n2) : n2)), send: 'Senden', err: 'Bitte etwas schreiben.',
           onSend: v => this.setState({ comments: Object.assign({}, this.state.comments, { [x.id]: (this.state.comments[x.id] || []).concat([['Du', 'gerade eben', v]]) }), pMsg: 'Kommentar gespeichert. Alle Beteiligten sehen ihn an der Story.' }) }) }); }
     { const pc0 = !pan ? '' : (pan.kind === 'task' ? this.codeOf('t:' + pan.id) : ((pan.kind === 'node' || pan.kind === 'vnode') ? this.codeOf(pan.id) : '')); p.code = pc0; p.hasCode = !!pc0; }

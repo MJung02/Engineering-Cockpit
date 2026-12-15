@@ -261,8 +261,8 @@
             </sc-if>
               <sc-if value="{{upv.isScrum}}" hint-placeholder-val="{{false}}">
                 <div style="display: flex; flex-direction: column; gap: 14px">
-                  <sc-if value="{{scr.none}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; color: {{t.muted}}; font-size: 13px">Noch keine Sprints. In der Ansicht „Gantt“ für jeden Sprint eine Phase anlegen (z. B. „Sprint 1“, 2 Wochen).</div></sc-if>
-                  <sc-if value="{{scr.hasCur}}" hint-placeholder-val="{{false}}">
+                  <sc-if value="{{scr.hasNone}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; color: {{t.muted}}; font-size: 13px">{{scr.noneText}}</div></sc-if>
+                  <sc-if value="{{scr.showZy}}" hint-placeholder-val="{{true}}">
                   <div style="display: flex; flex-direction: column; gap: 14px">
                     <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
                       <div style="position: relative; width: 1000px; height: 420px; margin: 0 auto">

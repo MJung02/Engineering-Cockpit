@@ -26,7 +26,7 @@ def _iso(v):
 
 def export(uid):
     with db.tx() as cur:
-        u = db.rows(cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login, firma_id, firma_rolle, zustimmung_am FROM benutzer WHERE id = ?', uid))[0]
+        u = db.rows(cur.execute('SELECT id, email, name, kuerzel, rolle, aktiv, erstellt, letzter_login, firma_id, firma_rolle, zustimmung_am, foto FROM benutzer WHERE id = ?', uid))[0]
         mitglied = db.rows(cur.execute('SELECT projekt, rolle FROM projekt_mitglied WHERE benutzer_id = ? ORDER BY projekt', uid))
         obj = db.rows(cur.execute(
             "SELECT typ, id, projekt, privat, daten, geaendert FROM objekte WHERE geloescht = 0 AND "
@@ -86,7 +86,7 @@ def loeschen(u, bestaetigung):
         feedback.anonymisieren(cur, uid)  # Rückmeldungen bleiben als anonymer Text
         cur.execute('DELETE FROM einstellungen WHERE schluessel = ?', 'gcal_' + uid)  # Zugang zum Google Kalender
         cur.execute('UPDATE einladungen SET widerrufen = 1 WHERE erstellt_von = ?', uid)
-        cur.execute("UPDATE benutzer SET name = 'Gelöschte Person', email = ?, pw_hash = ?, aktiv = 0, firma_id = NULL, firma_rolle = NULL, letzter_login = NULL WHERE id = ?",
+        cur.execute("UPDATE benutzer SET name = 'Gelöschte Person', email = ?, pw_hash = ?, aktiv = 0, firma_id = NULL, firma_rolle = NULL, letzter_login = NULL, foto = NULL, foto_v = NULL WHERE id = ?",
                     'geloescht-' + uuid.uuid4().hex[:12] + '@invalid', auth.hash_pw(secrets.token_urlsafe(32) + 'A1'), uid)
         store.nachfolge_fuer_konto(cur, uid, neu_msg, leitung)
     store.nachrichten_senden(neu_msg)

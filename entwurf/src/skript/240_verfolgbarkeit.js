@@ -52,7 +52,7 @@
     const qaW = qaWhoList.includes(s.qaWho) ? s.qaWho : 'Du';
     const mvQa = { qaText: s.qaText || '', setQa: e => this.setState({ qaText: e && e.target ? e.target.value : '' }), qaCancel: () => this.setState({ qa: null, qaText: '' }),
       qaDue: s.qaDue || TODAY_ISO, setQaDue: e => { const v = e && e.target ? e.target.value : ''; if (/^\d{4}-\d\d-\d\d$/.test(v)) this.setState({ qaDue: v }); },
-      qaWho: qaWhoList.slice(0, 8).map(n2 => ({ name: nm(n2), ini: ini(n2), av: AV[n2] || accent, pressed: qaW === n2 ? 'true' : 'false', ring: qaW === n2 ? t.text : 'transparent', go: () => this.setState({ qaWho: n2 }) })),
+      qaWho: qaWhoList.slice(0, 8).map(n2 => ({ name: nm(n2), ini: ecIni(n2), av: ecAv(n2, accent), pressed: qaW === n2 ? 'true' : 'false', ring: qaW === n2 ? t.text : 'transparent', go: () => this.setState({ qaWho: n2 }) })),
       listAdd: () => { const tt = (this.state.qaText || '').trim(); if (!tt) return this.setState({ boardMsg: 'Erst einen Titel eingeben.' }); if (typeof ecLstReq === 'function' && mvProj) { const w0 = ecLstReq(this, mvPk, s.qaDue); if (w0) return this.setState({ boardMsg: w0 }); } this.quickTask({ title: tt, proj: qaProj(null), owner: qaW, due: s.qaDue || TODAY_ISO }); this.setState({ boardMsg: '„' + tt + '“ angelegt' + (qaW !== 'Du' ? ' für ' + qaW : '') + ', fällig ' + fmt(D(s.qaDue || TODAY_ISO)) }); },
       canAddCol: bkEdit, addCol: () => this.bkAdd(mvPk) };
     const mvf_fOpen = (s.mvfOpen || {})[mvCtx] || null, mvf_setFOpen = k => this.setState({ mvfOpen: Object.assign({}, s.mvfOpen, { [mvCtx]: mvf_fOpen === k ? null : k }) });

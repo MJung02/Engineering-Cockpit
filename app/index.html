@@ -371,7 +371,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               <section draggable="{{dash.last.draggable}}" onDragStart="{{dash.last.start}}" onDragOver="{{dash.last.over}}" onDrop="{{dash.last.drop}}" style="order: {{dash.last.order}}; display: {{dash.last.disp}}; flex: {{dash.last.flex}}; min-width: 0; box-sizing: border-box; max-height: {{dash.last.maxH}}; min-height: {{dash.last.minH}}; overflow: {{dash.last.ovf}}; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: {{dash.last.border}}; box-shadow: 0 1px 2px rgba(0,0,0,0.05)">
                 <sc-if value="{{editDash}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed {{t.border}}; font-size: 12px; color: {{t.muted}}"><span style="flex: 1; cursor: grab">⠿ Ziehen · {{dash.last.sizeLabel}}</span><button onClick="{{dash.last.left}}" aria-label="Nach vorne" title="Nach vorne" style="height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">◀</button><button onClick="{{dash.last.right}}" aria-label="Nach hinten" title="Nach hinten" style="height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">▶</button><button onClick="{{dash.last.taller}}" title="Höhe: {{dash.last.hLabel}}" style="height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">↕ {{dash.last.hLabel}}</button><button onClick="{{dash.last.smaller}}" aria-label="Schmaler" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">−</button><button onClick="{{dash.last.wider}}" aria-label="Breiter" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">+</button><button onClick="{{dash.last.hide}}" style="height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">Ausblenden</button></div></sc-if>
                 <h2 style="margin: 0 0 4px; font-size: 15px">Meine Auslastung</h2>
-                <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 12px">Bezogen auf 28 h planbar je Woche (35 h × 80 %)</div>
+                <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 12px">Offene Aufgaben nach Arbeitstag (ohne Schätzung 1 h, Liegengebliebenes in dieser Woche) plus Projektanteile, bezogen auf 28 h planbar je Woche (35 h × 80 %)</div>
                 <div style="position: relative; display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 18px">
                   <span style="position: absolute; left: 0; right: 0; bottom: {{loadLine}}; border-top: 2px dashed #C50F1F"></span>
                   <span style="position: absolute; right: 0; bottom: {{loadLine}}; transform: translateY(-100%); font-size: 11px; color: #C50F1F; font-weight: 600">100 %</span>
@@ -1027,6 +1027,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                   <div style="display: flex; flex-direction: column; gap: 6px">
                     <div style="display: flex; flex-wrap: wrap; gap: 6px"><label style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center">📷 Foto hochladen<input type="file" accept="image/*" onInput="{{prf.pickPhoto}}" class="sr"></label><sc-if value="{{prf.hasPhoto}}" hint-placeholder-val="{{false}}"><button onClick="{{prf.removePhoto}}" style="height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer">Entfernen</button></sc-if></div>
                     <div style="display: flex; gap: 6px"><sc-for list="{{prf.pics}}" as="ppc" hint-placeholder-count="5"><button onClick="{{ppc.go}}" aria-label="Farbe {{ppc.c}}" style="width: 24px; height: 24px; border-radius: 50%; border: 2px solid {{ppc.ring}}; background: {{ppc.c}}; cursor: pointer"></button></sc-for></div>
+                    <div style="font-size: 12px; color: {{t.muted}}; max-width: 320px">Dein Foto sehen alle, mit denen du in Projekten oder deiner Firma zusammenarbeitest, statt deines Kürzels.</div>
                   </div>
                 </div>
                 <label style="font-size: 12px; font-weight: 600; color: {{t.muted}}">Berufsbezeichnung<input type="text" value="{{prf.title}}" onInput="{{prf.setTitle}}" style="display: block; width: 100%; box-sizing: border-box; margin-top: 4px; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"></label>
@@ -4926,8 +4927,8 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             </sc-if>
               <sc-if value="{{upv.isScrum}}" hint-placeholder-val="{{false}}">
                 <div style="display: flex; flex-direction: column; gap: 14px">
-                  <sc-if value="{{scr.none}}" hint-placeholder-val="{{false}}"><div style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; color: {{t.muted}}; font-size: 13px">Noch keine Sprints. In der Ansicht „Gantt“ für jeden Sprint eine Phase anlegen (z. B. „Sprint 1“, 2 Wochen).</div></sc-if>
-                  <sc-if value="{{scr.hasCur}}" hint-placeholder-val="{{false}}">
+                  <sc-if value="{{scr.hasNone}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 14px; border-radius: 10px; border: 1px dashed {{t.strong}}; color: {{t.muted}}; font-size: 13px">{{scr.noneText}}</div></sc-if>
+                  <sc-if value="{{scr.showZy}}" hint-placeholder-val="{{true}}">
                   <div style="display: flex; flex-direction: column; gap: 14px">
                     <div style="overflow-x: auto; border-radius: 12px; border: 1px solid {{t.border}}; background: {{t.surface}}">
                       <div style="position: relative; width: 1000px; height: 420px; margin: 0 auto">
@@ -7589,6 +7590,43 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               <button onClick="{{p.jump}}" style="align-self: flex-start; height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">Im Gantt zeigen</button>
             </sc-if>
             </sc-if>
+            <sc-if value="{{rt.spir}}" hint-placeholder-val="{{false}}">
+              <div style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+                <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 10px; background: {{t.soft}}; min-width: 0">
+                  <b style="font-size: 14px; overflow-wrap: anywhere">{{p.sp.head}}</b>
+                  <span style="font-size: 13px; color: {{t.text}}; overflow-wrap: anywhere">{{p.sp.stepInfo}}</span>
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 2px"><span style="flex: 1 1 160px; font-size: 12px; color: {{t.muted}}">{{p.sp.sum}}</span><button onClick="{{p.sp.open}}" style="height: 32px; padding: 0 12px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{accentText}}; font-size: 12px; font-weight: 700; cursor: pointer">◎ In der Spirale zeigen</button></div>
+                </div>
+                <sc-if value="{{p.sp.ro}}" hint-placeholder-val="{{false}}"><div role="note" style="font-size: 12px; color: {{t.muted}}">{{p.sp.roText}}</div></sc-if>
+                <section aria-label="Ziele der Runde" style="min-width: 0">
+                  <h3 style="margin: 0 0 6px; font-size: 14px">Ziele</h3>
+                  <sc-if value="{{p.sp.noZiele}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}; padding: 2px 0 6px">Noch keine Ziele. Was soll diese Runde erreichen? Zwei bis fünf reichen.</div></sc-if>
+                  <sc-for list="{{p.sp.ziele}}" as="spz" hint-placeholder-count="2"><div style="display: flex; align-items: center; gap: 8px; min-height: 40px; border-bottom: 1px solid {{t.border}}; min-width: 0">
+                    <button onClick="{{spz.toggle}}" aria-label="{{spz.aria}}" style="width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: {{spz.fg}}; font-size: 18px; cursor: pointer">{{spz.mark}}</button>
+                    <span style="flex: 1; min-width: 0; font-size: 13px; color: {{spz.tf}}; text-decoration: {{spz.deco}}; overflow-wrap: anywhere">{{spz.t}}</span>
+                    <button onClick="{{spz.del}}" aria-label="{{spz.delAria}}" style="width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 6px; background: transparent; color: {{t.muted}}; cursor: pointer">✕</button>
+                  </div></sc-for>
+                  <sc-if value="{{p.sp.can}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><input type="text" aria-label="Neues Ziel" value="{{p.sp.vz}}" onInput="{{p.sp.setZ}}" onKeyDown="{{p.sp.keyZ}}" placeholder="z. B. Machbarkeit der Fügestelle geklärt" style="flex: 1 1 180px; min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box"><button onClick="{{p.sp.addZ}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">Ziel hinzufügen</button></div></sc-if>
+                </section>
+                <section aria-label="Risiken der Runde" style="min-width: 0">
+                  <h3 style="margin: 0 0 6px; font-size: 14px">Risiken</h3>
+                  <sc-if value="{{p.sp.noRisiken}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}; padding: 2px 0 6px">Noch keine Risiken. Was kann schiefgehen? Jedes Risiko danach mit Niedrig, Mittel oder Hoch bewerten.</div></sc-if>
+                  <sc-for list="{{p.sp.risiken}}" as="spr" hint-placeholder-count="2"><div style="display: flex; flex-direction: column; gap: 4px; padding: 6px 0; border-bottom: 1px solid {{t.border}}; min-width: 0">
+                    <div style="display: flex; align-items: center; gap: 8px; min-width: 0">
+                      <button onClick="{{spr.toggle}}" aria-label="{{spr.aria}}" style="width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: {{spr.fg}}; font-size: 18px; cursor: pointer">{{spr.mark}}</button>
+                      <span style="flex: 1; min-width: 0; font-size: 13px; color: {{spr.tf}}; text-decoration: {{spr.deco}}; overflow-wrap: anywhere">{{spr.t}}</span>
+                      <button onClick="{{spr.del}}" aria-label="{{spr.delAria}}" style="width: 32px; height: 32px; flex-shrink: 0; border: 0; border-radius: 6px; background: transparent; color: {{t.muted}}; cursor: pointer">✕</button>
+                    </div>
+                    <div role="group" aria-label="Bewertung" style="display: flex; flex-wrap: wrap; gap: 4px; padding-left: 40px"><sc-for list="{{spr.lvls}}" as="spl" hint-placeholder-count="3"><button onClick="{{spl.go}}" aria-pressed="{{spl.pressed}}" aria-label="{{spl.aria}}" style="height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid {{spl.bd}}; background: {{spl.bg}}; color: {{spl.fg}}; font-size: 12px; font-weight: 600; cursor: pointer">{{spl.label}}</button></sc-for></div>
+                  </div></sc-for>
+                  <sc-if value="{{p.sp.can}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px"><input type="text" aria-label="Neues Risiko" value="{{p.sp.vr}}" onInput="{{p.sp.setR}}" onKeyDown="{{p.sp.keyR}}" placeholder="z. B. Werkstoff hält die Prüflast nicht" style="flex: 1 1 180px; min-width: 0; height: 36px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box"><button onClick="{{p.sp.addR}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: {{accent}}; color: #FFFFFF; font-weight: 600; cursor: pointer">Risiko hinzufügen</button></div></sc-if>
+                </section>
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700; min-width: 0">Notizen zur Runde
+                  <span style="font-size: 12px; font-weight: 400; color: {{t.muted}}">Prototyp, Ergebnisse, Entscheidungen, was in der nächsten Runde anders laufen soll</span>
+                  <textarea rows="4" value="{{p.sp.notiz}}" onInput="{{p.sp.setNotiz}}" placeholder="{{p.sp.notizPh}}" style="width: 100%; box-sizing: border-box; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 400; resize: vertical"></textarea>
+                </label>
+              </div>
+            </sc-if>
             <sc-if value="{{rt.aufg}}" hint-placeholder-val="{{false}}">
               <div>
                 <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px"><h3 style="margin: 0; font-size: 14px; flex: 1">Aufgaben</h3><span style="font-size: 12px; color: {{t.muted}}">{{p.tkSum}}</span><button onClick="{{rt.toggleAufgabe}}" aria-expanded="{{rt.addAufgabe}}" style="min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{rt.addAufgabeBtn}}</button></div>
@@ -7610,7 +7648,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             </sc-if>
             <sc-if value="{{rt.kids}}" hint-placeholder-val="{{false}}">
               <div>
-                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px"><h3 style="margin: 0; font-size: 14px; flex: 1">{{p.kidsTitle}}</h3><span style="font-size: 12px; color: {{t.muted}}">{{p.kidsSum}}</span><button onClick="{{rt.toggleKid}}" aria-expanded="{{rt.addKid}}" style="min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{rt.addKidBtn}}</button></div>
+                <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px"><h3 style="margin: 0; font-size: 14px; flex: 1">{{p.kidsTitle}}</h3><span style="font-size: 12px; color: {{t.muted}}">{{p.kidsSum}}</span><sc-if value="{{rt.kidAdd}}" hint-placeholder-val="{{true}}"><button onClick="{{rt.toggleKid}}" aria-expanded="{{rt.addKid}}" style="min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">{{rt.addKidBtn}}</button></sc-if></div>
                 <sc-if value="{{p.noKids}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}; padding: 2px 0 8px">Noch nichts darunter.</div></sc-if>
                 <sc-for list="{{p.kids}}" as="kd" hint-placeholder-count="3">
                   <button onClick="{{kd.open}}" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-bottom: 1px solid {{t.border}}; background: transparent; color: {{t.text}}; cursor: pointer; text-align: left">
@@ -8071,9 +8109,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-14_2106"></script>
-<script src="app.js?v=2026-12-14_2106"></script>
-<script src="sync.js?v=2026-12-14_2106"></script>
-<script src="boot.js?v=2026-12-14_2106"></script>
+<script src="dc-runtime.js?v=2026-12-15_1219"></script>
+<script src="app.js?v=2026-12-15_1219"></script>
+<script src="sync.js?v=2026-12-15_1219"></script>
+<script src="boot.js?v=2026-12-15_1219"></script>
 </body>
 </html>

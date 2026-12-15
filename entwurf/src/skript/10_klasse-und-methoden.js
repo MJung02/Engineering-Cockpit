@@ -758,7 +758,7 @@ class Component extends DCLogic {
     const PCT = n => { const m = (PMEMBERS[pk] || []).find(x => x[0] === n), p = m && m[3] ? parseInt(m[3], 10) : NaN; return isNaN(p) ? 20 : p; };
     const RR = mem.map(n => { const my = open.filter(x => this.ownerOf(x) === n), hrs = my.filter(x => !x.due || x.due <= this.isoAdd(TODAY_ISO, 28)).reduce((a, x) => a + est(x), 0), cap = 40 * PCT(n) / 100 * 4, load = cap ? Math.round(hrs / cap * 100) : 0; return { n, my, hrs, cap, load, tot: LOAD47[n] || 70 }; });
     const ov = RR.filter(r => r.load > 100 && r.my.length).sort((a, b) => b.load - a.load)[0], lo = RR.slice().sort((a, b) => a.load - b.load)[0], big = ov ? ov.my.slice().sort((a, b) => est(b) - est(a))[0] : null;
-    const res = { rows: RR.map(r => ({ name: r.n, ini: ini2(r.n), av: AV[r.n] || accent, pct: PCT(r.n) + ' % im Projekt', hrs: hF(r.hrs) + ' geplant von ' + hF(r.cap) + ' verfügbar', w: Math.min(100, r.load) + '%', col: r.load > 100 ? RED : (r.load > 85 ? AMB : GRN), load: r.load + ' %',
+    const res = { rows: RR.map(r => ({ name: r.n, ini: ecFotoOf(r.n) ? '' : ini2(r.n), av: ecAv(r.n, accent), pct: PCT(r.n) + ' % im Projekt', hrs: hF(r.hrs) + ' geplant von ' + hF(r.cap) + ' verfügbar', w: Math.min(100, r.load) + '%', col: r.load > 100 ? RED : (r.load > 85 ? AMB : GRN), load: r.load + ' %',
         tot: 'über alle Projekte ' + r.tot + ' %', totCol: r.tot > 95 ? RED : t.muted, n: r.my.length + ' offene Aufgaben' })),
       empty: !RR.length, hasOver: !!ov, ok: !ov, overText: ov ? ov.n + ' ist in den nächsten 4 Wochen mit ' + ov.load + ' % überplant.' + (big && lo && lo.n !== ov.n ? ' Vorschlag: „' + big.title + '“ (' + hF(est(big)) + ') an ' + lo.n + ' (' + lo.load + ' %) geben.' : '') : 'Niemand ist in den nächsten 4 Wochen überplant.',
       canBal: !!(ov && big && lo && lo.n !== ov.n), balance: () => { if (!(ov && big && lo)) return; save({ ownerOv: Object.assign({}, this.state.ownerOv, { [big.id]: lo.n }) }, '„' + big.title + '“ liegt jetzt bei ' + lo.n + '. ' + lo.n + ' bekommt eine Benachrichtigung.', ['Aufgabe „' + big.title + '“', 'Verantwortlich', ov.n, lo.n]); },
@@ -801,7 +801,7 @@ class Component extends DCLogic {
     const wk = w => { const m = /(\d\d)\.(\d\d)\.\s*(\d\d:\d\d)?/.exec(w || '') || []; return (m[2] || '00') + (m[1] || '00') + (m[3] || '00:00'); };
     AU.sort((a, b) => (wk(a.when) < wk(b.when) ? 1 : -1)); const af = s.audF || 'Alle', typs = ['Alle'].concat(['Aufgaben', 'Planung', 'Risiken', 'Offene Punkte', 'Change Requests', 'Zeiten', 'Sonstiges'].filter(x => AU.some(r => r.typ === x)));
     const AUf = AU.filter(r => af === 'Alle' || r.typ === af);
-    const audit = { rows: AUf.slice(0, 50).map(r => ({ when: r.when, who: r.who, ini: ini2(r.who), av: AV[r.who] || '#5C5C5C', obj: r.obj, field: r.field, a: r.a || '–', b: r.b || '–' })), empty: !AUf.length, count: AU.length + ' Einträge, unveränderbar gespeichert',
+    const audit = { rows: AUf.slice(0, 50).map(r => ({ when: r.when, who: r.who, ini: ecFotoOf(r.who) ? '' : ini2(r.who), av: ecAv(r.who, '#5C5C5C'), obj: r.obj, field: r.field, a: r.a || '–', b: r.b || '–' })), empty: !AUf.length, count: AU.length + ' Einträge, unveränderbar gespeichert',
       filters: typs.map(x => chip(af === x, x, () => this.setState({ audF: x }))),
       csv: () => { const ok2 = this.dlCsv('Verlauf_' + name.replace(/\W+/g, '_') + '.csv', ['Zeitpunkt', 'Person', 'Objekt', 'Feld', 'Alt', 'Neu'], AU.map(r => [r.when, r.who, r.obj, r.field, r.a, r.b])); this.setState({ mxMsg: ok2 ? 'Verlauf als Excel-Datei heruntergeladen (' + AU.length + ' Einträge).' : 'Download im Browser nicht möglich.' }); } };
     // Finanzen: Kostenstelle, Innenauftrag, Nachträge
@@ -812,7 +812,7 @@ class Component extends DCLogic {
     const AB = ((s.abwBy || {})[pk]) || ABW_SEED[pk] || [], setAB = (l, msg, log) => save({ abwBy: Object.assign({}, this.state.abwBy, { [pk]: l }) }, msg, log);
     const KT = ((s.ktBy || {})[pk]) || KT_SEED[pk] || [], setKT = (l, msg, log, extra) => save(Object.assign({ ktBy: Object.assign({}, this.state.ktBy, { [pk]: l }) }, extra || {}), msg, log);
     const EC = { hoch: RED, mittel: AMB, niedrig: GRN };
-    const team = { abw: AB.map((a, i) => { const hit = open.filter(x => this.ownerOf(x) === a.n && x.due >= a.von && x.due <= a.bis); return { name: a.n, ini: ini2(a.n), av: AV[a.n] || accent, text: a.art + ' · ' + fd(a.von) + (a.bis !== a.von ? ' – ' + fd(a.bis) : ''), warn: hit.length ? '⚠ ' + hit.length + ' Aufgabe' + (hit.length > 1 ? 'n' : '') + ' fällig in dieser Zeit: ' + hit.map(x => x.title).join(', ') : '', hasWarn: hit.length > 0,
+    const team = { abw: AB.map((a, i) => { const hit = open.filter(x => this.ownerOf(x) === a.n && x.due >= a.von && x.due <= a.bis); return { name: a.n, ini: ecFotoOf(a.n) ? '' : ini2(a.n), av: ecAv(a.n, accent), text: a.art + ' · ' + fd(a.von) + (a.bis !== a.von ? ' – ' + fd(a.bis) : ''), warn: hit.length ? '⚠ ' + hit.length + ' Aufgabe' + (hit.length > 1 ? 'n' : '') + ' fällig in dieser Zeit: ' + hit.map(x => x.title).join(', ') : '', hasWarn: hit.length > 0,
         del: () => setAB(AB.filter((x, k) => k !== i), 'Abwesenheit gelöscht.', ['Abwesenheit ' + a.n, 'gelöscht', a.art, '']) }; }), abwEmpty: !AB.length,
       abwWho: mem.slice(0, 8).map(n => chip((F.an || mem[0]) === n, n, () => setFv('an', n))), abwArt: ['Urlaub', 'Krank', 'Schulung', 'Dienstreise'].map(k => chip((F.aa || 'Urlaub') === k, k, () => setFv('aa', k))),
       abwVon: F.av || '2026-11-23', abwBis: F.ab || '2026-11-27', setVon: setF('av'), setBis: setF('ab'),
@@ -1214,7 +1214,7 @@ class Component extends DCLogic {
   applyTeams() { const s = this.state, TB = Object.assign({}, (typeof ecOrgTeams === 'function' ? ecOrgTeams() : {}), s.teamsBy || {});
     const wk = (() => { const m = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate()); m.setDate(m.getDate() - ((m.getDay() + 6) % 7)); const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
       return [0, 1, 2, 3, 4, 5].map(i => { const a = new Date(m); a.setDate(m.getDate() + 7 * i); const b = new Date(a); b.setDate(a.getDate() + 6); return [iso(a), iso(b)]; }); })();
-    const loadOf = n => wk.map(([A, B]) => Math.round(TASKS.filter(x => this.ownerOf(x) === n && !x.zs && !this.isDone(x) && x.due >= A && x.due <= B).reduce((a, x) => a + (+x.est || 0), 0) / CAP_WEEK_H * 100 + projPctOf(n).sum));
+    const loadOf = n => wk.map(([A, B], i) => Math.round(ecWeekH(this, n, A, B, i === 0) / CAP_WEEK_H * 100 + projPctOf(n).sum));
     Object.keys(TB).forEach(k => { const d = TB[k]; if (!d) { delete TEAMS[k]; return; }
       const mem = (d.members || []).filter(m => m && m[0]);
       TEAMS[k] = { name: d.name || 'Team', code: d.code || (d.name || 'T').slice(0, 2).toUpperCase(), color: d.color || '#0F6CBD', lead: d.lead || (mem[0] || ['–'])[0], own: true,
