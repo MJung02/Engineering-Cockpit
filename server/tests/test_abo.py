@@ -229,6 +229,7 @@ def test_profilbild_sehen_nur_mitarbeitende():
     assert c1.put('/api/v1/ich/foto', json={'foto': 'data:image/png;base64,###'}).status_code == 400
     r = c1.put('/api/v1/ich/foto', json={'foto': PNG})
     assert r.status_code == 200 and r.json()['foto'].startswith('api/v1/benutzer/' + a['id'] + '/foto?v=')
+    _tarif(a, 'pro')  # mit Free dürfte Anna niemanden ins Projekt holen
     projekt(c1, a, 'FOTO1')
     assert not mitglieder(c1, 'FOTO1', a, b)['abgelehnt']
     # Ben arbeitet mit Anna zusammen: sieht die Bildadresse und das Bild
