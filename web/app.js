@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-16 12:39 */
+/* Engineering Cockpit – App, Stand 2026-12-16 13:33 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4048,7 +4048,7 @@ class Component extends DCLogic {
       pq: nts.pq || '', setPq: e => this.setState({ nt: Object.assign({}, this.state.nt, { pq: e && e.target ? e.target.value : '' }) }),
       pqInfo: (q0 => q0 ? (h0 => h0 + ' Treffer' + (h0 > 8 ? ', die ersten 8. Genauer suchen, z. B. mit Abteilung.' : ''))(NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).length) : 'Vorschläge: dein Umfeld. Die Suche findet alle 500 Kollegen nach Name oder Abteilung.')((nts.pq || '').trim().toLowerCase()),
       people: ((q0 => q0 ? NT_PEOPLE.concat(DIR.map(d => d[0])).filter(n => (n + ' ' + (TEAM_OF[n] || '')).toLowerCase().includes(q0)).slice(0, 8) : NT_PEOPLE.concat(nts.person && !NT_PEOPLE.includes(nts.person) ? [nts.person] : []))((nts.pq || '').trim().toLowerCase())).map(n => Object.assign(pick(nts.person === n, n, { person: n }), { name: n, ini: ecIni(n), av: ecAv(n, accent), boss: (TEAM_OF[n] === TEAM_OF['Du'] ? 'Dein Team' : 'Team ' + TEAM_OF[n]) + ' · Chef: ' + (BOSS[n] === 'Du' ? 'du' : BOSS[n]), load: (LOAD47[n] || 50) + ' %', loadColor: (LOAD47[n] || 50) >= 90 ? '#A33F06' : t.text })),
-      projs: (ctxPk ? [PNAME_OF[ctxPk]] : NT_PROJ).map(n => pick(nts.proj === n, n, { proj: n })),
+      projs: (ctxPk ? [PNAME_OF[ctxPk]] : NT_PROJ.concat((s.uprojs || []).filter(u => u && u.name && !u.archived && !(((s.psetBy || {})[u.key]) || {}).archived).map(u => u.name)).filter((n, i, a) => a.indexOf(n) === i)).map(n => pick(nts.proj === n, n, { proj: n })),
       hVal: nts.h, setH: e => { const v = parseFloat(String(e && e.target ? e.target.value : '').replace(',', '.')); if (v > 0) this.setState({ nt: Object.assign({}, this.state.nt, { h: Math.max(0.5, Math.round(v * 2) / 2) }) }); },
       dueTime: nts.dueTime || '', setDueTime: e => { const v = e && e.target ? e.target.value : ''; this.setState({ nt: Object.assign({}, this.state.nt, { dueTime: /^\d\d:\d\d$/.test(v) ? v : '' }) }); },
       hours: NT_H.map(h => pick(nts.h === h, h.toLocaleString('de-DE') + ' h', { h })),
@@ -4366,6 +4366,7 @@ class Component extends DCLogic {
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
     const WN = [['16.12.', 'Esc schließt Fenster, Zurück mit Tastenkürzel', 'Esc schließt das oberste Fenster: Dialoge, Benachrichtigungen, den Assistenten und das Seitenfeld. Mit Alt+← (Mac: Cmd+[) gehst du zur vorherigen Ansicht zurück, mit Alt+→ (Cmd+]) wieder vor; die Zurück-Taste der Maus geht auch. Alle Kürzel zeigt „?“.', null],
       ['16.12.', 'Kalender zeigt immer die aktuelle Zeit', 'Der Kalender begann fest am 26. Oktober und endete am 6. Dezember, spätere Tage fehlten. Jetzt zeigt er sechs Wochen ab dem Montag der Vorwoche; mit ‹ und › blätterst du um vier Wochen, „Heute“ springt zurück.', null],
+      ['16.12.', 'Keine Beispielprojekte mehr beim Anlegen', 'Beim Anlegen einer Aufgabe standen in der Projektauswahl noch die Beispielprojekte der Vorschau (SM42 Schraubstation, Retrofit Linie 2 …). Jetzt stehen dort nur „Ohne Projekt“ und deine eigenen Projekte.', null],
       ['16.12.', 'Neue Personen nur per Einladung', 'Stand in einem Projekt ein Platzhalter-Name und meldete sich später jemand mit genau diesem Namen an, wurde die Person automatisch Mitglied und sah das Projekt. Jetzt kommt niemand mehr über den Namen ins Projekt: Wer noch nicht mit dir zusammenarbeitet, braucht eine Einladung.', null],
       ['15.12.', 'Spirale: Ziele und Risiken im Seitenfeld', 'Öffnest du eine Runde oder einen Schritt der Spirale, heißt das Seitenfeld jetzt „Runde“ bzw. „Schritt“ statt Meilenstein. Im Reiter „Ziele und Risiken“ trägst du Ziele ein, bewertest Risiken mit Niedrig, Mittel oder Hoch und hältst Notizen zur Runde fest. Der Reiter „Aufgaben“ zeigt alle Aufgaben der Runde, auch die in ihren Schritten; Vorlagen legen ihre Aufgaben gleich in die passende Runde.', null],
       ['15.12.', 'Scrum-Ablauf immer als Grafik', 'Die Übersicht „↻ Scrum-Ablauf“ mit Product Backlog, Sprint, Review und Retrospektive erscheint jetzt auch, wenn gerade kein Sprint läuft. Darüber steht, wann der nächste Sprint startet.', null],
@@ -6800,6 +6801,9 @@ function ecRealReset(users, me) {
     () => CR_SEED, () => CRX_SEED, () => REQ_ME, () => KT_SEED, () => OPL_SEED, () => DEC_SEED, () => HIST_SEED, () => BL_SEED, () => CHK_SEED, () => MTA_HIST, () => ABW_SEED,
     () => LBL_SEED, () => LNK_SEED, () => DEP_SEED, () => PROJ_OPEN].forEach(clr);
   const others = users.filter(u => u.id !== me.id);
+  // Beispielprojekte aus den Auswahllisten (Aufgabe anlegen, Element anlegen): nur „Ohne Projekt“ und eigene Projekte (die kommen über ecRegProject dazu)
+  try { NT_PROJ.length = 0; NT_PROJ.push('Ohne Projekt'); } catch (e) { /* ohne Liste */ }
+  try { ['sm42', 'rl2', 'pd', 'ih'].forEach(k => { if (PNAME_OF[k]) { delete PK_OF[PNAME_OF[k]]; delete PNAME_OF[k]; } }); } catch (e) { /* ohne Namen */ }
   // Kürzel → voller Name (für Berichte und Exporte, die andere lesen; in der App bleibt „Du“)
   try { const N = {}; users.forEach(u => { N[u.kuerzel] = String(u.name || u.kuerzel || '').trim(); }); N.Du = String(me.name || me.kuerzel || '').trim(); window.ecNames = N; } catch (e) { /* ohne Namen */ }
   // Personen: Farben und Verzeichnis aus echten Benutzern

@@ -7,6 +7,9 @@ function ecRealReset(users, me) {
     () => CR_SEED, () => CRX_SEED, () => REQ_ME, () => KT_SEED, () => OPL_SEED, () => DEC_SEED, () => HIST_SEED, () => BL_SEED, () => CHK_SEED, () => MTA_HIST, () => ABW_SEED,
     () => LBL_SEED, () => LNK_SEED, () => DEP_SEED, () => PROJ_OPEN].forEach(clr);
   const others = users.filter(u => u.id !== me.id);
+  // Beispielprojekte aus den Auswahllisten (Aufgabe anlegen, Element anlegen): nur „Ohne Projekt“ und eigene Projekte (die kommen über ecRegProject dazu)
+  try { NT_PROJ.length = 0; NT_PROJ.push('Ohne Projekt'); } catch (e) { /* ohne Liste */ }
+  try { ['sm42', 'rl2', 'pd', 'ih'].forEach(k => { if (PNAME_OF[k]) { delete PK_OF[PNAME_OF[k]]; delete PNAME_OF[k]; } }); } catch (e) { /* ohne Namen */ }
   // Kürzel → voller Name (für Berichte und Exporte, die andere lesen; in der App bleibt „Du“)
   try { const N = {}; users.forEach(u => { N[u.kuerzel] = String(u.name || u.kuerzel || '').trim(); }); N.Du = String(me.name || me.kuerzel || '').trim(); window.ecNames = N; } catch (e) { /* ohne Namen */ }
   // Personen: Farben und Verzeichnis aus echten Benutzern

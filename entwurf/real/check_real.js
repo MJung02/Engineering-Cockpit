@@ -228,6 +228,12 @@ try {
 } catch (e) { fails++; errs.add('Seitenfeld: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 go({ panel: null, screen: 'start' }, 'start2');
 ['tag', 'aufgaben'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit2/' + t));
+// Aufgabe anlegen: keine Beispielprojekte in der Projektauswahl, eigene Projekte schon (Fehlerbild: neues Konto sah „SM42 Schraubstation“ usw.)
+try {
+  c.neu(''); const w = R('neu/projektwahl'), names = ((w.nt || {}).projs || []).map(x => x.label || x.name || JSON.stringify(x)).join(' | ');
+  chk('Aufgabe anlegen: keine Beispielprojekte (' + names.slice(0, 160) + ')', !/SM42|Retrofit|Prüfstand|Instandhaltung Halle/.test(names) && /Ohne Projekt/.test(names) && (c.state.uprojs || []).every(u => names.indexOf(u.name) >= 0 || u.archived));
+  c.setState({ panel: null });
+} catch (e) { fails++; errs.add('Aufgabe anlegen: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 // Kalender: zeigt immer die aktuelle Woche (früher fest ab 26.10., endete am 6.12.) und blättert um vier Wochen
 try {
   let w = go({ screen: 'arbeit', arbTab: 'aufgaben', mview: Object.assign({}, c.state.mview, { arbeit: 'kalender' }), calOff: 0 }, 'kalender');

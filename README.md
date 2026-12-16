@@ -29,6 +29,7 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 - **Esc** schließt das oberste Fenster (Dialog, Benachrichtigungen, Assistent, Seitenfeld); in einem längeren Textfeld verlässt der erste Druck nur das Feld.
 - **Zurück/Vorwärts** zwischen Ansichten: jede Ansicht ist ein Eintrag im Browser-Verlauf, also Alt+← / Alt+→ (Mac: Cmd+[ / Cmd+]) und die Zurück-Taste der Maus (`entwurf/src/skript/01b_tastatur-esc-zurueck.js`).
 - **Kalender**: begann fest am 26.10.2026 (42 Tage, Ende 6.12.); jetzt sechs Wochen ab Montag der Vorwoche, blättern mit ‹ Heute ›.
+- **Projektauswahl beim Anlegen**: zeigte im Echtbetrieb die Beispielprojekte der Vorschau (feste Liste `NT_PROJ`, `PNAME_OF`); `ecRealReset` leert sie, eigene Projekte kommen dazu. Es waren keine fremden Daten.
 - **Datentrennung**: Eine Mitgliederliste (pmem) nimmt nur noch Konten auf, die schon Mitglied sind oder mit der speichernden Person zusammenarbeiten (gemeinsames Projekt oder Firma). Vorher wurde ein später registriertes Konto mit gleichem Kürzel wie ein Platzhalter automatisch Mitglied und sah das Projekt (`store.pmem_ohne_fremde`, Test `test_platzhalter_name_nimmt_neues_konto_nicht_auf`).
 
 ## Neu am 15.12.2026
