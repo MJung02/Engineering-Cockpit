@@ -228,6 +228,15 @@ try {
 } catch (e) { fails++; errs.add('Seitenfeld: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 go({ panel: null, screen: 'start' }, 'start2');
 ['tag', 'aufgaben'].forEach(t => go({ screen: 'arbeit', arbTab: t }, 'arbeit2/' + t));
+// Kalender: zeigt immer die aktuelle Woche (früher fest ab 26.10., endete am 6.12.) und blättert um vier Wochen
+try {
+  let w = go({ screen: 'arbeit', arbTab: 'aufgaben', mview: Object.assign({}, c.state.mview, { arbeit: 'kalender' }), calOff: 0 }, 'kalender');
+  const heute = w.mv.cal.filter(d => d.fw === 800);
+  chk('Kalender: heute sichtbar, 42 Tage, Montag vor einer Woche zuerst', w.mv.cal.length === 42 && heute.length === 1 && w.mv.cal.indexOf(heute[0]) >= 7 && w.mv.cal.indexOf(heute[0]) < 14 && w.mv.calAtToday === 'true');
+  const t0 = w.mv.calTitle; w.mv.calNext(); w = R('kalender/weiter');
+  chk('Kalender: vier Wochen weiter', w.mv.calTitle !== t0 && w.mv.calAtToday === 'false' && !w.mv.cal.some(d => d.fw === 800));
+  w.mv.calToday(); w = R('kalender/heute'); chk('Kalender: zurück zu heute', w.mv.calTitle === t0);
+} catch (e) { fails++; errs.add('Kalender: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
 console.log('Aufgaben:', window.__ec.TASKS.length, '| Projekte:', (c.state.uprojs || []).length);
 console.log(errs.size ? 'ABSTÜRZE:\n' + [...errs].join('\n') : 'keine Abstürze');
 console.log(demo.size ? 'BEISPIELDATEN SICHTBAR (' + demo.size + '):\n' + [...demo].slice(0, 400).join('\n') : 'keine Beispieldaten sichtbar');

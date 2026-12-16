@@ -9,7 +9,7 @@ import pytest
 import abo
 import db
 from config import CFG
-from conftest import neuer_nutzer
+from conftest import kennen, neuer_nutzer
 
 AUFRUFE = []
 PREISE = 'pro_monat=pri_pm, pro_jahr=pri_pj, proplus_monat=pri_ppm, proplus_jahr=pri_ppj, business_monat=pri_bm, business_jahr=pri_bj'
@@ -47,6 +47,7 @@ def aufgabe(c, pk, tid):
 
 
 def mitglieder(c, pk, *leute):
+    kennen(*leute)
     return senden(c, {'typ': 'pmem', 'id': pk, 'daten': [[x['kuerzel'], 'Owner' if i == 0 else 'Bearbeiter'] for i, x in enumerate(leute)]})
 
 

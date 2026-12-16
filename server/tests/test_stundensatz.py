@@ -2,7 +2,7 @@
 Ändern dürfen ihn wie den Projektplan Projektleitung und Bearbeiter, Leser nicht."""
 import uuid
 
-from conftest import neuer_nutzer
+from conftest import kennen, neuer_nutzer
 
 
 def sync(c, *aenderungen):
@@ -16,6 +16,7 @@ def projekt(mitglieder=()):
     pk = 'SR' + uuid.uuid4().hex[:8]
     c, u = neuer_nutzer('Leitung ' + pk)
     liste = [[u['kuerzel'], 'Owner']] + [[m['kuerzel'], r] for m, r in mitglieder]
+    kennen(u, *[m for m, _ in mitglieder])
     r = sync(c, {'typ': 'proj', 'id': pk, 'daten': {'name': 'Projekt ' + pk, 'pl': u['kuerzel']}}, {'typ': 'pmem', 'id': pk, 'daten': liste})
     assert r['abgelehnt'] == 0
     return c, u, pk

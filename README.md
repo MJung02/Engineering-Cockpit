@@ -24,6 +24,13 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 - **Schnittstellen:** dokumentierte REST-API v1 und ein **MCP-Server**, damit KI-Assistenten und andere Systeme mit den Rechten des Nutzers lesen und schreiben können.
 - **LPA-Tool:** Maßnahmen aus Layered Process Audits laufen automatisch als Aufgaben ins Cockpit. Statuswechsel und „erledigt“ werden in beiden Apps synchron gehalten und gegenvalidiert; bei Widerspruch gibt es einen Konflikt mit Klärungsaufgabe. Details in `docs/ANFORDERUNGEN.md`, REQ-INT-024 bis -032, und im Konzept `docs/LPA_ANBINDUNG.md`.
 
+## Neu am 16.12.2026
+
+- **Esc** schließt das oberste Fenster (Dialog, Benachrichtigungen, Assistent, Seitenfeld); in einem längeren Textfeld verlässt der erste Druck nur das Feld.
+- **Zurück/Vorwärts** zwischen Ansichten: jede Ansicht ist ein Eintrag im Browser-Verlauf, also Alt+← / Alt+→ (Mac: Cmd+[ / Cmd+]) und die Zurück-Taste der Maus (`entwurf/src/skript/01b_tastatur-esc-zurueck.js`).
+- **Kalender**: begann fest am 26.10.2026 (42 Tage, Ende 6.12.); jetzt sechs Wochen ab Montag der Vorwoche, blättern mit ‹ Heute ›.
+- **Datentrennung**: Eine Mitgliederliste (pmem) nimmt nur noch Konten auf, die schon Mitglied sind oder mit der speichernden Person zusammenarbeiten (gemeinsames Projekt oder Firma). Vorher wurde ein später registriertes Konto mit gleichem Kürzel wie ein Platzhalter automatisch Mitglied und sah das Projekt (`store.pmem_ohne_fremde`, Test `test_platzhalter_name_nimmt_neues_konto_nicht_auf`).
+
 ## Neu am 15.12.2026
 
 - **Preise:** Neue Kästen „Welcher Tarif passt?“ (allein Free, zu zweit Pro, 3 bis 6 Personen ohne Firmenkonto Pro Plus: 6 € für alle statt 60 € mit Business; Firmen Business) und „So zählt der Speicher“.

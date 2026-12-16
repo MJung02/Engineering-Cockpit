@@ -87,6 +87,15 @@ def neuer_nutzer(name=None, einladung=None):
     return c, r.json()['benutzer']
 
 
+def kennen(*leute):
+    """Die Personen arbeiten schon zusammen (gemeinsames Projekt, Rolle Leser): Nur dann darf eine Mitgliederliste
+    sie direkt aufnehmen; Fremde kommen nur per Einladung ins Projekt (store.pmem_ohne_fremde)."""
+    pk = 'KENNEN' + uuid.uuid4().hex[:8]
+    with db.tx() as cur:
+        for x in leute:
+            store.mitglied_dazu(cur, pk, x['id'], 'Leser')
+
+
 # Erste registrierte Person = Plattform-Admin (sofort anlegen, damit kein Test zufällig Admin wird)
 ADMIN = neuer_nutzer('Anna Admin')
 

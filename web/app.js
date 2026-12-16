@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-15 12:19 */
+/* Engineering Cockpit – App, Stand 2026-12-16 12:39 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -729,7 +729,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
     return echte ? echte.map(u => ({ k: u.ich ? 'Du' : u.kuerzel, n: u.ich ? 'mich' : (typeof ecMentionName === 'function' ? ecMentionName(u) : (u.name || u.kuerzel)) })) : Object.keys(typeof AV === 'object' ? AV : {}).map(k => ({ k, n: k === 'Du' ? 'mich' : k })); };
   const SCREENS = [['start', 'Start', 's'], ['arbeit', 'Meine Arbeit', 'a'], ['projekte', 'Projekte', 'p'], ['teams', 'Teams', 't'], ['wissen', 'Wissen', 'w'], ['berichte', 'Berichte', 'b'], ['eingang', 'Posteingang', 'i']];
   const KUERZEL = [['Strg+K', 'Befehlspalette öffnen'], ['Strg+M', 'Suche'], ['N', 'Neue Aufgabe'], ['G dann S/A/P/T/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Teams, Wissen, Berichte, Posteingang'], ['?', 'Diese Übersicht'],
-    ['E', 'Offene Aufgabe erledigt / wieder öffnen'], ['F', 'In den Fokus / aus dem Fokus'], ['1 2 3 4', 'Priorität Dringend, Hoch, Mittel, Niedrig'], ['A', 'Zuweisen an …'], ['D', 'Fällig am …'], ['T', 'Typ ändern …'], ['Esc', 'Schließen']];
+    ['E', 'Offene Aufgabe erledigt / wieder öffnen'], ['F', 'In den Fokus / aus dem Fokus'], ['1 2 3 4', 'Priorität Dringend, Hoch, Mittel, Niedrig'], ['A', 'Zuweisen an …'], ['D', 'Fällig am …'], ['T', 'Typ ändern …'], ['Esc', 'Oberstes Fenster oder Seitenfeld schließen'], ['Alt+← / Cmd+[', 'Zurück zur vorherigen Ansicht'], ['Alt+→ / Cmd+]', 'Wieder vorwärts']];
 
   // Alle Einträge für einen Suchtext
   function eintraege(q) {
@@ -857,6 +857,82 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
     if (k === 'd' || k === 'D') { e.preventDefault(); oeffnen('fällig '); return; }
     if (k === 't' || k === 'T') { e.preventDefault(); oeffnen('typ '); return; }
   });
+}
+// Esc schließt das oberste Pop-up (Dialog, Benachrichtigungen, Assistent, Seitenfeld) – überall, ohne dass jedes Fenster es selbst können muss.
+// Zurück/Vorwärts zwischen Ansichten: jede Ansicht (Bildschirm, Projekt, Reiter) wird ein Eintrag im Browser-Verlauf.
+// Damit gehen die üblichen Tasten des Browsers: Alt+← / Alt+→ (Windows, Linux), Cmd+[ / Cmd+] (Mac) und die Zurück-Taste der Maus.
+if (typeof document !== 'undefined' && !window.__ecEscZurueck) { window.__ecEscZurueck = true;
+  const sichtbar = el => !!el && el.isConnected && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  const ebene = el => { let z = 0; for (let x = el; x && x.nodeType === 1; x = x.parentElement) { const v = parseInt(getComputedStyle(x).zIndex, 10); if (!isNaN(v) && v > z) z = v; } return z; };
+  const FENSTER = '[role=dialog],[role=alertdialog],[aria-modal=true],aside.ec-aside';
+  // oberstes offenes Fenster: höchste Ebene; bei Gleichstand das innere (verschachtelt) bzw. das spätere
+  function oberstes() {
+    const L = Array.prototype.filter.call(document.querySelectorAll(FENSTER), sichtbar);
+    let best = null, bz = -1;
+    L.forEach(el => { const z = ebene(el); if (!best || z > bz || (z === bz && (best.contains(el) || (!el.contains(best) && (best.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING))))) { best = el; bz = z; } });
+    return best;
+  }
+  const txt = b => (b.getAttribute('aria-label') || b.getAttribute('title') || b.textContent || '').trim();
+  function schliessKnopf(el) {
+    const B = Array.prototype.filter.call(el.querySelectorAll('button,[role=button]'), b => sichtbar(b) && !b.disabled && b.closest(FENSTER) === el);
+    return B.find(b => /schließen|schliessen|close/i.test(b.getAttribute('aria-label') || b.getAttribute('title') || ''))
+      || B.find(b => /^[✕×✖]$/.test((b.textContent || '').trim()))
+      || B.find(b => /^(abbrechen|schließen|nein|später|nicht jetzt)$/i.test(txt(b)));
+  }
+  // Fenster mit Abdunklung schließen per Klick auf die Abdunklung (so wie mit der Maus)
+  function abdunklung(el) {
+    if (getComputedStyle(el).position === 'fixed' && el.getBoundingClientRect().width >= window.innerWidth - 2) return el;
+    const vor = el.previousElementSibling;
+    return vor && vor.getAttribute('aria-hidden') === 'true' && getComputedStyle(vor).position === 'fixed' ? vor : null;
+  }
+  function esc(e) {
+    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target;
+    if (t && t.__h && t.__h.keydown) return;                       // Feld mit eigenem Esc (Kanban, Retro, Chat …)
+    if (t && t.tagName && (t.tagName === 'TEXTAREA' || t.isContentEditable) && !t.closest('[aria-modal=true]')) { e.preventDefault(); t.blur(); return; }  // erst längeren Text verlassen
+    const el = oberstes(); if (!el) return;
+    const k = schliessKnopf(el);
+    if (k) { e.preventDefault(); k.click(); return; }
+    const ab = abdunklung(el);
+    if (ab) { e.preventDefault(); ab.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); return; }
+    const a = window.dcApp;
+    if (a && el.matches('aside.ec-aside') && a.state.panel) { e.preventDefault(); a.setState({ panel: null }); }
+  }
+  document.addEventListener('keydown', esc);
+
+  // ---------- Verlauf der Ansichten ----------
+  const NAV = ['screen', 'proj', 'ptab', 'upSel', 'upTab', 'team', 'rview'];
+  const bild = s => { const o = {}; NAV.forEach(k => { if (k in s) o[k] = s[k]; }); return o; };
+  const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const H = { liste: [], pos: -1, scharf: false, zurueck: false };
+  // erst nach der ersten echten Eingabe in der App mitschreiben (nicht das Einrichten beim Start)
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (window.dcApp) H.scharf = true; }, true));
+  const merken = (s, neu) => {
+    try {
+      if (!H.liste.length) { H.liste = [s]; H.pos = 0; history.replaceState(Object.assign({}, history.state, { ecNav: 0 }), ''); }
+      H.liste = H.liste.slice(0, H.pos + 1).concat([neu]).slice(-60); H.pos = H.liste.length - 1;
+      history.pushState({ ecNav: H.pos }, '');
+    } catch (er) { /* ohne Verlauf (z. B. in einer eingebetteten Vorschau) */ }
+  };
+  if (window.DCLogic && !window.DCLogic.prototype.__ecNav) {
+    const orig = window.DCLogic.prototype.setState;
+    window.DCLogic.prototype.setState = function (o) {
+      if (this !== window.dcApp || !H.scharf || H.zurueck) return orig.call(this, o);
+      if (typeof o === 'function') o = o(this.state);
+      if (!o || !NAV.some(k => k in o)) return orig.call(this, o);
+      const vor = bild(this.state), r = orig.call(this, o), nach = bild(this.state);
+      if (!gleich(vor, nach)) merken(vor, nach);
+      return r;
+    };
+    window.DCLogic.prototype.__ecNav = true;
+  }
+  window.addEventListener('popstate', e => {
+    const a = window.dcApp; if (!a || !H.liste.length) return;
+    const i = e.state && typeof e.state.ecNav === 'number' ? e.state.ecNav : 0, s = H.liste[i]; if (!s) return;
+    H.pos = i; H.zurueck = true;
+    try { a.setState(Object.assign({}, s, { panel: null, navOpen: false })); } finally { H.zurueck = false; }
+  });
+  window.ecNavVerlauf = H;  // für Tests
 }
 // Kontextmenü (Rechtsklick, langer Druck, Umschalt+F10), Verbinderpunkt im Gantt, Aufgaben duplizieren/kopieren/zurückstellen
 // Ein Menü für alles: ecMenu.open(items, { x, y }). Eintrag: { l, i, run, sub, off, danger, sep, head, kbd }.
@@ -4286,9 +4362,12 @@ class Component extends DCLogic {
         this.setState({ fbMsg: 'Danke! Dein Mailprogramm öffnet einen Entwurf. Empfänger eintragen (Projektleitung des Entwurfs), Bildschirmfoto einfügen, senden.', fbN: (s.fbN || 0) + 1 }); },
       copy: () => { if (!fbOk()) return this.setState({ fbMsg: 'Bitte kurz beschreiben, was du gemacht hast oder was passiert ist.' }); let fin = false; const done = ok2 => { if (fin) return; fin = true; this.setState({ fbMsg: ok2 ? 'Danke! Text kopiert. In Teams oder eine Mail einfügen, gern mit Bildschirmfoto.' : 'Kopieren hat der Browser nicht bestätigt. Falls nichts in der Zwischenablage ist: Text unter „Vorschau des Textes“ markieren und kopieren.', fbN: (this.state.fbN || 0) + 1 }); }; setTimeout(() => done(false), 1500);
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
-    const WN_VER = '2026-12-15', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
+    const WN_VER = '2026-12-16', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['15.12.', 'Spirale: Ziele und Risiken im Seitenfeld', 'Öffnest du eine Runde oder einen Schritt der Spirale, heißt das Seitenfeld jetzt „Runde“ bzw. „Schritt“ statt Meilenstein. Im Reiter „Ziele und Risiken“ trägst du Ziele ein, bewertest Risiken mit Niedrig, Mittel oder Hoch und hältst Notizen zur Runde fest. Der Reiter „Aufgaben“ zeigt alle Aufgaben der Runde, auch die in ihren Schritten; Vorlagen legen ihre Aufgaben gleich in die passende Runde.', null],
+    const WN = [['16.12.', 'Esc schließt Fenster, Zurück mit Tastenkürzel', 'Esc schließt das oberste Fenster: Dialoge, Benachrichtigungen, den Assistenten und das Seitenfeld. Mit Alt+← (Mac: Cmd+[) gehst du zur vorherigen Ansicht zurück, mit Alt+→ (Cmd+]) wieder vor; die Zurück-Taste der Maus geht auch. Alle Kürzel zeigt „?“.', null],
+      ['16.12.', 'Kalender zeigt immer die aktuelle Zeit', 'Der Kalender begann fest am 26. Oktober und endete am 6. Dezember, spätere Tage fehlten. Jetzt zeigt er sechs Wochen ab dem Montag der Vorwoche; mit ‹ und › blätterst du um vier Wochen, „Heute“ springt zurück.', null],
+      ['16.12.', 'Neue Personen nur per Einladung', 'Stand in einem Projekt ein Platzhalter-Name und meldete sich später jemand mit genau diesem Namen an, wurde die Person automatisch Mitglied und sah das Projekt. Jetzt kommt niemand mehr über den Namen ins Projekt: Wer noch nicht mit dir zusammenarbeitet, braucht eine Einladung.', null],
+      ['15.12.', 'Spirale: Ziele und Risiken im Seitenfeld', 'Öffnest du eine Runde oder einen Schritt der Spirale, heißt das Seitenfeld jetzt „Runde“ bzw. „Schritt“ statt Meilenstein. Im Reiter „Ziele und Risiken“ trägst du Ziele ein, bewertest Risiken mit Niedrig, Mittel oder Hoch und hältst Notizen zur Runde fest. Der Reiter „Aufgaben“ zeigt alle Aufgaben der Runde, auch die in ihren Schritten; Vorlagen legen ihre Aufgaben gleich in die passende Runde.', null],
       ['15.12.', 'Scrum-Ablauf immer als Grafik', 'Die Übersicht „↻ Scrum-Ablauf“ mit Product Backlog, Sprint, Review und Retrospektive erscheint jetzt auch, wenn gerade kein Sprint läuft. Darüber steht, wann der nächste Sprint startet.', null],
       ['15.12.', 'Auslastung richtig gerechnet', 'Meine Auslastung und die Teams zählen offene Aufgaben nach ihrem Arbeitstag („Geplant am“), Aufgaben ohne Schätzung mit 1 h und Liegengebliebenes in der laufenden Woche. Vorher standen Aufgaben ohne Schätzung mit 0 % da.', null],
       ['15.12.', 'Profilbild für alle sichtbar', 'Lädst du unter Profil ein Foto hoch, sehen es alle, mit denen du in Projekten oder deiner Firma zusammenarbeitest, statt deines Kürzels: in Listen, auf dem Board, im Team und im Seitenfeld.', null],
@@ -4589,7 +4668,9 @@ class Component extends DCLogic {
     const calPeople = [{ label: 'Alle', ini: '∗', av: t.strong, title: 'Alle Beteiligten', pressed: !calSel ? 'true' : 'false', ring: !calSel ? accent : t.border, bg: !calSel ? t.soft : t.surface, go: () => { const o = Object.assign({}, s.calP); o[mvCtx] = null; this.setState({ calP: o }); } }]
       .concat(calOwners.map(p => ({ label: nm(p), ini: ecIni(p), av: ecAv(p, accent), title: ctxTasks.filter(x => ownerOf(x) === p).length + ' Aufgaben', pressed: calSel === p ? 'true' : 'false', ring: calSel === p ? accent : t.border, bg: calSel === p ? t.soft : t.surface,
         go: () => { const o = Object.assign({}, s.calP); o[mvCtx] = calSel === p ? null : p; this.setState({ calP: o }); } })));
-    const C0 = D('2026-10-26'), CAL_CAP = 6, calArb = mvCtx === 'arbeit';
+    const calOff = s.calOff || 0, calMo = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - ((TODAY.getDay() + 6) % 7) - 7 + calOff * 28);
+    // sechs Wochen ab Montag der Vorwoche (eine Woche Rückblick, fünf voraus); ‹ › blättern um je vier Wochen
+    const C0 = calMo, CAL_CAP = 6, calArb = mvCtx === 'arbeit';
     const calMoveTo = (id, iso) => { if (!/^calt:/.test(String(id))) return; const tid = String(id).slice(5), x = TASK[tid]; if (!x) return; if (calArb && this.dueRule(x, null).proj) return this.setPlan(tid, iso); this.changeDue(tid, iso); };
     const calBalance = () => { const mine = ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x)), est3 = x => EST[x.id] || x.est || 1, plan = Object.assign({}, this.state.planOv), load = {}, pr = { Niedrig: 0, Mittel: 1, Hoch: 2 };
       const pOf = x => plan[x.id] || x.due; mine.forEach(x => { load[pOf(x)] = (load[pOf(x)] || 0) + est3(x); });
@@ -4612,8 +4693,13 @@ class Component extends DCLogic {
       return { over: this.dragOver(dayK), drop: this.dropOn(dayK, id => calMoveTo(id, iso)), ol: s.dragOver === dayK ? '2px dashed ' + accent : 'none', canPick: !!s.calMove && !!s.calPick, pick: () => { const id = this.state.calPick; this.setState({ calPick: null }); calMoveTo('calt:' + id, iso); },
         load: hrs ? (Math.round(hrs * 10) / 10).toLocaleString('de-DE') + ' h' : '', loadC: hrs > CAL_CAP ? '#C50F1F' : t.muted, loadTitle: hrs > CAL_CAP ? 'Mehr als ' + CAL_CAP + ' h eingeplant: verteilen' : 'Eingeplante Stunden',
         label: fmt(d), adding: ad, add: () => this.setState({ qa: qk, qaText: '' }), save: qaSave(qk, { proj: qaProj(null), due: iso, owner: calSel || 'Du' }), num: d.getDate() === 1 ? d.getDate() + '. ' + ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][d.getMonth()] : String(d.getDate()), items,
-        bg: isToday ? t.soft : (wk ? t.surface2 : t.surface), bd: isToday ? '2px solid ' + accent : '1px solid ' + t.border, fw: isToday ? 800 : 600, numColor: isToday ? accentText : (d.getMonth() === 10 ? t.text : t.muted) };
+        bg: isToday ? t.soft : (wk ? t.surface2 : t.surface), bd: isToday ? '2px solid ' + accent : '1px solid ' + t.border, fw: isToday ? 800 : 600, numColor: isToday ? accentText : (d < TODAY ? t.muted : t.text) };
     });
+    const CAL_MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const calEnd = new Date(C0.getFullYear(), C0.getMonth(), C0.getDate() + 41);
+    const calTitle = C0.getDate() + '. ' + CAL_MON[C0.getMonth()] + (C0.getFullYear() !== calEnd.getFullYear() ? ' ' + C0.getFullYear() : '') + ' bis ' + calEnd.getDate() + '. ' + CAL_MON[calEnd.getMonth()] + ' ' + calEnd.getFullYear();
+    const calNav = { calTitle, calAtToday: calOff === 0 ? 'true' : 'false', calPrev: () => this.setState({ calOff: calOff - 1 }), calNext: () => this.setState({ calOff: calOff + 1 }), calToday: () => this.setState({ calOff: 0 }) };
+
 
     // Personen (Auslastung je Woche, Aufgaben per Ziehen neu zuweisen)
     const WEEKS = [[((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46'), '2026-11-09'], ['KW 47', '2026-11-16'], ['KW 48', '2026-11-23'], ['KW 49', '2026-11-30'], ['KW 50', '2026-12-07'], ['KW 51', '2026-12-14']];
@@ -4897,7 +4983,7 @@ class Component extends DCLogic {
       col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has, listEmptyTxt: (Object.keys(mvf_MF0).some(k => !!mvf_mf[k]) || (!mvProj && s.filter && s.filter !== 'alle')) ? 'Keine Aufgaben zu diesem Filter.' : 'Noch keine Aufgaben hier.',
       cols: mvCols, lanes: mvLanes, laneBtns: laneBtnsMv, laneHint: laneMode === 'person' ? 'Auf eine andere Person ziehen weist die Aufgabe neu zu.' : '',
       boardGrid: 'repeat(' + mvCols.length + ', minmax(230px, 1fr))', boardMinW: (mvCols.length * 245) + 'px',
-      cal: mvCal, calPeople, pe, psp,
+      cal: mvCal, calPeople, pe, psp, ...calNav,
       calHint: calArb ? 'Ziehen plant deinen Arbeitstag um („Geplant am“); die Fälligkeit im Projekt bleibt. Eigene To-dos verschiebst du direkt. Oben rechts im Tag: deine Stunden (Ziel höchstens ' + CAL_CAP + ' h).' : (calPl === 'Du' ? 'Ziehen ändert die Fälligkeit. Du leitest das Projekt; andere dürfen bis ' + calTol + ' Tage ohne deine Freigabe verschieben.' : 'Ziehen ändert die Fälligkeit: früher immer, bis ' + calTol + ' Tage später ohne Freigabe, mehr mit Freigabe von ' + calPl + '.'),
       calIsArb: calArb, calBalance, calMoveOn: s.calMove ? 'true' : 'false', calMoveLabel: s.calMove ? '✓ Tippen zum Verschieben (an)' : '⇄ Tippen zum Verschieben', calMoveToggle: () => this.setState({ calMove: !s.calMove, calPick: null, calMsg: !s.calMove ? 'Erst eine Aufgabe antippen, dann beim Zieltag „⇣ hierher“. Am PC geht auch Ziehen.' : '' }),
       calHasMsg: !!s.calMsg, calMsg: s.calMsg || '', calCanTol: !calArb && !!mvPk && calPl === 'Du',

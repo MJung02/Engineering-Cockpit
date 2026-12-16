@@ -61,7 +61,7 @@ NUR_ANZEIGE = set("""
     acs pAdd pMehr pNewAk pNewTk ktoPw ktoLinks prfSkNew artSt
     aAnswered aForm aMsg aSent aStep aTeams aThemeSel absFrom absKind absLast absMsg absTo accept adMsg adview akAmt akBeleg akD akH akKind akMsg
     akSup akSupQ akTyp akView akWho akv akvDraft akvEd akvMsg  akvView ampel anfOpen arbCfg arbTab asRole audF blMsg blOn blane boardMsg
-    relMsg relNeu relOpen briefEdit briefF briefMsg cal calMove calMsg calPick cfm chat chatIn chatMode chatOpen chkNew ckPlanOpen cmpErr cmpOpen crMsg crNew dOptOpen
+    relMsg relNeu relOpen briefEdit briefF briefMsg cal calMove calMsg calOff calPick cfm chat chatIn chatMode chatOpen chkNew ckPlanOpen cmpErr cmpOpen crMsg crNew dOptOpen
     dashMsg dayMsg daySel daySel2 delAsk depOpen descEdit drIdx drMsg drSlot drState drVar dragOver dueWhy dyKi editDash erF erMsg erOpenP erTileEdit
     erVia exAll exQ expOpen expanded fSort fbBusy fbF fbMine fbMineLoading fbMsg fbN fbOpen fbSim fbTab filter goal goal5 highlight iblOpen igMsg impDone impLast impMap impMsg impOff impProj
     impRaw inFilter inMsg inOpen inSel inTab invBusy invEm invNote invOpt invRes invSrv invSrvAll invF invLink invMsg invOpen invites kb kbAdd kbCols kbMsg kbOk   kmIdx kmMsg kmState ko koEf

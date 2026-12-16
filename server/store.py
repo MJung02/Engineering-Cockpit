@@ -114,6 +114,25 @@ def _pmem_ergaenzen(cur, projekt, uid, rolle):
     cur.execute("INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES ('pmem', ?, ?, 'aendern', ?, ?)", projekt, ver, uid, txt)
 
 
+FREMD_HINWEIS = 'Neue Personen kommen nur über eine Einladung ins Projekt. Wer noch nicht mit dir zusammenarbeitet, wurde nicht aufgenommen: lade die Person über „Einladen“ ein.'
+
+
+def pmem_ohne_fremde(cur, user, projekt, daten):
+    """Mitgliederliste vor dem Speichern: Ein echtes Konto, das weder schon Mitglied ist noch mit der speichernden Person
+    zusammenarbeitet (gemeinsames Projekt oder gleiche Firma), wird aus der Liste genommen. Wer neu ist, kommt nur per
+    Einladung ins Projekt. Sonst würde ein Platzhalter-Name („M. Müller“) einen Fremden aufnehmen, der sich später mit
+    genau diesem Namen registriert, und der sähe das ganze Projekt."""
+    if not isinstance(daten, list):
+        return daten
+    cur.execute('SELECT id, kuerzel FROM benutzer')
+    by_k = {k: i for i, k in cur.fetchall()}
+    ok = mitglieder(cur, projekt) | kreis(cur, user['id'])
+    raus = [m for m in daten if isinstance(m, list) and m and isinstance(m[0], str) and m[0] in by_k and by_k[m[0]] not in ok]
+    if raus:
+        _warn('Mitgliederliste %s: fremde Konten nicht aufgenommen (nur per Einladung): %s' % (projekt, ', '.join(m[0] for m in raus)[:200]))
+    return [m for m in daten if m not in raus]
+
+
 def _pmem_abgleichen(cur, projekt, daten, user):
     """Mitgliederliste aus der App (Kürzel) -> Tabelle. Kürzel sind eindeutig (siehe auth.create_user)."""
     if not isinstance(daten, list):
@@ -527,6 +546,7 @@ _FEHLT = object()
 def push(user, changes):
     """changes: [{typ, id, daten (None = gelöscht), projekt?, privat?, an?}] -> {version, n, abgelehnt}"""
     n, abgelehnt, last, zusammen = 0, 0, None, 0
+    hinweise, pmem_korrigiert = [], []  # Mitgliederliste vom Server gekürzt: Hinweis und gültiger Stand zurück
     gruende, zurueck = [], []  # abgelehnte Änderungen: Grund für die Anzeige, gültiger Stand für den Browser
 
     def ablehnen(grund, typ, oid, alt_daten=None, alt_version=None):
@@ -607,6 +627,12 @@ def push(user, changes):
                     continue
                 # Letzte Projektleitung schützen: prüfen, bevor die Mitgliederliste gespeichert wird (Objekt und Tabelle bleiben stimmig)
                 if typ == 'pmem' and not gel:
+                    vorher_n = len(daten) if isinstance(daten, list) else 0
+                    daten = pmem_ohne_fremde(cur, user, oid, daten)
+                    if isinstance(daten, list) and len(daten) < vorher_n:
+                        pmem_korrigiert.append(oid)
+                        if FREMD_HINWEIS not in hinweise:
+                            hinweise.append(FREMD_HINWEIS)
                     grund = leitung_grund(cur, oid, daten)
                     if grund:
                         ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
@@ -651,6 +677,8 @@ def push(user, changes):
                         projekt_firma_setzen(cur, oid, user.get('firma_id'))
                 if typ == 'pmem' and not gel:
                     _pmem_abgleichen(cur, oid, daten, user); meine = projekte_von(cur, user['id'])
+                    if oid in pmem_korrigiert:
+                        zurueck.append({'typ': typ, 'id': oid, 'daten': daten, 'version': ver})
                 n += 1
                 last = ver
     if neu_msg:
@@ -660,7 +688,7 @@ def push(user, changes):
         webhooks.ausloesen(hk.ev)
     except Exception as e:  # Webhooks dürfen das Speichern nie stören
         _warn('Webhooks nicht ausgelöst:', str(e)[:200])
-    return {'version': last, 'n': n, 'abgelehnt': abgelehnt, 'zusammengefuehrt': zusammen, 'gruende': gruende[:5], 'zurueck': zurueck[:200]}
+    return {'version': last, 'n': n, 'abgelehnt': abgelehnt, 'zusammengefuehrt': zusammen, 'gruende': gruende[:5], 'zurueck': zurueck[:200], 'hinweise': hinweise[:5]}
 
 
 # ---------- Lesen ----------

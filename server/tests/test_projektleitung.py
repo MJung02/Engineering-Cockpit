@@ -14,7 +14,7 @@ import db
 import firmen
 import main
 import store
-from conftest import ADMIN, neuer_nutzer
+from conftest import ADMIN, kennen, neuer_nutzer
 
 MELDUNG = 'Ein Projekt braucht immer eine Projektleitung. Übergib die Rolle zuerst an jemand anderen.'
 
@@ -33,6 +33,7 @@ def neues_projekt(mitglieder=(), firma_von=None):
     if firma_von:
         firmen.zuordnen(u['id'], firma_von, 'admin')
     liste = [[u['kuerzel'], 'Owner']] + [[m['kuerzel'], r] for m, r in mitglieder]
+    kennen(u, *[m for m, _ in mitglieder])
     r = sync(c, {'typ': 'proj', 'id': pk, 'daten': {'name': 'Projekt ' + pk, 'pl': u['kuerzel']}}, {'typ': 'pmem', 'id': pk, 'daten': liste})
     assert r['abgelehnt'] == 0
     return c, u, pk
@@ -258,6 +259,7 @@ def test_firmenprojekt_wird_erkannt():
 def test_firma_nachfolge_nur_firmenmitglieder_nicht_externe():
     f, c, u = firma_mit_admin()
     ext_c, extern = neuer_nutzer('Extern Bearbeiter')
+    kennen(u, extern)
     kol_c, kollege = firmen_mitglied(f, name='Kollege Leser')
     _, adm2 = firmen_mitglied(f, 'admin', 'Zweiter Admin')
     pk = 'PL' + uuid.uuid4().hex[:8]
@@ -279,6 +281,7 @@ def test_firma_ohne_firmenmitglied_im_projekt_wird_dienstaeltester_firmen_admin_
     _, aelterer = firmen_mitglied(f, 'admin', 'Aeltester Admin')
     _, juenger = firmen_mitglied(f, 'admin', 'Juengster Admin')
     ext_c, extern = neuer_nutzer('Extern Bearbeiter')
+    kennen(u, extern)
     with db.tx() as cur:  # Dienstalter: früher angelegtes Konto zuerst
         cur.execute("UPDATE benutzer SET erstellt = jetzt_utc() - INTERVAL '400 days' WHERE id = ?", aelterer['id'])
         cur.execute("UPDATE benutzer SET erstellt = jetzt_utc() - INTERVAL '10 days' WHERE id = ?", juenger['id'])
@@ -299,6 +302,7 @@ def test_firma_verlassen_letzte_leitung_wird_bearbeiter_und_firmen_nachfolge():
     lc, leiter = firmen_mitglied(f, name='Leiter')
     kc, kollege = firmen_mitglied(f, name='Kollege')
     ext_c, extern = neuer_nutzer('Extern')
+    kennen(leiter, extern)
     pk = 'PL' + uuid.uuid4().hex[:8]
     sync(lc, {'typ': 'proj', 'id': pk, 'daten': {'name': 'Firmenprojekt Leiter'}},
          {'typ': 'pmem', 'id': pk, 'daten': [[leiter['kuerzel'], 'Owner'], [kollege['kuerzel'], 'Leser'], [extern['kuerzel'], 'Bearbeiter']]})
@@ -310,6 +314,7 @@ def test_firma_verlassen_letzte_leitung_wird_bearbeiter_und_firmen_nachfolge():
     # ohne anderes Firmenmitglied im Projekt: Firmen-Admin
     pk2 = 'PL' + uuid.uuid4().hex[:8]
     lc2, leiter2 = firmen_mitglied(f, name='Leiter Zwei')
+    kennen(leiter2, extern)
     sync(lc2, {'typ': 'proj', 'id': pk2, 'daten': {'name': 'Zweites'}}, {'typ': 'pmem', 'id': pk2, 'daten': [[leiter2['kuerzel'], 'Owner'], [extern['kuerzel'], 'Bearbeiter']]})
     assert ac.post('/api/v1/firma/mitglieder/' + leiter2['id'], json={'entfernen': True}).status_code == 200
     rr = rollen(pk2)
@@ -407,3 +412,26 @@ def test_abmelden_nach_passwort_anmeldung_ohne_hinweis():
     r = TestClient(main.app)
     assert r.post('/api/v1/auth/anmelden', json={'email': u['email'], 'passwort': 'Geheim123!x'}).status_code == 200
     assert r.post('/api/v1/auth/abmelden').json() == {'ok': True}
+
+
+# ---------- Fremde kommen nur per Einladung ins Projekt ----------
+
+def test_platzhalter_name_nimmt_neues_konto_nicht_auf():
+    """Fehlerbild: Ein neues Konto sah alte Testprojekte, weil dort ein Platzhalter mit seinem Namen (Kürzel) stand."""
+    nachname = 'Fremd' + uuid.uuid4().hex[:6]
+    c, u, pk = neues_projekt()
+    liste = [[u['kuerzel'], 'Owner'], ['M. ' + nachname, 'Bearbeiter']]   # Platzhalter, noch ohne Konto
+    assert sync(c, {'typ': 'pmem', 'id': pk, 'daten': liste})['abgelehnt'] == 0
+    f_c, fremd = neuer_nutzer('Max ' + nachname)                          # registriert sich später, gleiches Kürzel
+    assert fremd['kuerzel'] == 'M. ' + nachname
+    r = sync(c, {'typ': 'pmem', 'id': pk, 'daten': liste})                 # Projektleitung speichert erneut
+    assert r['abgelehnt'] == 0 and r['hinweise'] and 'Einladung' in r['hinweise'][0], r
+    assert r['zurueck'][0]['daten'] == [[u['kuerzel'], 'Owner']]
+    assert rollen(pk) == {u['id']: 'Owner'}
+    assert fremd['kuerzel'] not in {m[0] for m in pmem(pk)}
+    sichtbar = f_c.get('/api/v1/sync?seit=0').json()['objekte']
+    assert not [o for o in sichtbar if o.get('id') == pk], 'Fremder sieht das Projekt'
+    # wer schon mit der Projektleitung zusammenarbeitet, darf direkt aufgenommen werden
+    kennen(u, fremd)
+    r = sync(c, {'typ': 'pmem', 'id': pk, 'daten': liste})
+    assert r['abgelehnt'] == 0 and not r['hinweise'] and rollen(pk) == {u['id']: 'Owner', fremd['id']: 'Bearbeiter'}

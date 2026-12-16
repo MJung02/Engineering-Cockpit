@@ -156,7 +156,8 @@
     return req('POST', 'sync', { aenderungen: changes.map(function (c) { return c.e; }) })
       .then(function (r) { changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; });
         if (r && r.zurueck && r.zurueck.length) zurueckholen(r.zurueck);
-        if (r && r.abgelehnt) { lastErr = (r.gruende && r.gruende.length) ? r.gruende.join(' · ') : r.abgelehnt + (r.abgelehnt === 1 ? ' Änderung' : ' Änderungen') + ' ohne Berechtigung'; setStatus(false); if (app && r.gruende && r.gruende.length) app.setState({ pMsg: r.gruende[0], calMsg: r.gruende[0], boardMsg: r.gruende[0] }); } else setStatus(true); })
+        if (r && r.abgelehnt) { lastErr = (r.gruende && r.gruende.length) ? r.gruende.join(' · ') : r.abgelehnt + (r.abgelehnt === 1 ? ' Änderung' : ' Änderungen') + ' ohne Berechtigung'; setStatus(false); if (app && r.gruende && r.gruende.length) app.setState({ pMsg: r.gruende[0], calMsg: r.gruende[0], boardMsg: r.gruende[0] }); } else setStatus(true);
+        if (app && r && !r.abgelehnt && r.hinweise && r.hinweise.length) app.setState({ pMsg: r.hinweise[0], mbrMsg: r.hinweise[0] }); })
       .catch(onErr).then(function () { busy = false; });
   }
 

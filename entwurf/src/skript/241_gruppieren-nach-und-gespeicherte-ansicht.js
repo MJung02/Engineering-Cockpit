@@ -60,7 +60,7 @@
       col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has, listEmptyTxt: (Object.keys(mvf_MF0).some(k => !!mvf_mf[k]) || (!mvProj && s.filter && s.filter !== 'alle')) ? 'Keine Aufgaben zu diesem Filter.' : 'Noch keine Aufgaben hier.',
       cols: mvCols, lanes: mvLanes, laneBtns: laneBtnsMv, laneHint: laneMode === 'person' ? 'Auf eine andere Person ziehen weist die Aufgabe neu zu.' : '',
       boardGrid: 'repeat(' + mvCols.length + ', minmax(230px, 1fr))', boardMinW: (mvCols.length * 245) + 'px',
-      cal: mvCal, calPeople, pe, psp,
+      cal: mvCal, calPeople, pe, psp, ...calNav,
       calHint: calArb ? 'Ziehen plant deinen Arbeitstag um („Geplant am“); die Fälligkeit im Projekt bleibt. Eigene To-dos verschiebst du direkt. Oben rechts im Tag: deine Stunden (Ziel höchstens ' + CAL_CAP + ' h).' : (calPl === 'Du' ? 'Ziehen ändert die Fälligkeit. Du leitest das Projekt; andere dürfen bis ' + calTol + ' Tage ohne deine Freigabe verschieben.' : 'Ziehen ändert die Fälligkeit: früher immer, bis ' + calTol + ' Tage später ohne Freigabe, mehr mit Freigabe von ' + calPl + '.'),
       calIsArb: calArb, calBalance, calMoveOn: s.calMove ? 'true' : 'false', calMoveLabel: s.calMove ? '✓ Tippen zum Verschieben (an)' : '⇄ Tippen zum Verschieben', calMoveToggle: () => this.setState({ calMove: !s.calMove, calPick: null, calMsg: !s.calMove ? 'Erst eine Aufgabe antippen, dann beim Zieltag „⇣ hierher“. Am PC geht auch Ziehen.' : '' }),
       calHasMsg: !!s.calMsg, calMsg: s.calMsg || '', calCanTol: !calArb && !!mvPk && calPl === 'Du',

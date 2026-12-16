@@ -13,7 +13,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
     return echte ? echte.map(u => ({ k: u.ich ? 'Du' : u.kuerzel, n: u.ich ? 'mich' : (typeof ecMentionName === 'function' ? ecMentionName(u) : (u.name || u.kuerzel)) })) : Object.keys(typeof AV === 'object' ? AV : {}).map(k => ({ k, n: k === 'Du' ? 'mich' : k })); };
   const SCREENS = [['start', 'Start', 's'], ['arbeit', 'Meine Arbeit', 'a'], ['projekte', 'Projekte', 'p'], ['teams', 'Teams', 't'], ['wissen', 'Wissen', 'w'], ['berichte', 'Berichte', 'b'], ['eingang', 'Posteingang', 'i']];
   const KUERZEL = [['Strg+K', 'Befehlspalette öffnen'], ['Strg+M', 'Suche'], ['N', 'Neue Aufgabe'], ['G dann S/A/P/T/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Teams, Wissen, Berichte, Posteingang'], ['?', 'Diese Übersicht'],
-    ['E', 'Offene Aufgabe erledigt / wieder öffnen'], ['F', 'In den Fokus / aus dem Fokus'], ['1 2 3 4', 'Priorität Dringend, Hoch, Mittel, Niedrig'], ['A', 'Zuweisen an …'], ['D', 'Fällig am …'], ['T', 'Typ ändern …'], ['Esc', 'Schließen']];
+    ['E', 'Offene Aufgabe erledigt / wieder öffnen'], ['F', 'In den Fokus / aus dem Fokus'], ['1 2 3 4', 'Priorität Dringend, Hoch, Mittel, Niedrig'], ['A', 'Zuweisen an …'], ['D', 'Fällig am …'], ['T', 'Typ ändern …'], ['Esc', 'Oberstes Fenster oder Seitenfeld schließen'], ['Alt+← / Cmd+[', 'Zurück zur vorherigen Ansicht'], ['Alt+→ / Cmd+]', 'Wieder vorwärts']];
 
   // Alle Einträge für einen Suchtext
   function eintraege(q) {

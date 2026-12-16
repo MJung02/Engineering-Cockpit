@@ -5,7 +5,9 @@
     const calPeople = [{ label: 'Alle', ini: '∗', av: t.strong, title: 'Alle Beteiligten', pressed: !calSel ? 'true' : 'false', ring: !calSel ? accent : t.border, bg: !calSel ? t.soft : t.surface, go: () => { const o = Object.assign({}, s.calP); o[mvCtx] = null; this.setState({ calP: o }); } }]
       .concat(calOwners.map(p => ({ label: nm(p), ini: ecIni(p), av: ecAv(p, accent), title: ctxTasks.filter(x => ownerOf(x) === p).length + ' Aufgaben', pressed: calSel === p ? 'true' : 'false', ring: calSel === p ? accent : t.border, bg: calSel === p ? t.soft : t.surface,
         go: () => { const o = Object.assign({}, s.calP); o[mvCtx] = calSel === p ? null : p; this.setState({ calP: o }); } })));
-    const C0 = D('2026-10-26'), CAL_CAP = 6, calArb = mvCtx === 'arbeit';
+    const calOff = s.calOff || 0, calMo = new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() - ((TODAY.getDay() + 6) % 7) - 7 + calOff * 28);
+    // sechs Wochen ab Montag der Vorwoche (eine Woche Rückblick, fünf voraus); ‹ › blättern um je vier Wochen
+    const C0 = calMo, CAL_CAP = 6, calArb = mvCtx === 'arbeit';
     const calMoveTo = (id, iso) => { if (!/^calt:/.test(String(id))) return; const tid = String(id).slice(5), x = TASK[tid]; if (!x) return; if (calArb && this.dueRule(x, null).proj) return this.setPlan(tid, iso); this.changeDue(tid, iso); };
     const calBalance = () => { const mine = ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x)), est3 = x => EST[x.id] || x.est || 1, plan = Object.assign({}, this.state.planOv), load = {}, pr = { Niedrig: 0, Mittel: 1, Hoch: 2 };
       const pOf = x => plan[x.id] || x.due; mine.forEach(x => { load[pOf(x)] = (load[pOf(x)] || 0) + est3(x); });
@@ -28,5 +30,10 @@
       return { over: this.dragOver(dayK), drop: this.dropOn(dayK, id => calMoveTo(id, iso)), ol: s.dragOver === dayK ? '2px dashed ' + accent : 'none', canPick: !!s.calMove && !!s.calPick, pick: () => { const id = this.state.calPick; this.setState({ calPick: null }); calMoveTo('calt:' + id, iso); },
         load: hrs ? (Math.round(hrs * 10) / 10).toLocaleString('de-DE') + ' h' : '', loadC: hrs > CAL_CAP ? '#C50F1F' : t.muted, loadTitle: hrs > CAL_CAP ? 'Mehr als ' + CAL_CAP + ' h eingeplant: verteilen' : 'Eingeplante Stunden',
         label: fmt(d), adding: ad, add: () => this.setState({ qa: qk, qaText: '' }), save: qaSave(qk, { proj: qaProj(null), due: iso, owner: calSel || 'Du' }), num: d.getDate() === 1 ? d.getDate() + '. ' + ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][d.getMonth()] : String(d.getDate()), items,
-        bg: isToday ? t.soft : (wk ? t.surface2 : t.surface), bd: isToday ? '2px solid ' + accent : '1px solid ' + t.border, fw: isToday ? 800 : 600, numColor: isToday ? accentText : (d.getMonth() === 10 ? t.text : t.muted) };
+        bg: isToday ? t.soft : (wk ? t.surface2 : t.surface), bd: isToday ? '2px solid ' + accent : '1px solid ' + t.border, fw: isToday ? 800 : 600, numColor: isToday ? accentText : (d < TODAY ? t.muted : t.text) };
     });
+    const CAL_MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const calEnd = new Date(C0.getFullYear(), C0.getMonth(), C0.getDate() + 41);
+    const calTitle = C0.getDate() + '. ' + CAL_MON[C0.getMonth()] + (C0.getFullYear() !== calEnd.getFullYear() ? ' ' + C0.getFullYear() : '') + ' bis ' + calEnd.getDate() + '. ' + CAL_MON[calEnd.getMonth()] + ' ' + calEnd.getFullYear();
+    const calNav = { calTitle, calAtToday: calOff === 0 ? 'true' : 'false', calPrev: () => this.setState({ calOff: calOff - 1 }), calNext: () => this.setState({ calOff: calOff + 1 }), calToday: () => this.setState({ calOff: 0 }) };
+
