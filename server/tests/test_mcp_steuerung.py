@@ -40,7 +40,7 @@ def test_projekt_mit_plan_aufgaben_risiken_anlegen_und_fuehren():
     assert p, r
     assert p['projektleitung'] == u['kuerzel'] and p['kuerzel'] == 'RL' and p['steckbrief']['ziel'] == 'Taktzeit 12 s'
     assert [(e['name'], e['art']) for e in p['plan']] == [('Konzept', 'Phase'), ('G1 Konzeptfreigabe', 'Quality Gate'), ('Bau', 'Phase'), ('G2 FAT', 'Quality Gate')]
-    assert p['plan'][2]['start'] == '2027-01-23' and p['mitglieder'] == [{'kuerzel': u['kuerzel'], 'rolle': 'Owner'}]
+    assert p['plan'][2]['start'] == '2027-01-23' and p['mitglieder'] == [{'kuerzel': u['kuerzel'], 'rolle': 'Owner', 'name': u['name']}]
     # im Browser sichtbar: Projekt und Mitgliederliste kommen beim Abgleich an
     obj = {(o['typ'], o['id']) for o in c.get('/api/v1/sync?seit=0').json()['objekte']}
     assert ('proj', p['id']) in obj and ('pmem', p['id']) in obj
