@@ -1140,7 +1140,8 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                     <span style="color: {{t.muted}}">Lesen: projekte_auflisten, projekt_details, aufgaben_auflisten, releases_auflisten. Mit Schreibrecht steuert die KI dein Cockpit wie du selbst: projekt_anlegen und projekt_aendern (Steckbrief, Status, Budget, Archiv), element_anlegen, element_aendern und element_loeschen (Phasen, Meilensteine, Quality Gates, Spiral-Runden mit Zielen und Risiken), aufgabe_anlegen, aufgabe_aendern, aufgabe_erledigen und aufgabe_loeschen (auch User Stories mit Akzeptanzkriterien), risiko_anlegen, risiko_entfernen und verifikation_setzen (V-Modell). Es gelten deine Rechte: Was du im Cockpit nicht darfst, darf auch die KI nicht.</span>
                     <span><b>Beispiele für Aufträge an die KI:</b></span>
                     <span style="color: {{t.muted}}">„Führe mit mir ein kurzes Fachinterview und lege dann das Projekt an.“ · „Was ist in Roboterzelle Linie 3 überfällig? Verschieb es auf Freitag.“ · „Leg für die Phase Bau zehn Aufgaben mit Schätzung an.“ · „Markiere die Verifikation Systemtest gegen Systementwurf als bestanden.“</span>
-                    <span style="color: {{t.muted}}">Claude Code und Claude Desktop melden sich mit dem Schlüssel an (siehe oben). claude.ai im Browser und ChatGPT verlangen eine Anmeldung per OAuth; die folgt als Nächstes.</span></div></details>
+                    <span style="color: {{t.muted}}">Claude Code und Claude Desktop melden sich mit dem Schlüssel an (siehe oben).</span>
+                    <span><b>claude.ai, ChatGPT und andere Assistenten im Browser:</b> dort einen eigenen Connector mit der Adresse oben anlegen, ohne Schlüssel. Beim Verbinden meldest du dich im Cockpit an und wählst „Nur lesen“ oder „Lesen und Schreiben“. Die Verbindung erscheint danach oben unter „Deine Schlüssel“ als „KI-Verbindung: …“ und lässt sich dort widerrufen. Gilt ab Tarif Pro.</span></div></details>
                 <details style="font-size: 13px"><summary style="cursor: pointer; font-weight: 700">REST-Schnittstelle für eigene Programme</summary>
                   <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 8px"><span>Jede Anfrage mit dem Header <code>Authorization: Bearer ec_…</code>. Antworten als JSON.</span>
                     <code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface2}}; white-space: pre-wrap; word-break: break-all">{{apiK.rest}}</code></div></details>
@@ -8188,9 +8189,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-12-17_1532"></script>
-<script src="app.js?v=2026-12-17_1532"></script>
-<script src="sync.js?v=2026-12-17_1532"></script>
-<script src="boot.js?v=2026-12-17_1532"></script>
+<script src="dc-runtime.js?v=2026-12-17_1547"></script>
+<script src="app.js?v=2026-12-17_1547"></script>
+<script src="sync.js?v=2026-12-17_1547"></script>
+<script src="boot.js?v=2026-12-17_1547"></script>
 </body>
 </html>

@@ -40,6 +40,7 @@ import recht_en  # noqa: E402
 import schutz  # noqa: E402
 import ki  # noqa: E402
 import schnittstelle as sst  # noqa: E402
+import oauth  # noqa: E402
 import sso  # noqa: E402
 import store  # noqa: E402
 from config import BACKUP_DIR, CFG, DATA_DIR, FILES_DIR, ROOT  # noqa: E402
@@ -1002,7 +1003,8 @@ async def mcp_post(request: Request):
     try:
         u, r = sst.nutzer_zum_schluessel(request.headers.get('authorization'))
     except sst.SchnittstellenFehler as e:
-        return JSONResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32001, 'message': str(e)}}, status_code=e.status, headers={'WWW-Authenticate': 'Bearer'})
+        return JSONResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32001, 'message': str(e)}}, status_code=e.status,
+                            headers={'WWW-Authenticate': oauth.www_authenticate(request)} if e.status == 401 else None)
     with db.tx() as cur:
         if not abo.darf(cur, u['id'], 'integration'):
             return JSONResponse({'jsonrpc': '2.0', 'id': None, 'error': {'code': -32003, 'message': abo.SPERRE['integration']}}, status_code=403)
@@ -1016,6 +1018,9 @@ async def mcp_post(request: Request):
         return JSONResponse(res) if res else Response(status_code=202)
     res = await _sc.run_in_threadpool(sst.mcp, u, r, msg)
     return JSONResponse(res) if res is not None else Response(status_code=202)
+
+
+oauth.einhaengen(app)  # OAuth für claude.ai, ChatGPT & Co. (MCP-Anmeldung ohne Schlüssel kopieren)
 
 
 @app.get('/mcp')

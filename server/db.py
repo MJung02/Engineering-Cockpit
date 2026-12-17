@@ -172,6 +172,21 @@ SCHEMA = [
         zuletzt TIMESTAMP NULL,
         widerrufen SMALLINT NOT NULL DEFAULT 0)""",
     """CREATE UNIQUE INDEX IF NOT EXISTS ix_api_schluessel_hash ON api_schluessel(hash)""",
+    # OAuth für MCP (claude.ai, ChatGPT): registrierte Assistenten und kurzlebige Einmal-Codes (oauth.py)
+    """CREATE TABLE IF NOT EXISTS oauth_client (
+        id VARCHAR(60) NOT NULL PRIMARY KEY,
+        name VARCHAR(120) NOT NULL,
+        redirect_uris TEXT NOT NULL,
+        erstellt TIMESTAMP NOT NULL DEFAULT jetzt_utc())""",
+    """CREATE TABLE IF NOT EXISTS oauth_code (
+        hash CHAR(64) NOT NULL PRIMARY KEY,
+        client_id VARCHAR(60) NOT NULL,
+        benutzer_id VARCHAR(40) NOT NULL,
+        redirect_uri TEXT NOT NULL,
+        challenge VARCHAR(128) NOT NULL,
+        rechte VARCHAR(20) NOT NULL,
+        ablauf TIMESTAMP NOT NULL,
+        benutzt SMALLINT NOT NULL DEFAULT 0)""",
     # Einwilligung in Datenschutzerklärung und Nutzungsbedingungen (Zeitpunkt, Nachweis nach Art. 7 Abs. 1 DSGVO)
     """ALTER TABLE benutzer ADD COLUMN IF NOT EXISTS zustimmung_am TIMESTAMP NULL""",
     # Womit die Sitzung entstand (google, microsoft, facebook, apple; sonst NULL = E-Mail und Passwort): für den Hinweis nach dem Abmelden

@@ -124,7 +124,11 @@
     document.body.classList.toggle('ec-priv', !f); document.body.classList.toggle('ec-no-abs', !!(f && f.urlaub === false));
     document.body.classList.toggle('ec-is-admin', !!(me && (me.hauptadmin || (f && f.rolle === 'admin'))));
   }
+  // Anmeldung für einen KI-Assistenten (OAuth, z. B. claude.ai oder ChatGPT): danach zurück zur Freigabeseite des Servers
+  function oauthWeiter() { var w = null; try { w = sessionStorage.getItem('ec-oauth-weiter'); } catch (e) { /* egal */ } return w && /^\/oauth\/authorize\?[^\\]*$/.test(w) ? w : null; }
   function start(me, inv, regResult) {
+    var ow = oauthWeiter();
+    if (ow) { try { sessionStorage.removeItem('ec-oauth-weiter'); } catch (e) { /* egal */ } location.replace(ow); return; }
     ecSync.req('GET', 'auth/ich').then(function (r) { window.ecDarfGruenden = !!r.firma_gruenden; applyAccount(r.benutzer, r.freigeber); start2(r.benutzer, inv, regResult); }, function () { applyAccount(me, ''); start2(me, inv, regResult); });
   }
   function start2(me, inv, regResult) {
@@ -224,6 +228,8 @@
 
       var ssoErr = hashVal('anmeldefehler'), ssoOk = hashVal('sso-ok');
       var abg = hashVal('abgemeldet');
+      var oaw = hashVal('oauth-weiter');
+      if (oaw !== null) { clearHash(); try { if (/^\/oauth\/authorize\?[^\\]*$/.test(oaw)) sessionStorage.setItem('ec-oauth-weiter', oaw); } catch (e) { /* egal */ } }
       if (abg !== null) { clearHash(); show('login', st); ssoHinweis(); $('lg-msg').className = abg === 'ungespeichert' ? '' : 'ok'; $('lg-msg').textContent = abg === 'ungespeichert' ? 'Du bist abgemeldet. Die letzten Änderungen konnten vorher nicht mehr gespeichert werden – bitte nach dem Anmelden kurz prüfen.' : 'Du bist abgemeldet.'; return; }
       if (ssoErr !== null) { clearHash(); show('login', st); $('lg-msg').textContent = ssoErr; return; }
       return ecSync.req('GET', 'auth/ich').then(function (r) {
@@ -232,7 +238,7 @@
         if (ssoOk === '' && inviteFromUrl()) return startWithInvite(r.benutzer, inviteFromUrl());
         if (ssoOk !== null) { clearHash(); var pr = ssoOk ? ssoOk.split(':') : null; return start(r.benutzer, null, pr ? { projekt: { key: pr[0], rolle: pr.slice(1).join(':') || 'Bearbeiter' } } : null); }
         startWithInvite(r.benutzer, inviteFromUrl());
-      }, function () { var wReg = hashVal('registrieren') !== null; if (wReg) clearHash(); show(st.ersterStart || inviteFromUrl() || wReg ? 'reg' : 'login', st); });
+      }, function () { var wReg = hashVal('registrieren') !== null; if (wReg) clearHash(); show(st.ersterStart || inviteFromUrl() || wReg ? 'reg' : 'login', st); if (oauthWeiter()) { $('lg-msg').className = 'ok'; $('lg-msg').textContent = 'Melde dich an, um deinen KI-Assistenten mit dem Cockpit zu verbinden. Danach fragen wir, was er darf.'; } });
     }).catch(function () { $('login').hidden = false; $('lg-msg').textContent = 'Server nicht erreichbar. Läuft START_COCKPIT?'; });
   });
 })();
