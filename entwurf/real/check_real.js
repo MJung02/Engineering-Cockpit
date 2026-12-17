@@ -307,7 +307,7 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
 })();
 // Mit KI planen: Fachinterview → Empfehlung → Planentwurf (KI-Antwort vom Server, sonst feste Regeln) → Projekt mit Phasen, Aufgaben, Risiken, Steckbrief
 (async () => {
-  const bad = [], ck = (n, ok) => { if (!ok) bad.push(n); }, warte = () => new Promise(r => setTimeout(r, 30));
+  const bad = [], ck = (n, ok) => { if (!ok) bad.push(n); }, warte = () => new Promise(r => setTimeout(r, 30)), e0 = errs.size;
   try {
     const plan = { phasen: [{ name: 'Konzept', wochen: 2, ms: 'G1 Konzept' }, { name: 'Bau', wochen: 4, ms: 'G2 FAT' }, { name: 'Abnahme', wochen: 1, ms: '' }],
       aufgaben: [{ t: 'Lastenheft prüfen', ph: 0 }, { t: 'Greifer bauen', ph: 1 }, { t: 'Kunde einweisen', ph: 2 }], risiken: [{ t: 'Kamera kommt spät', m: 'Früh bestellen', w: 4, a: 3 }], doku: [{ t: 'Risikobeurteilung', ph: 0 }], dauer: 12.5 };
@@ -330,8 +330,25 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
     if (u) {
       ck('Phasen und Meilensteine', u.nodes.filter(n => n.type === 'phase').length === 3 && u.nodes.filter(n => n.type === 'gate').map(n => n.name).join() === 'G1 Konzept,G2 FAT');
       ck('Aufgaben samt Dokument, ohne abgewählte (' + T.map(x => x.title).join(', ') + ')', T.length === 3 && T.some(x => x.title === 'Risikobeurteilung erstellen') && !T.some(x => x.title === 'Kunde einweisen'));
-      const g = T.find(x => x.title === 'Greifer bauen'), bau = u.nodes.find(n => n.name === 'Bau'); ck('Aufgabe in ihrer Phase fällig', g && bau && g.due === bau.end);
+      const g = T.find(x => x.title === 'Greifer bauen'), bau = u.nodes.find(n => n.name === 'Bau'); ck('Aufgabe in ihrer Phase fällig und zugeordnet', g && bau && g.due === bau.end && g.ms === bau.id);
       ck('Risiko und Steckbrief übernommen', u.risks.length === 1 && u.risks[0].w === 4 && u.brief && u.brief.auf === 'Roboterzelle mit Kamera' && /Taktzeit/.test(u.brief.ziel));
+    }
+    // Autopilot in der Übersicht: leere Phase füllen (KI), Überfälliges neu terminieren, Story-Kriterien, Rückgängig, „Alle erledigen“
+    if (u) {
+      const ap = () => { const r = go({ screen: 'projekt', proj: u.key, upSel: u.key, upTab: 'uebersicht', panel: null }, 'ap'); if (!r) throw new Error([...errs].slice(-1)[0]); return r.pn.ap; }, abn = u.nodes.find(n => n.name === 'Abnahme');
+      let A = ap(); const it = k => A.items.find(x => k.test(x.title));
+      ck('Autopilot: leere Phase erkannt (' + A.items.map(x => x.title).join(' | ') + ')', !!it(/Abnahme/));
+      it(/Abnahme/).go(); await warte(); A = ap();
+      const inAbn = () => window.__ec.TASKS.filter(x => x.proj === u.name && x.ms === abn.id);
+      ck('Autopilot: KI-Aufgaben in der Phase, fällig zum Phasenende', inAbn().length === 3 && inAbn().every(x => x.due === abn.end) && /KI/.test(A.msg) && !it(/Abnahme/));
+      A.undo(); A = ap(); ck('Autopilot: Rückgängig entfernt sie wieder', inAbn().length === 0 && !!it(/Abnahme/));
+      const T0 = window.__ec.TASKS.find(x => x.proj === u.name && x.title === 'Lastenheft prüfen'); T0.due = '2020-01-02';
+      const st = { id: 'apstory', title: 'Als Bediener will ich Teile scannen', proj: u.name, due: '2099-01-01', us: true, owner: 'Du', mine: true, bucket: 'Backlog', prio: 'Mittel', est: 3, co: [] }; window.__ec.TASKS.push(st); window.__ec.TASK.apstory = st;
+      A = ap(); ck('Autopilot: Überfälliges und Story ohne Kriterien erkannt', !!it(/überfällig/) && !!it(/Akzeptanzkriterien/) && A.allHas);
+      A.all(); await warte(); await warte(); A = ap();
+      ck('Autopilot: Alle erledigen (' + A.msg + ')', T0.due > '2026-01-01' && st.ak && st.ak.length === 3 && inAbn().length === 3 && !it(/überfällig/) && !it(/Akzeptanzkriterien/));
+      A.undo(); A = ap(); ck('Autopilot: Alle zurücknehmen', T0.due === '2020-01-02' && !st.ak && inAbn().length === 0);
+      window.__ec.TASKS.splice(window.__ec.TASKS.indexOf(st), 1); delete window.__ec.TASK.apstory; c.setState({ apMsg: '' });
     }
     // KI nicht erreichbar → Entwurf nach festen Regeln; Scrum ohne Phasen
     antw = { ok: false, status: 503, json: async () => ({ fehler: 'Der KI-Dienst ist nicht erreichbar.' }) };
@@ -342,6 +359,7 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
     ck('Ohne KI: Regel-Entwurf mit Hinweis, Scrum ohne Phasen', w.pnw.ki.hasPlan && /festen Regeln/.test(w.pnw.ki.msg) && w.pnw.ki.hasNoPh && !w.pnw.ki.hasPhs && w.pnw.ki.tasks.length >= 5);
     w.pnw.ki.close(); w = R('ki2/zu'); ck('Abbrechen schließt das Interview', w.pnw.ki.zu && !w.pnw.ki.offen);
     c.setState({ newP: null, screen: 'start' });
+    ck('keine Abstürze in Fachinterview und Autopilot: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
   } catch (e) { bad.push('Fachinterview: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
-  console.log(bad.length ? 'FACHINTERVIEW FEHLER:\n' + bad.join('\n') : 'Fachinterview: Interview, Empfehlung, KI-Entwurf, Regel-Entwurf und Anlegen ok'); if (bad.length) process.exitCode = 1;
+  console.log(bad.length ? 'FACHINTERVIEW FEHLER:\n' + bad.join('\n') : 'Fachinterview und Autopilot: Interview, Empfehlung, KI-Entwurf, Regel-Entwurf, Anlegen, Autopilot mit Rückgängig ok'); if (bad.length) process.exitCode = 1;
 })();

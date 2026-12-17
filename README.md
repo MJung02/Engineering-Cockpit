@@ -26,6 +26,7 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 
 ## Neu am 17.12.2026
 
+- **Projekt-Autopilot** in der Übersicht eigener Projekte (`entwurf/src/skript/259b_projekt-autopilot.js`): feste Regeln finden leere Phasen (Aufgaben per `ki/plan` mit festen Phasen, sonst Regeln), überfällige Aufgaben (→ nächster Freitag), Stories ohne Akzeptanzkriterien, V-Testebenen ohne Verifikation (`verPut`), Spiral-Runden ohne Ziele/Risiken, Gates bald fällig oder unbewertet, leere Risiken/Steckbrief. Einzeln oder „Alle erledigen“, mit Rückgängig (Sitzung). Aufgaben aus dem Fachinterview hängen jetzt per `ms` an ihrer Phase.
 - **Mit KI planen (Fachinterview)** im Assistenten „Neues Projekt“: vier Fragenblöcke → Empfehlung des Vorgehensmodells nach festen, erklärten Regeln (Stacey-Matrix plus Nachweispflicht, laufende Arbeit, Größe) → Planentwurf mit Phasen, Meilensteinen, Aufgaben, Risiken und Dokumentationspflichten → Haken setzen → Übernahme in den Assistenten (Vorlage `ki`, Aufgaben in ihrer Phase, Risiken und Steckbrief am Projekt). Den Entwurf schreibt die KI auf dem Server (`POST /api/v1/ki/plan`, `ki.plan`, Zeilenformat `P:/A:/R:/D:`); ohne KI oder in der Vorschau entwirft das Cockpit nach festen Regeln (`entwurf/src/skript/258b_ki-fachinterview-mit-ki-planen.js`). Beim V-Modell und der Spirale bleiben die Phasen fest, die KI ordnet nur zu.
 
 ## Neu am 16.12.2026

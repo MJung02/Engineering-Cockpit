@@ -96,6 +96,7 @@ skript/257_projekteinstellungen-buckets-rollen-und.js
 skript/258_neues-projekt-assistent-und-eigene-proje.js
 skript/258b_ki-fachinterview-mit-ki-planen.js
 skript/259_eigene-projekte-baum-aus-phasen-und-meil.js
+skript/259b_projekt-autopilot.js
 skript/260_filter-nach-status-standard-nur-laufende.js
 skript/261_beteiligte-eine-liste-mit-avatar-und-rol.js
 skript/262_kick-off-nach-der-genehmigung.js

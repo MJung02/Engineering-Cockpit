@@ -6491,6 +6491,17 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
             <sc-if value="{{pn.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{pn.msg}}</div></sc-if>
 
             <sc-if value="{{pn.is.uebersicht}}" hint-placeholder-val="{{true}}">
+              <section aria-label="Autopilot" style="padding: 16px 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box; margin-bottom: 12px">
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><div style="flex: 1 1 240px; min-width: 0"><h2 style="margin: 0; font-size: 16px">Autopilot: Was steht an?</h2><div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">{{pn.ap.head}}</div></div>
+                  <sc-if value="{{pn.ap.canUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{pn.ap.undo}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">↶ Rückgängig</button></sc-if>
+                  <sc-if value="{{pn.ap.allHas}}" hint-placeholder-val="{{false}}"><button onClick="{{pn.ap.all}}" style="min-height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font-weight: 700; cursor: pointer">{{pn.ap.allLabel}}</button></sc-if></div>
+                <sc-if value="{{pn.ap.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{pn.ap.msg}}</div></sc-if>
+                <sc-if value="{{pn.ap.has}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-direction: column"><sc-for list="{{pn.ap.items}}" as="api" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 0; border-top: 1px solid {{t.border}}; min-width: 0">
+                  <span aria-hidden="true" style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; background: {{api.iconBg}}; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700">{{api.icon}}</span>
+                  <div style="flex: 1 1 220px; min-width: 0"><div style="font-size: 14px; font-weight: 600; overflow-wrap: anywhere">{{api.title}}</div><div style="font-size: 13px; color: {{t.muted}}; overflow-wrap: anywhere">{{api.sub}}</div></div>
+                  <button onClick="{{api.go}}" style="min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer; max-width: 100%">{{api.btn}}</button>
+                </div></sc-for></div></sc-if>
+              </section>
               <section aria-label="Projektsteckbrief" style="padding: 16px 18px; border-radius: 12px; background: color-mix(in srgb, {{accent}} 8%, {{t.surface}}); border: 1px solid color-mix(in srgb, {{accent}} 55%, {{t.border}}); display: flex; flex-direction: column; gap: 10px; min-width: 0; box-sizing: border-box; margin-bottom: 12px">
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 16px; flex: 1">Projektsteckbrief</h2><sc-if value="{{brief.canEdit}}" hint-placeholder-val="{{true}}"><button onClick="{{brief.editGo}}" aria-label="Steckbrief bearbeiten" style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 13px; font-weight: 600; cursor: pointer">✎ Bearbeiten</button></sc-if><sc-if value="{{brief.cant}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">{{brief.canTxt}}</span></sc-if></div>
                 <sc-if value="{{brief.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 8px 12px; border-radius: 8px; background: {{t.soft}}; border: 1px solid {{accent}}; font-size: 13px; font-weight: 600">{{brief.msg}}</div></sc-if>
@@ -8174,9 +8185,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-12-17_1500"></script>
-<script src="app.js?v=2026-12-17_1500"></script>
-<script src="sync.js?v=2026-12-17_1500"></script>
-<script src="boot.js?v=2026-12-17_1500"></script>
+<script src="dc-runtime.js?v=2026-12-17_1517"></script>
+<script src="app.js?v=2026-12-17_1517"></script>
+<script src="sync.js?v=2026-12-17_1517"></script>
+<script src="boot.js?v=2026-12-17_1517"></script>
 </body>
 </html>
