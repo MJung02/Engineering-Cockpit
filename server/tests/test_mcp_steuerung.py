@@ -11,8 +11,8 @@ def mcp_client(c, rechte='schreiben'):
     tok = c.post('/api/v1/schluessel', json={'name': 'KI', 'rechte': rechte}).json()['schluessel']
     x, h = TestClient(main.app), {'Authorization': 'Bearer ' + tok}
 
-    def ruf(name, **args):
-        r = x.post('/mcp', headers=h, json={'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}}).json()['result']
+    def ruf(werkzeug, /, **args):
+        r = x.post('/mcp', headers=h, json={'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {'name': werkzeug, 'arguments': args}}).json()['result']
         return (json.loads(r['content'][0]['text']) if not r['isError'] else None), r
     return ruf, x, h
 
