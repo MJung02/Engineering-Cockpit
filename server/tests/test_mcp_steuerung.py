@@ -53,7 +53,7 @@ def test_projekt_mit_plan_aufgaben_risiken_anlegen_und_fuehren():
     assert a, r
     assert a['element'] == p['plan'][2]['id'] and a['verantwortlich'] == u['kuerzel'] and len(a['kriterien']) == 2
     a2, _ = ruf('aufgabe_aendern', id=a['id'], faellig='2027-02-20', prioritaet='Hoch', kriterium_erfuellt=1)
-    assert a2['faellig'] == '2027-02-20' and a2['prioritaet'] == 'Hoch' and a2['kriterien'][0]['ok'] is True
+    assert a2['faellig'] == '2027-02-20' and a2['prioritaet'] == 'Hoch' and a2['kriterien'][0]['erfuellt'] is True
     _, r = ruf('aufgabe_aendern', id=a['id'], verantwortlich='Unbekannte Person')
     assert r['isError'] and 'kein Mitglied' in r['content'][0]['text']
     # Risiken und Steckbrief
