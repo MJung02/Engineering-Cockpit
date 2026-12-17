@@ -160,6 +160,8 @@ def projekt_details(user, projekt):
     ver = next((r['d'] for r in _sichtbare(user, ['st_verBy']) if r['id'] == pk), None)
     if not isinstance(ver, list):
         ver = [{'pruefung': a, 'gegen': b, 'status': 'offen'} for a, b in _v_paare(d.get('tree'))] if re.search('V-Modell', d.get('model') or '') else []
+    nm = {e['id']: e['name'] for e in plan}
+    ver = [dict(v, pruefung_name=nm.get(v.get('pruefung')), gegen_name=nm.get(v.get('gegen'))) for v in ver if isinstance(v, dict)]
     b0 = d.get('brief') or {}
     return {'id': pk, 'name': d.get('name'), 'kuerzel': d.get('code'), 'vorgehen': d.get('model'), 'start': d.get('start'), 'projektleitung': d.get('pl'),
             'archiviert': bool(d.get('archived')), 'art': d.get('art'), 'steckbrief': {'auftrag': b0.get('auf', ''), 'ziel': b0.get('ziel', ''), 'nutzen': b0.get('nutzen', '')},
@@ -386,8 +388,6 @@ def aufgabe_aendern(user, tid, titel=None, faellig=None, prioritaet=None, verant
     _push(user, [{'typ': 'task', 'id': t['id'], 'daten': d, 'projekt': t['projekt'], 'privat': bool(t['privat']), 'an': t['empfaenger']}], 'Die Änderung an der Aufgabe')
     pn = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['proj'])}
     out = _aufgabe_out({'id': t['id'], 'projekt': t['projekt'], 'd': d}, _erledigt_menge(user), pn)
-    out['kriterien'] = d.get('ak') or []
-    out['element'] = d.get('ms')
     return out
 
 
@@ -489,7 +489,7 @@ TOOLS = [
      'Schätzung in Stunden, Akzeptanzkriterien (Liste ersetzt die bisherigen) oder ein Kriterium als erfüllt markieren (Nummer ab 1).',
      'inputSchema': S('object', properties={'id': S('string'), 'titel': S('string'), 'faellig': S('string'), 'prioritaet': S('string', enum=['Hoch', 'Mittel', 'Niedrig']), 'verantwortlich': S('string'),
                                             'beschreibung': S('string'), 'spalte': S('string', 'z. B. Backlog, In Arbeit, Erledigt'), 'element': S('string'), 'schaetzung': S('number'),
-                                            'kriterien': S('array', items=S('string')), 'kriterium_erfuellt': S('integer')}, required=['id'], additionalProperties=False)},
+                                            'kriterien': S('array', items=S('string')), 'kriterium_erfuellt': S('integer', 'Nummer des Kriteriums, ab 1 gezählt (siehe kriterien › nr)')}, required=['id'], additionalProperties=False)},
     {'name': 'aufgabe_loeschen', 'description': 'Löscht eine Aufgabe endgültig. Nur auf ausdrücklichen Wunsch der Person verwenden.',
      'inputSchema': S('object', properties={'id': S('string')}, required=['id'], additionalProperties=False)},
     {'name': 'risiko_anlegen', 'description': 'Erfasst ein Projektrisiko mit Gegenmaßnahme, Wahrscheinlichkeit und Auswirkung (je 1–5).',

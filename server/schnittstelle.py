@@ -200,7 +200,8 @@ def _aufgabe_out(t, done, pnamen, rnamen=None):
             'version': (rnamen or {}).get(d.get('rel')) if d.get('rel') else None, 'projekt_id': t['projekt'], 'projekt': pnamen.get(t['projekt']) or d.get('proj') or None,
             'kennung': d.get('kid'), 'faellig': d.get('due') or None, 'prioritaet': d.get('prio'), 'verantwortlich': d.get('owner'),
             'spalte': d.get('bucket'), 'beschreibung': d.get('desc') or '', 'erledigt': t['id'] in done, 'erledigt_am': d.get('doneAt') if t['id'] in done else None,
-            'zurueckgestellt': _zurueck(d), 'wiedervorlage': (d.get('zs') or {}).get('bis') or None if _zurueck(d) else None}
+            'zurueckgestellt': _zurueck(d), 'wiedervorlage': (d.get('zs') or {}).get('bis') or None if _zurueck(d) else None,
+            'element': d.get('ms') or None, 'schaetzung': d.get('est'), 'kriterien': [{'nr': i + 1, 'text': k.get('t'), 'erfuellt': bool(k.get('ok'))} for i, k in enumerate(d.get('ak') or []) if isinstance(k, dict)]}
 
 
 def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200, typ=None, version=None, mit_zurueckgestellt=True):
@@ -366,8 +367,61 @@ TOOLS = [
 SCHREIBEND = {'aufgabe_anlegen', 'aufgabe_erledigen'}
 
 
+def _namen_dazu(res):
+    """Kürzel (z. B. „M. Jung (2)“) bleiben für Rückfragen stehen; dazu kommt der Name, den Menschen kennen."""
+    kz, felder = set(), ('verantwortlich', 'projektleitung')
+
+    def lauf(x, f):
+        if isinstance(x, list):
+            for y in x:
+                lauf(y, f)
+        elif isinstance(x, dict):
+            f(x)
+            for y in list(x.values()):
+                lauf(y, f)
+
+    def sammeln(d):
+        kz.update(d[k] for k in felder if isinstance(d.get(k), str) and d[k])
+        if 'rolle' in d and isinstance(d.get('kuerzel'), str):
+            kz.add(d['kuerzel'])
+    lauf(res, sammeln)
+    if not kz:
+        return res
+    with db.tx() as cur:
+        cur.execute('SELECT kuerzel, name FROM benutzer WHERE kuerzel = ANY(?)', list(kz))
+        nm = {r[0]: r[1] for r in cur.fetchall()}
+
+    def setzen(d):
+        for k in felder:
+            if isinstance(d.get(k), str) and d[k] in nm:
+                d[k + '_name'] = nm[d[k]]
+        if 'rolle' in d and d.get('kuerzel') in nm:
+            d['name'] = nm[d['kuerzel']]
+    lauf(res, setzen)
+    return res
+
+
+ALIAS = {'element_anlegen': {'datum': 'ende'}, 'aufgabe_aendern': {'aufgabe': 'id'}, 'aufgabe_erledigen': {'aufgabe': 'id'}, 'aufgabe_loeschen': {'aufgabe': 'id'}}
+
+
+def _angaben_pruefen(name, a):
+    """Naheliegende Namen annehmen, unbekannte Angaben klar ablehnen statt still zu ignorieren."""
+    for alt, neu in ALIAS.get(name, {}).items():
+        if alt in a and neu not in a:
+            a[neu] = a.pop(alt)
+    t = next((t for t in TOOLS if t['name'] == name), None)
+    sch = (t or {}).get('inputSchema') or {}
+    fremd = sorted(set(a) - set(sch.get('properties') or {}))
+    if t and sch.get('additionalProperties') is False and fremd:
+        raise SchnittstellenFehler(400, 'Unbekannte Angabe(n) für ' + name + ': ' + ', '.join(fremd) + '. Erlaubt: ' + ', '.join(sch.get('properties') or {}) + '.')
+    return a
+
+
 def werkzeug(user, rechte, name, a):
-    a = a or {}
+    return _namen_dazu(_werkzeug(user, rechte, name, _angaben_pruefen(name, dict(a or {}))))
+
+
+def _werkzeug(user, rechte, name, a):
     if name in SCHREIBEND and rechte != 'schreiben':
         raise SchnittstellenFehler(403, 'Dieser Schlüssel darf nur lesen.')
     if name == 'projekte_auflisten':

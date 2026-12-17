@@ -107,3 +107,23 @@ def test_fremdes_projekt_bleibt_tabu():
     for name, args in (('projekt_details', {}), ('risiko_anlegen', {'titel': 'X'}), ('element_anlegen', {'name': 'X'})):
         _, r = ruf_b(name, projekt=p['id'], **args)
         assert r['isError'] and 'nicht gefunden' in r['content'][0]['text']
+
+
+def test_funde_aus_dem_livetest():
+    """Live-Test 17.12.: datum statt ende, unbekannte Angaben, Namen statt nur Kürzel, Kriterien sichtbar."""
+    c, u = neuer_nutzer()
+    ruf, _, _ = mcp_client(c)
+    p, r = ruf('projekt_anlegen', name='Livetest', vorgehen='v-modell', start='2027-01-04')
+    assert p, r
+    assert p['projektleitung_name'] == u['name'] and p['mitglieder'][0]['name'] == u['name']
+    assert p['verifikationen'][0]['pruefung_name'] == 'Modultest' and p['verifikationen'][0]['gegen_name'] == 'Modulentwurf'
+    m, r = ruf('element_anlegen', projekt=p['id'], art='meilenstein', name='Kick-off', datum='2027-01-05')
+    assert m and m['ende'] == '2027-01-05', r
+    _, r = ruf('aufgaben_auflisten', nur_ich=True)
+    assert r['isError'] and 'nur_ich' in r['content'][0]['text'] and 'nur_meine' in r['content'][0]['text']
+    a, r = ruf('aufgabe_anlegen', projekt=p['id'], titel='Lastenheft', element='Anforderungsdefinition', schaetzung=5, kriterien=['Abgestimmt', 'Versioniert'])
+    assert a and a['kriterien'][1] == {'nr': 2, 'text': 'Versioniert', 'erfuellt': False} and a['schaetzung'] == 5 and a['element'], r
+    a, r = ruf('aufgabe_aendern', aufgabe=a['id'], kriterium_erfuellt=1)
+    assert a and a['kriterien'][0]['erfuellt'] and a['verantwortlich_name'] == u['name'], r
+    liste, _ = ruf('aufgaben_auflisten', projekt=p['id'])
+    assert liste[0]['kriterien'][0]['erfuellt']
