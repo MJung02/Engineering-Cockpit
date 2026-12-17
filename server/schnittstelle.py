@@ -304,6 +304,8 @@ def aufgabe_anlegen(user, titel, projekt=None, faellig=None, prioritaet=None, be
         d['art'] = typ
     if typ == 'bug':
         d['sev'] = schweregrad or 'Normal'
+    if typ == 'story':
+        d['us'] = True  # erscheint im Product Backlog (Scrum)
     r = store.push(user, [{'typ': 'task', 'id': tid, 'daten': d, 'projekt': pk, 'an': None if pk else user['id']}])
     if not r['n']:
         raise SchnittstellenFehler(403, 'Die Aufgabe durfte nicht angelegt werden.')
@@ -352,7 +354,11 @@ TOOLS = [
          'titel': {'type': 'string'}, 'projekt': {'type': 'string', 'description': 'Projekt-ID oder Projektname'},
          'faellig': {'type': 'string', 'description': 'JJJJ-MM-TT'}, 'prioritaet': {'type': 'string', 'enum': ['Hoch', 'Mittel', 'Niedrig']},
          'beschreibung': {'type': 'string'}, 'typ': {'type': 'string', 'enum': list(TYPEN), 'description': 'Vorgangstyp (Standard: aufgabe)'},
-         'schweregrad': {'type': 'string', 'enum': list(SCHWEREGRADE), 'description': 'Nur für Bugs (Standard: Normal)'}}, 'required': ['titel'], 'additionalProperties': False}},
+         'schweregrad': {'type': 'string', 'enum': list(SCHWEREGRADE), 'description': 'Nur für Bugs (Standard: Normal)'},
+         'element': {'type': 'string', 'description': 'Phase, Meilenstein oder Spiral-Schritt (ID oder Name aus projekt_details › plan)'},
+         'verantwortlich': {'type': 'string', 'description': 'Kürzel, Name eines Projektmitglieds oder „ich“'},
+         'schaetzung': {'type': 'number', 'description': 'Aufwand in Stunden'},
+         'kriterien': {'type': 'array', 'items': {'type': 'string'}, 'description': 'Akzeptanzkriterien (v. a. für User Stories)'}}, 'required': ['titel'], 'additionalProperties': False}},
     {'name': 'aufgabe_erledigen', 'description': 'Markiert eine Aufgabe als erledigt (oder mit erledigt=false wieder als offen). Braucht einen Schlüssel mit Schreibrecht.',
      'inputSchema': {'type': 'object', 'properties': {'id': {'type': 'string', 'description': 'Aufgaben-ID aus aufgaben_auflisten'}, 'erledigt': {'type': 'boolean'}},
                      'required': ['id'], 'additionalProperties': False}},
@@ -371,9 +377,14 @@ def werkzeug(user, rechte, name, a):
     if name == 'releases_auflisten':
         return releases(user, a.get('projekt'))
     if name == 'aufgabe_anlegen':
-        return aufgabe_anlegen(user, a.get('titel'), a.get('projekt'), a.get('faellig'), a.get('prioritaet'), a.get('beschreibung'), a.get('typ'), a.get('schweregrad'))
+        neu = aufgabe_anlegen(user, a.get('titel'), a.get('projekt'), a.get('faellig'), a.get('prioritaet'), a.get('beschreibung'), a.get('typ'), a.get('schweregrad'))
+        if any(a.get(k) not in (None, '', []) for k in ('element', 'verantwortlich', 'schaetzung', 'kriterien')):
+            return steuerung.aufgabe_aendern(user, neu['id'], element=a.get('element') or None, verantwortlich=a.get('verantwortlich'), schaetzung=a.get('schaetzung'), kriterien=a.get('kriterien'))
+        return neu
     if name == 'aufgabe_erledigen':
         return aufgabe_erledigen(user, str(a.get('id') or ''), a.get('erledigt', True) is not False)
+    if name in steuerung.SCHREIBEND | steuerung.LESEND:
+        return steuerung.ausfuehren(user, name, a)
     raise SchnittstellenFehler(404, 'Unbekanntes Werkzeug: ' + str(name))
 
 
@@ -391,6 +402,11 @@ def mcp(user, rechte, msg):
                    'capabilities': {'tools': {'listChanged': False}},
                    'serverInfo': {'name': 'engineering-cockpit', 'title': 'Engineering Cockpit', 'version': '3.0'},
                    'instructions': 'Projekte und Aufgaben aus dem Engineering Cockpit von ' + user['name'] + '. Daten auf Deutsch. '
+                                   + 'Du kannst Projekte anlegen und führen wie die Person selbst: Plan (Phasen, Meilensteine, Quality Gates, Spiral-Runden), '
+                                   + 'Aufgaben und User Stories mit Akzeptanzkriterien, Risiken, Verifikationen im V-Modell. Es gelten ihre Rechte. '
+                                   + 'Vor einem neuen Projekt: kurzes Fachinterview (Ziel, messbarer Erfolg, Klarheit der Anforderungen, Neuheit der Technik, '
+                                   + 'Nachweispflichten, Endtermin, Team), dann Vorgehen mit Begründung vorschlagen und erst nach Zustimmung anlegen. '
+                                   + 'Löschen nur auf ausdrücklichen Wunsch. Erst lesen (projekt_details), dann ändern. '
                                    + ('Lesen und Schreiben erlaubt.' if rechte == 'schreiben' else 'Nur Lesen erlaubt.')
                                    + (' Umfang: ganze Firma (alle Mitglieder, ohne private Einträge und fremde Nachrichten).' if user.get('_firma') else '')})
     if meth == 'ping':
@@ -405,3 +421,10 @@ def mcp(user, rechte, msg):
         except SchnittstellenFehler as e:
             return ok({'content': [{'type': 'text', 'text': str(e)}], 'isError': True})
     return {'jsonrpc': '2.0', 'id': mid, 'error': {'code': -32601, 'message': 'Unbekannte Methode: ' + str(meth)}}
+
+
+# Steuerung (Projekte, Plan, Aufgaben ändern, Risiken, Verifikationen): eigenes Modul, braucht die Hilfen oben
+import steuerung  # noqa: E402
+
+TOOLS.extend(steuerung.TOOLS)
+SCHREIBEND |= steuerung.SCHREIBEND
