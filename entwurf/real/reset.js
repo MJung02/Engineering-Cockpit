@@ -253,6 +253,14 @@ function ecKiRisk(app, pk, text, vorhanden) {
     .catch(() => setErr('Server nicht erreichbar, bitte später erneut versuchen.'));
 }
 
+// KI auf dem Server: Planentwurf aus dem Fachinterview (nur Vorschlag; fertig(fehler, plan))
+function ecKiPlan(interview, modell, phasen, fertig) {
+  fetch('api/v1/ki/plan', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ interview, modell, phasen }) })
+    .then(r => r.json().then(j => [r.ok, j]))
+    .then(([ok, j]) => (ok ? fertig(null, j) : fertig(j.fehler || j.detail || 'Die KI ist gerade nicht erreichbar.')))
+    .catch(() => fertig('Server nicht erreichbar.'));
+}
+
 // Einstellungen › API und MCP: Schlüssel laden, erzeugen, widerrufen (nur Anzeige-Zustand, Daten liegen auf dem Server)
 let ecApiLaedt = false;
 function ecApiLoad(app) {

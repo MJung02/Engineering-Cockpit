@@ -305,3 +305,43 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
   } catch (e) { bad.push('Lenkungskreis/Berichte: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
   console.log(bad.length ? 'BERICHTE/EXPORT FEHLER:\n' + bad.join('\n') : 'Berichte und Exporte: nur eigene Projekte, keine Beispielprojekte'); if (bad.length) process.exitCode = 1;
 })();
+// Mit KI planen: Fachinterview → Empfehlung → Planentwurf (KI-Antwort vom Server, sonst feste Regeln) → Projekt mit Phasen, Aufgaben, Risiken, Steckbrief
+(async () => {
+  const bad = [], ck = (n, ok) => { if (!ok) bad.push(n); }, warte = () => new Promise(r => setTimeout(r, 30));
+  try {
+    const plan = { phasen: [{ name: 'Konzept', wochen: 2, ms: 'G1 Konzept' }, { name: 'Bau', wochen: 4, ms: 'G2 FAT' }, { name: 'Abnahme', wochen: 1, ms: '' }],
+      aufgaben: [{ t: 'Lastenheft prüfen', ph: 0 }, { t: 'Greifer bauen', ph: 1 }, { t: 'Kunde einweisen', ph: 2 }], risiken: [{ t: 'Kamera kommt spät', m: 'Früh bestellen', w: 4, a: 3 }], doku: [{ t: 'Risikobeurteilung', ph: 0 }], dauer: 12.5 };
+    let antw = { ok: true, json: async () => plan }; global.fetch = (u) => Promise.resolve(/ki\/plan/.test(u) ? antw : { ok: false, status: 503, json: async () => ({}) });
+    let w = go({ screen: 'pnew', panel: null, newP: null }, 'ki/pnew'); w.pnw.open(); w = R('ki/offen'); w.pnw.ki.open(); w = R('ki/s1');
+    ck('Interview startet bei Schritt 1', w.pnw.ki.offen && w.pnw.ki.s1 && !w.pnw.ki.zu);
+    w.pnw.ki.next(); w = R('ki/leer'); ck('Ohne Auftrag kein Weiter', w.pnw.ki.s1 && w.pnw.ki.errAuf);
+    w.pnw.ki.setName({ target: { value: 'Zelle Linie 3' } }); w = R('ki/n'); w.pnw.ki.setAuf({ target: { value: 'Roboterzelle mit Kamera' } }); w = R('ki/a'); w.pnw.ki.art[0].go(); w = R('ki/art');
+    w.pnw.ki.next(); w = R('ki/s2'); w.pnw.ki.setZiel({ target: { value: 'Taktzeit 12 s' } }); w = R('ki/z'); w.pnw.ki.next(); w = R('ki/s3'); w.pnw.ki.next(); w = R('ki/s4');
+    w.pnw.ki.sich[0].go(); w = R('ki/sich'); w.pnw.ki.next(); w = R('ki/s5');
+    ck('Sicherheit + klare Anforderungen → V-Modell mit Begründung (' + w.pnw.ki.recName + ')', w.pnw.ki.s5 && w.pnw.ki.recName === 'V-Modell' && w.pnw.ki.why.some(x => /Nachweise/.test(x.text)));
+    w.pnw.ki.alts.find(x => /Gantt/.test(x.label)).go(); w = R('ki/alt'); ck('Abweichung wird erklärt', /weichst/.test(w.pnw.ki.recNote) && /Gantt/.test(w.pnw.ki.recName));
+    w.pnw.ki.planGo(); await warte(); w = R('ki/plan');
+    ck('KI-Entwurf: 3 Phasen, 3 Aufgaben, Doku, Risiko', w.pnw.ki.hasPlan && w.pnw.ki.phs.length === 3 && w.pnw.ki.tasks.length === 3 && w.pnw.ki.docs.length === 1 && w.pnw.ki.risks.length === 1 && /KI/.test(w.pnw.ki.msg));
+    w.pnw.ki.tasks[2].go(); w = R('ki/abwahl'); ck('Aufgabe abwählen', w.pnw.ki.tasks[2].on === 'false' && /2 Aufgaben/.test(w.pnw.ki.countText));
+    w.pnw.ki.take(); w = R('ki/uebernommen'); ck('Übernommen: Assistent mit Name und Hinweis', w.pnw.ki.done && w.pnw.name === 'Zelle Linie 3' && /3 Phasen mit 2 Meilensteinen, 3 Aufgaben, 1 Risiko/.test(w.pnw.ki.doneText));
+    const vorher = (c.state.uprojs || []).length; w.pnw.create(); R('ki/angelegt');
+    const u = (c.state.uprojs || []).find(x => x.name === 'Zelle Linie 3'), T = window.__ec.TASKS.filter(x => x.proj === 'Zelle Linie 3');
+    ck('Projekt angelegt', u && c.state.uprojs.length === vorher + 1);
+    if (u) {
+      ck('Phasen und Meilensteine', u.nodes.filter(n => n.type === 'phase').length === 3 && u.nodes.filter(n => n.type === 'gate').map(n => n.name).join() === 'G1 Konzept,G2 FAT');
+      ck('Aufgaben samt Dokument, ohne abgewählte (' + T.map(x => x.title).join(', ') + ')', T.length === 3 && T.some(x => x.title === 'Risikobeurteilung erstellen') && !T.some(x => x.title === 'Kunde einweisen'));
+      const g = T.find(x => x.title === 'Greifer bauen'), bau = u.nodes.find(n => n.name === 'Bau'); ck('Aufgabe in ihrer Phase fällig', g && bau && g.due === bau.end);
+      ck('Risiko und Steckbrief übernommen', u.risks.length === 1 && u.risks[0].w === 4 && u.brief && u.brief.auf === 'Roboterzelle mit Kamera' && /Taktzeit/.test(u.brief.ziel));
+    }
+    // KI nicht erreichbar → Entwurf nach festen Regeln; Scrum ohne Phasen
+    antw = { ok: false, status: 503, json: async () => ({ fehler: 'Der KI-Dienst ist nicht erreichbar.' }) };
+    w = go({ screen: 'pnew', newP: null }, 'ki2'); w.pnw.open(); w = R('ki2/o'); w.pnw.ki.open(); w = R('ki2/1'); w.pnw.ki.setAuf({ target: { value: 'App für Wartungsaufträge' } }); w = R('ki2/a');
+    w.pnw.ki.art[2].go(); w = R('ki2/sw'); w.pnw.ki.next(); w = R('ki2/2'); w.pnw.ki.next(); w = R('ki2/3'); w.pnw.ki.anf[3].go(); w = R('ki2/anf'); w.pnw.ki.next(); w = R('ki2/4'); w.pnw.ki.next(); w = R('ki2/5');
+    ck('Unklare Anforderungen bei Software → Scrum (' + w.pnw.ki.recName + ')', w.pnw.ki.recName === 'Scrum');
+    w.pnw.ki.planGo(); await warte(); w = R('ki2/plan');
+    ck('Ohne KI: Regel-Entwurf mit Hinweis, Scrum ohne Phasen', w.pnw.ki.hasPlan && /festen Regeln/.test(w.pnw.ki.msg) && w.pnw.ki.hasNoPh && !w.pnw.ki.hasPhs && w.pnw.ki.tasks.length >= 5);
+    w.pnw.ki.close(); w = R('ki2/zu'); ck('Abbrechen schließt das Interview', w.pnw.ki.zu && !w.pnw.ki.offen);
+    c.setState({ newP: null, screen: 'start' });
+  } catch (e) { bad.push('Fachinterview: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+  console.log(bad.length ? 'FACHINTERVIEW FEHLER:\n' + bad.join('\n') : 'Fachinterview: Interview, Empfehlung, KI-Entwurf, Regel-Entwurf und Anlegen ok'); if (bad.length) process.exitCode = 1;
+})();

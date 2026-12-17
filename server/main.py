@@ -1074,6 +1074,16 @@ def ki_aufgabe(body: dict = Body(...), u=Depends(ki_nutzer)):
         return JSONResponse({'fehler': str(e)}, status_code=503)
 
 
+@app.post('/api/v1/ki/plan')
+def ki_plan(body: dict = Body(...), u=Depends(ki_nutzer)):
+    """Fachinterview → Planentwurf (Phasen, Meilensteine, Aufgaben, Risiken, Dokumente). Nur ein Vorschlag, gespeichert wird nichts."""
+    phasen = body.get('phasen') if isinstance(body.get('phasen'), list) else []
+    try:
+        return ki.plan(str(body.get('interview') or ''), str(body.get('modell') or '')[:80], phasen)
+    except ki.KiFehler as e:
+        return JSONResponse({'fehler': str(e)}, status_code=503)
+
+
 @app.post('/api/v1/ki/text')
 def ki_text(body: dict = Body(...), u=Depends(ki_nutzer)):
     """KI-Auftrag: aufgabe = zusammenfassung | antwort | glaetten | protokoll | risiken | test."""

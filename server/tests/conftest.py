@@ -34,7 +34,7 @@ class _KiStub(BaseHTTPRequestHandler):
         KI['auftraege'].append((self.path, d, self.headers.get('Authorization')))
         if KI['code'] != 200:
             return self._send(KI['code'], {'error': 'loading'})
-        self._send(200, {'choices': [{'message': {'content': 'Hallo,\n\ndanke, [bitte ergänzen].\n\nViele Grüße'}}]})
+        self._send(200, {'choices': [{'message': {'content': KI.get('antwort') or 'Hallo,\n\ndanke, [bitte ergänzen].\n\nViele Grüße'}}]})
 
 
 _ki = HTTPServer(('127.0.0.1', 0), _KiStub)
@@ -110,6 +110,7 @@ def ki_stub():
     KI['code'] = 200
     yield KI
     KI['code'] = 200
+    KI.pop('antwort', None)
 
 
 def pytest_sessionfinish(session, exitstatus):

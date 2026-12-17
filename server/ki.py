@@ -7,6 +7,7 @@
    Modelldatei: KI_MODELL, sonst die erste .gguf in models/. Die Datei gehört NICHT ins Repo.
 """
 import json
+import re
 import os
 import threading
 import time
@@ -328,4 +329,74 @@ def aufgabe(text, heute=None):
         out['datum'] = ''
     if not out['titel']:
         raise KiFehler('Die KI konnte keine Aufgabe erkennen.')
+    return out
+
+
+PLAN_ANWEISUNG = (
+    'Du planst ein Projekt aus einem Fachinterview. Vorgehensmodell: {modell}. Heute ist {heute}.\n'
+    '{phasen}'
+    'Gib NUR Zeilen in genau diesen Formaten aus, eine Angabe pro Zeile, ohne Einleitung:\n'
+    '{p_zeile}'
+    'A: <Aufgabe, kurz im Stil „Objekt Verb“> | <Nummer der Phase, ab 1>\n'
+    'R: <Risiko, kurz> | <Gegenmaßnahme, kurz> | <Wahrscheinlichkeit 1-5> | <Auswirkung 1-5>\n'
+    'D: <Dokument, das im Projekt entstehen muss> | <Nummer der Phase>\n'
+    'Regeln: {anzahl} Aufgaben, die zum Ziel führen, je Phase mindestens eine; bis zu fünf Risiken; '
+    'die Dokumente, die für dieses Projekt üblich oder vorgeschrieben sind. Fachbegriffe aus dem Interview verwenden. '
+    'Nichts erfinden, was dem Interview widerspricht.')
+
+
+def _zahl(x, lo, hi, std):
+    import re
+    m = re.search(r'\d+', str(x or ''))
+    return min(hi, max(lo, int(m.group()))) if m else std
+
+
+def plan_lesen(text, n_vorgabe=0):
+    """Antwort der KI → {'phasen': [{'name','wochen','ms'}], 'aufgaben': [{'t','ph'}], 'risiken': [...], 'doku': [{'t','ph'}]}.
+    Phasennummern zählen ab 0; bei vorgegebenen Phasen (n_vorgabe) werden P-Zeilen ignoriert."""
+    import re
+    ph, auf, ris, doku = [], [], [], []
+    for z in (text or '').splitlines():
+        z = z.strip().lstrip('-•* ').strip()
+        m = re.match(r'^([PARD])\s*[:.)]\s*(.+)$', z, re.I)
+        if not m:
+            continue
+        art, t = m.group(1).upper(), [x.strip().strip('"„“').rstrip('.') for x in m.group(2).split('|')]
+        if not t[0] or len(t[0]) < 3:
+            continue
+        if art == 'P' and not n_vorgabe and len(ph) < 8:
+            ms = t[2] if len(t) > 2 and t[2] and not re.fullmatch(r'(leer|keiner?|-|–)', t[2], re.I) else ''
+            ph.append({'name': t[0][:60], 'wochen': _zahl(t[1] if len(t) > 1 else '', 1, 52, 4), 'ms': ms[:60]})
+        elif art == 'A' and len(auf) < 30:
+            auf.append({'t': t[0][:90], 'ph': _zahl(t[1] if len(t) > 1 else '', 1, 99, 1) - 1})
+        elif art == 'R' and len(ris) < 5:
+            ris.append({'t': t[0][:90], 'm': (t[1] if len(t) > 1 else '')[:120], 'w': _zahl(t[2] if len(t) > 2 else '', 1, 5, 3), 'a': _zahl(t[3] if len(t) > 3 else '', 1, 5, 3)})
+        elif art == 'D' and len(doku) < 10:
+            doku.append({'t': t[0][:80], 'ph': _zahl(t[1] if len(t) > 1 else '', 1, 99, 1) - 1})
+    n = n_vorgabe or len(ph)
+    for x in auf + doku:  # Phasennummern in den gültigen Bereich holen
+        x['ph'] = min(max(0, x['ph']), max(0, n - 1))
+    return {'phasen': ph, 'aufgaben': auf, 'risiken': ris, 'doku': doku}
+
+
+def plan(interview, modell, phasen=None, heute=None):
+    """Fachinterview (Text) + gewähltes Vorgehensmodell → Planentwurf. phasen: feste Phasen (z. B. die Ebenen des V-Modells)."""
+    import datetime as dt
+    h = heute or dt.date.today()
+    phasen = [str(p)[:60] for p in (phasen or []) if p][:12]
+    if phasen:
+        vorgabe = 'Die Phasen stehen fest, nutze genau diese Nummern:\n' + '\n'.join('%d. %s' % (i + 1, p) for i, p in enumerate(phasen)) + '\n'
+        p_zeile = ''
+    elif re.search(r'scrum|kanban', modell or '', re.I):
+        vorgabe, p_zeile = 'Es gibt keine Phasen, nimm für alle Aufgaben die Phase 1.\n', ''
+    else:
+        vorgabe = ''
+        p_zeile = 'P: <Phase> | <Dauer in Wochen> | <Meilenstein oder Quality Gate am Ende der Phase, leer wenn keiner>\n'
+    AUFGABEN['_plan'] = (PLAN_ANWEISUNG.format(modell=modell or 'frei', heute=h.isoformat(), phasen=vorgabe, p_zeile=p_zeile,
+                                               anzahl='acht bis fünfzehn'), 900)
+    r = ausfuehren('_plan', (interview or '').strip()[:4000])
+    out = plan_lesen(r['text'], len(phasen) or (1 if not p_zeile else 0))
+    if not out['aufgaben'] or (p_zeile and not out['phasen']):
+        raise KiFehler('Die KI hat keinen verwertbaren Plan geliefert. Bitte nochmal versuchen.')
+    out['dauer'] = r['dauer']
     return out

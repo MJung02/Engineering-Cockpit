@@ -24,6 +24,10 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 - **Schnittstellen:** dokumentierte REST-API v1 und ein **MCP-Server**, damit KI-Assistenten und andere Systeme mit den Rechten des Nutzers lesen und schreiben können.
 - **LPA-Tool:** Maßnahmen aus Layered Process Audits laufen automatisch als Aufgaben ins Cockpit. Statuswechsel und „erledigt“ werden in beiden Apps synchron gehalten und gegenvalidiert; bei Widerspruch gibt es einen Konflikt mit Klärungsaufgabe. Details in `docs/ANFORDERUNGEN.md`, REQ-INT-024 bis -032, und im Konzept `docs/LPA_ANBINDUNG.md`.
 
+## Neu am 17.12.2026
+
+- **Mit KI planen (Fachinterview)** im Assistenten „Neues Projekt“: vier Fragenblöcke → Empfehlung des Vorgehensmodells nach festen, erklärten Regeln (Stacey-Matrix plus Nachweispflicht, laufende Arbeit, Größe) → Planentwurf mit Phasen, Meilensteinen, Aufgaben, Risiken und Dokumentationspflichten → Haken setzen → Übernahme in den Assistenten (Vorlage `ki`, Aufgaben in ihrer Phase, Risiken und Steckbrief am Projekt). Den Entwurf schreibt die KI auf dem Server (`POST /api/v1/ki/plan`, `ki.plan`, Zeilenformat `P:/A:/R:/D:`); ohne KI oder in der Vorschau entwirft das Cockpit nach festen Regeln (`entwurf/src/skript/258b_ki-fachinterview-mit-ki-planen.js`). Beim V-Modell und der Spirale bleiben die Phasen fest, die KI ordnet nur zu.
+
 ## Neu am 16.12.2026
 
 - **Esc** schließt das oberste Fenster (Dialog, Benachrichtigungen, Assistent, Seitenfeld); in einem längeren Textfeld verlässt der erste Druck nur das Feld.
