@@ -149,3 +149,16 @@ def test_risiken_und_steckbrief_wie_in_der_app():
     o = {(x['typ'], x['id']): x['daten'] for x in c.get('/api/v1/sync').json()['objekte']}
     assert [x['t'] for x in o[('st_riskBy', p['id'])]] == ['Aus der App', 'Von der KI'] and o[('st_briefBy', p['id'])]['ziel'] == 'Z2'
     assert ruf('risiko_entfernen', projekt=p['id'], nr=1)[0]['entfernt'] == 'Aus der App'
+
+
+def test_checkliste_sichtbar_und_schaetzung_entfernen():
+    c, u = neuer_nutzer()
+    ruf, _, _ = mcp_client(c)
+    p, _ = ruf('projekt_anlegen', name='Checkliste')
+    a, _ = ruf('aufgabe_anlegen', projekt=p['id'], titel='Mit Checkliste', schaetzung=4)
+    ck = [{'t': 'Teil A', 'd': False, 'h': 2}, {'t': 'Teil B', 'd': True, 'h': 3}, {'t': 'Teil C', 'd': False}]
+    assert c.post('/api/v1/sync', json={'aenderungen': [{'typ': 'st_chk', 'id': a['id'], 'projekt': p['id'], 'daten': ck}]}).json()['abgelehnt'] == 0
+    x = [t for t in ruf('aufgaben_auflisten', projekt=p['id'])[0] if t['id'] == a['id']][0]
+    assert [z['text'] for z in x['checkliste']] == ['Teil A', 'Teil B', 'Teil C'] and x['checkliste_offen_stunden'] == 3 and x['schaetzung'] == 4
+    a2, r = ruf('aufgabe_aendern', id=a['id'], schaetzung=0)
+    assert a2 and a2['schaetzung'] is None, r

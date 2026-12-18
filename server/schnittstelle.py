@@ -194,20 +194,29 @@ def _zurueck(d):
     return bool(isinstance(zs, dict) and zs)
 
 
-def _aufgabe_out(t, done, pnamen, rnamen=None):
+def _checkliste(ck):
+    """Checkliste aus der App (st_chk): Punkte mit Zeit; ohne Zeitangabe zählt ein Punkt 1 h, ausgegliederte Punkte zählen bei ihrer eigenen Aufgabe."""
+    L = [z for z in (ck if isinstance(ck, list) else []) if isinstance(z, dict)]
+    return [{'nr': i + 1, 'text': z.get('t'), 'erledigt': bool(z.get('d')), 'stunden': z.get('h'), 'eigene_aufgabe': z.get('task') or None} for i, z in enumerate(L)]
+
+
+def _aufgabe_out(t, done, pnamen, rnamen=None, chk=None):
     d = t['d']
+    ck = _checkliste((chk or {}).get(t['id']))
     return {'id': t['id'], 'titel': d.get('title'), 'typ': _typ(d), 'schweregrad': d.get('sev') if _typ(d) == 'bug' else None, 'epic': d.get('epic') or None,
             'version': (rnamen or {}).get(d.get('rel')) if d.get('rel') else None, 'projekt_id': t['projekt'], 'projekt': pnamen.get(t['projekt']) or d.get('proj') or None,
             'kennung': d.get('kid'), 'faellig': d.get('due') or None, 'prioritaet': d.get('prio'), 'verantwortlich': d.get('owner'),
             'spalte': d.get('bucket'), 'beschreibung': d.get('desc') or '', 'erledigt': t['id'] in done, 'erledigt_am': d.get('doneAt') if t['id'] in done else None,
             'zurueckgestellt': _zurueck(d), 'wiedervorlage': (d.get('zs') or {}).get('bis') or None if _zurueck(d) else None,
-            'element': d.get('ms') or None, 'schaetzung': d.get('est'), 'kriterien': [{'nr': i + 1, 'text': k.get('t'), 'erfuellt': bool(k.get('ok'))} for i, k in enumerate(d.get('ak') or []) if isinstance(k, dict)]}
+            'element': d.get('ms') or None, 'schaetzung': d.get('est'), 'checkliste': ck,
+            'checkliste_offen_stunden': sum((z['stunden'] or 1) for z in ck if not z['erledigt'] and not z['eigene_aufgabe']) if ck else None, 'kriterien': [{'nr': i + 1, 'text': k.get('t'), 'erfuellt': bool(k.get('ok'))} for i, k in enumerate(d.get('ak') or []) if isinstance(k, dict)]}
 
 
 def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, limit=200, typ=None, version=None, mit_zurueckgestellt=True):
     done = _erledigt_menge(user)
     pnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['proj'])}
     rnamen = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['st_rel']) if isinstance(r['d'], dict)}
+    chk = {r['id']: r['d'] for r in _sichtbare(user, ['st_chk'])}
     out = []
     for t in _sichtbare(user, ['task']):
         if projekt and t['projekt'] != projekt and pnamen.get(t['projekt']) != projekt:
@@ -224,7 +233,7 @@ def aufgaben(user, projekt=None, nur_offen=True, nur_meine=False, suche=None, li
             continue
         if suche and suche.lower() not in ((t['d'].get('title') or '') + ' ' + (t['d'].get('desc') or '')).lower():
             continue
-        out.append(_aufgabe_out(t, done, pnamen, rnamen))
+        out.append(_aufgabe_out(t, done, pnamen, rnamen, chk))
     out.sort(key=lambda a: (a['erledigt'], a['faellig'] or '9999', (a['titel'] or '').lower()))
     return out[:max(1, min(int(limit or 200), 1000))]
 

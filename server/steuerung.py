@@ -378,7 +378,10 @@ def aufgabe_aendern(user, tid, titel=None, faellig=None, prioritaet=None, verant
                 raise F(400, 'Aufgaben ohne Projekt hängen an keinem Plan-Element.')
             d['ms'] = _element(_projekt(user, t['projekt'])['d'], element)[0]['id']
     if schaetzung is not None:
-        d['est'] = max(0.0, float(schaetzung))
+        if float(schaetzung) > 0:
+            d['est'] = min(999.0, float(schaetzung))
+        else:
+            d.pop('est', None)
     if kriterien is not None:
         d['ak'] = [{'t': str(k)[:300], 'ok': False} for k in kriterien if str(k).strip()][:20]
     if kriterium_erfuellt is not None:
@@ -508,7 +511,7 @@ TOOLS = [
     {'name': 'aufgabe_aendern', 'description': 'Ändert eine Aufgabe oder User Story: Titel, Fälligkeit, Priorität, Verantwortliche (Kürzel, Name oder „ich“), Beschreibung, Spalte, Plan-Element (ID/Name, leer = keins), '
      'Schätzung in Stunden, Akzeptanzkriterien (Liste ersetzt die bisherigen) oder ein Kriterium als erfüllt markieren (Nummer ab 1).',
      'inputSchema': S('object', properties={'id': S('string'), 'titel': S('string'), 'faellig': S('string'), 'prioritaet': S('string', enum=['Hoch', 'Mittel', 'Niedrig']), 'verantwortlich': S('string'),
-                                            'beschreibung': S('string'), 'spalte': S('string', 'z. B. Backlog, In Arbeit, Erledigt'), 'element': S('string'), 'schaetzung': S('number'),
+                                            'beschreibung': S('string'), 'spalte': S('string', 'z. B. Backlog, In Arbeit, Erledigt'), 'element': S('string'), 'schaetzung': S('number', 'Eigener Aufwand in Stunden; geht der Checkliste vor (dann zählen deren Zeiten nicht). 0 = keine eigene Schätzung, dann zählt die Checkliste, sonst 1 h.'),
                                             'kriterien': S('array', items=S('string')), 'kriterium_erfuellt': S('integer', 'Nummer des Kriteriums, ab 1 gezählt (siehe kriterien › nr)')}, required=['id'], additionalProperties=False)},
     {'name': 'aufgabe_loeschen', 'description': 'Löscht eine Aufgabe endgültig. Nur auf ausdrücklichen Wunsch der Person verwenden.',
      'inputSchema': S('object', properties={'id': S('string')}, required=['id'], additionalProperties=False)},
