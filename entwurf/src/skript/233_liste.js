@@ -11,7 +11,7 @@
     } else {
       const grpNodes = PTREE.length === 1 ? PTREE[0].children : PTREE;
       mvGroups = grpNodes.map(gn => {
-        const ids = gn.children ? gn.children.map(c => c.id) : [gn.id];
+        const ids = [gn.id].concat(gn.children ? gn.children.map(c => c.id) : []);  // Aufgaben der Phase selbst und ihrer Meilensteine
         const rows = ctxTasks.filter(x => x.ms && ids.includes(x.ms)).sort(byDue).map(mvRow);
         const st = this.nodeStatus(gn);
         return { title: gn.name, color: st === 'plan' ? t.text : stc(st), count: rows.length, rows };

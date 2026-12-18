@@ -1,6 +1,6 @@
 
     // Meilensteine
-    const M0 = mvProj ? PR0 : D('2026-10-01'), M1 = mvProj ? PR1 : D('2027-02-01'), MSPAN = dd(M0, M1);
+    const REAL238 = typeof EC_REAL !== 'undefined' && EC_REAL, M0 = mvProj ? PR0 : (REAL238 ? new Date(TODAY.getTime() - 45 * DAY) : D('2026-10-01')), M1 = mvProj ? PR1 : (REAL238 ? new Date(TODAY.getTime() + 135 * DAY) : D('2027-02-01')), MSPAN = dd(M0, M1);
     const mp = d => pct(Math.max(0, Math.min(100, dd(M0, d) / MSPAN * 100)));
     const MON = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
     const msSorted = ctxMs.slice().sort((a, b) => D(a.end) - D(b.end));

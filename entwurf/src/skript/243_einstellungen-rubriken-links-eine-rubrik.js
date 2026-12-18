@@ -57,7 +57,7 @@
       ...(() => { const ABSC = { Urlaub: '#0F6CBD', Schulung: '#5B2D90', Dienstreise: '#0E6E7A', Gleittag: '#8A3707', Krank: '#A4262C' }, dep = PF.deputy || 'S. Keller';
         const fmtR = (f, u) => f.slice(8, 10) + '.' + f.slice(5, 7) + '.' + (f === u ? f.slice(0, 4) : ' bis ' + u.slice(8, 10) + '.' + u.slice(5, 7) + '.' + u.slice(0, 4));
         const mine = (tp_ABS['Du'] || []).map(x => ({ f: x[0], u: x[1], k: x[2], src: 'aus Zeitwirtschaft', i: -1 })).concat((s.absAdd || []).map((x, i) => ({ f: x[0], u: x[1], k: x[2], src: x[4] ? 'aus ' + x[4] : 'von dir eingetragen', i, who: x[3] })).filter(x => x.who === 'Du'));
-        const af = s.absFrom || '2026-12-21', au = s.absTo || '2026-12-23', last = s.absLast;
+        const af = s.absFrom || ecDatumOder('2026-12-21', 7), au = s.absTo || ecDatumOder('2026-12-23', 9), last = s.absLast;
         const hits = last ? TASKS.filter(x => (this.ownerOf(x) === 'Du' || (s.absDone || {})[x.id]) && !this.isDone(x) && x.due >= last[0] && x.due <= last[1]) : [];
         return { abs: mine.sort((x, y) => (x.f < y.f ? -1 : 1)).map(x => ({ kind: x.k, range: fmtR(x.f, x.u), src: x.src, bg: ABSC[x.k] || '#5C5C5C', canDel: x.i >= 0, del: () => this.setState({ absAdd: s.absAdd.filter((z, k) => k !== x.i), absLast: null, absMsg: 'Abwesenheit gelöscht. Die Tage sind wieder planbar.' }) })),
           absKinds: Object.keys(ABSC).map(k => pk4((s.absKind || 'Urlaub') === k, k, () => this.setState({ absKind: k }))),

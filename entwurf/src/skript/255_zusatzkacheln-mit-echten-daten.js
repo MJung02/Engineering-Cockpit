@@ -14,6 +14,9 @@
         rows: o => certAll.filter(c => dd(TODAY, D(c.until)) <= o).sort((x, y) => (x.until < y.until ? -1 : 1)).map(c => { const dl = dd(TODAY, D(c.until)); return { label: c.name + ': ' + c.cert, sub: 'Team ' + c.team, val: dl + ' Tage', color: dl <= 30 ? RED : (dl <= 60 ? '#A33F06' : GREEN), go: () => this.setState({ screen: 'teams' }) }; }), empty: 'Nichts läuft ab.' },
       kivor: { icon: '✨', title: 'KI-Vorschläge', desc: 'Entwürfe und Wissens-Vorschläge, die auf dich warten', opts: null,
         rows: () => [{ label: 'Entwürfe für Mails und Termine', sub: 'im Posteingang, einer nach dem anderen', val: '›', color: '#5B2D90', go: () => this.setState({ screen: 'eingang' }) }, { label: 'Wissen und Vorlagen pflegen', sub: 'Lessons Learned, Technik-Gedächtnis', val: '›', color: '#5B2D90', go: () => this.setState({ screen: 'wissen' }) }], empty: '' },
+      portfolio: { icon: '🚦', title: 'Portfolio-Ampel', desc: 'Alle eigenen Projekte mit Ampel für Termin, Kosten und Qualität', opts: null,
+        rows: () => portAll.map(p => { const rot = p.amps.filter(a => a.val === 'rot'), worst = rot.length ? RED : (p.gap ? '#A33F06' : GREEN);
+          return { label: p.name, sub: p.amps.map(a => a.long).join(' · ') + (p.gap ? ' · ' + p.gap + ' h/Wo fehlen' : ''), val: rot.length ? '! ' + rot.length + ' kritisch' : (p.gap ? '! Kapazität' : '✓ im Plan'), color: worst, go: () => (p.open ? p.open() : null) }; }), empty: 'Noch keine Projekte. Lege eins unter „Projekte“ an.' },
       notiz: { icon: '📝', title: 'Notiz', desc: 'Freier Text, nur für dich', opts: null, note: true, rows: () => [], empty: '' }
     };
     const dashX = (s.dExtra || []).filter(k => XW[k]).map(k => { const w = XW[k], sz = s.dSize[k] !== undefined ? s.dSize[k] : 0, hot = s.dragOver === 'dash|' + k, o = optOf(k, w.def), rows = w.rows(o);
@@ -26,12 +29,17 @@
         opts: (w.opts || []).map(([v, l]) => ({ label: l, pressed: o === v ? 'true' : 'false', ring: o === v ? accent : t.border, bg: o === v ? t.soft : t.surface, go: () => this.setState({ dOpt: Object.assign({}, s.dOpt, { [k]: v }) }) })),
         isNote: !!w.note, note: s.dNote || '', setNote: e => this.setState({ dNote: e && e.target ? e.target.value : '' }),
         rows, empty: !w.note && rows.length === 0, emptyText: w.empty }, dCommon(k)); });
+    // Firmenkonten mit mehreren eigenen Projekten bekommen die Portfolio-Ampel einmalig von selbst (danach wie jede Kachel änderbar); Privatkonten nicht
+    if ((typeof EC_REAL !== 'undefined' && EC_REAL) && typeof window !== 'undefined' && window.EC_FIRMA && !s.dPortSeen && !this._portAuto && s.screen === 'start' && (s.uprojs || []).filter(u => u && !u.archived && !(((s.psetBy || {})[u.key]) || {}).archived).length >= 2) {
+      this._portAuto = true; setTimeout(() => { const st = this.state; if (st.dPortSeen) return; const ord = (st.dOrder || []).filter(x => x !== 'portfolio'), at = ord.indexOf('aufgaben') + 1; ord.splice(at, 0, 'portfolio');
+        this.setState({ dPortSeen: true, dExtra: (st.dExtra || []).includes('portfolio') ? st.dExtra : (st.dExtra || []).concat(['portfolio']), dOrder: ord, dSize: Object.assign({}, st.dSize, { portfolio: 2 }) }); }, 0); }
     const addX = k => () => this.setState({ dExtra: (s.dExtra || []).concat([k]), dOrder: s.dOrder.filter(x => x !== k).concat([k]), dashMsg: '„' + XW[k].title + '“ hinzugefügt, ganz unten. Mit ◀ oder Ziehen nach vorne holen.' });
     const paletteItems = DKEYS.filter(k => s.dHidden[k]).map(k => ({ label: '↺ ' + DTITLE[k], desc: 'Wieder einblenden', go: () => { const o = Object.assign({}, s.dHidden); delete o[k]; this.setState({ dHidden: o }); } }))
       .concat(Object.keys(XW).filter(k => !(s.dExtra || []).includes(k)).map(k => ({ label: '+ ' + XW[k].icon + ' ' + XW[k].title, desc: XW[k].desc, go: addX(k) })));
     const DLAY = {
       std: ['Standard', 'Alles wie ausgeliefert', { dOrder: DKEYS.slice(), dSize: {}, dHidden: {}, dH: {}, dExtra: [] }],
       pl: ['Projektleitung', 'Projekte, Meilensteine und Posteingang vorne', { dOrder: ['projekte', 'meilen', 'eingang', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { projekte: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['meilen', 'kivor'] }],
+      bl: ['Bereichsleitung', 'Portfolio-Ampel, Meilensteine und Posteingang vorne', { dOrder: ['portfolio', 'meilen', 'eingang', 'projekte', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { portfolio: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['portfolio', 'meilen', 'kivor'], dPortSeen: true }],
       tl: ['Teamleitung', 'Team-Eingang, Auslastung und Zertifikate', { dOrder: ['teamein', 'last', 'zert', 'aufgaben', 'fokus', 'eingang', 'projekte', 'woche'], dSize: { teamein: 1, last: 1 }, dHidden: { projekte: true }, dH: {}, dExtra: ['teamein', 'zert'], dOpt: { teamein: 'automatisierung' } }],
       ih: ['Instandhaltung', 'Termine, Team-Eingang Instandhaltung, Fokus', { dOrder: ['termine', 'teamein', 'fokus', 'aufgaben', 'woche', 'eingang', 'projekte', 'last'], dSize: { teamein: 1 }, dHidden: { projekte: true, last: true }, dH: { aufgaben: 1 }, dExtra: ['termine', 'teamein'], dOpt: { teamein: 'instandhaltung' } }]
     };

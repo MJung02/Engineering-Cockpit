@@ -1,7 +1,9 @@
 
     // Globale Suche über alles
     const qq = (s.q || '').trim().toLowerCase(), hitQ = str => String(str || '').toLowerCase().includes(qq);
-    const sr = { open: qq.length >= 2, q: s.q || '', set: e => this.setState({ q: e && e.target ? e.target.value : '' }), clear: () => this.setState({ q: '' }), groups: [], none: false, count: '0' };
+    // Kürzel der Befehlspalette (öffnet Befehle und Suche): ⌘K auf dem Mac, sonst Strg K
+    const EC_MACK = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(String(navigator.platform || navigator.userAgent || ''));
+    const sr = { kbd: EC_MACK ? '⌘K' : 'Strg K', kbdTitle: (EC_MACK ? '⌘K' : 'Strg+K') + ' öffnet die Befehlspalette (Suche und Befehle), ' + (EC_MACK ? '⌘M' : 'Strg+M') + ' setzt den Cursor in dieses Suchfeld, ' + (EC_MACK ? '⌘⇧M' : 'Strg+Shift+M') + ' öffnet den Assistenten', open: qq.length >= 2, q: s.q || '', set: e => this.setState({ q: e && e.target ? e.target.value : '' }), clear: () => this.setState({ q: '' }), groups: [], none: false, count: '0' };
     if (sr.open) {
       const goQ = fn => () => { this.setState({ q: '' }); fn(); };
       const objName = k => (k[0] === 't' ? (TASK[k.slice(2)] || {}).title : (NODE[k.slice(2)] || {}).name) || k;

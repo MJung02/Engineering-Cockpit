@@ -272,7 +272,7 @@
           if (gOpen !== 'nein') n.done = true;
           let extra = '';
           if (gOpen === 'auflage') { const pk = this.pkOfNode(n.id), tid = 'tauf' + Object.keys(this.state.gateRes).length + n.id; const own = ['Geschäftsführung', 'Kunde'].includes(n.owner) ? 'Du' : n.owner;
-            const tk = { id: tid, title: 'Auflage ' + n.name.split(':')[0] + ': ' + v.slice(0, 60), proj: this.pnm(pk), due: '2026-11-27', bucket: 'Fokus', prio: 'Hoch', owner: own, mine: own === 'Du', ms: n.id, desc: 'Auflage aus der Gate-Entscheidung vom ' + TODAY_DM + ': ' + v };
+            const tk = { id: tid, title: 'Auflage ' + n.name.split(':')[0] + ': ' + v.slice(0, 60), proj: this.pnm(pk), due: ecDatumOder('2026-11-27', 7), bucket: 'Fokus', prio: 'Hoch', owner: own, mine: own === 'Du', ms: n.id, desc: 'Auflage aus der Gate-Entscheidung vom ' + TODAY_DM + ': ' + v };
             TASKS.push(tk); TASK[tid] = tk; n.tasks = (n.tasks || []).concat([tid]); extra = ' Die Auflage steht als Aufgabe bei ' + (own === 'Du' ? 'dir' : own) + '.'; }
           this.setState({ rev: (this.state.rev || 0) + 1, gateRes: Object.assign({}, this.state.gateRes, { [n.id]: { r: gOpen, text: v, by: 'Du', when: TODAY_DM } }), mvMsg: n.name + ': ' + GATE_CHIP[gOpen].label.replace(/^[✓✗] /, '') + '.' + extra });
         } })) : noCmp,

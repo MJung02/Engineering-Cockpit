@@ -855,16 +855,17 @@ function ecScrum2(app, key, t, accent, nid) {
       over: app.dragOver('sc|' + b), drop: app.dropOn('sc|' + b, id => { const x = typeof id === 'string' && id.indexOf('sc:') === 0 ? TASK[id.slice(3)] : null; if (x && colOf(x) !== b) moveTo(x, b); }), hot: s.dragOver === 'sc|' + b ? accent : t.border }; });
   const totalSP = inS.reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0), doneNow = inS.filter(done).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0);
   // Burndown: Ideal (gerade Linie) und Ist (Rest am Tagesende, bis heute)
-  let bd = { has: false };
-  if (cur && F.burn) {
-    const days = Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1), W = 560, H = 180, X0 = 40, Y0 = 10, max = Math.max(1, totalSP);
+  // Zwei Größen aus derselben Rechnung: breit (Sprint-Reiter, scrollt am Handy) und kompakt (Kennzahlen, passt auf 390 px)
+  const mkBd = (W, H, X0, Y0) => {
+    const days = Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1), max = Math.max(1, totalSP);
     const px = i => X0 + Math.round(i * W / Math.max(1, days - 1)), py = v => Y0 + Math.round(H - v / max * H);
     const pts = []; for (let i = 0; i < days; i++) { const d = ecIsoPlus(cur.start, i); if (d > iso) break; const rest = totalSP - inS.filter(x => done(x) && x.doneAt && x.doneAt <= d).reduce((a, x) => a + (F.sp ? spOf(x) : 1), 0); pts.push(px(i) + ',' + py(rest)); }
     const ti = Math.min(days - 1, Math.max(0, Math.round((TODAY - D(cur.start)) / 864e5)));
-    bd = { has: true, ideal: px(0) + ',' + py(max) + ' ' + px(days - 1) + ',' + py(0), actual: pts.join(' '), todayX: String(px(ti)), y0: String(Y0), y1: String(Y0 + H), x0: String(X0), x1: String(X0 + W), yb: String(Y0 + H),
-      maxL: String(totalSP), unit: F.sp ? 'Story Points' : 'Einträge', startL: dm(cur.start), endL: dm(cur.end), lx: String(X0 + W), ly: String(Y0 + H + 16),
+    return { has: true, ideal: px(0) + ',' + py(max) + ' ' + px(days - 1) + ',' + py(0), actual: pts.join(' '), todayX: String(px(ti)), y0: String(Y0), y1: String(Y0 + H), x0: String(X0), x1: String(X0 + W), yb: String(Y0 + H),
+      maxL: String(totalSP), unit: F.sp ? 'Story Points' : 'Einträge', startL: dm(cur.start), endL: dm(cur.end), lx: String(X0 + W), ly: String(Y0 + H + 16), rest: String(totalSP - doneNow),
       state: (() => { const rest = totalSP - doneNow, ideal = max - max * ti / Math.max(1, days - 1); return rest <= ideal + 0.01 ? 'Im Plan: ' + rest + ' von ' + totalSP + ' offen.' : 'Hinter dem Plan: ' + rest + ' offen, ideal wären ' + Math.round(ideal) + '.'; })() };
-  }
+  };
+  const bd = cur && F.burn ? mkBd(560, 180, 40, 10) : { has: false }, bdS = cur && F.burn ? mkBd(236, 104, 36, 24) : { has: false };
   const days = cur ? Math.max(1, Math.round((D(cur.end) - D(cur.start)) / 864e5) + 1) : 0, day = cur ? Math.min(days, Math.max(1, Math.round((TODAY - D(cur.start)) / 864e5) + 1)) : 0;
   const daily = cur ? (cur.daily || []).slice().reverse().map(d0 => ({ d: dm(d0.d), text: d0.text, hind: !!d0.h, bg: d0.h ? '#FDF3F4' : t.surface2 })) : [];
   const addDaily = h => () => { const v = (app.state.scDaily || '').trim(); if (!v) return msg('Kurz notieren: Was hat sich seit gestern bewegt, was blockiert?');
@@ -926,7 +927,7 @@ function ecScrum2(app, key, t, accent, nid) {
       ziel: s.scZiel || '', setZiel: e => app.setState({ scZiel: e && e.target ? e.target.value : '' }), start: startSprint, nr: String(sprints.length + 1),
       lens: LENS.map(([v, l]) => ({ label: l, pressed: len === v ? 'true' : 'false', ring: len === v ? accent : t.border, bg: len === v ? t.soft : t.surface, go: () => app.setState({ scLen: v }) })) },
     sp: { has: !!cur, none: !cur, name: cur ? 'Sprint ' + cur.nr : '', range: cur ? dm(cur.start) + ' – ' + dm(cur.end) + ' · Tag ' + day + ' von ' + days : '', ziel: cur && cur.ziel ? cur.ziel : '', hasZiel: !!(cur && cur.ziel),
-      prog: totalSP ? Math.round(doneNow / totalSP * 100) + '%' : '0%', progTxt: doneNow + ' von ' + totalSP + (F.sp ? ' Story Points' : ' Einträgen') + ' erledigt', cols, bd,
+      prog: totalSP ? Math.round(doneNow / totalSP * 100) + '%' : '0%', progTxt: doneNow + ' von ' + totalSP + (F.sp ? ' Story Points' : ' Einträgen') + ' erledigt', cols, bd, bdS,
       dodTxt: F.dod ? 'Done heißt: ' + sc.dod.join(' · ') : '', daily, noDaily: !daily.length, dailyIn: s.scDaily || '', setDaily: e => app.setState({ scDaily: e && e.target ? e.target.value : '' }), addDaily: addDaily(false), addHind: addDaily(true),
       endOpen: !!E, endBtn: () => app.setState({ scEnd: E ? null : {} }), review: (E || {}).review || '', gut: (E || {}).gut || '', besser: (E || {}).besser || '', mass: (E || {}).mass || '',
       setReview: setE('review'), setGut: setE('gut'), setBesser: setE('besser'), setMass: setE('mass'), end: endSprint, openN: String(inS.filter(x => !done(x)).length) },
