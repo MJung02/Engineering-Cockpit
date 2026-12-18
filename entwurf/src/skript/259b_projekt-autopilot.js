@@ -28,7 +28,7 @@
       const gresAp = Object.assign({}, s.upGate || {}, s.gateRes || {});
       // Plan-Prüfung: Phasen ohne Dauer, Restplan in der Vergangenheit, Aufgaben außerhalb ihrer Phase. Termine ändern sich direkt an den Knoten (wie in der Zeitleiste).
       const planPh = flat.filter(n => n.type === 'phase' && !spNode(n) && !n.done && !(n.children || []).some(k => k.type === 'phase'));
-      const offenIn = n => this.verTasks(n.id).filter(x => !this.isDone(x));
+      const offenIn = n => this.verTasks(n.id).filter(x => !this.isDone(x) && !x.zs); // zurückgestellt (wartet auf …) ist nicht planbar
       const setNd = (n, a0, b0) => { n.start = a0; n.end = b0; if (typeof VNODE !== 'undefined' && VNODE[n.id]) { VNODE[n.id].start = a0; VNODE[n.id].end = b0; } };
       const merkNodes = L => L.map(n => [n, n.start, n.end]), zurueck = M => () => M.forEach(([n, a0, b0]) => setNd(n, a0, b0));
       const clamp = (d, a0, b0) => (d < a0 ? a0 : (d > b0 ? b0 : d));
@@ -54,12 +54,12 @@
             merke(() => { zurueck(M)(); T0.forEach(([id, d0]) => { if (TASK[id]) TASK[id].due = d0; }); }, mit.length + ' Planelemente um ' + tage + ' Tage verschoben, ' + T0.length + (T0.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' mitgenommen. Die Baseline zeigt den alten Plan zum Vergleich.'); if (fertig) fertig(); } });
       }
       // P3: Aufgaben, die außerhalb ihrer (laufenden oder kommenden) Phase fällig sind
-      const raus = open.filter(x => x.ms && x.due && NODE[x.ms] && NODE[x.ms].type === 'phase' && NODE[x.ms].end >= TODAY_ISO && (x.due < NODE[x.ms].start || x.due > NODE[x.ms].end) && !(spaet.length && NODE[x.ms].start >= spaet.reduce((m, n) => (n.start < m ? n.start : m), '9')));
+      const raus = open.filter(x => !x.zs && x.ms && x.due && NODE[x.ms] && NODE[x.ms].type === 'phase' && NODE[x.ms].end >= TODAY_ISO && (x.due < NODE[x.ms].start || x.due > NODE[x.ms].end) && !(spaet.length && NODE[x.ms].start >= spaet.reduce((m, n) => (n.start < m ? n.start : m), '9')));
       if (raus.length) items.push({ key: 'praus', icon: '⇄', title: raus.length + (raus.length === 1 ? ' Aufgabe ist' : ' Aufgaben sind') + ' außerhalb ihrer Phase fällig', sub: raus.slice(0, 3).map(x => x.title + ' (' + fmt(D(x.due)) + ', ' + NODE[x.ms].name + ' bis ' + fmt(D(NODE[x.ms].end)) + ')').join(', ') + (raus.length > 3 ? ' …' : '') + '. Vorschlag: Fälligkeit in die Phase legen.', btn: 'Termine angleichen', auto: true,
         run: fertig => { const alt = raus.map(x => [x.id, x.due]); raus.forEach(x => { const n = NODE[x.ms]; TASK[x.id].due = clamp(x.due, n.start < TODAY_ISO ? TODAY_ISO : n.start, n.end); });
           merke(() => alt.forEach(([id, d0]) => { if (TASK[id]) TASK[id].due = d0; }), raus.length + (raus.length === 1 ? ' Fälligkeit liegt' : ' Fälligkeiten liegen') + ' jetzt in ihrer Phase.'); if (fertig) fertig(); } });
       // 2. Überfällige Aufgaben neu terminieren: auf den nächsten Freitag
-      const over = open.filter(x => x.due && x.due < TODAY_ISO && !(x.ms && pnachIds.has(x.ms))); // Aufgaben im nachzuziehenden Plan wandern mit ihrer Phase
+      const over = open.filter(x => x.due && x.due < TODAY_ISO && !x.zs && !(x.ms && pnachIds.has(x.ms))); // Aufgaben im nachzuziehenden Plan wandern mit ihrer Phase
       if (over.length) {
         const fr = (() => { const k = (5 - D(TODAY_ISO).getDay() + 7) % 7 || 7; return addDays(TODAY_ISO, k); })();
         items.push({ key: 'over', icon: '!', title: over.length + (over.length === 1 ? ' Aufgabe ist überfällig' : ' Aufgaben sind überfällig'), sub: over.slice(0, 3).map(x => x.title).join(', ') + (over.length > 3 ? ' …' : '') + ' → neu fällig am ' + fmt(D(fr)), btn: 'Neu terminieren', auto: true, rot: true,
