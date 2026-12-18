@@ -161,10 +161,13 @@ def projekt_details(user, projekt):
     if not isinstance(ver, list):
         ver = [{'pruefung': a, 'gegen': b, 'status': 'offen'} for a, b in _v_paare(d.get('tree'))] if re.search('V-Modell', d.get('model') or '') else []
     nm = {e['id']: e['name'] for e in plan}
+    ps = _geteilt(user, 'st_psetBy', pk) or {}
+    pst = ps.get('pstatus') if isinstance(ps.get('pstatus'), dict) else None
     ver = [dict(v, pruefung_name=nm.get(v.get('pruefung')), gegen_name=nm.get(v.get('gegen'))) for v in ver if isinstance(v, dict)]
     b0 = _steckbrief(user, p)
     return {'id': pk, 'name': d.get('name'), 'kuerzel': d.get('code'), 'vorgehen': d.get('model'), 'start': d.get('start'), 'projektleitung': d.get('pl'),
-            'archiviert': bool(d.get('archived')), 'art': d.get('art'), 'steckbrief': {'auftrag': b0.get('auf', ''), 'ziel': b0.get('ziel', ''), 'nutzen': b0.get('nutzen', '')},
+            'archiviert': bool(d.get('archived') or ps.get('archived')), 'status': pst['s'] if pst else ('archiviert' if (d.get('archived') or ps.get('archived')) else 'laufend'),
+            'status_grund': pst.get('grund') if pst else None, 'art': d.get('art'), 'steckbrief': {'auftrag': b0.get('auf', ''), 'ziel': b0.get('ziel', ''), 'nutzen': b0.get('nutzen', '')},
             'mitglieder': [{'kuerzel': m[0], 'rolle': m[1] if len(m) > 1 else ''} for m in _mitglieder(user, pk)],
             'plan': plan, 'risiken': [dict(nr=i + 1, titel=r.get('t'), massnahme=r.get('m', ''), wahrscheinlichkeit=r.get('w'), auswirkung=r.get('a'), status=r.get('st') or 'offen', verantwortlich=r.get('o'))
                         for i, r in enumerate(_risiken(user, p))],
@@ -221,7 +224,7 @@ def projekt_anlegen(user, name, vorgehen='liste', start=None, steckbrief=None, p
     return projekt_details(user, key)
 
 
-def projekt_aendern(user, projekt, start=None, steckbrief=None, archiviert=None, status=None, budget=None):
+def projekt_aendern(user, projekt, start=None, steckbrief=None, archiviert=None, status=None, budget=None, grund=None):
     p = _projekt(user, projekt)
     d = dict(p['d'])
     if start:
@@ -234,10 +237,30 @@ def projekt_aendern(user, projekt, start=None, steckbrief=None, archiviert=None,
         d['brief'] = b
         # die App liest den Steckbrief aus briefBy, sobald dort etwas steht: dort mitschreiben
         _push(user, [{'typ': 'st_briefBy', 'id': p['id'], 'daten': b, 'projekt': p['id']}], 'Der Steckbrief')
+    # Status und Archiv liest die App aus psetBy (Projekteinstellungen): dort schreiben
+    ps = dict(_geteilt(user, 'st_psetBy', p['id']) or {})
+    ps0 = dict(ps)
     if archiviert is not None:
         d['archived'] = bool(archiviert)
+        ps['archived'] = bool(archiviert)
     if status is not None:
-        d['pst'] = str(status)[:60] or None
+        st = str(status or '').strip()
+        art = 'abgebrochen' if st.lower().startswith('abgebroch') else ('pausiert' if st.lower().startswith('paus') else ('laufend' if not st or st.lower() == 'laufend' else None))
+        if art is None:
+            raise F(400, 'Status bitte als laufend, pausiert oder abgebrochen; den Grund unter grund.')
+        if art == 'laufend':
+            ps.pop('pstatus', None)
+        else:
+            gr = str(grund or '').strip() or re.sub(r'^(pausiert|abgebrochen)\s*[:–-]?\s*', '', st, flags=re.I).strip()
+            if not gr:
+                raise F(400, 'Bitte einen Grund angeben (grund), z. B. „Elektriker haben keine Zeit“.')
+            ps['pstatus'] = {'s': art, 'grund': gr[:300], 'am': _heute(), 'by': user['kuerzel']}
+            if art == 'abgebrochen':
+                ps['archived'] = True
+                d['archived'] = True
+        d.pop('pst', None)
+    if ps != ps0:
+        _push(user, [{'typ': 'st_psetBy', 'id': p['id'], 'daten': ps, 'projekt': p['id']}], 'Der Projektstatus')
     if budget is not None:
         d['budget'] = max(0.0, float(budget))
     _push(user, [{'typ': 'proj', 'id': p['id'], 'daten': d, 'projekt': p['id']}], 'Die Änderung am Projekt')
@@ -432,6 +455,23 @@ def _steckbrief(user, p):
     return b
 
 
+def aufgabe_zurueckstellen(user, tid, wartet_auf=None, grund=None, wiedervorlage=None, fortsetzen=False):
+    """Wie „⏸ Zurückstellen“ in der App: wartet auf jemanden/etwas oder später; zählt dann nicht in die Auslastung."""
+    t = _aufgabe(user, str(tid or ''))
+    d = dict(t['d'])
+    if fortsetzen:
+        d.pop('zs', None)
+    else:
+        wer, text = str(wartet_auf or '').strip()[:80], str(grund or '').strip()[:300]
+        bis = _datum(wiedervorlage) if wiedervorlage else ''
+        if wiedervorlage and not bis:
+            raise F(400, 'Wiedervorlage bitte als Datum JJJJ-MM-TT.')
+        d['zs'] = {'art': 'wartet' if (wer or text) else 'spaeter', 'wer': wer, 'text': text, 'bis': bis or '', 'seit': _heute(), 'von': user['kuerzel']}
+    _push(user, [{'typ': 'task', 'id': t['id'], 'daten': d, 'projekt': t['projekt'], 'privat': bool(t['privat']), 'an': t['empfaenger']}], 'Das Zurückstellen')
+    pn = {r['id']: r['d'].get('name') for r in _sichtbare(user, ['proj'])}
+    return _aufgabe_out({'id': t['id'], 'projekt': t['projekt'], 'd': d}, _erledigt_menge(user), pn)
+
+
 def risiko_anlegen(user, projekt, titel, massnahme='', wahrscheinlichkeit=3, auswirkung=3):
     p = _projekt(user, projekt)
     titel = str(titel or '').strip()[:200]
@@ -496,9 +536,11 @@ TOOLS = [
                                             'steckbrief': S('object', 'Auftrag, Ziel (messbar), Nutzen', properties={'auftrag': S('string'), 'ziel': S('string'), 'nutzen': S('string')}),
                                             'phasen': S('array', 'Nur liste, wasserfall, v-modell', items=S('object', properties={'name': S('string'), 'start': S('string'), 'ende': S('string'), 'meilenstein': S('string', 'Name des Quality Gates am Phasenende')}, required=['name'])),
                                             'privat': S('boolean', 'Privates Projekt statt Firmenprojekt (nur mit Firma relevant)')}, required=['name'], additionalProperties=False)},
-    {'name': 'projekt_aendern', 'description': 'Ändert Start, Steckbrief (nur die genannten Felder), Status-Text, Budget oder archiviert ein Projekt.',
+    {'name': 'projekt_aendern', 'description': 'Ändert Start, Steckbrief (nur die genannten Felder), Status (laufend, pausiert mit Grund, abgebrochen), Budget oder archiviert ein Projekt.',
      'inputSchema': S('object', properties={'projekt': PROJ, 'start': S('string'), 'steckbrief': S('object', properties={'auftrag': S('string'), 'ziel': S('string'), 'nutzen': S('string')}),
-                                            'archiviert': S('boolean'), 'status': S('string', 'z. B. „Pausiert: wartet auf Budget“, leer = laufend'), 'budget': S('number', 'Euro')}, required=['projekt'], additionalProperties=False)},
+                                            'archiviert': S('boolean'), 'status': S('string', 'laufend, pausiert oder abgebrochen (abgebrochen archiviert auch)', enum=['laufend', 'pausiert', 'abgebrochen']), 'grund': S('string', 'Grund bei pausiert oder abgebrochen'), 'budget': S('number', 'Euro')}, required=['projekt'], additionalProperties=False)},
+    {'name': 'aufgabe_zurueckstellen', 'description': 'Stellt eine Aufgabe zurück (wartet auf jemanden oder etwas, z. B. „Elektriker“, oder einfach später), optional mit Wiedervorlage; zurückgestellte Aufgaben zählen nicht in die Auslastung. fortsetzen=true macht sie wieder aktiv.',
+     'inputSchema': S('object', properties={'id': S('string'), 'wartet_auf': S('string', 'Person oder Stelle'), 'grund': S('string'), 'wiedervorlage': S('string', 'JJJJ-MM-TT'), 'fortsetzen': S('boolean')}, required=['id'], additionalProperties=False)},
     {'name': 'element_anlegen', 'description': 'Neues Plan-Element: phase (Zeitraum), meilenstein (Termin), gate (Quality Gate mit Checkliste) oder runde (nächste Runde im Spiralmodell mit vier Schritten).',
      'inputSchema': S('object', properties={'projekt': PROJ, 'name': S('string'), 'art': S('string', enum=['phase', 'meilenstein', 'gate', 'runde']), 'start': S('string'), 'ende': S('string', 'Bei Meilenstein/Gate: das Datum'),
                                             'innerhalb': S('string', 'ID oder Name der übergeordneten Phase')}, required=['projekt'], additionalProperties=False)},
@@ -536,7 +578,9 @@ def ausfuehren(user, name, a):
     if name == 'projekt_anlegen':
         return projekt_anlegen(user, g('name'), g('vorgehen') or 'liste', g('start'), g('steckbrief'), g('phasen'), bool(g('privat')))
     if name == 'projekt_aendern':
-        return projekt_aendern(user, g('projekt'), g('start'), g('steckbrief'), g('archiviert'), g('status'), g('budget'))
+        return projekt_aendern(user, g('projekt'), g('start'), g('steckbrief'), g('archiviert'), g('status'), g('budget'), g('grund'))
+    if name == 'aufgabe_zurueckstellen':
+        return aufgabe_zurueckstellen(user, g('id'), g('wartet_auf'), g('grund'), g('wiedervorlage'), bool(g('fortsetzen')))
     if name == 'element_anlegen':
         return element_anlegen(user, g('projekt'), g('name'), g('art') or 'phase', g('start'), g('ende'), g('innerhalb'))
     if name == 'element_aendern':

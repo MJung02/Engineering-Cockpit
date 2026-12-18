@@ -162,3 +162,28 @@ def test_checkliste_sichtbar_und_schaetzung_entfernen():
     assert [z['text'] for z in x['checkliste']] == ['Teil A', 'Teil B', 'Teil C'] and x['checkliste_offen_stunden'] == 3 and x['schaetzung'] == 4
     a2, r = ruf('aufgabe_aendern', id=a['id'], schaetzung=0)
     assert a2 and a2['schaetzung'] is None, r
+
+
+def test_status_archiv_und_zurueckstellen_wie_in_der_app():
+    """Status und Archiv liest die App aus psetBy; zurückgestellte Aufgaben tragen zs wie „⏸ Zurückstellen“."""
+    c, u = neuer_nutzer()
+    ruf, _, _ = mcp_client(c)
+    p, _ = ruf('projekt_anlegen', name='Auf Eis')
+    d, r = ruf('projekt_aendern', projekt=p['id'], status='pausiert', grund='Elektriker haben keine Zeit')
+    assert d and d['status'] == 'pausiert' and d['status_grund'] == 'Elektriker haben keine Zeit', r
+    o = {(x['typ'], x['id']): x['daten'] for x in c.get('/api/v1/sync').json()['objekte']}
+    assert o[('st_psetBy', p['id'])]['pstatus']['s'] == 'pausiert'
+    assert [x['status'] for x in ruf('projekte_auflisten')[0] if x['id'] == p['id']] == ['pausiert']
+    _, r = ruf('projekt_aendern', projekt=p['id'], status='pausiert')
+    assert r['isError'] and 'Grund' in r['content'][0]['text']
+    d, _ = ruf('projekt_aendern', projekt=p['id'], status='laufend')
+    assert d['status'] == 'laufend'
+    a, _ = ruf('aufgabe_anlegen', projekt=p['id'], titel='Schaltschrank 22105')
+    z, r = ruf('aufgabe_zurueckstellen', id=a['id'], wartet_auf='Elektriker', grund='Schaltschrank bauen', wiedervorlage='2027-02-01')
+    assert z and z['zurueckgestellt'] and z['wiedervorlage'] == '2027-02-01', r
+    z, _ = ruf('aufgabe_zurueckstellen', aufgabe=a['id'], fortsetzen=True)
+    assert not z['zurueckgestellt']
+    d, _ = ruf('projekt_aendern', projekt=p['id'], archiviert=True)
+    o = {(x['typ'], x['id']): x['daten'] for x in c.get('/api/v1/sync').json()['objekte']}
+    assert d['archiviert'] and o[('st_psetBy', p['id'])]['archived'] is True
+    assert not [x for x in ruf('projekte_auflisten')[0] if x['id'] == p['id']]

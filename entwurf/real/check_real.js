@@ -395,6 +395,10 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
       ck('Plan-Prüfung: Plan ab heute, Dauer gleich, Aufgabe in der Phase (' + kz.start + '–' + kz.end + ', ' + T1.due + ')', kz.start === heute && (new Date(kz.end) - new Date(kz.start)) / 864e5 === dauer && T1.due >= kz.start && T1.due <= kz.end);
       view().ap.undo(); ck('Plan-Prüfung: Nachziehen zurückgenommen', kz.start === add(alt[ids.indexOf(kz.id)][1], -300) && T1.due === add(due0, -300));
       alt.forEach(([id, a0, b0]) => { N[id].start = a0; N[id].end = b0; }); T1.due = due0; c.setState({ apMsg: '' });
+      // Pausiertes Projekt: Autopilot ruht, Aufgaben zählen nicht in die Auslastung
+      c.setState({ psetBy: Object.assign({}, c.state.psetBy, { [u.key]: { pstatus: { s: 'pausiert', grund: 'Elektriker haben keine Zeit', am: heute, by: 'Du' } } }) });
+      A = view().ap; ck('Pausiert: Autopilot ruht (' + A.items.map(x => x.title).join(' | ') + ')', A.items.length === 1 && /pausiert/.test(A.items[0].title) && window.__ec.ecPausiert(c, T1));
+      const ps1 = Object.assign({}, c.state.psetBy); delete ps1[u.key]; c.setState({ psetBy: ps1 }); ck('Fortgesetzt: zählt wieder', !window.__ec.ecPausiert(c, T1));
       // Serie anlegen
       let S = view().ser; S.toggle(); S = view().ser; S.setPre({ target: { value: 'Vorerwärmung' } }); S = view().ser; S.setNums({ target: { value: '22105\n22107\n22151' } }); S = view().ser;
       S.setCk({ target: { value: 'Schaltschrank | 2\nSensor 0,5 h\nLuftzuführklappe' } }); S = view().ser; S.setProWo({ target: { value: '2' } }); S = view().ser;

@@ -167,14 +167,17 @@ def projekte(user, archivierte=False):
     P = [r for r in _sichtbare(user, ['proj'])]
     T = _sichtbare(user, ['task'])
     done = _erledigt_menge(user)
+    PS = {r['id']: r['d'] for r in _sichtbare(user, ['st_psetBy']) if isinstance(r['d'], dict)}
     out = []
     for r in P:
         d = r['d']
-        if d.get('archived') and not archivierte:
+        ps = PS.get(r['id']) or {}
+        pst = ps.get('pstatus') if isinstance(ps.get('pstatus'), dict) else None
+        if (d.get('archived') or ps.get('archived')) and not archivierte:
             continue
         offen = sum(1 for t in T if t['projekt'] == r['id'] and t['id'] not in done)
         out.append({'id': r['id'], 'name': d.get('name'), 'kuerzel': d.get('code'), 'vorgehen': d.get('model'), 'start': d.get('start'),
-                    'projektleitung': d.get('pl'), 'status': d.get('pst') or ('archiviert' if d.get('archived') else 'laufend'),
+                    'projektleitung': d.get('pl'), 'status': pst['s'] if pst else ('archiviert' if (d.get('archived') or ps.get('archived')) else 'laufend'), 'status_grund': pst.get('grund') if pst else None,
                     'budget': d.get('budget') or 0, 'offene_aufgaben': offen})
     return sorted(out, key=lambda x: (x['name'] or '').lower())
 
@@ -410,7 +413,7 @@ def _namen_dazu(res):
     return res
 
 
-ALIAS = {'element_anlegen': {'datum': 'ende'}, 'aufgabe_aendern': {'aufgabe': 'id'}, 'aufgabe_erledigen': {'aufgabe': 'id'}, 'aufgabe_loeschen': {'aufgabe': 'id'}}
+ALIAS = {'element_anlegen': {'datum': 'ende'}, 'aufgabe_zurueckstellen': {'aufgabe': 'id'}, 'aufgabe_aendern': {'aufgabe': 'id'}, 'aufgabe_erledigen': {'aufgabe': 'id'}, 'aufgabe_loeschen': {'aufgabe': 'id'}}
 
 
 def _angaben_pruefen(name, a):

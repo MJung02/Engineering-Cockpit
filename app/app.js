@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-18 13:12 */
+/* Engineering Cockpit – App, Stand 2026-12-18 13:46 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -161,9 +161,11 @@ function ecEstInfo(x) { if (!x) return { h: 1, src: 'keine' };
   if (off.length) return { h: off.reduce((a, z) => a + (+z.h > 0 ? +z.h : 1), 0), src: 'checkliste', n: off.length };
   return { h: 1, src: 'keine' }; }
 function ecEstH(x) { return ecEstInfo(x).h; }
+// Aufgabe eines pausierten oder abgebrochenen Projekts: zählt nicht in die Auslastung
+function ecPausiert(app, x) { const pk = x && x.proj ? PK_OF[x.proj] : null; return !!(pk && ((((app && app.state && app.state.psetBy) || {})[pk] || {}).pstatus)); }
 // Auslastung: offene Stunden einer Person in der Woche A–B. Es zählt der Arbeitstag („Geplant am“, sonst die Fälligkeit), ohne Schätzung 1 h
 // wie überall im Cockpit; Liegengebliebenes (vor dieser Woche geplant, noch offen) zählt in die laufende Woche (first), weil es noch zu tun ist.
-function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x) && ecEstInfo(x).src !== 'tasks').reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
+function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x) && ecEstInfo(x).src !== 'tasks' && !ecPausiert(app, x)).reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
   return d && ((d >= A && d <= B) || (first && d < A)) ? h + ecEstH(x) : h; }, 0); }
 function ecFotoPush(url) { if (!(typeof EC_REAL !== 'undefined' && EC_REAL) || typeof fetch === 'undefined') return Promise.resolve(true);
   return fetch('api/v1/ich/foto', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foto: url || '' }) })
@@ -3095,7 +3097,7 @@ class Component extends DCLogic {
     const MAXL = 130;
     const myLoad = myLoadRaw.map((v, i) => ({ kw: KWS[i], label: v + ' %', h: pct(v / MAXL * 100), bg: v > 100 ? RED : (v >= 80 ? '#C19C00' : accent), fg: v > 100 ? RED : t.text }));
     const loadLine = pct(100 / MAXL * 100 * 0.85);
-    const noEstL = TASKS.filter(x => x && this.ownerOf(x) === 'Du' && !x.zs && !x.story && !this.isDone(x) && ecEstInfo(x).src === 'keine');
+    const noEstL = TASKS.filter(x => x && this.ownerOf(x) === 'Du' && !x.zs && !x.story && !this.isDone(x) && !ecPausiert(this, x) && ecEstInfo(x).src === 'keine');
     const loadNoEst = { has: noEstL.length > 0, text: noEstL.length === 1 ? '1 offene Aufgabe hat noch keine Zeit und zählt mit 1 h.' : noEstL.length + ' offene Aufgaben haben noch keine Zeit und zählen je 1 h.',
       tip: 'Zeit eintragen: Aufgabe öffnen › Details › ⏱ Aufwand. Hat die Aufgabe eine Checkliste mit Zeiten, zählt deren Summe.',
       first: () => { const x = noEstL.slice().sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')))[0]; if (x) this.openTask(x.id, 'start'); } };
@@ -6255,6 +6257,9 @@ class Component extends DCLogic {
       // 7. Grundlagen: Risiken und Steckbrief
       if (!this.risksOf(pk).length) items.push({ key: 'rk', icon: '△', title: 'Noch keine Risiken erfasst', sub: real ? 'Im Reiter Risiken schlägt die KI passende Risiken vor; du übernimmst sie einzeln.' : 'Im Reiter Risiken erfasst du Risiken mit Wahrscheinlichkeit und Auswirkung.', btn: 'Zu den Risiken', go: () => this.setState({ upTab: 'risiken' }) });
       if (!B.auf && !B.ziel) items.push({ key: 'br', icon: '✎', title: 'Der Steckbrief ist leer', sub: 'Auftrag, Ziel und Nutzen in drei Sätzen: Daran messen Portfolio und Berichte das Projekt.', btn: 'Steckbrief ausfüllen', go: () => this.setState({ briefEdit: pk, briefF: {} }) });
+      // Pausiertes Projekt: Prüfungen ruhen, nur der Hinweis (Fortsetzen in den Projekteinstellungen)
+      const pz = ((s.psetBy || {})[pk] || {}).pstatus;
+      if (pz && pz.s === 'pausiert') { items.length = 0; items.push({ key: 'pause', icon: '⏸', title: 'Projekt pausiert' + (pz.am ? ' seit ' + fmt(D(pz.am)) + D(pz.am).getFullYear() : '') + ': „' + (pz.grund || 'ohne Grund') + '“', sub: 'Der Autopilot prüft erst wieder, wenn das Projekt weiterläuft. Die Aufgaben zählen solange nicht in deine Auslastung.', btn: 'Fortsetzen …', go: () => this.setState({ screen: 'pn', upSel: pk }) }); }
       const autos = items.filter(x => x.auto && x.run), U0 = window.__ecApUndo;
       pn.ap = {
         items: items.map(x => ({ icon: x.icon, title: x.title, sub: x.sub, btn: x.btn, iconBg: x.rot ? RED : accent, go: () => { if (this.state.apBusy) return; if (x.run) x.run(); else if (x.go) x.go(); } })),
@@ -8768,6 +8773,6 @@ function ecMentionName(k) { var u = (window.EC_USERS || []).filter(function (x) 
   document.addEventListener('focusout', function () { setTimeout(function () { if (feld && document.activeElement !== feld) zu(); }, 150); }, true);
 })();
 
-window.__ec = { TASKS, TASK, ecEstInfo, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug, ecRate, ecRateParse, ecFotoPush };
+window.__ec = { TASKS, TASK, ecEstInfo, ecPausiert, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug, ecRate, ecRateParse, ecFotoPush };
 return Component;
 })();

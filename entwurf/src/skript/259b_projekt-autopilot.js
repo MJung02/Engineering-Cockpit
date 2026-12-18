@@ -97,6 +97,9 @@
       // 7. Grundlagen: Risiken und Steckbrief
       if (!this.risksOf(pk).length) items.push({ key: 'rk', icon: '△', title: 'Noch keine Risiken erfasst', sub: real ? 'Im Reiter Risiken schlägt die KI passende Risiken vor; du übernimmst sie einzeln.' : 'Im Reiter Risiken erfasst du Risiken mit Wahrscheinlichkeit und Auswirkung.', btn: 'Zu den Risiken', go: () => this.setState({ upTab: 'risiken' }) });
       if (!B.auf && !B.ziel) items.push({ key: 'br', icon: '✎', title: 'Der Steckbrief ist leer', sub: 'Auftrag, Ziel und Nutzen in drei Sätzen: Daran messen Portfolio und Berichte das Projekt.', btn: 'Steckbrief ausfüllen', go: () => this.setState({ briefEdit: pk, briefF: {} }) });
+      // Pausiertes Projekt: Prüfungen ruhen, nur der Hinweis (Fortsetzen in den Projekteinstellungen)
+      const pz = ((s.psetBy || {})[pk] || {}).pstatus;
+      if (pz && pz.s === 'pausiert') { items.length = 0; items.push({ key: 'pause', icon: '⏸', title: 'Projekt pausiert' + (pz.am ? ' seit ' + fmt(D(pz.am)) + D(pz.am).getFullYear() : '') + ': „' + (pz.grund || 'ohne Grund') + '“', sub: 'Der Autopilot prüft erst wieder, wenn das Projekt weiterläuft. Die Aufgaben zählen solange nicht in deine Auslastung.', btn: 'Fortsetzen …', go: () => this.setState({ screen: 'pn', upSel: pk }) }); }
       const autos = items.filter(x => x.auto && x.run), U0 = window.__ecApUndo;
       pn.ap = {
         items: items.map(x => ({ icon: x.icon, title: x.title, sub: x.sub, btn: x.btn, iconBg: x.rot ? RED : accent, go: () => { if (this.state.apBusy) return; if (x.run) x.run(); else if (x.go) x.go(); } })),

@@ -159,9 +159,11 @@ function ecEstInfo(x) { if (!x) return { h: 1, src: 'keine' };
   if (off.length) return { h: off.reduce((a, z) => a + (+z.h > 0 ? +z.h : 1), 0), src: 'checkliste', n: off.length };
   return { h: 1, src: 'keine' }; }
 function ecEstH(x) { return ecEstInfo(x).h; }
+// Aufgabe eines pausierten oder abgebrochenen Projekts: zählt nicht in die Auslastung
+function ecPausiert(app, x) { const pk = x && x.proj ? PK_OF[x.proj] : null; return !!(pk && ((((app && app.state && app.state.psetBy) || {})[pk] || {}).pstatus)); }
 // Auslastung: offene Stunden einer Person in der Woche A–B. Es zählt der Arbeitstag („Geplant am“, sonst die Fälligkeit), ohne Schätzung 1 h
 // wie überall im Cockpit; Liegengebliebenes (vor dieser Woche geplant, noch offen) zählt in die laufende Woche (first), weil es noch zu tun ist.
-function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x) && ecEstInfo(x).src !== 'tasks').reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
+function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x) && ecEstInfo(x).src !== 'tasks' && !ecPausiert(app, x)).reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
   return d && ((d >= A && d <= B) || (first && d < A)) ? h + ecEstH(x) : h; }, 0); }
 function ecFotoPush(url) { if (!(typeof EC_REAL !== 'undefined' && EC_REAL) || typeof fetch === 'undefined') return Promise.resolve(true);
   return fetch('api/v1/ich/foto', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foto: url || '' }) })

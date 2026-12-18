@@ -39,7 +39,7 @@ code = s[m.end():s.index('</script>', m.end())]
 stamp = datetime.datetime.now().strftime('%Y-%m-%d %H:%M')
 ver = stamp.replace(' ', '_').replace(':', '')
 os.makedirs(OUT, exist_ok=True)
-EXPORT = "window.__ec = { TASKS, TASK, ecEstInfo, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug, ecRate, ecRateParse, ecFotoPush };"
+EXPORT = "window.__ec = { TASKS, TASK, ecEstInfo, ecPausiert, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug, ecRate, ecRateParse, ecFotoPush };"
 RESET = io.open(os.path.join(E, 'real', 'reset.js'), encoding='utf-8').read()
 io.open(os.path.join(OUT, 'app.js'), 'w', encoding='utf-8', newline='\n').write(
     '/* Engineering Cockpit – App, Stand ' + stamp + ' */\nwindow.__dcComponent = (function () {\n' + code + '\n' + RESET + '\n' + EXPORT + '\nreturn Component;\n})();\n')
