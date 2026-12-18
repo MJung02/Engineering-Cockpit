@@ -9,7 +9,7 @@
     // sechs Wochen ab Montag der Vorwoche (eine Woche Rückblick, fünf voraus); ‹ › blättern um je vier Wochen
     const C0 = calMo, CAL_CAP = 6, calArb = mvCtx === 'arbeit';
     const calMoveTo = (id, iso) => { if (!/^calt:/.test(String(id))) return; const tid = String(id).slice(5), x = TASK[tid]; if (!x) return; if (calArb && this.dueRule(x, null).proj) return this.setPlan(tid, iso); this.changeDue(tid, iso); };
-    const calBalance = () => { const mine = ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x)), est3 = x => EST[x.id] || x.est || 1, plan = Object.assign({}, this.state.planOv), load = {}, pr = { Niedrig: 0, Mittel: 1, Hoch: 2 };
+    const calBalance = () => { const mine = ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x)), est3 = ecEstH, plan = Object.assign({}, this.state.planOv), load = {}, pr = { Niedrig: 0, Mittel: 1, Hoch: 2 };
       const pOf = x => plan[x.id] || x.due; mine.forEach(x => { load[pOf(x)] = (load[pOf(x)] || 0) + est3(x); });
       const days = Array.from({ length: 42 }, (_, i) => new Date(C0.getFullYear(), C0.getMonth(), C0.getDate() + i)).filter(d => d.getDay() !== 0 && d.getDay() !== 6 && d >= TODAY).map(isoD);
       let moved = 0, stuck = 0, late = 0; days.forEach(iso => { if ((load[iso] || 0) <= CAL_CAP) return;
@@ -25,7 +25,7 @@
         return { ctx: 't:' + x.id, label: (x.zs ? '⏸ ' : '') + (rq ? '⏳ ' : '') + x.title + (co2.length ? ' (+' + co2.length + ')' : '') + (moved ? ' · fällig ' + fmt(D(x.due)) : ''), title: x.title + ' · ' + [o].concat(co2).map(nm).join(', ') + ' · ' + c.label + (moved ? ' · eingeplant ' + fmt(D(iso)) + ', fällig ' + fmt(D(x.due)) : '') + (rq ? ' · Verschiebung beantragt' : ''), bg: c.bg, fg: c.fg, bd: pick ? accent : c.bd, ini: ecIni(o), av: ecAv(o, accent),
           drag: this.dragStart('calt:' + x.id), dragEnd: this.dragEnd(), open: s.calMove ? () => this.setState({ calPick: x.id, calMsg: '„' + x.title + '“ ausgewählt. Jetzt beim Zieltag auf „⇣ hierher“ tippen.' }) : () => this.openTask(x.id, mvFrom) }; })
         .concat(ctxMs.filter(n => n.end === iso && (!calSel || n.owner === calSel)).map(n => { const c = this.chip(this.nodeStatus(n), t, accent); return { ctx: 'n:' + n.id, label: '◆ ' + n.name, title: n.name + ' · ' + nm(n.owner) + ' · ' + c.label + ' · Termin im Gantt ändern', bg: t.soft, fg: t.text, bd: c.bd, ini: ecIni(n.owner), av: ecAv(n.owner, accent), drag: () => {}, dragEnd: () => {}, open: () => this.openNode(n.id, mvFrom) }; }));
-      const hrs = wk || !calArb ? 0 : ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x) && this.planOf(x) === iso).reduce((a, x) => a + (EST[x.id] || x.est || 1), 0);
+      const hrs = wk || !calArb ? 0 : ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x) && this.planOf(x) === iso).reduce((a, x) => a + ecEstH(x), 0);
       const qk = 'cal|' + mvCtx + '|' + iso, ad = s.qa === qk;
       return { over: this.dragOver(dayK), drop: this.dropOn(dayK, id => calMoveTo(id, iso)), ol: s.dragOver === dayK ? '2px dashed ' + accent : 'none', canPick: !!s.calMove && !!s.calPick, pick: () => { const id = this.state.calPick; this.setState({ calPick: null }); calMoveTo('calt:' + id, iso); },
         load: hrs ? (Math.round(hrs * 10) / 10).toLocaleString('de-DE') + ' h' : '', loadC: hrs > CAL_CAP ? '#C50F1F' : t.muted, loadTitle: hrs > CAL_CAP ? 'Mehr als ' + CAL_CAP + ' h eingeplant: verteilen' : 'Eingeplante Stunden',

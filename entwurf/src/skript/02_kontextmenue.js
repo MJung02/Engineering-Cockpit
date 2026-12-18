@@ -336,7 +336,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   const lblOf = (a, id) => (a.state.lbl || {})[id] || LBL_SEED[id] || [];
   const nextTitle = t => { const m = /^(.*) \(Kopie(?: (\d+))?\)$/.exec(t); return m ? m[1] + ' (Kopie ' + ((+m[2] || 1) + 1) + ')' : t + ' (Kopie)'; };
   // Daten für den Zwischenspeicher: nur, was übernommen werden soll (keine Kommentare, Zeiten, Anhänge, Verlauf, Status)
-  function taskSnap(a, x) { return { src: x.id, kenn: a.kenn(x), title: x.title, proj: x.proj, desc: x.desc || '', est: EST[x.id] || x.est || 1, prio: x.prio, owner: a.ownerOf(x), co: a.coOf(x).slice(), art: x.art, sev: x.sev, epic: x.epic, rel: x.rel, priv: x.priv, due: x.due, dueTime: x.dueTime, ms: x.ms,
+  function taskSnap(a, x) { return { src: x.id, kenn: a.kenn(x), title: x.title, proj: x.proj, desc: x.desc || '', est: ecEstH(x), prio: x.prio, owner: a.ownerOf(x), co: a.coOf(x).slice(), art: x.art, sev: x.sev, epic: x.epic, rel: x.rel, priv: x.priv, due: x.due, dueTime: x.dueTime, ms: x.ms,
     bucket: (() => { const b = a.bucketOf(x); return a.catOf(x, b) === 'fertig' ? 'Backlog' : b; })(), chk: chkOf(a, x.id).map(c => c.t), lbl: lblOf(a, x.id).slice() }; }
   function taskCreate(a, d, o) {
     o = o || {}; const id = mid(), proj = o.proj || d.proj || 'Ohne Projekt', owner = d.owner || 'Du';

@@ -1,6 +1,6 @@
 
     // Texteingabe mit Vorschlägen: Einwand, Rückfrage, Auflage, Kommentar, Warten auf
-    const estOf0 = x => EST[x.id] || x.est || 1;
+    const estOf0 = ecEstH;
     const cmp = (key, o) => { const has = k2 => !!(this.state.txt && Object.prototype.hasOwnProperty.call(this.state.txt, k2)), cur0 = () => (has(key) ? this.state.txt[key] : (o.init || ''));
       const open = !!o.always || s.cmpOpen === key, val = (s.txt && Object.prototype.hasOwnProperty.call(s.txt, key)) ? s.txt[key] : (o.init || ''), err = s.cmpErr === key;
       return { open, title: o.title || '', ph: o.ph || 'Text eingeben', value: val, sendLabel: o.send || 'Senden', hasErr: err, err: o.err || 'Bitte kurz begründen, damit die andere Seite weiß, worum es geht.', bd: err ? RED : t.strong, canCancel: !o.always,

@@ -162,11 +162,12 @@ def projekt_details(user, projekt):
         ver = [{'pruefung': a, 'gegen': b, 'status': 'offen'} for a, b in _v_paare(d.get('tree'))] if re.search('V-Modell', d.get('model') or '') else []
     nm = {e['id']: e['name'] for e in plan}
     ver = [dict(v, pruefung_name=nm.get(v.get('pruefung')), gegen_name=nm.get(v.get('gegen'))) for v in ver if isinstance(v, dict)]
-    b0 = d.get('brief') or {}
+    b0 = _steckbrief(user, p)
     return {'id': pk, 'name': d.get('name'), 'kuerzel': d.get('code'), 'vorgehen': d.get('model'), 'start': d.get('start'), 'projektleitung': d.get('pl'),
             'archiviert': bool(d.get('archived')), 'art': d.get('art'), 'steckbrief': {'auftrag': b0.get('auf', ''), 'ziel': b0.get('ziel', ''), 'nutzen': b0.get('nutzen', '')},
             'mitglieder': [{'kuerzel': m[0], 'rolle': m[1] if len(m) > 1 else ''} for m in _mitglieder(user, pk)],
-            'plan': plan, 'risiken': [dict(nr=i + 1, titel=r.get('t'), massnahme=r.get('m', ''), wahrscheinlichkeit=r.get('w'), auswirkung=r.get('a')) for i, r in enumerate(d.get('risks') or [])],
+            'plan': plan, 'risiken': [dict(nr=i + 1, titel=r.get('t'), massnahme=r.get('m', ''), wahrscheinlichkeit=r.get('w'), auswirkung=r.get('a'), status=r.get('st') or 'offen', verantwortlich=r.get('o'))
+                        for i, r in enumerate(_risiken(user, p))],
             'verifikationen': ver, 'aufgaben_offen': sum(1 for t in T if t['id'] not in done), 'aufgaben_erledigt': sum(1 for t in T if t['id'] in done),
             'hinweis': 'Aufgaben: aufgaben_auflisten mit projekt. Plan-Elemente über ihre id ändern (element_aendern).'}
 
@@ -226,11 +227,13 @@ def projekt_aendern(user, projekt, start=None, steckbrief=None, archiviert=None,
     if start:
         d['start'] = _datum(start)
     if isinstance(steckbrief, dict):
-        b = dict(d.get('brief') or {})
+        b = _steckbrief(user, p)
         for k, kk in (('auftrag', 'auf'), ('ziel', 'ziel'), ('nutzen', 'nutzen')):
             if k in steckbrief:
                 b[kk] = str(steckbrief[k] or '')[:2000]
         d['brief'] = b
+        # die App liest den Steckbrief aus briefBy, sobald dort etwas steht: dort mitschreiben
+        _push(user, [{'typ': 'st_briefBy', 'id': p['id'], 'daten': b, 'projekt': p['id']}], 'Der Steckbrief')
     if archiviert is not None:
         d['archived'] = bool(archiviert)
     if status is not None:
@@ -406,28 +409,45 @@ def _stufe(x):
         raise F(400, 'Wahrscheinlichkeit und Auswirkung bitte als Zahl von 1 bis 5.')
 
 
+def _geteilt(user, typ, pk):
+    """Zustand, den die App je Projekt getrennt speichert (st_riskBy, st_briefBy …); None, wenn es keinen gibt."""
+    return next((r['d'] for r in _sichtbare(user, [typ]) if r['id'] == pk), None)
+
+
+def _risiken(user, p):
+    """Risiken so, wie die App sie zeigt: aus riskBy, sobald dort etwas steht, sonst aus dem Projekt."""
+    R = _geteilt(user, 'st_riskBy', p['id'])
+    if isinstance(R, list):
+        return [dict(r) for r in R if isinstance(r, dict)]
+    return [{'id': 'r' + str(i), 't': r.get('t'), 'w': r.get('w'), 'a': r.get('a'), 'm': r.get('m', ''), 'o': r.get('o') or p['d'].get('pl') or user['kuerzel'], 'st': 'offen'}
+            for i, r in enumerate(p['d'].get('risks') or []) if isinstance(r, dict)]
+
+
+def _steckbrief(user, p):
+    b = dict(p['d'].get('brief') or {})
+    b.update(_geteilt(user, 'st_briefBy', p['id']) or {})
+    return b
+
+
 def risiko_anlegen(user, projekt, titel, massnahme='', wahrscheinlichkeit=3, auswirkung=3):
     p = _projekt(user, projekt)
-    d = p['d']
     titel = str(titel or '').strip()[:200]
     if not titel:
         raise F(400, 'Titel fehlt.')
     w, a = _stufe(wahrscheinlichkeit), _stufe(auswirkung)
-    d['risks'] = list(d.get('risks') or []) + [{'t': titel, 'w': w, 'a': a, 'm': str(massnahme or '')[:300]}]
-    _push(user, [{'typ': 'proj', 'id': p['id'], 'daten': d, 'projekt': p['id']}], 'Das Risiko')
-    return {'nr': len(d['risks']), 'titel': titel, 'bewertung': w * a}
+    R = _risiken(user, p) + [{'id': 'r' + secrets.token_hex(5), 't': titel, 'w': w, 'a': a, 'm': str(massnahme or '')[:300], 'o': user['kuerzel'], 'st': 'offen'}]
+    _push(user, [{'typ': 'st_riskBy', 'id': p['id'], 'daten': R, 'projekt': p['id']}], 'Das Risiko')
+    return {'nr': len(R), 'titel': titel, 'bewertung': w * a}
 
 
 def risiko_entfernen(user, projekt, nr):
     p = _projekt(user, projekt)
-    d = p['d']
-    R = list(d.get('risks') or [])
+    R = _risiken(user, p)
     i = int(nr or 0) - 1
     if not 0 <= i < len(R):
         raise F(404, 'Risiko Nummer ' + str(nr) + ' gibt es nicht.')
     weg = R.pop(i)
-    d['risks'] = R
-    _push(user, [{'typ': 'proj', 'id': p['id'], 'daten': d, 'projekt': p['id']}], 'Das Entfernen')
+    _push(user, [{'typ': 'st_riskBy', 'id': p['id'], 'daten': R, 'projekt': p['id']}], 'Das Entfernen')
     return {'entfernt': weg.get('t')}
 
 

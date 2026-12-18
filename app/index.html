@@ -371,7 +371,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               <section draggable="{{dash.last.draggable}}" onDragStart="{{dash.last.start}}" onDragOver="{{dash.last.over}}" onDrop="{{dash.last.drop}}" style="order: {{dash.last.order}}; display: {{dash.last.disp}}; flex: {{dash.last.flex}}; min-width: 0; box-sizing: border-box; max-height: {{dash.last.maxH}}; min-height: {{dash.last.minH}}; overflow: {{dash.last.ovf}}; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: {{dash.last.border}}; box-shadow: 0 1px 2px rgba(0,0,0,0.05)">
                 <sc-if value="{{editDash}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 6px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed {{t.border}}; font-size: 12px; color: {{t.muted}}"><span style="flex: 1; cursor: grab">⠿ Ziehen · {{dash.last.sizeLabel}}</span><button onClick="{{dash.last.left}}" aria-label="Nach vorne" title="Nach vorne" style="height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">◀</button><button onClick="{{dash.last.right}}" aria-label="Nach hinten" title="Nach hinten" style="height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">▶</button><button onClick="{{dash.last.taller}}" title="Höhe: {{dash.last.hLabel}}" style="height: 28px; min-width: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">↕ {{dash.last.hLabel}}</button><button onClick="{{dash.last.smaller}}" aria-label="Schmaler" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">−</button><button onClick="{{dash.last.wider}}" aria-label="Breiter" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">+</button><button onClick="{{dash.last.hide}}" style="height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer">Ausblenden</button></div></sc-if>
                 <h2 style="margin: 0 0 4px; font-size: 15px">Meine Auslastung</h2>
-                <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 12px">Offene Aufgaben nach Arbeitstag (ohne Schätzung 1 h, Liegengebliebenes in dieser Woche) plus Projektanteile, bezogen auf 28 h planbar je Woche (35 h × 80 %)</div>
+                <div style="font-size: 12px; color: {{t.muted}}; margin-bottom: 12px">Offene Aufgaben nach Arbeitstag mit ihrem Aufwand (sonst Summe der Checkliste, sonst 1 h; Liegengebliebenes in dieser Woche) plus Projektanteile, bezogen auf 28 h planbar je Woche (35 h × 80 %)</div>
                 <div style="position: relative; display: flex; align-items: flex-end; gap: 10px; height: 150px; padding-top: 18px">
                   <span style="position: absolute; left: 0; right: 0; bottom: {{loadLine}}; border-top: 2px dashed #C50F1F"></span>
                   <span style="position: absolute; right: 0; bottom: {{loadLine}}; transform: translateY(-100%); font-size: 11px; color: #C50F1F; font-weight: 600">100 %</span>
@@ -385,6 +385,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 <div style="display: flex; gap: 10px; margin-top: 6px">
                   <sc-for list="{{myLoad}}" as="w" hint-placeholder-count="6"><span style="flex: 1; text-align: center; font-size: 11px; color: {{t.muted}}">{{w.kw}}</span></sc-for>
                 </div>
+                <sc-if value="{{loadNoEst.has}}" hint-placeholder-val="{{true}}"><div title="{{loadNoEst.tip}}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, #B07B00 45%, {{t.border}}); background: color-mix(in srgb, #B07B00 8%, {{t.surface}}); font-size: 12px">
+                  <span style="flex: 1 1 180px; min-width: 0">⏱ {{loadNoEst.text}}</span>
+                  <button onClick="{{loadNoEst.first}}" style="min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Zeit eintragen</button></div></sc-if>
               </section>
 
               <!-- W4 Diese Woche -->
@@ -8192,9 +8195,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-17_1547"></script>
-<script src="app.js?v=2026-12-17_1547"></script>
-<script src="sync.js?v=2026-12-17_1547"></script>
-<script src="boot.js?v=2026-12-17_1547"></script>
+<script src="dc-runtime.js?v=2026-12-18_1210"></script>
+<script src="app.js?v=2026-12-18_1210"></script>
+<script src="sync.js?v=2026-12-18_1210"></script>
+<script src="boot.js?v=2026-12-18_1210"></script>
 </body>
 </html>

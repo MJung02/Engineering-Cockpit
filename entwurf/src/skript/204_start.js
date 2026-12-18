@@ -8,6 +8,10 @@
     const MAXL = 130;
     const myLoad = myLoadRaw.map((v, i) => ({ kw: KWS[i], label: v + ' %', h: pct(v / MAXL * 100), bg: v > 100 ? RED : (v >= 80 ? '#C19C00' : accent), fg: v > 100 ? RED : t.text }));
     const loadLine = pct(100 / MAXL * 100 * 0.85);
+    const noEstL = TASKS.filter(x => x && this.ownerOf(x) === 'Du' && !x.zs && !x.story && !this.isDone(x) && ecEstInfo(x).src === 'keine');
+    const loadNoEst = { has: noEstL.length > 0, text: noEstL.length === 1 ? '1 offene Aufgabe hat noch keine Zeit und zählt mit 1 h.' : noEstL.length + ' offene Aufgaben haben noch keine Zeit und zählen je 1 h.',
+      tip: 'Zeit eintragen: Aufgabe öffnen › Details › ⏱ Aufwand. Hat die Aufgabe eine Checkliste mit Zeiten, zählt deren Summe.',
+      first: () => { const x = noEstL.slice().sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')))[0]; if (x) this.openTask(x.id, 'start'); } };
     const days = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDays() : [['Fr ' + TODAY_DM + '', TODAY_ISO], ['Mo 16.11.', '2026-11-16'], ['Di 17.11.', '2026-11-17'], ['Mi 18.11.', '2026-11-18'], ['Do 19.11.', '2026-11-19']];
     const MEET = (typeof EC_REAL !== 'undefined' && EC_REAL) ? (typeof ecMeetMap === 'function' ? ecMeetMap() : {}) : { TODAY_ISO: [['10:00 Daily SM42', 'Teams-Besprechung']], '2026-11-16': [['09:00 Gate-Review G2', 'mit Geschäftsführung']], '2026-11-18': [['14:00 Kunden-Call', 'SM42 Statusbericht']] };
     const week = days.map(([label, iso], i) => {

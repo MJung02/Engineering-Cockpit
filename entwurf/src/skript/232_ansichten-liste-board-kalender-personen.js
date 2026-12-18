@@ -39,7 +39,7 @@
     const ctxMs = mvProj ? msNodes.filter(n => treeIds.includes(n.id)) : msNodes.filter(n => ctxTasks.some(x => x.ms === n.id));
     const phaseOf = n => (PARENT[n.id] ? NODE[PARENT[n.id]].name : 'Projekt');
     const PLAN_DAY = PLAN_H / 5;
-    const estOf = x => EST[x.id] || x.est || 1;
+    const estOf = ecEstH;
     const noMs = mvPk === 'rl2' ? 'Product Backlog' : 'ohne Meilenstein';
     const nm = n => (n === 'Du' ? 'Du' : n);
     // Massenbearbeitung: im Auswahlmodus markiert der Kreis vorne (und ein Klick auf den Titel) die Aufgabe, statt sie zu erledigen

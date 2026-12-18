@@ -530,7 +530,7 @@ class Component extends DCLogic {
     return U ? (U.risks || []).map((r, i) => ({ id: 'r' + i, t: r.t, w: r.w, a: r.a, m: r.m || '', o: r.o || 'Du', st: 'offen' })) : (RISK_SEED[pk] || []).map((r, i) => ({ id: 'r' + i, t: r[0], w: r[1], a: r[2], m: r[3], o: r[4], st: 'offen' })); }
   kstOf(pk) { const s = this.state, ps = (s.psetBy || {})[pk] || {}, U = (s.uprojs || []).find(u => u.key === pk); return ps.kst !== undefined ? ps.kst : ((U && U.kst) || KST0[pk] || ''); }
   iaOf(pk) { const s = this.state, ps = (s.psetBy || {})[pk] || {}, U = (s.uprojs || []).find(u => u.key === pk); return ps.ia !== undefined ? ps.ia : ((U && U.ia) || IA0[pk] || ''); }
-  resConf(people, focus, t, accent) { const s = this.state, RED = '#C50F1F', AMB = '#B07B00', est = x => EST[x.id] || x.est || 1, hF = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' h';
+  resConf(people, focus, t, accent) { const s = this.state, RED = '#C50F1F', AMB = '#B07B00', est = ecEstH, hF = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' h';
     const REAL = typeof EC_REAL !== 'undefined' && EC_REAL, RK = this.repKeys(), W = this.repWeeks(6);
     const AB = [], abBy = Object.assign({}, ABW_SEED, s.abwBy || {}); Object.keys(abBy).forEach(k => (Array.isArray(abBy[k]) ? abBy[k] : []).forEach(x => { if (x && typeof x === 'object') AB.push(x); }));
     const ord = (s.porder || []).concat(RK), rank = pk => { const i = ord.indexOf(pk); return i < 0 ? 99 : i; };
@@ -718,7 +718,7 @@ class Component extends DCLogic {
     const fE = v => Math.round(v).toLocaleString('de-DE') + ' €', hF = v => (Math.round(v * 100) / 100).toLocaleString('de-DE') + ' h', fd = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
     const F = s.mxF || {}, setF = k => e => this.setState({ mxF: Object.assign({}, this.state.mxF, { [k]: e && e.target ? e.target.value : '' }) }), setFv = (k, v) => this.setState({ mxF: Object.assign({}, this.state.mxF, { [k]: v }) });
     const sponsor = PL_OF[pk] === 'Du' || !PL_OF[pk] ? 'die Bereichsleitung' : PL_OF[pk];
-    const est = x => EST[x.id] || x.est || 1, ini2 = n => n.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const est = ecEstH, ini2 = n => n.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
     // Risiken
     const R = this.risksOf(pk), sc = r => r.w * r.a, rc = v => (v >= 12 ? RED : (v >= 6 ? AMB : GRN));
     const setR = (l, msg, log) => save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: l }) }, msg, log);
@@ -1254,7 +1254,7 @@ class Component extends DCLogic {
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
   quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; if (qp.art && !o.art) o.art = qp.art; o.title = qp.title;
     const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
-    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] }; if (o.art && o.art !== 'aufgabe') { x.art = o.art; if (o.art === 'bug') x.sev = o.sev || 'Normal'; } if (o.epic) x.epic = o.epic;
+    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', co: [] }; if (+o.h > 0) x.est = +o.h; if (o.art && o.art !== 'aufgabe') { x.art = o.art; if (o.art === 'bug') x.sev = o.sev || 'Normal'; } if (o.epic) x.epic = o.epic;
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }
   catOf(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.cat : (key === 'Erledigt' ? 'fertig' : 'aktiv'); }

@@ -24,6 +24,11 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 - **Schnittstellen:** dokumentierte REST-API v1 und ein **MCP-Server**, damit KI-Assistenten und andere Systeme mit den Rechten des Nutzers lesen und schreiben können.
 - **LPA-Tool:** Maßnahmen aus Layered Process Audits laufen automatisch als Aufgaben ins Cockpit. Statuswechsel und „erledigt“ werden in beiden Apps synchron gehalten und gegenvalidiert; bei Widerspruch gibt es einen Konflikt mit Klärungsaufgabe. Details in `docs/ANFORDERUNGEN.md`, REQ-INT-024 bis -032, und im Konzept `docs/LPA_ANBINDUNG.md`.
 
+## Neu am 18.12.2026
+
+- **Aufwand an der Aufgabe** (`ecEstInfo`/`ecEstH` in `entwurf/src/skript/00_konstanten.js`): eigene Schätzung, sonst Summe der offenen Checklisten-Punkte (ausgegliederte Punkte zählen bei ihrer eigenen Aufgabe), sonst 1 h. Zeile „⏱ Aufwand“ in den Details der Aufgabe, Hinweis „ohne Zeit“ in Meine Auslastung. User Stories mit Tasks zählen nur über die Tasks. Schnell angelegte Aufgaben bekommen keine erfundene 2-h-Schätzung mehr.
+- **MCP liest und schreibt Risiken und Steckbrief dort, wo die App sie hält** (`st_riskBy`, `st_briefBy`); vorher sah die KI in der App erfasste Risiken nicht, und ihre Einträge waren in der App unsichtbar.
+
 ## Neu am 17.12.2026
 
 - **OAuth für MCP** (`server/oauth.py`): claude.ai, ChatGPT und andere Assistenten verbinden sich ohne kopierten Schlüssel. `/mcp` antwortet ohne Anmeldung mit 401 und `WWW-Authenticate: Bearer resource_metadata=…`; Metadaten unter `/.well-known/oauth-protected-resource` und `/.well-known/oauth-authorization-server`; dynamische Registrierung (`/oauth/register`), Autorisierungscode mit PKCE S256 (Pflicht), Zustimmungsseite (nur lesen / lesen und schreiben, signiertes Formular), Token = API-Schlüssel „KI-Verbindung: …“ (widerrufbar, ersetzt die vorige Verbindung desselben Assistenten). Ohne Sitzung führt `/oauth/authorize` zur Anmeldung der App (`#oauth-weiter=…`) und danach zurück. Tabellen `oauth_client`, `oauth_code`. Tests: `server/tests/test_oauth.py`.

@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 17.12.2026 15:47 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 18.12.2026 12:10 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -150,10 +150,21 @@ function ecFotoOf(n) { let f = '';
 function ecAv(n, fb) { const c = AV[n] || fb, f = ecFotoOf(n); return f ? c + ' center / cover no-repeat url(' + f + ')' : c; }
 function ecIni(n) { return ecFotoOf(n) ? '' : ini(n); }
 // Eigenes Profilbild an den Server schicken (nur echte App); leer = entfernen
+// Aufwand einer Aufgabe in Stunden: eigene Schätzung; sonst Summe der offenen Checklisten-Punkte (je Punkt seine Zeit, ohne Angabe 1 h);
+// sonst 1 h. EC_CHK setzt renderVals auf den aktuellen Stand der Checklisten.
+let EC_CHK = {};
+function ecEstInfo(x) { if (!x) return { h: 1, src: 'keine' };
+  // User Story mit eigenen Tasks: die Arbeit steckt in den Tasks (sonst doppelt gezählt); Story Points sind keine Stunden
+  if (x.us) { const kids = TASKS.filter(z => z && z.usOf === x.id); if (kids.length) return { h: kids.reduce((a, z) => a + ecEstH(z), 0), src: 'tasks', n: kids.length }; }
+  const e = +EST[x.id] || +x.est; if (e > 0) return { h: e, src: 'eigen' };
+  const c = (EC_CHK || {})[x.id]; const off = Array.isArray(c) ? c.filter(z => z && !z.d && !(z.task && TASK[z.task])) : []; // als eigene Aufgabe ausgegliederte Punkte zählen dort
+  if (off.length) return { h: off.reduce((a, z) => a + (+z.h > 0 ? +z.h : 1), 0), src: 'checkliste', n: off.length };
+  return { h: 1, src: 'keine' }; }
+function ecEstH(x) { return ecEstInfo(x).h; }
 // Auslastung: offene Stunden einer Person in der Woche A–B. Es zählt der Arbeitstag („Geplant am“, sonst die Fälligkeit), ohne Schätzung 1 h
 // wie überall im Cockpit; Liegengebliebenes (vor dieser Woche geplant, noch offen) zählt in die laufende Woche (first), weil es noch zu tun ist.
-function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x)).reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
-  return d && ((d >= A && d <= B) || (first && d < A)) ? h + (+EST[x.id] || +x.est || 1) : h; }, 0); }
+function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x) && ecEstInfo(x).src !== 'tasks').reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
+  return d && ((d >= A && d <= B) || (first && d < A)) ? h + ecEstH(x) : h; }, 0); }
 function ecFotoPush(url) { if (!(typeof EC_REAL !== 'undefined' && EC_REAL) || typeof fetch === 'undefined') return Promise.resolve(true);
   return fetch('api/v1/ich/foto', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foto: url || '' }) })
     .then(r => r.ok).catch(() => false); }
@@ -1272,7 +1283,7 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
   const lblOf = (a, id) => (a.state.lbl || {})[id] || LBL_SEED[id] || [];
   const nextTitle = t => { const m = /^(.*) \(Kopie(?: (\d+))?\)$/.exec(t); return m ? m[1] + ' (Kopie ' + ((+m[2] || 1) + 1) + ')' : t + ' (Kopie)'; };
   // Daten für den Zwischenspeicher: nur, was übernommen werden soll (keine Kommentare, Zeiten, Anhänge, Verlauf, Status)
-  function taskSnap(a, x) { return { src: x.id, kenn: a.kenn(x), title: x.title, proj: x.proj, desc: x.desc || '', est: EST[x.id] || x.est || 1, prio: x.prio, owner: a.ownerOf(x), co: a.coOf(x).slice(), art: x.art, sev: x.sev, epic: x.epic, rel: x.rel, priv: x.priv, due: x.due, dueTime: x.dueTime, ms: x.ms,
+  function taskSnap(a, x) { return { src: x.id, kenn: a.kenn(x), title: x.title, proj: x.proj, desc: x.desc || '', est: ecEstH(x), prio: x.prio, owner: a.ownerOf(x), co: a.coOf(x).slice(), art: x.art, sev: x.sev, epic: x.epic, rel: x.rel, priv: x.priv, due: x.due, dueTime: x.dueTime, ms: x.ms,
     bucket: (() => { const b = a.bucketOf(x); return a.catOf(x, b) === 'fertig' ? 'Backlog' : b; })(), chk: chkOf(a, x.id).map(c => c.t), lbl: lblOf(a, x.id).slice() }; }
   function taskCreate(a, d, o) {
     o = o || {}; const id = mid(), proj = o.proj || d.proj || 'Ohne Projekt', owner = d.owner || 'Du';
@@ -2172,7 +2183,7 @@ class Component extends DCLogic {
     return U ? (U.risks || []).map((r, i) => ({ id: 'r' + i, t: r.t, w: r.w, a: r.a, m: r.m || '', o: r.o || 'Du', st: 'offen' })) : (RISK_SEED[pk] || []).map((r, i) => ({ id: 'r' + i, t: r[0], w: r[1], a: r[2], m: r[3], o: r[4], st: 'offen' })); }
   kstOf(pk) { const s = this.state, ps = (s.psetBy || {})[pk] || {}, U = (s.uprojs || []).find(u => u.key === pk); return ps.kst !== undefined ? ps.kst : ((U && U.kst) || KST0[pk] || ''); }
   iaOf(pk) { const s = this.state, ps = (s.psetBy || {})[pk] || {}, U = (s.uprojs || []).find(u => u.key === pk); return ps.ia !== undefined ? ps.ia : ((U && U.ia) || IA0[pk] || ''); }
-  resConf(people, focus, t, accent) { const s = this.state, RED = '#C50F1F', AMB = '#B07B00', est = x => EST[x.id] || x.est || 1, hF = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' h';
+  resConf(people, focus, t, accent) { const s = this.state, RED = '#C50F1F', AMB = '#B07B00', est = ecEstH, hF = v => (Math.round(v * 10) / 10).toLocaleString('de-DE') + ' h';
     const REAL = typeof EC_REAL !== 'undefined' && EC_REAL, RK = this.repKeys(), W = this.repWeeks(6);
     const AB = [], abBy = Object.assign({}, ABW_SEED, s.abwBy || {}); Object.keys(abBy).forEach(k => (Array.isArray(abBy[k]) ? abBy[k] : []).forEach(x => { if (x && typeof x === 'object') AB.push(x); }));
     const ord = (s.porder || []).concat(RK), rank = pk => { const i = ord.indexOf(pk); return i < 0 ? 99 : i; };
@@ -2360,7 +2371,7 @@ class Component extends DCLogic {
     const fE = v => Math.round(v).toLocaleString('de-DE') + ' €', hF = v => (Math.round(v * 100) / 100).toLocaleString('de-DE') + ' h', fd = iso => (iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' : '–');
     const F = s.mxF || {}, setF = k => e => this.setState({ mxF: Object.assign({}, this.state.mxF, { [k]: e && e.target ? e.target.value : '' }) }), setFv = (k, v) => this.setState({ mxF: Object.assign({}, this.state.mxF, { [k]: v }) });
     const sponsor = PL_OF[pk] === 'Du' || !PL_OF[pk] ? 'die Bereichsleitung' : PL_OF[pk];
-    const est = x => EST[x.id] || x.est || 1, ini2 = n => n.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const est = ecEstH, ini2 = n => n.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
     // Risiken
     const R = this.risksOf(pk), sc = r => r.w * r.a, rc = v => (v >= 12 ? RED : (v >= 6 ? AMB : GRN));
     const setR = (l, msg, log) => save({ riskBy: Object.assign({}, this.state.riskBy, { [pk]: l }) }, msg, log);
@@ -2896,7 +2907,7 @@ class Component extends DCLogic {
     this.setState({ bk, bucketsBy: Object.assign({}, this.state.bucketsBy, { [pk]: bks.filter(x => x.key !== key) }), pnMsg: '', boardMsg: '„' + b.name + '“ gelöscht.' + (moved.length ? ' ' + moved.length + ' Aufgaben liegen jetzt in „' + target.name + '“.' : '') }); }
   quickTask(o) { o = Object.assign({}, o); const qp = ecQuickParse(o.title); if (qp.due) o.due = qp.due; if (qp.owner) o.owner = qp.owner; if (qp.art && !o.art) o.art = qp.art; o.title = qp.title;
     const id = 'q' + Date.now().toString(36) + TASKS.length + Math.random().toString(36).slice(2, 5), owner = o.owner || 'Du';
-    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', est: o.h || 2, co: [] }; if (o.art && o.art !== 'aufgabe') { x.art = o.art; if (o.art === 'bug') x.sev = o.sev || 'Normal'; } if (o.epic) x.epic = o.epic;
+    const x = { id, created: (typeof EC_TODAY !== 'undefined' ? EC_TODAY : ''), title: o.title, proj: o.proj || 'Ohne Projekt', due: o.due || TODAY_ISO, bucket: 'Backlog', prio: 'Mittel', owner, mine: owner === 'Du', ms: o.ms || null, desc: 'Direkt angelegt am ' + TODAY_DM + '', co: [] }; if (+o.h > 0) x.est = +o.h; if (o.art && o.art !== 'aufgabe') { x.art = o.art; if (o.art === 'bug') x.sev = o.sev || 'Normal'; } if (o.epic) x.epic = o.epic;
     TASKS.push(x); TASK[id] = x; const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done); if (o.bucket) { bk[id] = o.bucket; done[id] = this.catOf(x, o.bucket) === 'fertig'; }
     this.setState({ bk, done, rev: (this.state.rev || 0) + 1, qa: null, qaText: '' }); return id; }
   catOf(x, key) { const b = this.bucketsOf(this.pkOf(x)).find(y => y.key === key); return b ? b.cat : (key === 'Erledigt' ? 'fertig' : 'aktiv'); }
@@ -2983,7 +2994,7 @@ class Component extends DCLogic {
   isUnread(m) { return !this.state.read[m.id] && (m.ec || ['i1', 'i8', 'i2', 'i3', 'i4'].includes(m.id)); }
   decide(id, text) { const result = Object.assign({}, this.state.result); result[id] = text; this.setState({ result }); }
 
-  renderVals() { if ((typeof EC_REAL !== 'undefined' && EC_REAL)) { EC_UKEYS = new Set((this.state.uprojs || []).map(u => u.key)); (this.state.uprojs || []).forEach(ecRegProject); ecFillInbox(this.state); this.applyTeams(); ecPortSync(this); ecRoadRange(); } this.applyTeams();
+  renderVals() { EC_CHK = this.state.chk || {}; if ((typeof EC_REAL !== 'undefined' && EC_REAL)) { EC_UKEYS = new Set((this.state.uprojs || []).map(u => u.key)); (this.state.uprojs || []).forEach(ecRegProject); ecFillInbox(this.state); this.applyTeams(); ecPortSync(this); ecRoadRange(); } this.applyTeams();
     this._pc = this.planCodes();
     if (!this._invChk && typeof location !== 'undefined' && !(typeof EC_REAL !== 'undefined' && EC_REAL)) { this._invChk = true; const m = /#einladung=([A-Za-z0-9_-]+)/.exec(location.hash || ''); if (m) { const iv = this.invDecode(m[1]); setTimeout(() => this.setState(this.erStartPatch(iv || { bad: true })), 0); } }
     if (typeof document !== 'undefined' && !this._cfmHook) { this._cfmHook = true; document.addEventListener('click', e => { const b = e.target && e.target.closest ? e.target.closest('[data-confirm]') : null; if (!b || window.__ecAutoConfirm) return; if (b.__ecOk) { b.__ecOk = false; return; } e.preventDefault(); e.stopPropagation(); this._cfmBtn = b; this._cfmFn = b.__h && b.__h.click; this.setState({ cfm: b.getAttribute('data-confirm') }); }, true); }
@@ -2997,7 +3008,7 @@ class Component extends DCLogic {
     const s = this.state;
     const tr = TR[s.lang];
     // Texteingabe mit Vorschlägen: Einwand, Rückfrage, Auflage, Kommentar, Warten auf
-    const estOf0 = x => EST[x.id] || x.est || 1;
+    const estOf0 = ecEstH;
     const cmp = (key, o) => { const has = k2 => !!(this.state.txt && Object.prototype.hasOwnProperty.call(this.state.txt, k2)), cur0 = () => (has(key) ? this.state.txt[key] : (o.init || ''));
       const open = !!o.always || s.cmpOpen === key, val = (s.txt && Object.prototype.hasOwnProperty.call(s.txt, key)) ? s.txt[key] : (o.init || ''), err = s.cmpErr === key;
       return { open, title: o.title || '', ph: o.ph || 'Text eingeben', value: val, sendLabel: o.send || 'Senden', hasErr: err, err: o.err || 'Bitte kurz begründen, damit die andere Seite weiß, worum es geht.', bd: err ? RED : t.strong, canCancel: !o.always,
@@ -3084,6 +3095,10 @@ class Component extends DCLogic {
     const MAXL = 130;
     const myLoad = myLoadRaw.map((v, i) => ({ kw: KWS[i], label: v + ' %', h: pct(v / MAXL * 100), bg: v > 100 ? RED : (v >= 80 ? '#C19C00' : accent), fg: v > 100 ? RED : t.text }));
     const loadLine = pct(100 / MAXL * 100 * 0.85);
+    const noEstL = TASKS.filter(x => x && this.ownerOf(x) === 'Du' && !x.zs && !x.story && !this.isDone(x) && ecEstInfo(x).src === 'keine');
+    const loadNoEst = { has: noEstL.length > 0, text: noEstL.length === 1 ? '1 offene Aufgabe hat noch keine Zeit und zählt mit 1 h.' : noEstL.length + ' offene Aufgaben haben noch keine Zeit und zählen je 1 h.',
+      tip: 'Zeit eintragen: Aufgabe öffnen › Details › ⏱ Aufwand. Hat die Aufgabe eine Checkliste mit Zeiten, zählt deren Summe.',
+      first: () => { const x = noEstL.slice().sort((a, b) => String(a.due || '9').localeCompare(String(b.due || '9')))[0]; if (x) this.openTask(x.id, 'start'); } };
     const days = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDays() : [['Fr ' + TODAY_DM + '', TODAY_ISO], ['Mo 16.11.', '2026-11-16'], ['Di 17.11.', '2026-11-17'], ['Mi 18.11.', '2026-11-18'], ['Do 19.11.', '2026-11-19']];
     const MEET = (typeof EC_REAL !== 'undefined' && EC_REAL) ? (typeof ecMeetMap === 'function' ? ecMeetMap() : {}) : { TODAY_ISO: [['10:00 Daily SM42', 'Teams-Besprechung']], '2026-11-16': [['09:00 Gate-Review G2', 'mit Geschäftsführung']], '2026-11-18': [['14:00 Kunden-Call', 'SM42 Statusbericht']] };
     const week = days.map(([label, iso], i) => {
@@ -3288,7 +3303,7 @@ class Component extends DCLogic {
     const tpRows = TM.members.map(([name, role, loads]) => ({ name, role: role + ' · ' + siteOf(name) + (projPctOf(name).sum ? ' · Projekte ' + projPctOf(name).sum + ' %' + (projPctOf(name).sum > 100 ? ' ⚠' : '') : ''), ini: ini(name), color: AV[name] || accent, cells: tp_vis.map(d => {
       const inf = tp_dayInfo(name, loads, d), h = inf.h, key = 'tp|' + name + '|' + d.iso, hot = s.dragOver === key;
       const fit = tpSelIt && !inf.off ? (needGap(name, tpSelIt.needs).length || (tpSelIt.dueIso && d.iso > tpSelIt.dueIso) ? 'warn' : 'ok') : null;
-      const chips = inf.own.map(x => (x.priv && name !== 'Du' ? { label: '🔒 privat · ' + fmtH(x.est || 1) + ' h', bg: t.track, fg: t.muted, aria: 'Private Aufgabe, Inhalt nicht sichtbar', open: () => this.setState({ tpMsg: 'Private Aufgabe von ' + name + ': Titel und Inhalt sieht nur ' + name + ', auch Vorgesetzte nicht. Hier zählt nur die Dauer.' }) } : { label: (x.priv ? '🔒 ' : '') + x.title, bg: t.surface2, fg: t.text, aria: x.title + ' öffnen', open: () => this.openTask(x.id, 'teams') }))
+      const chips = inf.own.map(x => (x.priv && name !== 'Du' ? { label: '🔒 privat · ' + fmtH(ecEstH(x)) + ' h', bg: t.track, fg: t.muted, aria: 'Private Aufgabe, Inhalt nicht sichtbar', open: () => this.setState({ tpMsg: 'Private Aufgabe von ' + name + ': Titel und Inhalt sieht nur ' + name + ', auch Vorgesetzte nicht. Hier zählt nur die Dauer.' }) } : { label: (x.priv ? '🔒 ' : '') + x.title, bg: t.surface2, fg: t.text, aria: x.title + ' öffnen', open: () => this.openTask(x.id, 'teams') }))
         .concat(inf.recs.map(r => ({ label: '🔁 ' + r[0] + ' · ' + fmtH(r[3]) + ' h', bg: t.surface2, fg: t.text, aria: r[0] + ', ' + r[1], open: () => this.setState({ tpMsg: '„' + r[0] + '“ wiederholt sich (' + r[1] + ') und steht deshalb automatisch hier. Ändern unter 6 Monate › Wiederkehrende Aufgaben.' }) })))
         .concat(inf.planned.map(it => ({ label: it.title + ' · ' + fmtH(tp_hOf(it)) + ' h', bg: it.typeBg, fg: '#FFFFFF', aria: it.title + ' zurücknehmen', open: tp_unplan(it) })));
       const heat = inf.off ? t.track : (hot ? t.soft : (h > DAYH ? '#FDE7E9' : (h > 4.5 ? '#FFF4CE' : '#DFF6DD'))), heatFg = inf.off ? t.muted : (h > DAYH ? '#A4262C' : (h > 4.5 ? '#5C4300' : '#0E4F0E'));
@@ -4364,7 +4379,8 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
     const WN_VER = '2026-12-17', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['17.12.', 'claude.ai und ChatGPT verbinden sich per Anmeldung', 'Im Browser-Assistenten einen eigenen Connector mit der MCP-Adresse aus Einstellungen › API und MCP anlegen. Du meldest dich im Cockpit an und entscheidest: nur lesen oder lesen und schreiben. Kein Schlüssel zum Kopieren; widerrufen geht jederzeit unter „Deine Schlüssel“.', () => this.setState({ screen: 'profil', prfCat: 'api', panel: null, wnOpen: false })],
+    const WN = [['18.12.', 'Aufwand direkt an der Aufgabe', 'Im Fenster einer Aufgabe steht unter Details jetzt ⏱ Aufwand: Zeit wählen, fertig. Ohne eigene Zeit zählt die Summe der offenen Checklisten-Punkte, sonst 1 h. Meine Auslastung zeigt, wie viele Aufgaben noch ohne Zeit sind. User Stories mit Tasks zählen nur über ihre Tasks.', () => this.setState({ screen: 'start', panel: null, wnOpen: false })],
+      ['17.12.', 'claude.ai und ChatGPT verbinden sich per Anmeldung', 'Im Browser-Assistenten einen eigenen Connector mit der MCP-Adresse aus Einstellungen › API und MCP anlegen. Du meldest dich im Cockpit an und entscheidest: nur lesen oder lesen und schreiben. Kein Schlüssel zum Kopieren; widerrufen geht jederzeit unter „Deine Schlüssel“.', () => this.setState({ screen: 'profil', prfCat: 'api', panel: null, wnOpen: false })],
       ['17.12.', 'KI-Assistenten steuern dein Cockpit (MCP)', 'Über Einstellungen › API und MCP verbindest du Claude Code oder Claude Desktop mit einem Schlüssel mit Schreibrecht. Die KI kann dann Projekte anlegen (auch nach einem Fachinterview), Phasen, Meilensteine, Quality Gates und Spiral-Runden pflegen, Aufgaben und User Stories mit Akzeptanzkriterien anlegen und ändern, Risiken erfassen und Verifikationen im V-Modell setzen. Es gelten deine Rechte.', () => this.setState({ screen: 'profil', prfCat: 'api', panel: null, wnOpen: false })],
       ['17.12.', 'Autopilot im Projekt', 'In der Übersicht jedes eigenen Projekts steht jetzt „Autopilot: Was steht an?“. Er findet Phasen ohne Aufgaben (die KI schlägt welche vor), überfällige Aufgaben (neu terminieren auf Freitag), User Stories ohne Akzeptanzkriterien, Testebenen im V-Modell ohne Verifikation, Spiral-Runden ohne Ziele oder Risiken, bald fällige oder unbewertete Meilensteine und einen leeren Steckbrief. Ein Klick erledigt einen Punkt, „Alle erledigen“ alles auf einmal, „Rückgängig“ nimmt es zurück.', null],
       ['17.12.', 'Mit KI planen: Fachinterview', 'Unter Projekte › Neues Projekt startest du „✨ Mit KI planen“. Vier kurze Fragenblöcke: Worum geht es, Ziel und Nutzen, wie bekannt ist das Vorhaben, Rahmen (Nachweise, Team). Danach empfiehlt das Cockpit das Vorgehensmodell mit Begründung, die KI entwirft Phasen, Meilensteine, Aufgaben, Risiken und die nötigen Dokumente. Du entfernst die Haken bei allem, was nicht passt, und übernimmst. Der Steckbrief füllt sich aus deinen Antworten.', () => this.setState({ screen: 'pnew', panel: null, wnOpen: false, newP: { iv: { step: 1 } } })],
@@ -4573,7 +4589,7 @@ class Component extends DCLogic {
     const ctxMs = mvProj ? msNodes.filter(n => treeIds.includes(n.id)) : msNodes.filter(n => ctxTasks.some(x => x.ms === n.id));
     const phaseOf = n => (PARENT[n.id] ? NODE[PARENT[n.id]].name : 'Projekt');
     const PLAN_DAY = PLAN_H / 5;
-    const estOf = x => EST[x.id] || x.est || 1;
+    const estOf = ecEstH;
     const noMs = mvPk === 'rl2' ? 'Product Backlog' : 'ohne Meilenstein';
     const nm = n => (n === 'Du' ? 'Du' : n);
     // Massenbearbeitung: im Auswahlmodus markiert der Kreis vorne (und ein Klick auf den Titel) die Aufgabe, statt sie zu erledigen
@@ -4677,7 +4693,7 @@ class Component extends DCLogic {
     // sechs Wochen ab Montag der Vorwoche (eine Woche Rückblick, fünf voraus); ‹ › blättern um je vier Wochen
     const C0 = calMo, CAL_CAP = 6, calArb = mvCtx === 'arbeit';
     const calMoveTo = (id, iso) => { if (!/^calt:/.test(String(id))) return; const tid = String(id).slice(5), x = TASK[tid]; if (!x) return; if (calArb && this.dueRule(x, null).proj) return this.setPlan(tid, iso); this.changeDue(tid, iso); };
-    const calBalance = () => { const mine = ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x)), est3 = x => EST[x.id] || x.est || 1, plan = Object.assign({}, this.state.planOv), load = {}, pr = { Niedrig: 0, Mittel: 1, Hoch: 2 };
+    const calBalance = () => { const mine = ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x)), est3 = ecEstH, plan = Object.assign({}, this.state.planOv), load = {}, pr = { Niedrig: 0, Mittel: 1, Hoch: 2 };
       const pOf = x => plan[x.id] || x.due; mine.forEach(x => { load[pOf(x)] = (load[pOf(x)] || 0) + est3(x); });
       const days = Array.from({ length: 42 }, (_, i) => new Date(C0.getFullYear(), C0.getMonth(), C0.getDate() + i)).filter(d => d.getDay() !== 0 && d.getDay() !== 6 && d >= TODAY).map(isoD);
       let moved = 0, stuck = 0, late = 0; days.forEach(iso => { if ((load[iso] || 0) <= CAL_CAP) return;
@@ -4693,7 +4709,7 @@ class Component extends DCLogic {
         return { ctx: 't:' + x.id, label: (x.zs ? '⏸ ' : '') + (rq ? '⏳ ' : '') + x.title + (co2.length ? ' (+' + co2.length + ')' : '') + (moved ? ' · fällig ' + fmt(D(x.due)) : ''), title: x.title + ' · ' + [o].concat(co2).map(nm).join(', ') + ' · ' + c.label + (moved ? ' · eingeplant ' + fmt(D(iso)) + ', fällig ' + fmt(D(x.due)) : '') + (rq ? ' · Verschiebung beantragt' : ''), bg: c.bg, fg: c.fg, bd: pick ? accent : c.bd, ini: ecIni(o), av: ecAv(o, accent),
           drag: this.dragStart('calt:' + x.id), dragEnd: this.dragEnd(), open: s.calMove ? () => this.setState({ calPick: x.id, calMsg: '„' + x.title + '“ ausgewählt. Jetzt beim Zieltag auf „⇣ hierher“ tippen.' }) : () => this.openTask(x.id, mvFrom) }; })
         .concat(ctxMs.filter(n => n.end === iso && (!calSel || n.owner === calSel)).map(n => { const c = this.chip(this.nodeStatus(n), t, accent); return { ctx: 'n:' + n.id, label: '◆ ' + n.name, title: n.name + ' · ' + nm(n.owner) + ' · ' + c.label + ' · Termin im Gantt ändern', bg: t.soft, fg: t.text, bd: c.bd, ini: ecIni(n.owner), av: ecAv(n.owner, accent), drag: () => {}, dragEnd: () => {}, open: () => this.openNode(n.id, mvFrom) }; }));
-      const hrs = wk || !calArb ? 0 : ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x) && this.planOf(x) === iso).reduce((a, x) => a + (EST[x.id] || x.est || 1), 0);
+      const hrs = wk || !calArb ? 0 : ctxTasks.filter(x => ownerOf(x) === 'Du' && !x.zs && !this.isDone(x) && this.planOf(x) === iso).reduce((a, x) => a + ecEstH(x), 0);
       const qk = 'cal|' + mvCtx + '|' + iso, ad = s.qa === qk;
       return { over: this.dragOver(dayK), drop: this.dropOn(dayK, id => calMoveTo(id, iso)), ol: s.dragOver === dayK ? '2px dashed ' + accent : 'none', canPick: !!s.calMove && !!s.calPick, pick: () => { const id = this.state.calPick; this.setState({ calPick: null }); calMoveTo('calt:' + id, iso); },
         load: hrs ? (Math.round(hrs * 10) / 10).toLocaleString('de-DE') + ' h' : '', loadC: hrs > CAL_CAP ? '#C50F1F' : t.muted, loadTitle: hrs > CAL_CAP ? 'Mehr als ' + CAL_CAP + ' h eingeplant: verteilen' : 'Eingeplante Stunden',
@@ -6662,6 +6678,11 @@ class Component extends DCLogic {
               prop('bucket', '▤', 'Bucket', this.bucketName(x, curB), this.bucketColor(x, curB), editable ? bks.map(b => ({ label: b.name, dot: b.color, pressed: curB === b.key ? 'true' : 'false', ring: curB === b.key ? accent : t.border, go: () => { this.bucketTo(x.id, b.key); this.setState({ propOpen: null }); } })) : null),
               prop('priv', '🔒', 'Sichtbarkeit', x.priv ? 'Privat (nur ich)' : 'Normal', x.priv ? '#5C5C5C' : null, this.ownerOf(x) === 'Du' ? [[false, 'Normal'], [true, 'Privat (nur ich)']].map(([v0, l]) => ({ label: l, dot: v0 ? '#5C5C5C' : 'transparent', pressed: !!x.priv === v0 ? 'true' : 'false', ring: !!x.priv === v0 ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Sichtbarkeit', x.priv ? 'privat' : 'normal', v0 ? 'privat' : 'normal'); x.priv = v0; this.setState({ rev: (s.rev || 0) + 1, propOpen: null, panelMsg: v0 ? 'Privat: Kollegen und Vorgesetzte sehen nur „🔒 privat“ und die Dauer.' : '' }); } })) : null),
               prop('prio', '⚑', 'Priorität', x.prio, PRIO[x.prio], Object.keys(PRIO).map(pr => ({ label: pr, dot: PRIO[pr], pressed: x.prio === pr ? 'true' : 'false', ring: x.prio === pr ? accent : t.border, go: () => { this.logH('t:' + x.id, 'Priorität', x.prio, pr); x.prio = pr; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); } }))),
+              ...(() => { const ei = ecEstInfo(x), fH = v => v.toLocaleString('de-DE') + ' h', setE = (v, txt) => { this.logH('t:' + x.id, 'Aufwand', ei.src === 'eigen' ? fH(ei.h) : '', txt); delete EST[x.id]; if (v) x.est = v; else delete x.est; this.setState({ rev: (s.rev || 0) + 1, propOpen: null, panelMsg: v ? 'Aufwand ' + fH(v) + '. Auslastung, Mein Tag und Kapazität rechnen damit.' : 'Eigene Schätzung entfernt.' }); };
+                const val = ei.src === 'tasks' ? fH(ei.h) + ' · Summe der ' + ei.n + ' Tasks (zählt dort)' : ei.src === 'eigen' ? fH(ei.h) : (ei.src === 'checkliste' ? fH(ei.h) + ' · aus der Checkliste (' + ei.n + (ei.n === 1 ? ' offener Punkt)' : ' offene Punkte)') : 'noch keine Zeit · zählt als 1 h');
+                const opts = editable && ei.src !== 'tasks' ? [0.5, 1, 2, 3, 4, 6, 8, 16, 24, 40].map(v => ({ label: fH(v), dot: 'transparent', pressed: ei.src === 'eigen' && ei.h === v ? 'true' : 'false', ring: ei.src === 'eigen' && ei.h === v ? accent : t.border, go: () => setE(v, fH(v)) }))
+                  .concat(ei.src === 'eigen' ? [{ label: 'Keine eigene Schätzung', dot: 'transparent', pressed: 'false', ring: t.border, go: () => setE(null, 'keine') }] : []) : null;
+                return [prop('est', '⏱', 'Aufwand', val, ei.src === 'keine' ? '#B07B00' : null, opts)]; })(),
               ...(() => { const art = ecArt(x), setX = (feld, label, alt, neu, wert) => { this.logH('t:' + x.id, label, alt, neu); if (wert === undefined || wert === null) delete x[feld]; else x[feld] = wert; this.setState({ rev: (s.rev || 0) + 1, propOpen: null }); };
                 const out = [prop('art', VTYP[art][1], 'Typ', VTYP[art][0], VTYP[art][2], editable ? VTYP_WAHL.map(k => ({ label: VTYP[k][1] + ' ' + VTYP[k][0], dot: VTYP[k][2], pressed: art === k ? 'true' : 'false', ring: art === k ? accent : t.border,
                   go: () => { setX('art', 'Typ', VTYP[art][0], VTYP[k][0], k === 'aufgabe' ? null : k); if (k === 'bug' && !x.sev) x.sev = 'Normal'; if (k !== 'bug') delete x.sev; if (k === 'epic') delete x.epic; } })) : null)];
@@ -6683,7 +6704,7 @@ class Component extends DCLogic {
                 const ensure = () => { if (tid) return tid; const nid = this.quickTask({ title: c.t + ' (' + x.title + ')', proj: x.proj, due: x.due < TODAY_ISO ? TODAY_ISO : x.due, owner: 'Du', h: h0, bucket: 'Fokus' }); patchC({ task: nid }); return nid; };
                 const SL = [['Früh 7:00', TODAY_ISO, 7], ['Mittag 11:30', TODAY_ISO, 11.5], ['Nachmittag 13:30', TODAY_ISO, 13.5], ['Morgen 7:00', '2026-11-16', 7]];
                 const planKey = 'ckp:' + x.id + ':' + i, pl = (this.state.ckPlan || {})[planKey];
-                return { hLabel: fmtHh(h0), hCycle: () => { const nh = HS[(HS.indexOf(h0) + 1) % HS.length]; patchC({ h: nh }); if (tid) EST[tid] = nh; },
+                return { hLabel: fmtHh(h0), hCycle: () => { const nh = HS[(HS.indexOf(h0) + 1) % HS.length]; patchC({ h: nh }); if (tid) { delete EST[tid]; TASK[tid].est = nh; this.setState({ rev: (this.state.rev || 0) + 1 }); } },
                   fokusIc: inF ? '★' : '☆', fokusFg: inF ? accent : t.muted, fokusBd: inF ? accent : t.border, fokusAria: inF ? 'Im Fokus (eigene Aufgabe). Klick nimmt ihn heraus.' : 'Diesen Punkt als eigene Aufgabe in den Fokus legen',
                   fokus: () => { if (inF) return this.toggleFocus(tid); const nid = ensure(); if (tid) this.toggleFocus(nid); this.setState({ pMsg: '„' + c.t + '“ liegt jetzt als eigene Aufgabe (' + fmtHh(h0) + ') in deinem Fokus.' }); },
                   planOpen: this.state.ckPlanOpen === planKey, planToggle: () => this.setState({ ckPlanOpen: this.state.ckPlanOpen === planKey ? null : planKey }), hasPlan: !!pl, planText: pl ? '🕘 eingeplant: ' + pl : '',
@@ -6913,7 +6934,7 @@ class Component extends DCLogic {
       setDe: () => this.setState({ lang: 'de' }), setEn: () => this.setState({ lang: 'en' }),
       hasOverdue: !s.erst && overdueCount > 0, overdueCount, hasUnread: !s.erst && unreadCount > 0, unreadCount,
       counters, groups, filterHint, waitMe,
-      ibl: Object.assign(ibl, { kiCount: String(DRAFTS.length) }), dashX, dashLayouts, dashReset, editDash: s.editDash, toggleEdit: () => this.setState({ editDash: !s.editDash }), editBtn, wBorder, palette, focus, inboxPreview, inTab, inTabs, inOpenCls: s.inOpen ? 'open' : '', inClose: () => this.setState({ inOpen: false }), myLoad, loadLine, week,
+      ibl: Object.assign(ibl, { kiCount: String(DRAFTS.length) }), dashX, dashLayouts, dashReset, editDash: s.editDash, toggleEdit: () => this.setState({ editDash: !s.editDash }), editBtn, wBorder, palette, focus, inboxPreview, inTab, inTabs, inOpenCls: s.inOpen ? 'open' : '', inClose: () => this.setState({ inOpen: false }), myLoad, loadLine, loadNoEst, week,
       inboxFilters, inboxList, ib, gateChecks, timesheet, criteria,
       teamTabs, tmed, tm, kws: KWS,
       mx: (() => { const TM = { analyse: 'risk', risiken: 'risk', zeiten: 'zeit', kapazitaet: 'res', status: 'status', opl: 'opl', abschluss: 'close', aenderungen: 'cr', verlauf: 'audit' };

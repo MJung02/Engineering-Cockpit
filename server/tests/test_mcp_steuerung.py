@@ -127,3 +127,25 @@ def test_funde_aus_dem_livetest():
     assert a and a['kriterien'][0]['erfuellt'] and a['verantwortlich_name'] == u['name'], r
     liste, _ = ruf('aufgaben_auflisten', projekt=p['id'])
     assert liste[0]['kriterien'][0]['erfuellt']
+
+
+def test_risiken_und_steckbrief_wie_in_der_app():
+    """Die App speichert Risiken und Steckbrief je Projekt in riskBy/briefBy; die KI muss dieselben sehen und dort schreiben."""
+    c, u = neuer_nutzer()
+    ruf, _, _ = mcp_client(c)
+    p, r = ruf('projekt_anlegen', name='App-Zustand', steckbrief={'auftrag': 'Alt', 'ziel': 'Z0'})
+    assert p, r
+    # in der App bearbeitet: Risiko und Steckbrief liegen jetzt in den geteilten Zuständen
+    ch = [{'typ': 'st_riskBy', 'id': p['id'], 'projekt': p['id'], 'daten': [{'id': 'r1', 't': 'Aus der App', 'w': 2, 'a': 5, 'm': 'Puffer', 'o': u['kuerzel'], 'st': 'offen'}]},
+          {'typ': 'st_briefBy', 'id': p['id'], 'projekt': p['id'], 'daten': {'auf': 'In der App geschrieben', 'ziel': 'Z1', 'nutzen': 'N1'}}]
+    assert c.post('/api/v1/sync', json={'aenderungen': ch}).json()['abgelehnt'] == 0
+    d, _ = ruf('projekt_details', projekt=p['id'])
+    assert d['steckbrief'] == {'auftrag': 'In der App geschrieben', 'ziel': 'Z1', 'nutzen': 'N1'}
+    assert [x['titel'] for x in d['risiken']] == ['Aus der App'] and d['risiken'][0]['status'] == 'offen'
+    # KI schreibt dazu: landet dort, wo die App liest
+    assert ruf('risiko_anlegen', projekt=p['id'], titel='Von der KI', wahrscheinlichkeit=3, auswirkung=3)[0]['nr'] == 2
+    d, _ = ruf('projekt_aendern', projekt=p['id'], steckbrief={'ziel': 'Z2'})
+    assert d['steckbrief'] == {'auftrag': 'In der App geschrieben', 'ziel': 'Z2', 'nutzen': 'N1'}
+    o = {(x['typ'], x['id']): x['daten'] for x in c.get('/api/v1/sync').json()['objekte']}
+    assert [x['t'] for x in o[('st_riskBy', p['id'])]] == ['Aus der App', 'Von der KI'] and o[('st_briefBy', p['id'])]['ziel'] == 'Z2'
+    assert ruf('risiko_entfernen', projekt=p['id'], nr=1)[0]['entfernt'] == 'Aus der App'

@@ -195,6 +195,30 @@ try {
   { // Auslastung: Aufgaben ohne Schätzung zählen 1 h, nicht 0
     const iso = window.EC_TODAY, x0 = { id: 'lastT1', title: 'Ohne Schätzung', proj: '', due: iso, bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, co: [] }; window.__ec.TASKS.push(x0); window.__ec.TASK.lastT1 = x0;
     const sv = go({ screen: 'start' }, 'auslastung'); chk('Auslastung: Aufgabe ohne Schätzung zählt (' + sv.myLoad[0].label + ')', parseInt(sv.myLoad[0].label, 10) > 0);
+    // Aufwand: ohne Zeit 1 h; Checkliste zählt mit der Summe ihrer offenen Punkte (ausgegliederte Punkte nicht doppelt); eigene Schätzung geht vor
+    const { ecEstInfo } = window.__ec, h0 = parseInt(sv.myLoad[0].label, 10);
+    chk('Auslastung: Hinweis auf Aufgaben ohne Zeit', sv.loadNoEst.has && /keine Zeit/.test(sv.loadNoEst.text));
+    const q1 = c.quickTask({ title: 'Schnell angelegt', proj: '', owner: 'Du' }); chk('Schnell angelegte Aufgabe ohne erfundene Schätzung', !(TASK[q1].est > 0) && ecEstInfo(TASK[q1]).src === 'keine');
+    const q2 = c.quickTask({ title: 'Ausgegliedert', proj: '', owner: 'Du', h: 4 });
+    c.setState({ chk: Object.assign({}, c.state.chk, { lastT1: [{ t: 'A', d: false, h: 2 }, { t: 'B', d: false, h: 3 }, { t: 'C', d: true, h: 8 }, { t: 'D', d: false, h: 4, task: q2 }] }) });
+    let sv2 = go({ screen: 'start' }, 'auslastung/checkliste'); const e1 = ecEstInfo(x0);
+    chk('Aufwand aus Checkliste: 5 h aus 2 offenen Punkten (' + e1.h + ' h, ' + e1.src + ')', e1.src === 'checkliste' && e1.h === 5 && e1.n === 2);
+    chk('Auslastung rechnet mit der Checkliste (' + h0 + ' → ' + sv2.myLoad[0].label + ')', parseInt(sv2.myLoad[0].label, 10) > h0);
+    c.setState({ panel: { kind: 'task', id: 'lastT1', from: 'start' }, pSub: null }); let pv = R('panel/aufwand');
+    const pr = () => (pv.p.props || []).find(z => z.label === 'Aufwand');
+    chk('Details: Zeile Aufwand zeigt die Checkliste', pr() && /aus der Checkliste/.test(pr().value));
+    pr().opts.find(o => o.label === '6 h').go(); pv = R('panel/aufwand2');
+    chk('Details: eigene Schätzung 6 h geht vor', x0.est === 6 && ecEstInfo(x0).src === 'eigen' && pr().value === '6 h');
+    pr().opts.find(o => /Keine eigene/.test(o.label)).go(); chk('Details: Schätzung entfernen → wieder Checkliste', !(x0.est > 0) && ecEstInfo(x0).src === 'checkliste');
+    // User Story mit Tasks: zählt nur über ihre Tasks, nicht doppelt
+    const us1 = c.quickTask({ title: 'Story mit Task', proj: '', owner: 'Du' }); Object.assign(TASK[us1], { us: true, sp: 5 });
+    let sv3 = go({ screen: 'start' }, 'auslastung/story'); const hS = parseInt(sv3.myLoad[0].label, 10);
+    const ut1 = c.quickTask({ title: 'Task der Story', proj: '', owner: 'Du', h: 3 }); Object.assign(TASK[ut1], { usOf: us1 });
+    sv3 = go({ screen: 'start' }, 'auslastung/story2'); const ei3 = ecEstInfo(TASK[us1]);
+    chk('Story mit Task: Aufwand aus den Tasks (' + ei3.src + ', ' + ei3.h + ' h)', ei3.src === 'tasks' && ei3.h === 3);
+    chk('Story mit Task: Story zählt nicht doppelt (' + hS + ' → ' + sv3.myLoad[0].label + ')', Math.abs(parseInt(sv3.myLoad[0].label, 10) - (hS + 200 / 28)) < 1); // Story 1 h fällt weg, Task 3 h kommt dazu: +2 h von 28 h
+    [q1, q2, us1, ut1].forEach(id => { window.__ec.TASKS.splice(window.__ec.TASKS.indexOf(TASK[id]), 1); delete TASK[id]; });
+    c.setState({ panel: null });
     window.__ec.TASKS.splice(window.__ec.TASKS.indexOf(x0), 1); delete window.__ec.TASK.lastT1; }
   const st = c.quickTask({ title: 'Linie am HMI starten', proj: sc.name, owner: 'Du' }); Object.assign(TASK[st], { owner: 'Team', mine: false, us: true, sp: 3, desc: 'Als Bediener möchte ich die Linie starten, damit ich nicht zum Pult laufen muss.', ak: [{ t: 'Start unter 1 s', ok: false }], rank: 1 });
   const tk = c.quickTask({ title: 'SPS-Baustein anlegen', proj: sc.name, owner: 'Du' }); Object.assign(TASK[tk], { owner: 'Team', mine: false, usOf: st, desc: 'Task zur Story' });

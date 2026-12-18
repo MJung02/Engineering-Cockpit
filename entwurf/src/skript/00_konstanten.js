@@ -148,10 +148,21 @@ function ecFotoOf(n) { let f = '';
 function ecAv(n, fb) { const c = AV[n] || fb, f = ecFotoOf(n); return f ? c + ' center / cover no-repeat url(' + f + ')' : c; }
 function ecIni(n) { return ecFotoOf(n) ? '' : ini(n); }
 // Eigenes Profilbild an den Server schicken (nur echte App); leer = entfernen
+// Aufwand einer Aufgabe in Stunden: eigene Schätzung; sonst Summe der offenen Checklisten-Punkte (je Punkt seine Zeit, ohne Angabe 1 h);
+// sonst 1 h. EC_CHK setzt renderVals auf den aktuellen Stand der Checklisten.
+let EC_CHK = {};
+function ecEstInfo(x) { if (!x) return { h: 1, src: 'keine' };
+  // User Story mit eigenen Tasks: die Arbeit steckt in den Tasks (sonst doppelt gezählt); Story Points sind keine Stunden
+  if (x.us) { const kids = TASKS.filter(z => z && z.usOf === x.id); if (kids.length) return { h: kids.reduce((a, z) => a + ecEstH(z), 0), src: 'tasks', n: kids.length }; }
+  const e = +EST[x.id] || +x.est; if (e > 0) return { h: e, src: 'eigen' };
+  const c = (EC_CHK || {})[x.id]; const off = Array.isArray(c) ? c.filter(z => z && !z.d && !(z.task && TASK[z.task])) : []; // als eigene Aufgabe ausgegliederte Punkte zählen dort
+  if (off.length) return { h: off.reduce((a, z) => a + (+z.h > 0 ? +z.h : 1), 0), src: 'checkliste', n: off.length };
+  return { h: 1, src: 'keine' }; }
+function ecEstH(x) { return ecEstInfo(x).h; }
 // Auslastung: offene Stunden einer Person in der Woche A–B. Es zählt der Arbeitstag („Geplant am“, sonst die Fälligkeit), ohne Schätzung 1 h
 // wie überall im Cockpit; Liegengebliebenes (vor dieser Woche geplant, noch offen) zählt in die laufende Woche (first), weil es noch zu tun ist.
-function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x)).reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
-  return d && ((d >= A && d <= B) || (first && d < A)) ? h + (+EST[x.id] || +x.est || 1) : h; }, 0); }
+function ecWeekH(app, n, A, B, first) { return TASKS.filter(x => x && app.ownerOf(x) === n && !x.zs && !app.isDone(x) && ecEstInfo(x).src !== 'tasks').reduce((h, x) => { const d = (app.planOf ? app.planOf(x) : null) || x.due;
+  return d && ((d >= A && d <= B) || (first && d < A)) ? h + ecEstH(x) : h; }, 0); }
 function ecFotoPush(url) { if (!(typeof EC_REAL !== 'undefined' && EC_REAL) || typeof fetch === 'undefined') return Promise.resolve(true);
   return fetch('api/v1/ich/foto', { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ foto: url || '' }) })
     .then(r => r.ok).catch(() => false); }
