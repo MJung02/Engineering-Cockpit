@@ -13,7 +13,10 @@
       const GH = { pd: 'Ebenen des V-Modells als Zeitplan. Das V zeigt, was zusammengehört, der Gantt zeigt, wann es passiert und wo sich Ebenen überlappen.', rl2: 'Sprints und Release als Zeitplan. Der Sprint-Inhalt wird im Scrum-Zyklus geplant, nicht hier.', ih: 'Wartungsfenster und Prüftermine als Zeitplan. Störungen kommen ungeplant und laufen über das Kanban.' };
       gantt = { rows, ticks, today: gp(TODAY_ISO), hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
     } else {
-      const G0 = D('2026-11-02'), GSPAN = 42;
+      // Fenster ab dem Montag der Vorwoche, so lang wie die späteste Fälligkeit (mind. 6, höchstens 26 Wochen)
+      const G0 = (() => { const d = new Date(TODAY); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return d; })();
+      const GW = Math.max(6, Math.min(26, Math.ceil((ctxTasks.reduce((m, x) => Math.max(m, x.due ? dd(G0, D(x.due)) : 0), 0) + 7) / 7))), GSPAN = GW * 7;
+      const kwN = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), w = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - w); return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
       const gq = d => pct(Math.max(0, Math.min(100, dd(G0, d) / GSPAN * 100)));
       const rows = [], projs = uniq(ctxTasks.map(x => x.proj));
       projs.forEach(pn => {
@@ -26,7 +29,7 @@
         ctxMs.filter(n => ctxTasks.some(x => x.proj === pn && x.ms === n.id)).forEach(n => { const ns = this.nodeStatus(n);
           rows.push({ label: (n.msPoint ? '◆ ' : '▣ ') + n.name, rot: n.msPoint ? 'rotate(45deg)' : 'none', rad: n.msPoint ? '2px' : '4px', indent: '24px', fw: 500, isBar: false, isMs: true, left: gq(D(n.end)), width: '0', top: '0', h: '0', bg: stBg(ns), bd: stc(ns) === t.strong ? t.text : stc(ns), title: n.name + ' · ' + fmt(D(n.end)), rowBg: 'transparent', open: () => this.openNode(n.id, mvFrom), nid: n.id, ctx: 'n:' + n.id }); });
       });
-      const ticks = Array.from({ length: 6 }, (_, i) => ({ label: 'KW ' + (45 + i), left: pct(i * 7 / GSPAN * 100) }));
+      const ticks = Array.from({ length: GW }, (_, i) => ({ label: 'KW ' + kwN(new Date(G0.getTime() + i * 7 * 864e5)), left: pct(i * 7 / GSPAN * 100) })).filter((k, i) => GW <= 8 || i % Math.ceil(GW / 8) === 0);
       gantt = { rows, ticks, today: gq(TODAY), hasFull: false, full: () => {}, hint: 'Deine Aufgaben als Balken: Dauer aus dem Aufwand und 5,6 h planbarer Zeit pro Tag, Ende am Fälligkeitstag. ★ = im Fokus.' };
     }
 

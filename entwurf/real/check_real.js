@@ -122,6 +122,17 @@ try {
   chk('Spirale: abgewählte Aufgabe bleibt in Runde 1', w.spiral.det.tasks.length === 0);
   w.spiral.box.go(); w = R('spirale/r2-schritt2'); w.spiral.box.go(); w = R('spirale/r2-schritt3'); chk('Spirale: Überspringen möglich', w.spiral.box.hasSkip); w.spiral.box.skip(); w = R('spirale/r2-schritt4'); w.spiral.box.go(); w = R('spirale/dialog2'); w.spiral.dlg.choices[2].go(); w = R('spirale/dialog-ende'); chk('Spirale: Dialog beenden', w.spiral.dlg.ende);
   w.spiral.dlg.go(); w = R('spirale/ende'); chk('Spirale: beendet', sp.tree.length === 2 && sp.tree[1].review === 'ende' && /beendet/.test(w.spiral.box.where) && /Doch weiter/.test(w.spiral.box.btn));
+  { // vorab angelegte Runden (Vorlage) werden weiterverwendet, mitgenommene Aufgaben werden in der neuen Runde fällig
+    const s3 = neu(/^Spiral/, 'Spirale vorab'), E = window.__ec, z1 = s3.tree[0];
+    [2, 3].forEach(k => { const z = E.ecSpZyklus(s3.key, k, E.NODE[z1.id] ? '2027-0' + k + '-01' : '2027-02-01', '2027-0' + k + '-28'); s3.tree.push(z); (function rg(n, par) { E.NODE[n.id] = n; E.PARENT[n.id] = par; (n.children || []).forEach(q => rg(q, n.id)); })(z, null); });
+    const q1 = z1.children.find(q => q.spq === 3), tid = c.quickTask({ title: 'Runde-Test XQ7', proj: s3.name, owner: 'Du' }); E.TASK[tid].ms = q1.id; E.TASK[tid].due = '2026-11-20';
+    z1.pos = 4; let w3 = go({ screen: 'projekt', proj: s3.key, ptab: 'planung', rev: (c.state.rev || 0) + 1 }, 'spirale-vorab/planung'); w3.spiral.box.go(); w3 = R('spirale-vorab/dialog'); w3.spiral.dlg.go(); w3 = R('spirale-vorab/weiter');
+    const q2 = s3.tree[1].children.find(q => q.spq === 3);
+    chk('Spirale: vorab angelegte Runde 2 wird genutzt', s3.tree.length === 3 && s3.tree[0].done === true && s3.tree[1].von === 1 && /Runde 2/.test(w3.spiral.box.where));
+    chk('Spirale: mitgenommene Aufgabe wird in Runde 2 fällig', E.TASK[tid].ms === q2.id && E.TASK[tid].due === q2.end);
+    chk('Gate: Bewertung zählt', E.ecGateOk({ gateRes: { g: { r: 'bestanden' } } }, { id: 'g' }, '') && E.ecGateOk({ upGate: { g: 'auflage' } }, { id: 'g' }, '') && !E.ecGateOk({ gateRes: { g: { r: 'nicht' } } }, { id: 'g' }, 'erledigt') && E.ecGateOk({}, { id: 'g' }, 'erledigt') && !E.ecGateOk({}, { id: 'g' }, ''));
+    go({ screen: 'projekt', proj: sp.key, ptab: 'planung' }, 'spirale/zurueck');
+  }
   window.__ec.PL_OF[sp.key] = 'Chef'; window.__ec.PMEMBERS[sp.key] = [['Du', 'Leser']]; w = R('spirale/nur-sehen'); chk('Spirale: Leser sieht nur', !w.spiral.box.hasBtn && w.spiral.box.hasInfo && !w.spiral.det.canEdit);
   window.__ec.PL_OF[sp.key] = 'Du'; w = R('spirale/leitung'); chk('Spirale: Projektleitung bedient immer', w.spiral.box.hasBtn);
   const noRahmen = neu(/^Hybrid/, 'Hybridohne'); chk('Hybrid ohne Rahmen wird nicht angelegt', !noRahmen && /Rahmen/.test((c.state.newP || {}).err || ''));

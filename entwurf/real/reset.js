@@ -540,6 +540,8 @@ const EC_SP_LANG = ['Ziele festlegen', 'Risiken analysieren und Prototyp bauen',
 const EC_SP_FARBE = ['#0F6CBD', '#B26A00', '#107C10', '#7A3FB0'];
 const EC_SP_SATZ = ['Lege fest, was diese Runde erreichen soll. Zwei bis fünf Ziele reichen.', 'Überlege, was schiefgehen kann, und bewerte jedes Risiko. Bei großer Unsicherheit baust du einen kleinen Prototyp.', 'Arbeite die Aufgaben dieser Runde ab und teste das Ergebnis.', 'Schau zurück: Was hat geklappt, was nicht? Danach startest du die nächste Runde.'];
 const EC_SP_LVL = [['niedrig', 'Niedrig', '#107C10'], ['mittel', 'Mittel', '#B26A00'], ['hoch', 'Hoch', '#C50F1F']];
+// Gate gilt als erledigt, wenn es abgehakt ist oder mit „Bestanden“ bzw. „Auflage“ bewertet wurde; „Nicht bestanden“ zählt nie
+function ecGateOk(s, g, st) { const all = Object.assign({}, s.upGate || {}, s.gateRes || {}), v = all[g.id], r = v ? String(v.r || v) : ''; if (/nicht|nein/.test(r)) return false; return !!r || st === 'erledigt'; }
 function ecSpSteps(z) { return (z.children || []).filter(k => k.spq).sort((a, b) => a.spq - b.spq); }
 function ecSpClosed(z) { const q = ecSpSteps(z); return !!z.done || (q.length > 0 && q.every(k => k.done)); }
 function ecSpPos(z) { if (z.pos >= 1 && z.pos <= 4) return z.pos; const i = ecSpSteps(z).findIndex(k => !k.done); return i < 0 ? 4 : i + 1; }
@@ -580,8 +582,13 @@ function ecSpFinish(app, pk, nid) { if (!ecSpCan(app, pk)) return; const sc = ec
   if (ch === 'ende') return ecSpSave(app, 'Die Spirale ist beendet. Runde ' + z.spz + ' war die letzte.', { spDlg: null });
   const ziele = (z.ziele || []).filter((g, i) => onZ(i)).map(g => ({ t: g.t, ok: false })).concat(dl.add && dl.add.trim() ? [{ t: dl.add.trim(), ok: false }] : []);
   const risiken = (z.risiken || []).filter((r, i) => !r.ok && onR(i)).map(r => ({ t: r.t, lvl: r.lvl || '', ok: false })), len = ch === 'anpassen' ? parseInt(dl.len, 10) : 0;
-  const r = ecSpMake(app, pk, nid, { ziele, risiken, len: len > 0 ? len : 0, von: z.spz }); if (!r) return;
-  const mv = st.open.filter(x => onA(x.id)), q3 = ecSpSteps(r.z)[2]; mv.forEach(x => { x.ms = q3.id; });
+  // vorab angelegte Folgerunde (z. B. aus der Vorlage) weiterverwenden statt eine neue dahinter anzuhängen
+  const nx = sc.cycles.find(c => c.z.spz > z.spz && !c.done), has = (l, t) => (l || []).some(g => g.t === t);
+  const r = nx ? { z: nx.z } : ecSpMake(app, pk, nid, { ziele, risiken, len: len > 0 ? len : 0, von: z.spz }); if (!r) return;
+  if (nx) { const y = nx.z; y.ziele = (y.ziele || []).concat(ziele.filter(g => !has(y.ziele, g.t))); y.risiken = (y.risiken || []).concat(risiken.filter(g => !has(y.risiken, g.t))); y.von = z.spz; if (!y.pos) y.pos = 1;
+    if (len > 0) { y.end = ecAddIso(y.start, Math.min(365, len) - 1); ecSpSteps(y).forEach(k => { if (k.end > y.end) k.end = y.end; if (k.start > y.end) k.start = y.end; }); } }
+  // mitgenommene Aufgaben hängen am Schritt 3 der neuen Runde und werden dort fällig, statt sofort überfällig zu sein
+  const mv = st.open.filter(x => onA(x.id)), q3 = ecSpSteps(r.z)[2]; mv.forEach(x => { x.ms = q3.id; if (!x.due || x.due < q3.start || x.due > q3.end) x.due = q3.end; });
   const msg = 'Runde ' + z.spz + ' ist abgeschlossen. Runde ' + r.z.spz + ' startet mit ' + ziele.length + (ziele.length === 1 ? ' Ziel, ' : ' Zielen, ') + risiken.length + (risiken.length === 1 ? ' Risiko' : ' Risiken') + ' und ' + mv.length + (mv.length === 1 ? ' Aufgabe' : ' Aufgaben') + '.';
   ecSpSave(app, msg, { spDlg: null, pnMsg: msg, akMsg: msg, spSel: Object.assign({}, app.state.spSel, { [ecSpKey(pk, nid)]: { r: r.z.spz, q: 0 } }) }); }
 // Spiralgrafik: archimedische Spirale von innen nach außen, vier Schritte je Umlauf (links oben beginnend, im Uhrzeigersinn)
@@ -866,7 +873,7 @@ function ecScrum2(app, key, t, accent, nid) {
   const endSprint = () => { if (rDeny(RR.beenden, 'beenden')) return; const E2 = app.state.scEnd || {};
     if (F.retro && !(E2.gut || E2.besser)) return msg('Retrospektive: Was lief gut, was verbessern wir? Mindestens eins ausfüllen.');
     const open = inS.filter(x => !done(x)), dSP = inS.filter(done).reduce((a, x) => a + spOf(x), 0);
-    const top = topRank(); open.forEach((x, i) => { x.sprint = null; x.rank = top - open.length + 1 + i; });
+    const top = topRank(); open.forEach((x, i) => { x.sprint = null; if (x.due === cur.end) x.due = ''; x.rank = top - open.length + 1 + i; });  // Sprintende als Termin entfällt im Backlog (sonst sofort überfällig)
     open.forEach(x => subDue(x));
     if (E2.mass) { const id = app.quickTask({ title: 'Retro-Maßnahme: ' + E2.mass, proj: u.name, owner: 'Du' }); Object.assign(TASK[id], EN ? { ms: nid } : {}, { rank: topRank() - open.length, desc: 'Aus der Retrospektive von Sprint ' + cur.nr }); }
     save(x => { x.scrum.sprints = x.scrum.sprints.map(z => (z.id === cur.id ? Object.assign({}, z, { status: 'abgeschlossen', end: z.end > iso ? iso : z.end, doneSP: F.sp ? dSP : inS.filter(done).length, doneN: inS.filter(done).length, review: E2.review || '', retro: { gut: E2.gut || '', besser: E2.besser || '', mass: E2.mass || '' } }) : z)); return x; },
@@ -1053,7 +1060,7 @@ function ecWf(app, key, t, accent) {
   const sub = p => { const ids = new Set([p.id]), gates = []; (function w(l) { (l || []).forEach(c => { ids.add(c.id); if (c.type === 'gate') gates.push(c); w(c.children); }); })(p.children); return { ids, gates }; };
   const stN = n => { try { return NODE[n.id] ? app.nodeStatus(NODE[n.id]) : ''; } catch (e) { return ''; } };
   const E = s.wfErg || {};
-  const phases = ph.map((p, i) => { const sb = sub(p), tk = T.filter(x => sb.ids.has(x.ms) || (!x.ms && x.due && x.due >= p.start && x.due <= p.end)), tkD = tk.filter(x => app.isDone(x)).length, gD = sb.gates.filter(g => stN(g) === 'erledigt').length;
+  const phases = ph.map((p, i) => { const sb = sub(p), tk = T.filter(x => sb.ids.has(x.ms) || (!x.ms && x.due && x.due >= p.start && x.due <= p.end)), tkD = tk.filter(x => app.isDone(x)).length, gD = sb.gates.filter(g => ecGateOk(s, g, stN(g))).length;
     const a = (wf.abn || {})[p.id], prev = ph[i - 1], prevOk = !prev || !!(wf.abn || {})[prev.id], allDone = tkD === tk.length && gD === sb.gates.length;
     const status = a ? 'abgenommen' : (p.start > iso ? 'geplant' : (allDone && (tk.length || sb.gates.length) ? 'bereit zur Abnahme' : (p.end < iso ? 'überfällig' : 'läuft')));
     const col = { abgenommen: GR, geplant: '#8A8886', 'bereit zur Abnahme': accent, 'überfällig': RED, 'läuft': AMB }[status];
