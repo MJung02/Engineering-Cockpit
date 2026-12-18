@@ -1,7 +1,5 @@
 # Engineering Cockpit
 
-**Klickbarer Entwurf online: https://engineering-cockpit.onrender.com/** · Desktop-App: https://engineering-cockpit.onrender.com/download
-
 Das ist ein **Entwurf zum Ausprobieren**, noch kein fertiges Tool:
 
 - Alle Daten sind Beispieldaten (SM42 Schraubstation, Retrofit Linie 2, Prüfstand Drehmoment, Instandhaltung Halle 2).
