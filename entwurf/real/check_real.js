@@ -374,6 +374,39 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
       A.undo(); A = ap(); ck('Autopilot: Alle zurücknehmen', T0.due === '2020-01-02' && !st.ak && inAbn().length === 0);
       window.__ec.TASKS.splice(window.__ec.TASKS.indexOf(st), 1); delete window.__ec.TASK.apstory; c.setState({ apMsg: '' });
     }
+    // Plan-Prüfung im Autopilot (Phase ohne Dauer, Plan nachziehen) und Serie anlegen
+    if (u) {
+      const view = () => { const r = go({ screen: 'projekt', proj: u.key, upSel: u.key, upTab: 'uebersicht', panel: null }, 'ap2'); if (!r) throw new Error([...errs].slice(-1)[0]); return r.pn; };
+      const N = window.__ec.NODE, add = (iso, k) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + k); return d.toISOString().slice(0, 10); }, heute = window.EC_TODAY;
+      const ids = u.nodes.map(n => n.id).filter(id => N[id]), alt = ids.map(id => [id, N[id].start, N[id].end]);
+      const kz = N[u.nodes.find(n => n.type === 'phase').id], T1 = window.__ec.TASKS.find(x => x.proj === u.name && x.ms === kz.id && !c.isDone(x));
+      ck('Plan-Prüfung: Testaufgabe in der ersten Phase', !!T1); const due0 = T1.due;
+      // P1: Phase ohne Dauer
+      kz.end = kz.start; T1.due = add(kz.start, 40); let A = view().ap, it = k => A.items.find(x => k.test(x.title));
+      ck('Plan-Prüfung: Phase ohne Dauer erkannt (' + A.items.map(x => x.title).join(' | ') + ')', !!it(/keinen Tag/));
+      it(/keinen Tag/).go(); ck('Plan-Prüfung: Dauer bis zur letzten Fälligkeit', kz.end === T1.due);
+      view().ap.undo(); ck('Plan-Prüfung: Dauer zurückgenommen', kz.end === kz.start);
+      alt.forEach(([id, a0, b0]) => { N[id].start = a0; N[id].end = b0; }); T1.due = due0;
+      // P2: ganzer Plan 300 Tage in der Vergangenheit, Arbeit offen
+      ids.forEach(id => { N[id].start = add(N[id].start, -300); N[id].end = add(N[id].end, -300); }); T1.due = add(T1.due, -300);
+      const dauer = (new Date(kz.end) - new Date(kz.start)) / 864e5;
+      A = view().ap; ck('Plan-Prüfung: veralteter Plan erkannt (' + A.items.map(x => x.title).join(' | ') + ')', !!it(/nicht mehr aktuell/) && !it(/überfällig/));
+      it(/nicht mehr aktuell/).go();
+      ck('Plan-Prüfung: Plan ab heute, Dauer gleich, Aufgabe in der Phase (' + kz.start + '–' + kz.end + ', ' + T1.due + ')', kz.start === heute && (new Date(kz.end) - new Date(kz.start)) / 864e5 === dauer && T1.due >= kz.start && T1.due <= kz.end);
+      view().ap.undo(); ck('Plan-Prüfung: Nachziehen zurückgenommen', kz.start === add(alt[ids.indexOf(kz.id)][1], -300) && T1.due === add(due0, -300));
+      alt.forEach(([id, a0, b0]) => { N[id].start = a0; N[id].end = b0; }); T1.due = due0; c.setState({ apMsg: '' });
+      // Serie anlegen
+      let S = view().ser; S.toggle(); S = view().ser; S.setPre({ target: { value: 'Vorerwärmung' } }); S = view().ser; S.setNums({ target: { value: '22105\n22107\n22151' } }); S = view().ser;
+      S.setCk({ target: { value: 'Schaltschrank | 2\nSensor 0,5 h\nLuftzuführklappe' } }); S = view().ser; S.setProWo({ target: { value: '2' } }); S = view().ser;
+      ck('Serie: Vorschau (' + S.preview + ')', /3 Aufgaben/.test(S.preview) && /„Vorerwärmung 22105“/.test(S.preview) && /3,5 h/.test(S.preview));
+      S.create(); view(); const SR = window.__ec.TASKS.filter(x => x.proj === u.name && /^Vorerwärmung 22/.test(x.title)), ckS = c.state.chk || {};
+      ck('Serie: 3 Aufgaben mit Checkliste und Zeiten', SR.length === 3 && SR.every(x => (ckS[x.id] || []).length === 3) && ckS[SR[0].id][0].h === 2 && ckS[SR[0].id][1].h === 0.5 && !ckS[SR[0].id][2].h && window.__ec.ecEstInfo(SR[0]).h === 3.5);
+      const dues = SR.map(x => x.due).sort(); ck('Serie: 2 pro Woche (' + dues.join(', ') + ')', dues[0] === dues[1] && dues[2] === add(dues[0], 7) && new Date(dues[0] + 'T12:00:00').getDay() === 5);
+      S = view().ser; S.toggle(); S = view().ser; S.setPre({ target: { value: 'Vorerwärmung' } }); S = view().ser; S.setNums({ target: { value: '22105, 22999' } }); S = view().ser;
+      ck('Serie: vorhandene werden nicht doppelt angelegt (' + S.preview + ')', /1 Aufgabe/.test(S.preview) && /1 gibt es schon/.test(S.preview)); S.toggle();
+      view().ap.undo(); ck('Serie: Rückgängig entfernt sie', !window.__ec.TASKS.some(x => x.proj === u.name && /^Vorerwärmung 22/.test(x.title)));
+      c.setState({ apMsg: '', serF: {}, serOpen: false });
+    }
     // KI nicht erreichbar → Entwurf nach festen Regeln; Scrum ohne Phasen
     antw = { ok: false, status: 503, json: async () => ({ fehler: 'Der KI-Dienst ist nicht erreichbar.' }) };
     w = go({ screen: 'pnew', newP: null }, 'ki2'); w.pnw.open(); w = R('ki2/o'); w.pnw.ki.open(); w = R('ki2/1'); w.pnw.ki.setAuf({ target: { value: 'App für Wartungsaufträge' } }); w = R('ki2/a');

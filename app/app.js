@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-18 12:10 */
+/* Engineering Cockpit – App, Stand 2026-12-18 13:12 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4379,7 +4379,8 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
     const WN_VER = '2026-12-17', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['18.12.', 'Aufwand direkt an der Aufgabe', 'Im Fenster einer Aufgabe steht unter Details jetzt ⏱ Aufwand: Zeit wählen, fertig. Ohne eigene Zeit zählt die Summe der offenen Checklisten-Punkte, sonst 1 h. Meine Auslastung zeigt, wie viele Aufgaben noch ohne Zeit sind. User Stories mit Tasks zählen nur über ihre Tasks.', () => this.setState({ screen: 'start', panel: null, wnOpen: false })],
+    const WN = [['18.12.', 'Serie anlegen und Plan-Prüfung im Autopilot', 'In der Übersicht eines Projekts: „Serie anlegen“ macht aus einer Liste von Maschinen oder Anlagen je eine Aufgabe mit gleicher Checkliste samt Zeiten und verteilt sie über die Wochen. Der Autopilot erkennt jetzt Phasen ohne Dauer, einen Plan, der in der Vergangenheit liegt, obwohl noch Arbeit offen ist (zieht ihn ab heute nach), und Aufgaben, die außerhalb ihrer Phase fällig sind. Alles lässt sich zurücknehmen.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
+      ['18.12.', 'Aufwand direkt an der Aufgabe', 'Im Fenster einer Aufgabe steht unter Details jetzt ⏱ Aufwand: Zeit wählen, fertig. Ohne eigene Zeit zählt die Summe der offenen Checklisten-Punkte, sonst 1 h. Meine Auslastung zeigt, wie viele Aufgaben noch ohne Zeit sind. User Stories mit Tasks zählen nur über ihre Tasks.', () => this.setState({ screen: 'start', panel: null, wnOpen: false })],
       ['17.12.', 'claude.ai und ChatGPT verbinden sich per Anmeldung', 'Im Browser-Assistenten einen eigenen Connector mit der MCP-Adresse aus Einstellungen › API und MCP anlegen. Du meldest dich im Cockpit an und entscheidest: nur lesen oder lesen und schreiben. Kein Schlüssel zum Kopieren; widerrufen geht jederzeit unter „Deine Schlüssel“.', () => this.setState({ screen: 'profil', prfCat: 'api', panel: null, wnOpen: false })],
       ['17.12.', 'KI-Assistenten steuern dein Cockpit (MCP)', 'Über Einstellungen › API und MCP verbindest du Claude Code oder Claude Desktop mit einem Schlüssel mit Schreibrecht. Die KI kann dann Projekte anlegen (auch nach einem Fachinterview), Phasen, Meilensteine, Quality Gates und Spiral-Runden pflegen, Aufgaben und User Stories mit Akzeptanzkriterien anlegen und ändern, Risiken erfassen und Verifikationen im V-Modell setzen. Es gelten deine Rechte.', () => this.setState({ screen: 'profil', prfCat: 'api', panel: null, wnOpen: false })],
       ['17.12.', 'Autopilot im Projekt', 'In der Übersicht jedes eigenen Projekts steht jetzt „Autopilot: Was steht an?“. Er findet Phasen ohne Aufgaben (die KI schlägt welche vor), überfällige Aufgaben (neu terminieren auf Freitag), User Stories ohne Akzeptanzkriterien, Testebenen im V-Modell ohne Verifikation, Spiral-Runden ohne Ziele oder Risiken, bald fällige oder unbewertete Meilensteine und einen leeren Steckbrief. Ein Klick erledigt einen Punkt, „Alle erledigen“ alles auf einmal, „Rückgängig“ nimmt es zurück.', null],
@@ -6182,12 +6183,45 @@ class Component extends DCLogic {
               const vor = !f && p && p.aufgaben && p.aufgaben.length ? p.aufgaben.map(a => ({ t: a.t, n: leer[Math.min(leer.length - 1, a.ph || 0)] })) : null;
               done(vor || [].concat(...leer.map(regel)), vor ? 'KI' : 'Regel', vor ? ' (von der KI vorgeschlagen)' : ' (KI nicht erreichbar, nach festen Regeln)'); }); } });
       }
+      const gresAp = Object.assign({}, s.upGate || {}, s.gateRes || {});
+      // Plan-Prüfung: Phasen ohne Dauer, Restplan in der Vergangenheit, Aufgaben außerhalb ihrer Phase. Termine ändern sich direkt an den Knoten (wie in der Zeitleiste).
+      const planPh = flat.filter(n => n.type === 'phase' && !spNode(n) && !n.done && !(n.children || []).some(k => k.type === 'phase'));
+      const offenIn = n => this.verTasks(n.id).filter(x => !this.isDone(x));
+      const setNd = (n, a0, b0) => { n.start = a0; n.end = b0; if (typeof VNODE !== 'undefined' && VNODE[n.id]) { VNODE[n.id].start = a0; VNODE[n.id].end = b0; } };
+      const merkNodes = L => L.map(n => [n, n.start, n.end]), zurueck = M => () => M.forEach(([n, a0, b0]) => setNd(n, a0, b0));
+      const clamp = (d, a0, b0) => (d < a0 ? a0 : (d > b0 ? b0 : d));
+      // P1: Phase mit Beginn = Ende, aber Aufgaben darin (meist als Gruppe gemeint): Dauer bis zur spätesten Fälligkeit
+      const nullP = planPh.filter(n => n.start && n.end && n.end <= n.start && offenIn(n).length);
+      if (nullP.length) {
+        const bis = n => offenIn(n).reduce((m, x) => (x.due && x.due > m ? x.due : m), addDays(n.start, 14));
+        items.push({ key: 'pnull', icon: '↔', title: nullP.length === 1 ? 'Phase „' + nullP[0].name + '“ dauert keinen Tag, hat aber Aufgaben' : nullP.length + ' Phasen dauern keinen Tag, haben aber Aufgaben', sub: nullP.map(n => n.name + ' → bis ' + fmt(D(bis(n))) + D(bis(n)).getFullYear()).slice(0, 4).join(', ') + '. Im Gantt erscheinen sie sonst als Strich und gelten sofort als vorbei.', btn: 'Dauer aus den Aufgaben', auto: true,
+          run: fertig => { const M = merkNodes(nullP); nullP.forEach(n => setNd(n, n.start, bis(n))); merke(zurueck(M), nullP.length + (nullP.length === 1 ? ' Phase reicht' : ' Phasen reichen') + ' jetzt bis zur letzten Fälligkeit ihrer Aufgaben.'); if (fertig) fertig(); } });
+      }
+      // P2: Restplan liegt in der Vergangenheit, obwohl dort noch Arbeit offen ist: ab heute nachziehen (Dauern und Abstände bleiben)
+      const pnachIds = new Set();
+      const spaet = planPh.filter(n => n.end && n.end < TODAY_ISO && n.end > n.start && offenIn(n).length);
+      if (spaet.length) {
+        const p0 = spaet.reduce((m, n) => (n.start < m.start ? n : m)), tage = dd(D(p0.start), D(TODAY_ISO));
+        const mit = flat.filter(n => !spNode(n) && !n.done && n.start && n.start >= p0.start && !(n.type === 'gate' && gresAp[n.id]));
+        mit.forEach(n => pnachIds.add(n.id));
+        const nOff = spaet.reduce((a0, n) => a0 + offenIn(n).length, 0);
+        items.push({ key: 'pnach', icon: '⇥', rot: true, title: 'Der Plan ist ab „' + p0.name + '“ nicht mehr aktuell', sub: nOff + (nOff === 1 ? ' Aufgabe liegt' : ' Aufgaben liegen') + ' in ' + (spaet.length === 1 ? 'einer Phase' : spaet.length + ' Phasen') + ', die schon vorbei ' + (spaet.length === 1 ? 'ist' : 'sind') + '. Vorschlag: ' + mit.length + ' Planelemente um ' + tage + ' Tage verschieben, „' + p0.name + '“ beginnt dann heute; Dauern und Abstände bleiben.', btn: 'Ab heute nachziehen', auto: true,
+          run: fertig => { const M = merkNodes(mit), ids = new Set(mit.map(n => n.id)), T0 = open.filter(x => x.ms && ids.has(x.ms)).map(x => [x.id, x.due]);
+            mit.forEach(n => setNd(n, addDays(n.start, tage), addDays(n.end, tage)));
+            T0.forEach(([id, d0]) => { const x = TASK[id], n = NODE[x.ms]; if (n) x.due = clamp(d0 ? addDays(d0, tage) : n.end, n.start, n.end); });
+            merke(() => { zurueck(M)(); T0.forEach(([id, d0]) => { if (TASK[id]) TASK[id].due = d0; }); }, mit.length + ' Planelemente um ' + tage + ' Tage verschoben, ' + T0.length + (T0.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' mitgenommen. Die Baseline zeigt den alten Plan zum Vergleich.'); if (fertig) fertig(); } });
+      }
+      // P3: Aufgaben, die außerhalb ihrer (laufenden oder kommenden) Phase fällig sind
+      const raus = open.filter(x => x.ms && x.due && NODE[x.ms] && NODE[x.ms].type === 'phase' && NODE[x.ms].end >= TODAY_ISO && (x.due < NODE[x.ms].start || x.due > NODE[x.ms].end) && !(spaet.length && NODE[x.ms].start >= spaet.reduce((m, n) => (n.start < m ? n.start : m), '9')));
+      if (raus.length) items.push({ key: 'praus', icon: '⇄', title: raus.length + (raus.length === 1 ? ' Aufgabe ist' : ' Aufgaben sind') + ' außerhalb ihrer Phase fällig', sub: raus.slice(0, 3).map(x => x.title + ' (' + fmt(D(x.due)) + ', ' + NODE[x.ms].name + ' bis ' + fmt(D(NODE[x.ms].end)) + ')').join(', ') + (raus.length > 3 ? ' …' : '') + '. Vorschlag: Fälligkeit in die Phase legen.', btn: 'Termine angleichen', auto: true,
+        run: fertig => { const alt = raus.map(x => [x.id, x.due]); raus.forEach(x => { const n = NODE[x.ms]; TASK[x.id].due = clamp(x.due, n.start < TODAY_ISO ? TODAY_ISO : n.start, n.end); });
+          merke(() => alt.forEach(([id, d0]) => { if (TASK[id]) TASK[id].due = d0; }), raus.length + (raus.length === 1 ? ' Fälligkeit liegt' : ' Fälligkeiten liegen') + ' jetzt in ihrer Phase.'); if (fertig) fertig(); } });
       // 2. Überfällige Aufgaben neu terminieren: auf den nächsten Freitag
-      const over = open.filter(x => x.due && x.due < TODAY_ISO);
+      const over = open.filter(x => x.due && x.due < TODAY_ISO && !(x.ms && pnachIds.has(x.ms))); // Aufgaben im nachzuziehenden Plan wandern mit ihrer Phase
       if (over.length) {
         const fr = (() => { const k = (5 - D(TODAY_ISO).getDay() + 7) % 7 || 7; return addDays(TODAY_ISO, k); })();
         items.push({ key: 'over', icon: '!', title: over.length + (over.length === 1 ? ' Aufgabe ist überfällig' : ' Aufgaben sind überfällig'), sub: over.slice(0, 3).map(x => x.title).join(', ') + (over.length > 3 ? ' …' : '') + ' → neu fällig am ' + fmt(D(fr)), btn: 'Neu terminieren', auto: true, rot: true,
-          run: fertig => { const alt = over.map(x => [x.id, x.due]); over.forEach(x => { TASK[x.id].due = fr; });
+          run: fertig => { const jetzt = over.filter(x => TASK[x.id] && TASK[x.id].due < TODAY_ISO), alt = jetzt.map(x => [x.id, x.due]); jetzt.forEach(x => { TASK[x.id].due = fr; });
             merke(() => alt.forEach(([id, d]) => { if (TASK[id]) TASK[id].due = d; }), over.length + (over.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' auf ' + fmt(D(fr)) + ' verschoben. Prüfe, ob der nächste Meilenstein noch hält.'); if (fertig) fertig(); } });
       }
       // 3. Meilensteine und Gates: bald fällig mit offenen Aufgaben, oder vorbei und nicht bewertet (Hinweis mit Sprung in die Planung)
@@ -6235,6 +6269,34 @@ class Component extends DCLogic {
         hasMsg: !!s.apMsg, msg: s.apMsg || '',
         canUndo: !!(U0 && U0.pk === pk) && !s.apBusy, undo: () => { const U = window.__ecApUndo; if (!U || U.pk !== pk) return; U.undo(); window.__ecApUndo = null; this.setState({ apMsg: 'Rückgängig gemacht.', rev: (this.state.rev || 0) + 1 }); }
       };
+          // Serie anlegen: eine Aufgabe je Maschine/Anlage mit gleicher Checkliste, über die Wochen verteilt
+      {
+        const F = s.serF || {}, setF = k => e => this.setState({ serF: Object.assign({}, this.state.serF || {}, { [k]: e && e.target ? e.target.value : e }) });
+        const nums = (() => { const raw = String(F.nums || '').trim(); if (!raw) return [];
+          let L = raw.split(/[\n,;\t]+/).map(z => z.trim()).filter(Boolean);
+          if (L.length === 1 && /\s/.test(L[0]) && L[0].split(/\s+/).every(z => /^[\w.\-\/]+$/.test(z))) L = L[0].split(/\s+/);
+          return L.filter((z, i) => L.indexOf(z) === i).slice(0, 200); })();
+        const ckL = String(F.ck || '').split('\n').map(z => z.trim()).filter(Boolean).slice(0, 30).map(z => { const m = /^(.*?)[\s|:;–-]+(\d+(?:[.,]\d+)?)\s*(h|std\.?|stunden?)?$/i.exec(z);
+          return m && m[1].trim() ? { t: m[1].trim(), h: +m[2].replace(',', '.') } : { t: z.replace(/\s*\|\s*$/, '') }; });
+        const hJe = ckL.reduce((a0, z) => a0 + (z.h > 0 ? z.h : 1), 0), proWo = Math.max(1, Math.min(20, parseInt(F.proWo, 10) || 2));
+        const mo = (() => { const k = (8 - D(TODAY_ISO).getDay()) % 7 || 7; return addDays(TODAY_ISO, k); })(), ab = /^\d{4}-\d\d-\d\d$/.test(F.ab || '') ? F.ab : mo;
+        const fr0 = (() => { const k = (5 - D(ab).getDay() + 7) % 7; return addDays(ab, k); })(), due = i => addDays(fr0, 7 * Math.floor(i / proWo));
+        const pre = String(F.pre || '').trim(), titel = z => (pre ? pre + ' ' : '') + z, schon = new Set(tasks.map(x => (x.title || '').trim()));
+        const neu = nums.filter(z => !schon.has(titel(z))), dop = nums.length - neu.length;
+        const phs = planPh.filter(n => n.end >= TODAY_ISO), ph = phs.find(n => n.id === F.ms) || null;
+        const vorl = tasks.filter(x => ((s.chk || {})[x.id] || []).length).slice(-3).map(x => ({ label: 'wie ' + this.kenn(x), go: () => this.setState({ serF: Object.assign({}, this.state.serF || {}, { ck: ((this.state.chk || {})[x.id] || []).map(z => z.t + (z.h ? ' | ' + String(z.h).replace('.', ',') : '')).join('\n') }) }) }));
+        pn.ser = { open: !!s.serOpen, closed: !s.serOpen, toggle: () => this.setState({ serOpen: !s.serOpen }), pre: F.pre || '', setPre: setF('pre'), nums: F.nums || '', setNums: setF('nums'), ck: F.ck || '', setCk: setF('ck'),
+          ab, setAb: setF('ab'), proWo: String(proWo), setProWo: setF('proWo'), hasVorl: vorl.length > 0, vorl,
+          phases: [{ label: 'keine Phase', pressed: !ph ? 'true' : 'false', ring: !ph ? accent : t.border, go: () => setF('ms')('') }].concat(phs.map(n => ({ label: n.name, pressed: ph === n ? 'true' : 'false', ring: ph === n ? accent : t.border, go: () => setF('ms')(n.id) }))), hasPhases: phs.length > 0,
+          preview: !nums.length ? 'Noch keine Nummern eingetragen.' : neu.length + (neu.length === 1 ? ' Aufgabe' : ' Aufgaben') + (neu.length ? ' (z. B. „' + titel(neu[0]) + '“)' : '') + (ckL.length ? ' · je ' + ckL.length + ' Checklisten-Punkte, ' + hJe.toLocaleString('de-DE') + ' h' : ' · ohne Checkliste, je 1 h') + (neu.length ? ' · fällig ' + fmt(D(due(0))) + ' bis ' + fmt(D(due(neu.length - 1))) + D(due(neu.length - 1)).getFullYear() + ', ' + proWo + ' pro Woche' : '') + (ph ? ' · Phase ' + ph.name : '') + (dop ? ' · ' + dop + ' gibt es schon, die bleiben' : '') + '.',
+          last: neu.length ? (neu.length * (ckL.length ? hJe : 1) / proWo > 0 ? 'Belastung etwa ' + (Math.round(proWo * (ckL.length ? hJe : 1) * 10) / 10).toLocaleString('de-DE') + ' h pro Woche von 28 h planbar.' : '') : '',
+          can: neu.length > 0, hasErr: !!F.err, err: F.err || '',
+          create: () => { if (!neu.length) return this.setState({ serF: Object.assign({}, F, { err: 'Bitte mindestens eine Nummer oder Anlage eintragen.' }) });
+            const ids = neu.map((z, i) => { const id = this.quickTask({ title: titel(z), proj: u.name, owner: 'Du', due: due(i), ms: ph ? ph.id : null }); if (TASK[id]) { TASK[id].title = titel(z); TASK[id].due = due(i); TASK[id].desc = 'Aus der Serie „' + (pre || 'Serie') + '“'; } return id; });
+            if (ckL.length) this.setState({ chk: Object.assign({}, this.state.chk, ...ids.map(id => ({ [id]: ckL.map(z => Object.assign({ t: z.t, d: false }, z.h > 0 ? { h: z.h } : {})) }))) });
+            merke(() => { weg(ids)(); const c0 = Object.assign({}, this.state.chk); ids.forEach(id => delete c0[id]); this.setState({ chk: c0 }); }, ids.length + (ids.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' der Serie „' + (pre || 'Serie') + '“ angelegt, fällig ab ' + fmt(D(due(0))) + '.');
+            this.setState({ serOpen: false, serF: {} }); } };
+      }
     }
 
     // Filter nach Status (Standard: nur laufende); Auswahl je Person gespeichert

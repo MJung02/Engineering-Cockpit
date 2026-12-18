@@ -26,6 +26,8 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 
 ## Neu am 18.12.2026
 
+- **Serie anlegen** (Projektübersicht, `entwurf/src/skript/259b_projekt-autopilot.js`, `pn.ser`): Bezeichnung + Liste von Maschinen/Anlagen + Checkliste mit Zeiten („Text | h“) → je eine Aufgabe, fällig freitags, n pro Woche ab Datum, optional in einer Phase; vorhandene Titel werden nicht doppelt angelegt; Checkliste aus einer vorhandenen Aufgabe übernehmbar; Rückgängig.
+- **Plan-Prüfung im Autopilot:** Phase ohne Dauer mit Aufgaben (→ Dauer bis zur letzten Fälligkeit), Plan in der Vergangenheit mit offener Arbeit (→ ab heute nachziehen, Dauern und Abstände bleiben, Aufgaben wandern mit), Aufgaben außerhalb ihrer Phase (→ Termine angleichen). Läuft vor „überfällig“, damit nichts aus der Phase gezogen wird.
 - **Aufwand an der Aufgabe** (`ecEstInfo`/`ecEstH` in `entwurf/src/skript/00_konstanten.js`): eigene Schätzung, sonst Summe der offenen Checklisten-Punkte (ausgegliederte Punkte zählen bei ihrer eigenen Aufgabe), sonst 1 h. Zeile „⏱ Aufwand“ in den Details der Aufgabe, Hinweis „ohne Zeit“ in Meine Auslastung. User Stories mit Tasks zählen nur über die Tasks. Schnell angelegte Aufgaben bekommen keine erfundene 2-h-Schätzung mehr.
 - **MCP liest und schreibt Risiken und Steckbrief dort, wo die App sie hält** (`st_riskBy`, `st_briefBy`); vorher sah die KI in der App erfasste Risiken nicht, und ihre Einträge waren in der App unsichtbar.
 
