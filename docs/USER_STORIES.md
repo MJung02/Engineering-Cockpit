@@ -1878,6 +1878,17 @@ Als **Projektleiter** möchte ich, dass die Zeitachse zu meinen echten Terminen 
 
 ---
 
+### US-363 Standard-Oberfläche für neue Mitarbeiter vorgeben (optional)
+Als **Firmen-Admin** möchte ich optional festlegen, mit welcher Oberfläche neue Mitarbeiter starten, damit sie nicht alle Startfragen einzeln beantworten müssen, ohne dass jemand eingeschränkt wird.
+**Prio** S · **Phase** 1 · **Anforderungen** REQ-ONB-020
+
+- [ ] Unter Verwaltung › Meine Firma › „Oberfläche für neue Mitarbeiter (optional)“ wähle ich die vier Antworten, sehe die Vorschau, speichere oder entferne die Vorgabe wieder.
+- [ ] Ohne Vorgabe beantwortet jeder Mitarbeiter die Startfragen selbst wie bisher.
+- [ ] Ein neuer Mitarbeiter sieht „Deine Firma hat das für dich eingestellt“ mit „Passt“ und „Anpassen“.
+- [ ] Die Vorgabe ist nur ein Startwert: Jeder ändert alles unter Meine Oberfläche, „Auf Vorgabe meiner Firma zurücksetzen“ ist nur sichtbar, wenn es eine Vorgabe gibt.
+- [ ] Bestehende Mitarbeiter werden nicht überschrieben und sehen höchstens einmal einen schließbaren Hinweis.
+- [ ] Nur Firmen-Admins setzen und löschen (Server prüft), nur Mitglieder derselben Firma bekommen sie, Privatkonten nie.
+
 ## Verfolgbarkeit Anforderung → Story (Auszug)
 
 | Anforderungsbereich | Stories |
@@ -1921,7 +1932,7 @@ Als **Projektleiter** möchte ich, dass die Zeitachse zu meinen echten Terminen 
 | REQ-GANTT-016 | US-356 |
 | REQ-ANF-002, REQ-ANF-005 | US-357 |
 | REQ-KAP-017 | US-358 |
-| REQ-ONB-016 bis -019, REQ-GANTT-021 | US-359 bis US-362 |
+| REQ-ONB-016 bis -019, REQ-GANTT-021, REQ-ONB-020 | US-359 bis US-363 |
 | REQ-PSP | US-150 bis US-153 |
 | REQ-LL | US-170 bis US-175 |
 | REQ-ZEIT, REQ-RES-009 bis -011 | US-180 bis US-182 |

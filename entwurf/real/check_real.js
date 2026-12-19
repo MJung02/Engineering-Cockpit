@@ -513,6 +513,58 @@ process.once('beforeExit', () => {
     v = go2({ ecProfil: { zweck: 'handwerk', fertig: true } }, 'sf/pn9'); ck('Firmenkonto mit Zweck Handwerk bekommt den Schnellstart', v.pnw.schnell.show);
     const fa = abl({ zweck: 'team', erfahrung: 'etwas', arbeitsweise: 'kanban', zeit: 'regel' }, true);
     ck('Firmenkonto: Zweck „Team“ vorbelegt', go2({ ecProfil: undefined, uprojs: [], sf: null, screen: 'start', ecLoaded: true }, 'sf/firma') && c2.renderVals().sf.q.opts[4].pressed === 'true' && fa.neu.tpl === 'kan0');
+    // Optionale Standard-Oberfläche der Firma (Firmen-Admin): nur Startwert, keine Sperre, nur für Firmenkonten
+    const FV = { daten: { zweck: 'team', erfahrung: 'neu', arbeitsweise: 'kanban', zeit: 'wenig' }, geaendert_am: '2026-12-19T09:00:00' };
+    const FRESET = { screen: 'start', uprojs: [], ecLoaded: true, ecProfil: undefined, sf: null, navHide: {}, newP: null, erst: null, ecFirma: undefined, ecNeu: undefined, ecUi: undefined, firmaVorgabe: null };
+    EC.TASKS.length = 0;
+    v = go2(FRESET, 'fv/ohne');
+    ck('Firma ohne Vorgabe: Fragebogen wie bisher, keine Firmenzeile, keine Karte', v.sf.fragen && v.sf.isQ && v.sf.prog === '1 von 4' && !v.sf.hasFirmNote && !v.sfu.firma.has && !v.sf.firmKarte && v.sf.okLabel === 'Passt, los geht\'s');
+    v = go2({ firmaVorgabe: FV }, 'fv/mit');
+    ck('Neuer Mitarbeiter mit Vorgabe: gleich „Deine Firma hat das für dich eingestellt“ mit Passt und Anpassen', v.sf.fragen && v.sf.isSum && v.sf.sumTitle === 'Deine Firma hat das für dich eingestellt' && v.sf.okLabel === 'Passt' && v.sf.hasFirmNote && /Vorgeschlagen von deiner Firma „Test GmbH“/.test(v.sf.firmNote) && /nur ein Startwert/.test(v.sf.firmNote) && typeof v.sf.apply === 'function' && typeof v.sf.adjust === 'function' && v.sf.sumRows.length >= 5 && !v.sf.rerun);
+    ck('Zusammenfassung zeigt die abgeleiteten Werte (Neu + wenig Zeit: schlankes Menü, Kanban)', v.sf.sumRows.some(r => /Neue Projekte: Kanban/.test(r.label)) && v.sf.sumRows.some(r => r.label === 'Menü: Berichte' && r.mark === '–'));
+    v.sf.back(); v = R2('fv/zurueck');
+    ck('Zurück: Frage 4 mit der Vorgabe vorbelegt, Hinweis „Vorbelegt von deiner Firma“', v.sf.isQ && v.sf.prog === '4 von 4' && v.sf.q.opts[0].pressed === 'true' && v.sf.hasFirmNote && /Vorbelegt von deiner Firma/.test(v.sf.firmNote));
+    v.sf.q.opts[1].go(); v = R2('fv/geaendert');
+    ck('Eigene Änderung: normale Zusammenfassung ohne Firmenhinweis', v.sf.isSum && v.sf.sumTitle === 'Das haben wir für dich eingestellt' && !v.sf.hasFirmNote && v.sf.okLabel === 'Passt, los geht\'s');
+    v = go2({ sf: null }, 'fv/wieder'); v.sf.apply(); v = R2('fv/ok');
+    ck('Passt übernimmt die Vorgabe und merkt sich, dass der Hinweis gesehen ist', c2.state.ecProfil.fertig && c2.state.ecProfil.zweck === 'team' && c2.state.ecProfil.erfahrung === 'neu' && c2.state.ecNeu.tpl === 'kan0' && c2.state.ecNeu.stufe === 1 && c2.state.navHide.berichte === true && c2.state.ecFirma.gesehen === true && !v.sf.fragen && !v.sf.firmKarte);
+    v = go2(Object.assign({}, FRESET, { firmaVorgabe: FV }), 'fv/skip0'); v.sf.skip(); v = R2('fv/skip1');
+    ck('Überspringen: nichts gesetzt, Hinweis gesehen, kein Fragebogen mehr', !v.sf.fragen && c2.state.ecProfil.uebersprungen && !c2.state.ecNeu && c2.state.ecFirma.gesehen === true && !v.sf.firmKarte);
+    // Bestehende Mitarbeiter: nie überschreiben, höchstens einmal ein schließbarer Hinweis
+    const eigen = { zweck: 'leitung', erfahrung: 'viel', arbeitsweise: 'phasen', zeit: 'viel', fertig: true, datum: '2026-12-01' }, eigenNeu = { tpl: 'wf0', stufe: 3, tiefe: 75, mods: {} };
+    v = go2(Object.assign({}, FRESET, { firmaVorgabe: FV, ecProfil: eigen, ecNeu: eigenNeu, ecUi: { filter: true, kbd: true, layout: 'bl' }, navHide: {} }), 'fv/best0');
+    ck('Bestehender Mitarbeiter: Hinweiskarte statt Fragebogen, nichts überschrieben', v.sf.firmKarte && !v.sf.fragen && !v.sf.karte && /Vorschlag von „Test GmbH“/.test(v.sf.firmKarteText) && JSON.stringify(c2.state.ecNeu) === JSON.stringify(eigenNeu) && c2.state.ecProfil.zweck === 'leitung');
+    v.sf.firmKarteLater(); v = R2('fv/best1');
+    ck('„Nicht jetzt“: Karte weg und bleibt weg, Einstellungen unverändert', !v.sf.firmKarte && c2.state.ecFirma.gesehen === true && JSON.stringify(c2.state.ecNeu) === JSON.stringify(eigenNeu) && c2.state.ecProfil.zweck === 'leitung');
+    v = go2({ ecFirma: undefined }, 'fv/best2'); v.sf.firmKarteGo(); v = R2('fv/best3');
+    ck('„Ansehen“: Zusammenfassung der Firma mit Überschreiben-Warnung (rerun), noch nichts geändert', v.sf.fragen && v.sf.isSum && v.sf.rerun && v.sf.sumTitle === 'Deine Firma hat das für dich eingestellt' && c2.state.ecProfil.zweck === 'leitung' && c2.state.ecNeu.tpl === 'wf0');
+    v.sf.apply(); v = R2('fv/best4');
+    ck('Nach „Passt“ gilt die Vorgabe, Karte kommt nicht wieder', c2.state.ecNeu.tpl === 'kan0' && c2.state.ecProfil.zweck === 'team' && !v.sf.firmKarte);
+    // Bestandskonto ohne eigene Antworten: nur die Firmenkarte, nicht zusätzlich die allgemeine Karte
+    const best = { key: 'ubest', name: 'Bestand', code: 'BE', color: '#0F6CBD', tpl: 'leer', model: 'Liste und Board', stufe: 1, mods: {}, start: '2026-11-01', members: ['Du'], nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false };
+    v = go2(Object.assign({}, FRESET, { firmaVorgabe: FV, uprojs: [best] }), 'fv/b0');
+    ck('Bestandskonto ohne Profil: Firmenkarte statt allgemeiner Karte', v.sf.firmKarte && !v.sf.karte && !v.sf.fragen);
+    v.sf.firmKarteLater(); v = R2('fv/b1');
+    ck('Danach weder Firmenkarte noch allgemeine Karte, Projekte unverändert', !v.sf.firmKarte && !v.sf.karte && c2.state.ecProfil.uebersprungen && c2.state.uprojs.length === 1 && c2.state.ecFirma.gesehen === true);
+    // Einstellungen › Meine Oberfläche: Zurücksetzen auf die Vorgabe, nur wenn es eine gibt
+    v = go2(Object.assign({}, FRESET, { firmaVorgabe: FV, ecProfil: eigen, ecNeu: eigenNeu, ecUi: { filter: true, kbd: true, layout: 'bl' }, screen: 'profil', prfCat: 'ui' }), 'fv/prof0');
+    ck('Meine Oberfläche zeigt die Vorgabe der Firma mit ihren vier Antworten und dem Zurücksetzen-Knopf', v.sfu.firma.has && v.sfu.firma.answers.length === 4 && v.sfu.firma.answers[1].value === 'Neu' && typeof v.sfu.firma.reset === 'function' && /nur ein Startwert/.test(v.sfu.firma.text));
+    v.sfu.firma.reset(); v = R2('fv/prof1');
+    ck('Zurücksetzen auf die Vorgabe der Firma: Methode, Stufe und Menü wie die Firma, Projekte bleiben', c2.state.ecNeu.tpl === 'kan0' && c2.state.ecNeu.stufe === 1 && c2.state.ecProfil.erfahrung === 'neu' && c2.state.navHide.berichte === true && c2.state.ecUi.layout === 'ein' && c2.state.uprojs.length === 0);
+    v.sfu.layouts[0].go(); v = R2('fv/prof2');
+    ck('Keine Sperre: nach dem Zurücksetzen lässt sich alles einzeln ändern', c2.state.ecUi.layout === 'std' && v.sfu.layouts[0].pressed === 'true');
+    v = go2(Object.assign({}, FRESET, { firmaVorgabe: null, ecProfil: eigen, screen: 'profil', prfCat: 'ui' }), 'fv/prof3');
+    ck('Ohne Vorgabe kein Zurücksetzen-Knopf', !v.sfu.firma.has);
+    // Privatkonto: nie betroffen, auch wenn (fälschlich) eine Vorgabe im Zustand läge
+    window.EC_FIRMA = '';
+    v = go2(Object.assign({}, FRESET, { firmaVorgabe: FV }), 'fv/priv');
+    ck('Privatkonto: Fragebogen wie bisher, keine Firmenhinweise', v.sf.fragen && v.sf.isQ && v.sf.prog === '1 von 4' && !v.sf.hasFirmNote && !v.sf.firmKarte && !v.sfu.firma.has);
+    v = go2(Object.assign({}, FRESET, { firmaVorgabe: FV, ecProfil: eigen }), 'fv/priv2');
+    ck('Privatkonto mit Profil: keine Firmenkarte', !v.sf.firmKarte);
+    window.EC_FIRMA = 'Test GmbH';
+    // Verwaltung (admin.html): Fragen und Regeln sind eingebaut und stimmen mit der App überein
+    const adm = fs.readFileSync(path.join(WEB, 'admin.html'), 'utf8');
+    ck('Verwaltung: Rubrik „Oberfläche für neue Mitarbeiter“ mit Speichern und Entfernen, Regeln der App eingebaut', /f_oberflaeche/.test(adm) && /function ecSfAbleiten/.test(adm) && /api\('PUT', 'firma\/oberflaeche'/.test(adm) && /api\('DELETE', 'firma\/oberflaeche'/.test(adm) && !/__STARTFRAGEN__/.test(adm));
     window.EC_FIRMA = '';
     // Gantt-Zeitachse im Echtbetrieb aus echten Daten (Projekt in 2027)
     c2.setState({ ecNeu: undefined, ecProfil: null, uprojs: [], screen: 'projekte', newP: null }); v = R2('gantt/0'); v.pnw.open(); v = R2('gantt/1');

@@ -1281,6 +1281,39 @@ def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
         raise HTTPException(400, str(e))
 
 
+@app.get('/api/v1/firma/oberflaeche')
+def firma_oberflaeche_lesen(u=Depends(current_user)):
+    """Optionale Standard-Oberfläche der eigenen Firma (nur die vier Startantworten). Lesbar für jedes Mitglied derselben Firma, nie für andere.
+    Privatkonten haben keine Firma und damit nie eine Vorgabe (403). Den Namen der Person, die zuletzt gespeichert hat, sehen nur Firmen-Admins."""
+    f = firmen.hole(u.get('firma_id'))
+    if not f or not f['aktiv']:
+        raise HTTPException(403, 'Nur für Mitglieder einer Firma.')
+    r = firmen.oberflaeche_lesen(f['id'])
+    if not r:
+        return {'vorhanden': False}
+    out = {'vorhanden': True, 'daten': r['daten'], 'geaendert_am': r['geaendert_am']}
+    if u.get('firma_rolle') == 'admin':
+        out['geaendert_von'] = r['geaendert_von']
+    return out
+
+
+@app.put('/api/v1/firma/oberflaeche')
+def firma_oberflaeche_setzen(body: dict = Body(...), u=Depends(firma_admin)):
+    """Nur Firmen-Admins: Standard-Oberfläche für neue Mitarbeiter der eigenen Firma festlegen. body: zweck, erfahrung, arbeitsweise, zeit (alle vier, nur bekannte Werte).
+    Es ist ein Startwert: bestehende Einstellungen der Mitarbeiter werden nicht angefasst, jede Person ändert alles weiter selbst."""
+    try:
+        r = firmen.oberflaeche_setzen(u['firma_id'], body, u['id'])
+    except firmen.DomainFehler as e:
+        raise HTTPException(400, str(e))
+    return {'ok': True, 'vorhanden': True, 'daten': r['daten'], 'geaendert_am': r['geaendert_am'], 'geaendert_von': r['geaendert_von']}
+
+
+@app.delete('/api/v1/firma/oberflaeche')
+def firma_oberflaeche_loeschen(u=Depends(firma_admin)):
+    """Nur Firmen-Admins: Vorgabe entfernen. Neue Mitarbeiter beantworten die Startfragen dann wieder selbst; bereits übernommene Einstellungen bleiben."""
+    return {'ok': True, 'entfernt': firmen.oberflaeche_loeschen(u['firma_id'])}
+
+
 @app.post('/api/v1/firma/vertretung')
 def firma_vertretung(body: dict = Body(...), u=Depends(current_user)):
     """Eigene Vertretung setzen oder löschen (jedes Firmenmitglied für sich selbst)."""

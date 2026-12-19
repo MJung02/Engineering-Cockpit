@@ -281,6 +281,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 <div aria-hidden="true" style="flex: 1 1 120px; height: 6px; border-radius: 3px; background: {{t.track}}"><div style="height: 6px; border-radius: 3px; width: {{sf.pct}}; background: {{accent}}"></div></div>
                 <button onClick="{{sf.skip}}" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.muted}}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">{{sf.skipLabel}}</button>
               </div>
+              <sc-if value="{{sf.hasFirmNote}}" hint-placeholder-val="{{false}}"><div role="note" style="padding: 10px 14px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}; font-size: 13px">{{sf.firmNote}}</div></sc-if>
               <sc-if value="{{sf.isQ}}" hint-placeholder-val="{{true}}"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
                 <div><h2 style="margin: 0; font-size: 19px">{{sf.q.title}}</h2><div style="font-size: 13px; color: {{t.muted}}; margin-top: 4px">{{sf.q.sub}}</div></div>
                 <div role="group" aria-label="{{sf.q.title}}" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px">
@@ -288,7 +289,7 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 </div>
               </div></sc-if>
               <sc-if value="{{sf.isSum}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
-                <div><h2 style="margin: 0; font-size: 19px">Das haben wir für dich eingestellt</h2><div style="font-size: 13px; color: {{t.muted}}; margin-top: 4px">{{sf.sumHead}} ✓ ist sichtbar oder an, – ist ausgeblendet oder aus.</div></div>
+                <div><h2 style="margin: 0; font-size: 19px">{{sf.sumTitle}}</h2><div style="font-size: 13px; color: {{t.muted}}; margin-top: 4px">{{sf.sumHead}} ✓ ist sichtbar oder an, – ist ausgeblendet oder aus.</div></div>
                 <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px"><sc-for list="{{sf.sumRows}}" as="sfr" hint-placeholder-count="8"><li style="display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid {{t.border}}"><span aria-hidden="true" style="width: 22px; flex-shrink: 0; text-align: center; font-weight: 700; color: {{sfr.fg}}">{{sfr.mark}}</span><span style="min-width: 0; font-size: 14px"><b>{{sfr.label}}</b><sc-if value="{{sfr.hasNote}}" hint-placeholder-val="{{false}}"><span style="display: block; font-size: 13px; color: {{t.muted}}">{{sfr.note}}</span></sc-if></span></li></sc-for></ul>
                 <sc-if value="{{sf.rerun}}" hint-placeholder-val="{{false}}"><div role="note" style="padding: 10px 14px; border-radius: 10px; border: 1px solid #C19C00; background: color-mix(in srgb, #C19C00 10%, {{t.surface}}); font-size: 13px">Du hast die Fragen schon einmal beantwortet. „Passt“ überschreibt deine Einstellungen für Menü, Startseite und neue Projekte. Bestehende Projekte bleiben, wie sie sind.</div></sc-if>
                 <div style="font-size: 13px; color: {{t.muted}}">Bestehende Projekte ändern sich nicht. Jeden Punkt änderst du später unter Einstellungen › Meine Oberfläche.</div>
@@ -298,8 +299,8 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 <span style="flex: 1 1 auto"></span>
                 <sc-if value="{{sf.canNext}}" hint-placeholder-val="{{false}}"><button onClick="{{sf.next}}" style="min-height: 44px; padding: 8px 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">Weiter ›</button></sc-if>
                 <sc-if value="{{sf.isSum}}" hint-placeholder-val="{{false}}"><button onClick="{{sf.adjust}}" style="min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Anpassen</button>
-                  <sc-if value="{{sf.fresh}}" hint-placeholder-val="{{true}}"><button onClick="{{sf.apply}}" style="min-height: 44px; padding: 8px 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">Passt, los geht's</button></sc-if>
-                  <sc-if value="{{sf.rerun}}" hint-placeholder-val="{{false}}"><button data-confirm-ok="Ja, überschreiben" data-confirm="Menü, Startseite und Vorgaben für neue Projekte mit diesen Werten überschreiben? Bestehende Projekte bleiben unverändert." onClick="{{sf.apply}}" style="min-height: 44px; padding: 8px 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">Passt, los geht's</button></sc-if></sc-if>
+                  <sc-if value="{{sf.fresh}}" hint-placeholder-val="{{true}}"><button onClick="{{sf.apply}}" style="min-height: 44px; padding: 8px 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">{{sf.okLabel}}</button></sc-if>
+                  <sc-if value="{{sf.rerun}}" hint-placeholder-val="{{false}}"><button data-confirm-ok="Ja, überschreiben" data-confirm="Menü, Startseite und Vorgaben für neue Projekte mit diesen Werten überschreiben? Bestehende Projekte bleiben unverändert." onClick="{{sf.apply}}" style="min-height: 44px; padding: 8px 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">{{sf.okLabel}}</button></sc-if></sc-if>
               </div></sc-if>
             </section>
           </div>
@@ -318,6 +319,12 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                 {{editBtn.label}}
               </button>
             </div>
+
+            <sc-if value="{{sf.firmKarte}}" hint-placeholder-val="{{false}}"><section aria-label="Oberfläche deiner Firma" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px; border-radius: 12px; border: 1px solid {{accent}}; background: {{t.soft}}">
+              <div style="flex: 1 1 280px; min-width: 0"><b style="font-size: 15px">Deine Firma empfiehlt eine Oberfläche – übernehmen?</b><div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">{{sf.firmKarteText}}</div></div>
+              <button onClick="{{sf.firmKarteGo}}" style="min-height: 44px; padding: 8px 18px; border: 0; border-radius: 8px; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">Ansehen</button>
+              <button onClick="{{sf.firmKarteLater}}" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Nicht jetzt</button>
+            </section></sc-if>
 
             <sc-if value="{{sf.karte}}" hint-placeholder-val="{{false}}"><section aria-label="Cockpit anpassen" style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px; border-radius: 12px; border: 1px solid {{accent}}; background: {{t.soft}}">
               <div style="flex: 1 1 280px; min-width: 0"><b style="font-size: 15px">Cockpit an dich anpassen? (1 Minute)</b><div style="font-size: 13px; color: {{t.muted}}; margin-top: 2px">Vier kurze Fragen, danach zeigt das Cockpit nur, was du brauchst. Deine Projekte und Daten bleiben unverändert.</div></div>
@@ -1132,6 +1139,12 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
               <sc-if value="{{pcat.is.ui}}" hint-placeholder-val="{{false}}"><section aria-label="Meine Oberfläche" style="width: 100%; box-sizing: border-box; padding: 18px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 14px">
                 <h2 style="margin: 0; font-size: 16px">Meine Oberfläche</h2>
                 <div style="font-size: 13px; color: {{t.muted}}">Hier siehst du, was das Cockpit aus deinen Antworten gemacht hat, und änderst jeden Punkt einzeln. Alles wirkt sofort und gilt auf allen Geräten. Bestehende Projekte ändern sich dadurch nie. Ausgeblendetes bleibt über die Suche und die Befehlspalette erreichbar, nichts geht verloren.</div>
+                <sc-if value="{{sfu.firma.has}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}">
+                  <b style="font-size: 14px">Vorgabe deiner Firma</b>
+                  <div style="font-size: 13px; color: {{t.muted}}">{{sfu.firma.text}}</div>
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px"><sc-for list="{{sfu.firma.answers}}" as="sff" hint-placeholder-count="4"><div style="min-width: 0"><div style="font-size: 12px; color: {{t.muted}}">{{sff.label}}</div><div style="font-size: 13px; font-weight: 700">{{sff.value}}</div></div></sc-for></div>
+                  <div><button data-confirm-ok="Ja, zurücksetzen" data-confirm="Menü, Startseite und Vorgaben für neue Projekte auf die Vorgabe deiner Firma zurücksetzen? Deine einzelnen Änderungen hier gehen dabei verloren. Projekte bleiben unverändert." onClick="{{sfu.firma.reset}}" style="min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Auf Vorgabe meiner Firma zurücksetzen</button></div>
+                </div></sc-if>
                 <div style="display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
                   <b style="font-size: 14px">Meine Antworten</b>
                   <sc-if value="{{sfu.has}}" hint-placeholder-val="{{false}}"><div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px"><sc-for list="{{sfu.answers}}" as="sfa" hint-placeholder-count="4"><div style="min-width: 0"><div style="font-size: 12px; color: {{t.muted}}">{{sfa.label}}</div><div style="font-size: 13px; font-weight: 700">{{sfa.value}}</div></div></sc-for></div></sc-if>
@@ -8307,9 +8320,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
 </div>
 </template>
 <script src="demo-server.js"></script>
-<script src="dc-runtime.js?v=2026-12-19_0943"></script>
-<script src="app.js?v=2026-12-19_0943"></script>
-<script src="sync.js?v=2026-12-19_0943"></script>
-<script src="boot.js?v=2026-12-19_0943"></script>
+<script src="dc-runtime.js?v=2026-12-19_1023"></script>
+<script src="app.js?v=2026-12-19_1023"></script>
+<script src="sync.js?v=2026-12-19_1023"></script>
+<script src="boot.js?v=2026-12-19_1023"></script>
 </body>
 </html>

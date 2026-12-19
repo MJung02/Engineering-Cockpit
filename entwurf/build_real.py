@@ -53,6 +53,13 @@ _rt = _rt.replace(_old, _old + "    try { window.__ecErrN = (window.__ecErrN || 
 io.open(os.path.join(OUT, 'dc-runtime.js'), 'w', encoding='utf-8', newline='\n').write(_rt)
 for f in ('sync.js', 'boot.js', 'admin.html', 'favicon.png'):
     shutil.copy(os.path.join(E, 'real', f), os.path.join(OUT, f))
+# Verwaltung (admin.html): „Oberfläche für neue Mitarbeiter“ nutzt dieselben Fragen und Regeln wie die App (04_startfragen.js, plus STUFEN für die Vorschau)
+_sf = io.open(os.path.join(E, 'src', 'skript', '04_startfragen.js'), encoding='utf-8').read()
+_st = [l for l in io.open(os.path.join(E, 'src', 'skript', '00_konstanten.js'), encoding='utf-8').read().split('\n') if l.startswith('const STUFEN = ')]
+assert len(_st) == 1 and '</script' not in _sf
+_adm = io.open(os.path.join(OUT, 'admin.html'), encoding='utf-8').read()
+assert _adm.count('/*__STARTFRAGEN__*/') == 1
+io.open(os.path.join(OUT, 'admin.html'), 'w', encoding='utf-8', newline='\n').write(_adm.replace('/*__STARTFRAGEN__*/', _st[0] + '\n' + _sf))
 vend = os.path.join(ROOT, 'vendor')
 if os.path.isdir(vend):
     shutil.copytree(vend, os.path.join(OUT, 'vendor'), dirs_exist_ok=True)

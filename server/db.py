@@ -127,6 +127,12 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS projekt_firma (
         projekt VARCHAR(80) NOT NULL PRIMARY KEY,
         firma_id VARCHAR(40) NOT NULL)""",
+    # Optionale Standard-Oberfläche einer Firma für neue Mitarbeiter (die vier Startfragen, nur ein Startwert, keine Sperre). Kein Eintrag = keine Vorgabe
+    """CREATE TABLE IF NOT EXISTS firma_oberflaeche (
+        firma_id VARCHAR(40) NOT NULL PRIMARY KEY,
+        daten TEXT NOT NULL,
+        geaendert_von VARCHAR(40) NULL,
+        geaendert_am TIMESTAMP NOT NULL DEFAULT jetzt_utc())""",
     """CREATE TABLE IF NOT EXISTS einstellungen (
         schluessel VARCHAR(80) NOT NULL PRIMARY KEY,
         wert TEXT NULL)""",

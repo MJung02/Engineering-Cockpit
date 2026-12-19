@@ -246,6 +246,64 @@ def zuordnen(uid, fid, rolle='mitglied'):
         cur.execute('UPDATE benutzer SET firma_id = ?, firma_rolle = ? WHERE id = ?', fid, (rolle if rolle in ('admin', 'mitglied') else 'mitglied') if fid else None, uid)
 
 
+# ---------- Standard-Oberfläche der Firma (optional) ----------
+# Die vier Startfragen der Oberfläche (entwurf/src/skript/04_startfragen.js: EC_SF_ZWECK, EC_SF_ERF, EC_SF_ARB, EC_SF_ZEIT). Nur ein Startwert für neue Mitarbeiter, keine Sperre.
+OBERFLAECHE_WERTE = {
+    'zweck': ('privat', 'studium', 'verein', 'handwerk', 'team', 'leitung'),
+    'erfahrung': ('neu', 'etwas', 'viel'),
+    'arbeitsweise': ('liste', 'kanban', 'scrum', 'phasen', 'unsicher'),
+    'zeit': ('wenig', 'regel', 'viel'),
+}
+
+
+def oberflaeche_pruefen(daten):
+    """Nur die vier bekannten Schlüssel mit bekannten Werten, alle vier Pflicht. Gibt die bereinigten Daten zurück oder wirft DomainFehler."""
+    if not isinstance(daten, dict):
+        raise DomainFehler('Die Vorgabe muss die vier Antworten enthalten.')
+    fremd = [k for k in daten if k not in OBERFLAECHE_WERTE]
+    if fremd:
+        raise DomainFehler('Unbekannte Angabe: ' + ', '.join(str(k)[:30] for k in fremd[:3]) + '.')
+    out = {}
+    for k, erlaubt in OBERFLAECHE_WERTE.items():
+        v = daten.get(k)
+        if not isinstance(v, str) or v not in erlaubt:
+            raise DomainFehler('Bitte „' + k + '“ mit einem bekannten Wert angeben.')
+        out[k] = v
+    return out
+
+
+def oberflaeche_lesen(fid):
+    """Vorgabe der Firma oder None. geaendert_von ist der Name der Person, die zuletzt gespeichert hat."""
+    if not fid:
+        return None
+    with db.tx() as cur:
+        r = cur.execute('SELECT o.daten, o.geaendert_am, b.name FROM firma_oberflaeche o LEFT JOIN benutzer b ON b.id = o.geaendert_von WHERE o.firma_id = ?', fid).fetchone()
+    if not r:
+        return None
+    try:
+        d = oberflaeche_pruefen(json.loads(r[0]))
+    except (ValueError, DomainFehler):
+        return None  # beschädigter oder veralteter Eintrag zählt als „keine Vorgabe“
+    return {'daten': d, 'geaendert_am': r[1].isoformat() if r[1] else None, 'geaendert_von': r[2]}
+
+
+def oberflaeche_setzen(fid, daten, uid):
+    d = oberflaeche_pruefen(daten)
+    j = json.dumps(d, ensure_ascii=False)
+    with db.tx() as cur:
+        cur.execute('UPDATE firma_oberflaeche SET daten = ?, geaendert_von = ?, geaendert_am = jetzt_utc() WHERE firma_id = ?', j, uid, fid)
+        if cur.rowcount == 0:
+            cur.execute('INSERT INTO firma_oberflaeche (firma_id, daten, geaendert_von) VALUES (?, ?, ?)', fid, j, uid)
+    return oberflaeche_lesen(fid)
+
+
+def oberflaeche_loeschen(fid):
+    """Vorgabe entfernen (True, wenn es eine gab)."""
+    with db.tx() as cur:
+        cur.execute('DELETE FROM firma_oberflaeche WHERE firma_id = ?', fid)
+        return cur.rowcount > 0
+
+
 def migrieren():
     """Altbestand: war für die ganze Instanz eine Firma eingetragen, wird daraus ein Firmenbereich mit allen Personen."""
     name = (db.get_setting('firma', '') or '').strip()
