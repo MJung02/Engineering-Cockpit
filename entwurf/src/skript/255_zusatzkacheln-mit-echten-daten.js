@@ -1,7 +1,7 @@
 
     // Zusatzkacheln mit echten Daten
     const dOpt = s.dOpt || {}, optOf = (k, d) => (dOpt[k] !== undefined ? dOpt[k] : d);
-    const gates = Object.values(NODE).filter(n => (n.type === 'gate' || n.msPoint) && !n.done);
+    const gates = Object.values(NODE).filter(n => (n.type === 'gate' || n.msPoint) && !n.done && (!(typeof EC_REAL !== 'undefined' && EC_REAL) || (s.uprojs || []).some(u => u.key === this.pkOfNode(n.id))));  // im Echtbetrieb nur Meilensteine eigener Projekte, nie Beispieldaten
     const certAll = [].concat(...Object.keys(TEAMS).map(k => TEAMS[k].certs.map(c => ({ name: c[0], cert: c[1], until: c[2], team: TEAMS[k].name }))));
     const XW = {
       termine: { icon: '📅', title: 'Termine heute', desc: 'Outlook-Termine des Tages, Fokuszeit grün', opts: null,
@@ -36,12 +36,6 @@
     const addX = k => () => this.setState({ dExtra: (s.dExtra || []).concat([k]), dOrder: s.dOrder.filter(x => x !== k).concat([k]), dashMsg: '„' + XW[k].title + '“ hinzugefügt, ganz unten. Mit ◀ oder Ziehen nach vorne holen.' });
     const paletteItems = DKEYS.filter(k => s.dHidden[k]).map(k => ({ label: '↺ ' + DTITLE[k], desc: 'Wieder einblenden', go: () => { const o = Object.assign({}, s.dHidden); delete o[k]; this.setState({ dHidden: o }); } }))
       .concat(Object.keys(XW).filter(k => !(s.dExtra || []).includes(k)).map(k => ({ label: '+ ' + XW[k].icon + ' ' + XW[k].title, desc: XW[k].desc, go: addX(k) })));
-    const DLAY = {
-      std: ['Standard', 'Alles wie ausgeliefert', { dOrder: DKEYS.slice(), dSize: {}, dHidden: {}, dH: {}, dExtra: [] }],
-      pl: ['Projektleitung', 'Projekte, Meilensteine und Posteingang vorne', { dOrder: ['projekte', 'meilen', 'eingang', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { projekte: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['meilen', 'kivor'] }],
-      bl: ['Bereichsleitung', 'Portfolio-Ampel, Meilensteine und Posteingang vorne', { dOrder: ['portfolio', 'meilen', 'eingang', 'projekte', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { portfolio: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['portfolio', 'meilen', 'kivor'], dPortSeen: true }],
-      tl: ['Teamleitung', 'Team-Eingang, Auslastung und Zertifikate', { dOrder: ['teamein', 'last', 'zert', 'aufgaben', 'fokus', 'eingang', 'projekte', 'woche'], dSize: { teamein: 1, last: 1 }, dHidden: { projekte: true }, dH: {}, dExtra: ['teamein', 'zert'], dOpt: { teamein: 'automatisierung' } }],
-      ih: ['Instandhaltung', 'Termine, Team-Eingang Instandhaltung, Fokus', { dOrder: ['termine', 'teamein', 'fokus', 'aufgaben', 'woche', 'eingang', 'projekte', 'last'], dSize: { teamein: 1 }, dHidden: { projekte: true, last: true }, dH: { aufgaben: 1 }, dExtra: ['termine', 'teamein'], dOpt: { teamein: 'instandhaltung' } }]
-    };
+    const DLAY = EC_DLAY;  // Layouts stehen in 04_startfragen.js (auch für die Startfragen)
     const dashLayouts = Object.keys(DLAY).filter(k => k !== 'std').map(k => ({ label: DLAY[k][0], desc: DLAY[k][1], go: () => this.setState(Object.assign({ dashMsg: 'Layout „' + DLAY[k][0] + '“ geladen. Alles lässt sich weiter anpassen.' }, DLAY[k][2])) }));
     const dashReset = () => this.setState(Object.assign({ dashMsg: 'Zurückgesetzt auf Standard.' }, DLAY.std[2]));

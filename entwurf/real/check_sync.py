@@ -81,6 +81,8 @@ NUR_ANZEIGE = set("""
 NUR_ANZEIGE |= set("spSel spHelp spDlg spIn spMsg".split())
 # Stundensatz (15.12.2026): nur die Eingabe im Feld (Text, kann halb getippt sein); der Wert selbst steht in uprojs[].stundensatz.
 NUR_ANZEIGE |= set("rateDr".split())
+# Startfragen: sf = Stand des Fragebogens (Schritt, Entwurf der Antworten), ecLoaded = Server-Stand ist geladen. Gespeichert werden ecProfil, ecNeu, ecUi (PREFS in sync.js).
+NUR_ANZEIGE |= set("sf ecLoaded".split())
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
 if neu:
     print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))

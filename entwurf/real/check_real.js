@@ -435,3 +435,96 @@ console.log(missing.size ? 'FEHLENDE WERTE (' + missing.size + '):\n' + [...miss
   } catch (e) { bad.push('Fachinterview: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
   console.log(bad.length ? 'FACHINTERVIEW FEHLER:\n' + bad.join('\n') : 'Fachinterview und Autopilot: Interview, Empfehlung, KI-Entwurf, Regel-Entwurf, Anlegen, Autopilot mit Rückgängig ok'); if (bad.length) process.exitCode = 1;
 })();
+
+// Startfragen („So passt sich das Cockpit an dich an“): läuft erst, wenn alle anderen Blöcke fertig sind (eigene Komponente, leeres Konto)
+process.once('beforeExit', () => {
+  const bad = [], ck = (n, ok) => { if (!ok) bad.push(n); }, e0 = errs.size, m0 = missing.size;
+  const EC = window.__ec, abl = EC.ecSfAbleiten, saveT = EC.TASKS.slice();
+  const c2 = new C({ accent: '#0F6CBD', dark: false, density: 'normal' });
+  const R2 = l => { try { const r = c2.renderVals(); walk(r, l); return r; } catch (e) { errs.add('sf/' + l + ': ' + e.message + ' @ ' + (e.stack.split('\n')[1] || '').trim()); return null; } };
+  const go2 = (p, l) => { c2.setState(p); return R2(l); };
+  try {
+    // Regeln aus den Antworten
+    const lea = abl({ zweck: 'privat', erfahrung: 'neu', arbeitsweise: 'liste', zeit: 'wenig' }, false);
+    const jonas = abl({ zweck: 'team', erfahrung: 'viel', arbeitsweise: 'scrum', zeit: 'regel' }, true);
+    const mic = abl({ zweck: 'leitung', erfahrung: 'viel', arbeitsweise: 'phasen', zeit: 'viel' }, true);
+    ck('Lea: nur Projekte im Menü, Layout Einfach, Stufe 1, Leicht, Filter zu', JSON.stringify(Object.keys(lea.nav).filter(k => lea.nav[k])) === '["projekte"]' && lea.layout === 'ein' && lea.neu.stufe === 1 && lea.neu.tiefe === 25 && lea.neu.tpl === 'leer' && !lea.ui.filter && !lea.ui.kbd);
+    ck('Jonas (Firma, Team, Scrum): Teams im Menü, Scrum, Stufe 3', jonas.nav.teams && jonas.nav.eingang && !jonas.nav.berichte && jonas.neu.tpl === 'sc0' && jonas.neu.stufe === 3 && jonas.layout === 'std' && jonas.ui.filter);
+    ck('Michael (Portfolio, viel): alles im Menü, Bereichsleitung, Wasserfall, Fortgeschritten', ['projekte', 'teams', 'wissen', 'berichte', 'eingang'].every(k => mic.nav[k]) && mic.layout === 'bl' && mic.neu.tpl === 'wf0' && mic.neu.tiefe === 75);
+    ck('Privatkonto bekommt nie Teams', !abl({ zweck: 'leitung', erfahrung: 'viel', arbeitsweise: 'phasen', zeit: 'viel' }, false).nav.teams);
+    ck('„Weiß ich nicht“ macht einen Vorschlag (Neu: Liste, Etwas: Kanban)', abl({ erfahrung: 'neu', arbeitsweise: 'unsicher' }, false).arbeit === 'liste' && abl({ erfahrung: 'etwas', arbeitsweise: 'unsicher' }, false).arbeit === 'kanban' && abl({ erfahrung: 'neu', arbeitsweise: 'unsicher' }, false).vorschlag);
+    // Neues, leeres Konto: Fragebogen statt Funktionen
+    EC.TASKS.length = 0;
+    let v = go2({ screen: 'start', uprojs: [], ecLoaded: false, ecProfil: undefined, sf: null, navHide: {}, newP: null, erst: null }, 'sf/vor-laden');
+    ck('Vor dem Laden des Servers kein Fragebogen (Bestandskonten flackern nicht)', v && !v.sf.fragen && !v.sf.karte);
+    v = go2({ ecLoaded: true }, 'sf/0');
+    ck('Leeres Konto: Fragebogen, Start-Kacheln aus, Menü nur Projekte', v && v.sf.fragen && v.is.sf && !v.is.start && v.sf.prog === '1 von 4' && !v.navShow.wissen && !v.navShow.berichte && v.navShow.projekte && v.sf.q.opts.length === 6);
+    v.sf.q.opts[0].go(); v = R2('sf/1'); ck('Frage 2 nach Antwort 1', v.sf.prog === '2 von 4' && v.sf.canBack && v.sf.q.opts.length === 3);
+    v.sf.back(); v = R2('sf/zurueck'); ck('Zurück zeigt Frage 1 mit der gewählten Antwort', v.sf.prog === '1 von 4' && v.sf.q.opts[0].pressed === 'true' && v.sf.canNext);
+    v.sf.next(); v = R2('sf/1b'); v.sf.q.opts[0].go(); v = R2('sf/2'); ck('Frage 3 hat 5 Arbeitsweisen', v.sf.prog === '3 von 4' && v.sf.q.opts.length === 5);
+    v.sf.q.opts[0].go(); v = R2('sf/3'); v.sf.q.opts[0].go(); v = R2('sf/sum');
+    ck('Zusammenfassung mit ✓ und –, Knöpfe vorhanden', v.sf.isSum && v.sf.sumRows.some(r => r.mark === '✓') && v.sf.sumRows.some(r => r.mark === '–') && v.sf.fresh && !v.sf.rerun && typeof v.sf.apply === 'function' && typeof v.sf.adjust === 'function');
+    const projVor = JSON.stringify(c2.state.uprojs);
+    v.sf.apply(); v = R2('sf/fertig');
+    const st = c2.state;
+    ck('Übernehmen speichert Antworten und Vorgaben', st.ecProfil && st.ecProfil.fertig && st.ecProfil.zweck === 'privat' && st.ecProfil.erfahrung === 'neu' && st.ecNeu.stufe === 1 && st.ecNeu.tiefe === 25 && st.navHide.berichte === true && st.dHidden.fokus === true && st.ecUi.layout === 'ein' && st.dPortSeen === true);
+    ck('Danach kein Fragebogen mehr, Menü schlank, bestehende Projekte unverändert', !v.sf.fragen && v.is.start && !v.navShow.berichte && !v.navShow.wissen && v.navShow.projekte && JSON.stringify(c2.state.uprojs) === projVor);
+    // Einstellungen › Meine Oberfläche
+    v = go2({ screen: 'profil', prfCat: 'ui' }, 'sf/einst');
+    ck('Rubrik Meine Oberfläche: Antworten, Schalter, Knöpfe', v.pcat.is.ui && v.sfu.has && v.sfu.answers.length === 4 && v.sfu.answers[0].value === 'Privat' && v.sfu.nav.length === 4 && v.sfu.layouts.length === 3 && v.sfu.methods.length === 4 && v.sfu.stufen.length === 4 && v.sfu.tiefen.length === 4 && v.sfu.mods.length > 10);
+    v.sfu.nav.find(x => /Berichte/.test(x.label)).go(); v = R2('sf/nav'); ck('Bereich einzeln einblenden wirkt sofort', c2.state.navHide.berichte === false && v.navShow.berichte);
+    v.sfu.methods[1].go(); v = R2('sf/meth'); ck('Methode für neue Projekte: Kanban', c2.state.ecNeu.tpl === 'kan0' && v.sfu.methods[1].pressed === 'true');
+    v.sfu.stufen[2].go(); v = R2('sf/stufe'); v.sfu.tiefen[2].go(); v = R2('sf/tiefe'); ck('Stufe 3 und Fortgeschritten gesetzt', c2.state.ecNeu.stufe === 3 && c2.state.ecNeu.tiefe === 75);
+    const mrisk = v.sfu.mods.findIndex(m => /Risiken/.test(m.label)); v.sfu.mods[mrisk].go(); v = R2('sf/mod'); ck('Modul einzeln abschalten (Stufe 3 hat Risiken an)', c2.state.ecNeu.mods.risk === false);
+    v.sfu.filter.go(); v = R2('sf/filter'); v.sfu.kbd.go(); v = R2('sf/kbd'); ck('Filter offen und Tastenkürzel-Hinweise an', c2.state.ecUi.filter === true && c2.state.ecUi.kbd === true && v.ecKbd);
+    v.sfu.layouts[0].go(); v = R2('sf/layout'); ck('Layout Standard: alle Kacheln', Object.keys(c2.state.dHidden || {}).length === 0 && c2.state.ecUi.layout === 'std');
+    v.sfu.showAll(); v = R2('sf/alles'); ck('Alles zeigen: Menü komplett, Filter offen', Object.keys(c2.state.navHide).length === 0 && v.navShow.berichte && v.navShow.wissen && c2.state.ecUi.filter === true && c2.state.ecNeu.stufe === 3);
+    v.sfu.reset(); v = R2('sf/reset'); ck('Zurücksetzen auf Antworten (Lea): wieder schlank', c2.state.navHide.berichte === true && c2.state.ecNeu.stufe === 1 && c2.state.ecUi.layout === 'ein');
+    v.sfu.again(); v = R2('sf/nochmal'); ck('Erneut beantworten öffnet den Fragebogen mit den alten Antworten', v.sf.fragen && v.sf.q.opts[0].pressed === 'true' && v.sf.skipLabel === 'Abbrechen');
+    for (let i = 0; i < 4; i++) { v.sf.q.opts[1].go(); v = R2('sf/nochmal' + i); }
+    ck('Wiederholung: Hinweis zum Überschreiben, Knopf mit Rückfrage', v.sf.isSum && v.sf.rerun && !v.sf.fresh);
+    const vorher = JSON.stringify(c2.state.navHide); v.sf.skip(); v = R2('sf/abbrechen'); ck('Abbrechen ändert nichts', !v.sf.fragen && JSON.stringify(c2.state.navHide) === vorher && c2.state.ecProfil.zweck === 'privat');
+    // Hinweis bei ausgeblendetem Bereich über Suche oder Befehlspalette
+    v = go2({ screen: 'berichte', navHide: { berichte: true } }, 'sf/hint');
+    ck('Ausgeblendeter Bereich: Hinweis mit Einblenden', v.sf.hint.show && /Berichte/.test(v.sf.hint.text)); v.sf.hint.unhide(); v = R2('sf/hint2'); ck('Einblenden aus dem Hinweis', !v.sf.hint.show && v.navShow.berichte);
+    // Überspringen im neuen Konto: alles wie bisher
+    v = go2({ screen: 'start', ecProfil: undefined, sf: null, navHide: {}, dHidden: {}, ecNeu: undefined, ecUi: undefined }, 'sf/neu2');
+    ck('Neues Konto fragt wieder', v.sf.fragen); v.sf.skip(); v = R2('sf/skip');
+    ck('Überspringen: kein Fragebogen mehr, nichts gesetzt, volles Menü', !v.sf.fragen && c2.state.ecProfil.uebersprungen && !c2.state.ecProfil.fertig && !c2.state.ecNeu && !c2.state.ecUi && v.navShow.berichte && v.navShow.eingang);
+    // Bestandsnutzer: nur die Karte, kein Zwang
+    EC.TASKS.push(...saveT);
+    v = go2({ screen: 'start', ecProfil: undefined, sf: null, uprojs: [{ key: 'ubest', name: 'Bestand', code: 'BE', color: '#0F6CBD', tpl: 'leer', model: 'Liste und Board', stufe: 1, mods: {}, start: '2026-11-01', members: ['Du'], nodes: [], risks: [], costs: [], budget: 0, reqs: [], archived: false }] }, 'sf/best');
+    ck('Bestandsnutzer: Karte statt Fragebogen, Menü unverändert', v.sf.karte && !v.sf.fragen && v.is.start && v.navShow.berichte);
+    v.sf.karteGo(); v = R2('sf/karte-go'); ck('Karte „Jetzt anpassen“ öffnet den Fragebogen', v.sf.fragen);
+    v.sf.skip(); v = R2('sf/karte-skip'); ck('Überspringen blendet die Karte aus', !v.sf.karte && !v.sf.fragen);
+    // Assistent: Vorgaben und Schnellstart
+    c2.setState({ ecNeu: { tpl: 'sc0', stufe: 3, tiefe: 75, mods: { zeit: false } }, ecProfil: { zweck: 'verein', erfahrung: 'viel', arbeitsweise: 'scrum', zeit: 'viel', fertig: true, datum: '2026-12-19' }, uprojs: c2.state.uprojs });
+    v = go2({ screen: 'projekte' }, 'sf/pn0'); v.pnw.open(); v = R2('sf/pn1');
+    ck('Assistent: Methode, Stufe und Strenge aus den Vorgaben', c2.state.newP.tpl === 'sc0' && v.pnw.stufen[2].pressed === 'true' && v.pnw.tie.level === 'Fortgeschritten');
+    ck('Schnellstart-Vorlagen unter dem Namen (Zweck Verein): 6 Karten', v.pnw.schnell.show && v.pnw.schnell.items.length === 6 && v.pnw.schnell.items.map(x => x.name).join('|').indexOf('Umzug') >= 0);
+    v.pnw.schnell.items[0].go(); v = R2('sf/pn2'); ck('Schnellstart-Karte wählt die Vorlage', c2.state.newP.tpl === 'umzug' && v.pnw.schnell.items[0].pressed === 'true');
+    v.pnw.setName({ target: { value: 'Umzug nach Köln' } }); v = R2('sf/pn3'); v.pnw.create(); v = R2('sf/pn4');
+    const nu = c2.state.uprojs.find(u => u.name === 'Umzug nach Köln');
+    ck('Neues Projekt übernimmt Stufe (mind. 3), Strenge und abgeschaltetes Modul; bestehendes bleibt', nu && nu.stufe === 3 && nu.tiefe === 75 && nu.mods.zeit === false && c2.state.uprojs.find(u => u.key === 'ubest').stufe === 1);
+    c2.setState({ ecProfil: null, ecNeu: undefined, uprojs: [] }); v = go2({ screen: 'projekte' }, 'sf/pn5'); v.pnw.open(); v = R2('sf/pn6');
+    ck('Privatkonto ohne Antworten: Schnellstart trotzdem da (einfache Vorlagen für Privatkonten)', v.pnw.schnell.show === true);
+    window.EC_FIRMA = 'Test GmbH'; v = go2({ screen: 'projekte' }, 'sf/pn7'); v.pnw.open(); v = R2('sf/pn8');
+    ck('Firmenkonto ohne passenden Zweck: bisherige Vorlagen zuerst, kein Schnellstart', v.pnw.schnell.show === false);
+    v = go2({ ecProfil: { zweck: 'handwerk', fertig: true } }, 'sf/pn9'); ck('Firmenkonto mit Zweck Handwerk bekommt den Schnellstart', v.pnw.schnell.show);
+    const fa = abl({ zweck: 'team', erfahrung: 'etwas', arbeitsweise: 'kanban', zeit: 'regel' }, true);
+    ck('Firmenkonto: Zweck „Team“ vorbelegt', go2({ ecProfil: undefined, uprojs: [], sf: null, screen: 'start', ecLoaded: true }, 'sf/firma') && c2.renderVals().sf.q.opts[4].pressed === 'true' && fa.neu.tpl === 'kan0');
+    window.EC_FIRMA = '';
+    // Gantt-Zeitachse im Echtbetrieb aus echten Daten (Projekt in 2027)
+    c2.setState({ ecNeu: undefined, ecProfil: null, uprojs: [], screen: 'projekte', newP: null }); v = R2('gantt/0'); v.pnw.open(); v = R2('gantt/1');
+    c2.state.newP.tpl = 'wf0'; v.pnw.setName({ target: { value: 'Anlage 2027' } }); v = R2('gantt/2'); v.pnw.setStart({ target: { value: '2027-03-01' } }); v = R2('gantt/3'); v.pnw.create(); v = R2('gantt/4');
+    const g27 = c2.state.uprojs.find(u => u.name === 'Anlage 2027');
+    v = go2({ screen: 'pn', upSel: g27.key, upTab: 'planung', ptab: 'planung', pnZoom: {}, pnGWin: {} }, 'gantt/plan');
+    const gl = v && v.pn && v.pn.gMonths ? v.pn.gMonths.map(m => m.label).join('|') : '';
+    ck('Gantt Echtbetrieb: Achse beginnt im Monat von heute (Nov), nicht einen Monat früher, und reicht bis in den Zielmonat 2027: ' + gl, /^Nov 2026\|Dezember\|Januar 2027\|Februar\|März\|April$/.test(gl) && v.pn.gTodayOn);
+    v = go2({ pnGWin: { [g27.key]: [0, 0] }, pnZoom: { [g27.key]: 'monat' } }, 'gantt/plan2');
+  } catch (e) { bad.push('Startfragen: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+  EC.TASKS.length = 0; EC.TASKS.push(...saveT);
+  const neuM = [...missing].slice(m0); if (neuM.length) bad.push('fehlende Werte: ' + neuM.join(', '));
+  ck('keine Abstürze in den Startfragen: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
+  console.log(bad.length ? 'STARTFRAGEN FEHLER:\n' + bad.join('\n') : 'Startfragen: Regeln (Lea, Jonas, Michael), Fragebogen, Überspringen, Bestandsnutzer, Einstellungen, Assistent-Vorgaben, Schnellstart ok'); if (bad.length) process.exitCode = 1;
+});

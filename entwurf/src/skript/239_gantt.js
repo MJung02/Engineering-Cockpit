@@ -15,7 +15,7 @@
     } else {
       // Fenster ab dem Montag der Vorwoche, so lang wie die späteste Fälligkeit (mind. 6, höchstens 26 Wochen)
       const G0 = (() => { const d = new Date(TODAY); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return d; })();
-      const GW = Math.max(6, Math.min(26, Math.ceil((ctxTasks.reduce((m, x) => Math.max(m, x.due ? dd(G0, D(x.due)) : 0), 0) + 7) / 7))), GSPAN = GW * 7;
+      const GW = Math.max(6, Math.min((typeof EC_REAL !== 'undefined' && EC_REAL) ? 52 : 26, Math.ceil((ctxTasks.reduce((m, x) => Math.max(m, x.due ? dd(G0, D(x.due)) : 0), 0) + 7) / 7))), GSPAN = GW * 7;
       const kwN = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), w = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - w); return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
       const gq = d => pct(Math.max(0, Math.min(100, dd(G0, d) / GSPAN * 100)));
       const rows = [], projs = uniq(ctxTasks.map(x => x.proj));

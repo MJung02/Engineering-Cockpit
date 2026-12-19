@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 18.12.2026 23:57 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 19.12.2026 09:43 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1713,6 +1713,69 @@ EC_VERB_QUELLEN.push((app, node) => {
     items: L.map(v => ({ label: v.symbol + ' ' + v.text, sub: v.statusLabel + (v.datum ? ' · ' + v.datum : '') + (v.notiz ? ' · ' + v.notiz : ''),
       go: ev => (v.canEdit ? v.menu(ev) : v.open()) })) };
 });
+// Startfragen „So passt sich das Cockpit an dich an“ (REQ-ONB-016 bis 019): Fragen, Startseiten-Layouts und die Regeln, die aus den Antworten Vorgaben machen.
+// Alles hier sind nur Vorgaben: jede Einstellung bleibt einzeln änderbar (Einstellungen › Meine Oberfläche), nichts wird gesperrt oder gelöscht.
+
+// Fragen: [Schlüssel, Symbol, Titel, Untertitel]
+const EC_SF_ZWECK = [['privat', '🏠', 'Privat', 'Umzug, Haushalt, Hobby'], ['studium', '🎓', 'Studium oder Ausbildung', 'Abschlussarbeit, Lernprojekte'], ['verein', '🤝', 'Verein oder Ehrenamt', 'Feste, Aktionen, Helfer'],
+  ['handwerk', '🔧', 'Kleiner Betrieb oder Handwerk', 'Kundenaufträge, Baustellen'], ['team', '👥', 'Team in einer Firma', 'Aufgaben gemeinsam mit Kolleginnen und Kollegen'], ['leitung', '📊', 'Ich leite Projekte oder ein Portfolio', 'Mehrere Projekte im Blick behalten']];
+const EC_SF_ERF = [['neu', '🌱', 'Neu', 'To-do-Listen reichen mir'], ['etwas', '📋', 'Etwas', 'Ich kenne Excel oder Trello'], ['viel', '🏗', 'Viel', 'Scrum, Gantt und V-Modell sind mir vertraut']];
+const EC_SF_ARB = [['liste', '☐', 'Einfache Liste', 'Aufgaben anlegen und abhaken'], ['kanban', '▥', 'Board mit Spalten', 'Kanban: Karten wandern von links nach rechts'], ['scrum', '⟳', 'Sprints', 'Scrum: kurze Runden mit Backlog und Review'],
+  ['phasen', '▭', 'Phasen mit Terminen', 'Wasserfall und Gantt mit Meilensteinen'], ['unsicher', '💡', 'Weiß ich nicht', 'Schlag mir etwas vor']];
+const EC_SF_ZEIT = [['wenig', '⏱', 'Ein paar Minuten', 'Nur das Wichtigste'], ['regel', '📅', 'Regelmäßig', 'Ich plane gern'], ['viel', '🚀', 'Viel', 'Ich will alles im Griff haben, mit Berichten und Kapazität']];
+const EC_SF_Q = [['zweck', 'Wofür nutzt du das Cockpit?', 'Das bestimmt, welche Vorlagen und Bereiche vorn stehen.', EC_SF_ZWECK], ['erfahrung', 'Wie viel Erfahrung hast du mit Projektplanung?', 'Je weniger, desto schlanker beginnt das Cockpit.', EC_SF_ERF],
+  ['arbeitsweise', 'Wie arbeitest du am liebsten?', 'Das ist die Vorgabe für neue Projekte. Pro Projekt änderst du sie jederzeit.', EC_SF_ARB], ['zeit', 'Wie viel Zeit willst du pro Woche hineinstecken?', 'Wer wenig Zeit hat, sieht weniger Bereiche und Kacheln.', EC_SF_ZEIT]];
+const EC_SF_NAV = [['projekte', 'Projekte'], ['teams', 'Teams'], ['wissen', 'Wissen'], ['berichte', 'Berichte'], ['eingang', 'Posteingang']];
+// Kürzel der Befehlspalette in Texten: ⌘K auf Apple-Geräten, sonst Strg+K
+const EC_KK = (typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(String(navigator.platform || navigator.userAgent || ''))) ? '⌘K' : 'Strg+K';
+const EC_SF_ARBNAME = { liste: 'Liste und Board', kanban: 'Kanban', scrum: 'Scrum', phasen: 'Gantt (Wasserfall)' };
+const EC_SF_TPL = { liste: 'leer', kanban: 'kan0', scrum: 'sc0', phasen: 'wf0' };
+const EC_SF_TIEFE = [[25, 'Leicht'], [50, 'Mittel'], [75, 'Fortgeschritten'], [100, 'Lehrbuch']];
+const EC_SF_KLEIN = ['privat', 'studium', 'verein', 'handwerk'];
+
+// Layouts der Startseite (früher in 255_zusatzkacheln…): Schlüssel in den Zustand, den „Layout“ auf dem Start setzt. „ein“ ist neu: nur Aufgaben und Projekte.
+const EC_DLAY = {
+  std: ['Standard', 'Alles wie ausgeliefert', { dOrder: ['aufgaben', 'fokus', 'eingang', 'projekte', 'last', 'woche'], dSize: {}, dHidden: {}, dH: {}, dExtra: [] }],
+  ein: ['Einfach', 'Nur Aufgaben und Projekte', { dOrder: ['aufgaben', 'projekte', 'fokus', 'eingang', 'last', 'woche'], dSize: { aufgaben: 1, projekte: 1 }, dHidden: { fokus: true, eingang: true, last: true, woche: true }, dH: {}, dExtra: [] }],
+  pl: ['Projektleitung', 'Projekte, Meilensteine und Posteingang vorne', { dOrder: ['projekte', 'meilen', 'eingang', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { projekte: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['meilen', 'kivor'] }],
+  bl: ['Bereichsleitung', 'Portfolio-Ampel, Meilensteine und Posteingang vorne', { dOrder: ['portfolio', 'meilen', 'eingang', 'projekte', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { portfolio: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['portfolio', 'meilen', 'kivor'], dPortSeen: true }],
+  tl: ['Teamleitung', 'Team-Eingang, Auslastung und Zertifikate', { dOrder: ['teamein', 'last', 'zert', 'aufgaben', 'fokus', 'eingang', 'projekte', 'woche'], dSize: { teamein: 1, last: 1 }, dHidden: { projekte: true }, dH: {}, dExtra: ['teamein', 'zert'], dOpt: { teamein: 'automatisierung' } }],
+  ih: ['Instandhaltung', 'Termine, Team-Eingang Instandhaltung, Fokus', { dOrder: ['termine', 'teamein', 'fokus', 'aufgaben', 'woche', 'eingang', 'projekte', 'last'], dSize: { teamein: 1 }, dHidden: { projekte: true, last: true }, dH: { aufgaben: 1 }, dExtra: ['termine', 'teamein'], dOpt: { teamein: 'instandhaltung' } }]
+};
+
+// Aus den Antworten werden Vorgaben. a = { zweck, erfahrung, arbeitsweise, zeit }; firma: Firmenkonto (nur dort gibt es Teams).
+// Gibt zurück: nav (sichtbar je Bereich), layout, neu (Vorgaben für NEUE Projekte), ui (Filterleiste, Tastenkürzel) und Klartext für die Zusammenfassung.
+function ecSfAbleiten(a, firma) {
+  a = a || {};
+  const zw = a.zweck || (firma ? 'team' : 'privat'), erf = a.erfahrung || 'etwas', zt = a.zeit || 'regel';
+  const e = { neu: 0, etwas: 1, viel: 2 }[erf], z = { wenig: 0, regel: 1, viel: 2 }[zt], klein = EC_SF_KLEIN.indexOf(zw) >= 0;
+  // Tiefe der Oberfläche: 0 einfach, 1 mittel, 2 Profi (Erfahrung, Zeit, Leitung zählen)
+  const punkte = e + z + (zw === 'leitung' ? 1 : 0), tief = punkte <= 1 ? 0 : (punkte <= 3 ? 1 : 2);
+  const nav = { projekte: true, eingang: tief === 2 || (tief === 1 && (!!firma || !klein)), teams: !!firma && (tief === 2 || (tief === 1 && (zw === 'team' || zw === 'leitung'))),
+    berichte: tief === 2 || (tief === 1 && zw === 'leitung'), wissen: tief === 2 || (tief === 1 && !!firma) };
+  const navHide = {}; EC_SF_NAV.forEach(([k]) => { if (!nav[k]) navHide[k] = true; });
+  const layout = zw === 'leitung' ? (firma ? 'bl' : 'pl') : (tief === 0 ? 'ein' : (tief === 2 ? 'pl' : 'std'));
+  let arbeit = a.arbeitsweise || 'liste', vorschlag = false;
+  if (arbeit === 'unsicher') { vorschlag = true; arbeit = e === 0 ? 'liste' : (e === 1 ? 'kanban' : (zw === 'team' ? 'scrum' : 'phasen')); }
+  const stufe = e === 0 ? 1 : (e === 1 ? 2 : (z === 0 ? 2 : 3)), tiefe = e === 0 ? 25 : (e === 1 ? 50 : (z === 0 ? 50 : 75));
+  const neu = { tpl: EC_SF_TPL[arbeit] || 'leer', stufe, tiefe, mods: {} };
+  const ui = { filter: e === 2, kbd: e === 2 };
+  const nameOf = (l, k) => ((l.find(x => x[0] === k) || [])[2]) || '';
+  return { zweck: zw, arbeit, vorschlag, nav, navHide, layout, layoutName: EC_DLAY[layout][0], neu, ui, tief,
+    arbeitName: arbeit === 'liste' && tiefe < 75 ? 'Liste (Board ab „Fortgeschritten“)' : EC_SF_ARBNAME[arbeit], stufeName: ((typeof STUFEN !== 'undefined' ? STUFEN : []).find(x => x[0] === stufe) || [0, ''])[1], tiefeName: (EC_SF_TIEFE.find(x => x[0] === tiefe) || [0, ''])[1],
+    zweckName: nameOf(EC_SF_ZWECK, zw) };
+}
+
+// Zusammenfassung als Liste: ✓ sichtbar oder an, – ausgeblendet oder aus
+function ecSfListe(abl, firma) {
+  const out = [];
+  EC_SF_NAV.forEach(([k, l]) => { if (k === 'teams' && !firma) return; out.push({ mark: abl.nav[k] ? '✓' : '–', on: !!abl.nav[k], label: 'Menü: ' + l, note: abl.nav[k] ? '' : 'ausgeblendet, über die Suche und Einstellungen erreichbar' }); });
+  out.push({ mark: '✓', on: true, label: 'Startseite: ' + abl.layoutName, note: EC_DLAY[abl.layout][1] });
+  out.push({ mark: '✓', on: true, label: 'Neue Projekte: ' + abl.arbeitName + (abl.vorschlag ? ' (unser Vorschlag)' : ''), note: 'Stufe ' + abl.neu.stufe + ' (' + abl.stufeName + '), streng nach Lehrbuch: ' + abl.tiefeName });
+  out.push({ mark: abl.ui.filter ? '✓' : '–', on: abl.ui.filter, label: 'Filterleiste in Listen aufgeklappt', note: abl.ui.filter ? '' : 'eingeklappt, ein Klick klappt sie auf' });
+  out.push({ mark: abl.ui.kbd ? '✓' : '–', on: abl.ui.kbd, label: 'Tastenkürzel-Hinweise', note: abl.ui.kbd ? '' : 'ausgeblendet, „?“ zeigt sie weiter' });
+  return out;
+}
 
 class Component extends DCLogic {
   constructor(props) {
@@ -3071,7 +3134,7 @@ class Component extends DCLogic {
   renderVals() { EC_CHK = this.state.chk || {}; if ((typeof EC_REAL !== 'undefined' && EC_REAL)) { EC_UKEYS = new Set((this.state.uprojs || []).map(u => u.key)); (this.state.uprojs || []).forEach(ecRegProject); ecFillInbox(this.state); this.applyTeams(); ecPortSync(this); ecRoadRange(); } this.applyTeams();
     this._pc = this.planCodes();
     if (!this._invChk && typeof location !== 'undefined' && !(typeof EC_REAL !== 'undefined' && EC_REAL)) { this._invChk = true; const m = /#einladung=([A-Za-z0-9_-]+)/.exec(location.hash || ''); if (m) { const iv = this.invDecode(m[1]); setTimeout(() => this.setState(this.erStartPatch(iv || { bad: true })), 0); } }
-    if (typeof document !== 'undefined' && !this._cfmHook) { this._cfmHook = true; document.addEventListener('click', e => { const b = e.target && e.target.closest ? e.target.closest('[data-confirm]') : null; if (!b || window.__ecAutoConfirm) return; if (b.__ecOk) { b.__ecOk = false; return; } e.preventDefault(); e.stopPropagation(); this._cfmBtn = b; this._cfmFn = b.__h && b.__h.click; this.setState({ cfm: b.getAttribute('data-confirm') }); }, true); }
+    if (typeof document !== 'undefined' && !this._cfmHook) { this._cfmHook = true; document.addEventListener('click', e => { const b = e.target && e.target.closest ? e.target.closest('[data-confirm]') : null; if (!b || window.__ecAutoConfirm) return; if (b.__ecOk) { b.__ecOk = false; return; } e.preventDefault(); e.stopPropagation(); this._cfmBtn = b; this._cfmFn = b.__h && b.__h.click; this._cfmOkLabel = b.getAttribute('data-confirm-ok') || ''; this.setState({ cfm: b.getAttribute('data-confirm') }); }, true); }
     if (typeof window !== 'undefined') { clearTimeout(this._ddT); this._ddT = setTimeout(() => this.drawDeps(), 60); if (!this._ddR) { this._ddR = true; window.addEventListener('resize', () => this.drawDeps()); } }
     if (typeof window !== 'undefined' && !window.__ecNodes) window.__ecNodes = { NODE, PARENT };
     if (typeof window !== 'undefined' && window.ecZs) window.ecZs.tick(this);
@@ -4459,9 +4522,10 @@ class Component extends DCLogic {
         this.setState({ fbMsg: 'Danke! Dein Mailprogramm öffnet einen Entwurf. Empfänger eintragen (Projektleitung des Entwurfs), Bildschirmfoto einfügen, senden.', fbN: (s.fbN || 0) + 1 }); },
       copy: () => { if (!fbOk()) return this.setState({ fbMsg: 'Bitte kurz beschreiben, was du gemacht hast oder was passiert ist.' }); let fin = false; const done = ok2 => { if (fin) return; fin = true; this.setState({ fbMsg: ok2 ? 'Danke! Text kopiert. In Teams oder eine Mail einfügen, gern mit Bildschirmfoto.' : 'Kopieren hat der Browser nicht bestätigt. Falls nichts in der Zwischenablage ist: Text unter „Vorschau des Textes“ markieren und kopieren.', fbN: (this.state.fbN || 0) + 1 }); }; setTimeout(() => done(false), 1500);
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
-    const WN_VER = '2026-12-17', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
+    const WN_VER = '2026-12-19', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['18.12.', 'Einfache Vorlagen, Wiederholungen, Filter zum Einklappen', 'Neue Vorlagen für Umzug, Abschlussarbeit, Fest mit Helfern, Renovierung und Kundenauftrag/Baustelle (mit Checklisten; ohne Firma stehen sie im Assistenten oben). Beim Anlegen einer Aufgabe gibt es den Knopf „↻ Wiederholen“; eine wiederkehrende Aufgabe legt beim Erledigen die nächste an, die Vorlage „Wartungsplanung“ bringt solche Aufgaben mit. Die Filterleiste klappt unter „Filter (n)“ ein. Im Scrum-Projekt zeigt Kennzahlen den Burndown, auf dem Start gibt es die Kachel „Portfolio-Ampel“, und „Methodentreue“ heißt jetzt „Wie streng nach Lehrbuch“.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
+    const WN = [['19.12.', 'Das Cockpit passt sich an dich an', 'Beim ersten Start stellt das Cockpit vier kurze Fragen (Wofür, Erfahrung, Arbeitsweise, Zeit) und blendet danach nur ein, was du brauchst. Später änderst du alles unter Einstellungen › Meine Oberfläche; „Alles zeigen“ holt die Profi-Ansicht zurück. Im Assistenten „Neues Projekt“ gibt es den Schnellstart mit Vorlage, und der Gantt zeigt Projekte in 2027 ohne Leerlauf.', () => this.setState({ screen: 'profil', prfCat: 'ui', panel: null, wnOpen: false })],
+      ['18.12.', 'Einfache Vorlagen, Wiederholungen, Filter zum Einklappen', 'Neue Vorlagen für Umzug, Abschlussarbeit, Fest mit Helfern, Renovierung und Kundenauftrag/Baustelle (mit Checklisten; ohne Firma stehen sie im Assistenten oben). Beim Anlegen einer Aufgabe gibt es den Knopf „↻ Wiederholen“; eine wiederkehrende Aufgabe legt beim Erledigen die nächste an, die Vorlage „Wartungsplanung“ bringt solche Aufgaben mit. Die Filterleiste klappt unter „Filter (n)“ ein. Im Scrum-Projekt zeigt Kennzahlen den Burndown, auf dem Start gibt es die Kachel „Portfolio-Ampel“, und „Methodentreue“ heißt jetzt „Wie streng nach Lehrbuch“.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
       ['18.12.', 'Vorgehensmodelle: Spirale, Gates, Wechsel', 'Spirale: vorab angelegte Runden werden genutzt, mitgenommene Aufgaben werden in der neuen Runde fällig statt überfällig. Wasserfall: ein mit „Bestanden“ oder „Auflage“ bewertetes Gate zählt als erledigt, „Nicht bestanden“ hält die Abnahme auf. Beim Wechsel des Vorgehens starten Phasen ab heute und hängen aneinander; Wechsel auf Scrum legt echte Sprints an. Der Gantt unter Meine Arbeit zeigt die aktuellen Wochen.', () => this.setState({ screen: 'start', panel: null, wnOpen: false })],
       ['18.12.', 'Serie anlegen und Plan-Prüfung im Autopilot', 'In der Übersicht eines Projekts: „Serie anlegen“ macht aus einer Liste von Maschinen oder Anlagen je eine Aufgabe mit gleicher Checkliste samt Zeiten und verteilt sie über die Wochen. Der Autopilot erkennt jetzt Phasen ohne Dauer, einen Plan, der in der Vergangenheit liegt, obwohl noch Arbeit offen ist (zieht ihn ab heute nach), und Aufgaben, die außerhalb ihrer Phase fällig sind. Alles lässt sich zurücknehmen.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
       ['18.12.', 'Aufwand direkt an der Aufgabe', 'Im Fenster einer Aufgabe steht unter Details jetzt ⏱ Aufwand: Zeit wählen, fertig. Ohne eigene Zeit zählt die Summe der offenen Checklisten-Punkte, sonst 1 h. Meine Auslastung zeigt, wie viele Aufgaben noch ohne Zeit sind. User Stories mit Tasks zählen nur über ihre Tasks.', () => this.setState({ screen: 'start', panel: null, wnOpen: false })],
@@ -4880,7 +4944,7 @@ class Component extends DCLogic {
     } else {
       // Fenster ab dem Montag der Vorwoche, so lang wie die späteste Fälligkeit (mind. 6, höchstens 26 Wochen)
       const G0 = (() => { const d = new Date(TODAY); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return d; })();
-      const GW = Math.max(6, Math.min(26, Math.ceil((ctxTasks.reduce((m, x) => Math.max(m, x.due ? dd(G0, D(x.due)) : 0), 0) + 7) / 7))), GSPAN = GW * 7;
+      const GW = Math.max(6, Math.min((typeof EC_REAL !== 'undefined' && EC_REAL) ? 52 : 26, Math.ceil((ctxTasks.reduce((m, x) => Math.max(m, x.due ? dd(G0, D(x.due)) : 0), 0) + 7) / 7))), GSPAN = GW * 7;
       const kwN = d => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), w = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - w); return Math.ceil(((x - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7); };
       const gq = d => pct(Math.max(0, Math.min(100, dd(G0, d) / GSPAN * 100)));
       const rows = [], projs = uniq(ctxTasks.map(x => x.proj));
@@ -5048,7 +5112,7 @@ class Component extends DCLogic {
     const autoName = () => [mvf_mf.who ? (mvf_mf.who === 'Du' ? 'Meine' : nm(mvf_mf.who)) : '', mvf_mf.due ? mvf_DUEF[mvf_mf.due][0] : '', mvf_mf.art ? ({ aufgabe: 'Aufgaben', story: 'Storys', bug: 'Bugs', epic: 'Epics' })[mvf_mf.art] : '', mvf_mf.prio || '', mvf_mf.lbl ? this.lblName(mvf_fPk, mvf_mf.lbl) : '', gb !== GBDEF ? 'nach ' + (GBOPT.find(o => o[0] === gb) || ['', ''])[1] : ''].filter(Boolean).join(' · ') || 'Alle Aufgaben';
     // Filterleiste einklappbar: Standard zu, mit „Filter (n) ▾“; offen, sobald ein Filter oder eine Gruppierung aktiv ist. Die Wahl „offen lassen“ merkt sich das Gerät (nicht synchronisiert).
     const fltN = ['who', 'art', 'prio', 'due', 'lbl', 'el', 'zs'].filter(k => mvf_mf[k]).length + (mvView === 'liste' && gb !== GBDEF ? 1 : 0);
-    const fltDev = (() => { if (typeof s.fltOpen === 'boolean') return s.fltOpen; try { return localStorage.getItem('ecFltOpen') === '1'; } catch (e) { return false; } })();
+    const fltDev = (() => { if (typeof s.fltOpen === 'boolean') return s.fltOpen; try { const v = localStorage.getItem('ecFltOpen'); return v === null ? !!(s.ecUi && s.ecUi.filter) : v === '1'; } catch (e) { return !!(s.ecUi && s.ecUi.filter); } })();  // ohne eigene Wahl auf diesem Gerät gilt die Vorgabe aus Meine Oberfläche
     const fltOpen = fltN > 0 || fltDev;
     const mvFlt = { fOpen: fltOpen, fOpenA: fltOpen ? 'true' : 'false', fOpenListe: fltOpen && mvView === 'liste', fLabel: 'Filter' + (fltN ? ' (' + fltN + ')' : '') + (fltOpen ? ' ▴' : ' ▾'), fAria: fltN ? 'Filter, ' + fltN + (fltN === 1 ? ' aktiv' : ' aktiv') + (fltOpen ? ', zuklappen' : ', aufklappen') : (fltOpen ? 'Filter zuklappen' : 'Filter und Gruppieren aufklappen'),
       fBd: fltN ? accent : t.border, fBg: fltN ? t.soft : t.surface, fFw: fltN ? '700' : '500',
@@ -5114,7 +5178,7 @@ class Component extends DCLogic {
     const tg = (on, label, go) => ({ label, checked: on ? 'true' : 'false', track: on ? GREEN : t.strong, justify: on ? 'flex-end' : 'flex-start', go });
     const SKILL_SUG = ['EPLAN', 'Python', 'Hydraulik', 'Siemens S7-1500', 'Risikobeurteilung (CE)', 'Englisch verhandlungssicher'].filter(k => !(k in PF.levels));
     // Einstellungen: Rubriken links, eine Rubrik rechts
-    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['firma', 'Firma', '🏢'], ['abo', 'Abo', '💳'], ['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);
+    const PCATS = [['profil', 'Profil', '👤'], ['konto', 'Konto und Anmeldung', '🔐'], ['skills', 'Fähigkeiten', '🎓'], ['zeit', 'Arbeitszeit und Abwesenheit', '🕘'], ['look', 'Darstellung und Sprache', '🎨'], ['ui', 'Meine Oberfläche', '🧭'], ['notif', 'Benachrichtigungen', '🔔'], ['ki', 'Kalender und KI', '✨']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['firma', 'Firma', '🏢'], ['abo', 'Abo', '💳'], ['api', 'API und MCP', '🔌'], ['daten', 'Meine Daten', '🛡']] : []);
     const pcatCur = PCATS.some(c => c[0] === s.prfCat) ? s.prfCat : 'profil';
     const pcat = { is: Object.assign({}, ...PCATS.map(([k]) => ({ [k]: pcatCur === k }))), list: PCATS.map(([k, l, ic]) => ({ label: l, icon: ic, cur: pcatCur === k ? 'page' : 'false', bg: pcatCur === k ? t.soft : 'transparent', fw: pcatCur === k ? '700' : '500', line: pcatCur === k ? accent : 'transparent', go: () => this.setState({ prfCat: k, profMsg: '' }) })) };
     const ktoS = s.ktoPw || {}, me0 = (typeof window !== 'undefined' && window.ecMe) || {}, setKto = k => e => this.setState({ ktoPw: Object.assign({}, this.state.ktoPw, { [k]: e && e.target ? e.target.value : '', msg: '' }) });
@@ -5538,7 +5602,7 @@ class Component extends DCLogic {
     });
     // Zusatzkacheln mit echten Daten
     const dOpt = s.dOpt || {}, optOf = (k, d) => (dOpt[k] !== undefined ? dOpt[k] : d);
-    const gates = Object.values(NODE).filter(n => (n.type === 'gate' || n.msPoint) && !n.done);
+    const gates = Object.values(NODE).filter(n => (n.type === 'gate' || n.msPoint) && !n.done && (!(typeof EC_REAL !== 'undefined' && EC_REAL) || (s.uprojs || []).some(u => u.key === this.pkOfNode(n.id))));  // im Echtbetrieb nur Meilensteine eigener Projekte, nie Beispieldaten
     const certAll = [].concat(...Object.keys(TEAMS).map(k => TEAMS[k].certs.map(c => ({ name: c[0], cert: c[1], until: c[2], team: TEAMS[k].name }))));
     const XW = {
       termine: { icon: '📅', title: 'Termine heute', desc: 'Outlook-Termine des Tages, Fokuszeit grün', opts: null,
@@ -5573,13 +5637,7 @@ class Component extends DCLogic {
     const addX = k => () => this.setState({ dExtra: (s.dExtra || []).concat([k]), dOrder: s.dOrder.filter(x => x !== k).concat([k]), dashMsg: '„' + XW[k].title + '“ hinzugefügt, ganz unten. Mit ◀ oder Ziehen nach vorne holen.' });
     const paletteItems = DKEYS.filter(k => s.dHidden[k]).map(k => ({ label: '↺ ' + DTITLE[k], desc: 'Wieder einblenden', go: () => { const o = Object.assign({}, s.dHidden); delete o[k]; this.setState({ dHidden: o }); } }))
       .concat(Object.keys(XW).filter(k => !(s.dExtra || []).includes(k)).map(k => ({ label: '+ ' + XW[k].icon + ' ' + XW[k].title, desc: XW[k].desc, go: addX(k) })));
-    const DLAY = {
-      std: ['Standard', 'Alles wie ausgeliefert', { dOrder: DKEYS.slice(), dSize: {}, dHidden: {}, dH: {}, dExtra: [] }],
-      pl: ['Projektleitung', 'Projekte, Meilensteine und Posteingang vorne', { dOrder: ['projekte', 'meilen', 'eingang', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { projekte: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['meilen', 'kivor'] }],
-      bl: ['Bereichsleitung', 'Portfolio-Ampel, Meilensteine und Posteingang vorne', { dOrder: ['portfolio', 'meilen', 'eingang', 'projekte', 'aufgaben', 'fokus', 'woche', 'last', 'kivor'], dSize: { portfolio: 3, meilen: 1 }, dHidden: {}, dH: {}, dExtra: ['portfolio', 'meilen', 'kivor'], dPortSeen: true }],
-      tl: ['Teamleitung', 'Team-Eingang, Auslastung und Zertifikate', { dOrder: ['teamein', 'last', 'zert', 'aufgaben', 'fokus', 'eingang', 'projekte', 'woche'], dSize: { teamein: 1, last: 1 }, dHidden: { projekte: true }, dH: {}, dExtra: ['teamein', 'zert'], dOpt: { teamein: 'automatisierung' } }],
-      ih: ['Instandhaltung', 'Termine, Team-Eingang Instandhaltung, Fokus', { dOrder: ['termine', 'teamein', 'fokus', 'aufgaben', 'woche', 'eingang', 'projekte', 'last'], dSize: { teamein: 1 }, dHidden: { projekte: true, last: true }, dH: { aufgaben: 1 }, dExtra: ['termine', 'teamein'], dOpt: { teamein: 'instandhaltung' } }]
-    };
+    const DLAY = EC_DLAY;  // Layouts stehen in 04_startfragen.js (auch für die Startfragen)
     const dashLayouts = Object.keys(DLAY).filter(k => k !== 'std').map(k => ({ label: DLAY[k][0], desc: DLAY[k][1], go: () => this.setState(Object.assign({ dashMsg: 'Layout „' + DLAY[k][0] + '“ geladen. Alles lässt sich weiter anpassen.' }, DLAY[k][2])) }));
     const dashReset = () => this.setState(Object.assign({ dashMsg: 'Zurückgesetzt auf Standard.' }, DLAY.std[2]));
 
@@ -5774,7 +5832,7 @@ class Component extends DCLogic {
     // Neues Projekt (Assistent) und eigene Projekte
     TASKS.forEach(x => this.kenn(x));
     const fE = v => (Math.round(v * 100) / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-    const NW0 = { tpl: 'leer', name: '', start: (typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY_ISO : '2026-11-23', color: PCOLORS[0], members: ['Du'], stufe: null, mods: {}, art: 'firma', err: '' };
+    const NEU = s.ecNeu || {}, NW0 = { tpl: NEU.tpl && P_TPL[NEU.tpl] ? NEU.tpl : 'leer', name: '', start: (typeof EC_REAL !== 'undefined' && EC_REAL) ? TODAY_ISO : '2026-11-23', color: PCOLORS[0], members: ['Du'], stufe: null, mods: {}, art: 'firma', err: '' };  // tpl: Vorgabe aus Meine Oberfläche (Startfragen); Stufe, Strenge und Module gelten unten als Vorgabe, nicht als feste Wahl
     const nw = Object.assign({}, NW0, s.newP || {}), setNw = patch => this.setState({ newP: Object.assign({}, nw, patch, { err: '' }) });
     const UTPL = {}; (s.userTpl || []).forEach(ut => { if (ut.base && P_TPL[ut.base]) { UTPL[ut.key] = Object.assign({}, P_TPL[ut.base], { icon: '★', name: ut.name, desc: 'Aus Wissen › Vorlagen, gepflegt vom Team' }); return; } const tree = ut.nodes || PTREE_OF[ut.from] || [], ph = tree.filter(n => n.type === 'phase'), f0 = ph.length ? ph[0].start : '2026-01-01';
       UTPL[ut.key] = { icon: '★', name: ut.name, desc: 'Deine Vorlage' + (ut.from ? ' aus „' + PNAME_OF[ut.from] + '“' : '') + ', ohne Zeiten, Kommentare und Personen', stufe: ut.stufe, model: ut.model, phases: ph.map(n => [n.name, Math.max(0, dd(D(f0), D(n.start))), Math.max(1, dd(D(f0), D(n.end))), null]), tasks: [] }; });
@@ -5783,7 +5841,7 @@ class Component extends DCLogic {
     const curFam = famOf(nw.tpl);
     // Privatkonten (ohne Firma) sehen die einfachen Vorlagen (Umzug, Abschlussarbeit, Fest, Renovierung, Auftrag) zuerst, Firmen danach
     const privEinf = typeof EC_REAL !== 'undefined' && EC_REAL && !(typeof window !== 'undefined' && window.EC_FIRMA), einfFirst = arr => (privEinf ? arr.filter(k => (ALLTPL[k] || {}).einfach).concat(arr.filter(k => !(ALLTPL[k] || {}).einfach)) : arr);
-    const TP = ALLTPL[nw.tpl] || P_TPL.leer, nwStufe = nw.stufe || TP.stufe, nwPs = { stufe: nwStufe, mods: nw.mods };
+    const TP = ALLTPL[nw.tpl] || P_TPL.leer, nwStufe = nw.stufe || Math.max(TP.stufe, NEU.stufe || 0), nwPs = { stufe: nwStufe, mods: Object.assign({}, NEU.mods || {}, nw.mods) };
     const PPL = (typeof EC_REAL !== 'undefined' && EC_REAL) ? ['Du'].concat((window.EC_USERS || []).filter(x => !x.ich).map(x => x.kuerzel)) : ['Du', 'T. Brandt', 'L. Wagner', 'S. Keller', 'M. Yilmaz', 'J. Novak', 'K. Weber', 'R. Fischer', 'E. Lang'];
     const UP = s.uprojs || [];
     const pnw = {
@@ -5825,6 +5883,11 @@ class Component extends DCLogic {
         const exTpl = k => { const x = ALLTPL[k], on = nw.tpl === k && (x.fam !== 'hybrid' || !!nw.hyR); return { icon: x.icon, name: x.name, desc: x.desc, meta: 'Stufe ' + x.stufe + (x.phases.length ? ' · ' + x.phases.length + (x.fam === 'spirale' ? (x.phases.length === 1 ? ' Zyklus' : ' Zyklen') : (x.phases.length === 1 ? ' Phase' : ' Phasen')) : '') + (x.tasks.length ? ' · ' + x.tasks.length + ' Startaufgaben' : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: () => setNw({ tpl: k, stufe: null, mods: {}, hyR: x.fam === 'hybrid' ? x.rahmen : null, hyA: null }) }; };
         return { examples: (more ? L1.slice(0, 4) : L1).map(exTpl), exHead: q ? L0.length + (L0.length === 1 ? ' Vorlage passt' : ' Vorlagen passen') + ' zu „' + s.exQ.trim() + '“' : 'Vorlage (optional) · ' + L0.length + ' für ' + (P_FAM.find(f => f[0] === curFam) || ['', '', ''])[2],
           exQ: s.exQ || '', setExQ: e => this.setState({ exQ: e && e.target ? e.target.value : '' }), exMore: more > 0, exMoreLabel: 'Alle ' + L1.length + ' anzeigen', exAllGo: () => this.setState({ exAll: true }), exLess: !!s.exAll && !q && L1.length > 4, exLessGo: () => this.setState({ exAll: false }), exNone: !L0.length }; })(),
+      // Schnellstart mit Vorlage: direkt unter dem Namen, für Privatkonten und wer bei den Startfragen Privat, Studium, Verein oder Handwerk gewählt hat. Firmen sehen ihre bisherigen Vorlagen zuerst.
+      schnell: (() => { const zw = (s.ecProfil || {}).zweck, show = privEinf || EC_SF_KLEIN.indexOf(zw) >= 0, ks = ['umzug', 'abschluss', 'fest', 'reno', 'auftrag', 'leer'].filter(k => ALLTPL[k]);
+        return { show, items: ks.map(k => { const x = ALLTPL[k], on = nw.tpl === k, nT = (x.tasks || []).length, nP = (x.phases || []).length;
+          return { icon: x.icon, name: k === 'leer' ? 'Leer starten' : x.name, desc: k === 'leer' ? 'Nur Aufgaben, alles andere kommt bei Bedarf.' : x.desc, meta: k === 'leer' ? '' : nT + ' Startaufgaben' + (nP ? ' · ' + nP + ' Abschnitte' : ''), hasMeta: k !== 'leer', pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+            go: () => setNw({ tpl: k, stufe: null, mods: {}, hyR: null, hyA: null }) }; }) }; })(),
       name: nw.name, setName: e => this.setState({ newP: Object.assign({}, this.state.newP || NW0, { name: e && e.target ? e.target.value : '', err: '' }) }),
       // Projektkürzel wie beim Anlegen (Anfangsbuchstaben der ersten zwei Wörter) – live anzeigen wie Jiras Schlüssel
       kurzText: (() => { const n = (nw.name || '').trim(), w = n.split(/\s+/); return n ? 'Kürzel: ' + (w.length > 1 ? w[0][0] + w[1][0] : n.slice(0, 2)).toUpperCase() + ' – steht vor jeder Aufgabe (z. B. ' + (w.length > 1 ? w[0][0] + w[1][0] : n.slice(0, 2)).toUpperCase() + '-1)' : 'Das Kürzel entsteht aus dem Namen.'; })(),
@@ -5836,7 +5899,7 @@ class Component extends DCLogic {
         return { mph: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'Person oder Team suchen' : 'Person oder Team suchen, z. B. Hahn oder Qualität (alle 500 Kolleginnen und Kollegen)', mq: s.nwQ || '', setMq: e => this.setState({ nwQ: e && e.target ? e.target.value : '' }), mHas: hits.length > 0, mNone: q.length >= 2 && !hits.length, mInfo: hits.length > 8 ? hits.length + ' Treffer, die ersten 8. Genauer suchen grenzt ein.' : '',
           mRes: hits.slice(0, 8).map(n => ({ name: n, ini: ecIni(n), av: ecAv(n, accent), team: TEAM_OF[n] ? 'Team ' + TEAM_OF[n] : '', load: 'ausgelastet ' + (LOAD47[n] || 60) + ' %', go: () => this.setState({ newP: Object.assign({}, nw, { members: nw.members.concat([n]), err: '' }), nwQ: '' }) })),
           mSug: PPL.filter(n => !nw.members.includes(n)).map(n => ({ label: '+ ' + n, go: () => setNw({ members: nw.members.concat([n]) }) })), mHasSug: PPL.some(n => !nw.members.includes(n)) }; })(),
-      tie: (() => { const v = nw.tiefe || 50, real = typeof EC_REAL !== 'undefined' && EC_REAL && typeof ecScLevel === 'function', L = real ? ecScLevel(v) : 2;
+      tie: (() => { const v = nw.tiefe || NEU.tiefe || 50, real = typeof EC_REAL !== 'undefined' && EC_REAL && typeof ecScLevel === 'function', L = real ? ecScLevel(v) : 2;
         return { simple: curFam === 'spirale', has: real && /Scrum|V-Modell|Wasserfall|Kanban|Liste/.test(TP.model || ''), val: String(v), pct: v + ' %', level: real ? EC_TIE_LV[L - 1][0] : '', desc: real ? EC_TIE_LV[L - 1][1] : '',
           marks: real ? EC_TIE_LV.map(([n], i) => ({ label: n, fw: i + 1 === L ? '700' : '500', fg: i + 1 <= L ? t.text : t.muted })) : [],
           set: e => setNw({ tiefe: Math.max(5, Math.min(100, Math.round((+(e && e.target ? e.target.value : 50)) / 5) * 5)) }) }; })(),
@@ -5860,7 +5923,7 @@ class Component extends DCLogic {
           x.mine = x.owner === 'Du'; const tx = (TP.taskX || [])[i]; if (tx) { if (tx.h) x.est = tx.h; if (tx.rep) x.repeat = tx.rep; if (tx.day != null) x.due = addDays(nw.start, tx.day); if (tx.ck && tx.ck.length) newChk[id] = tx.ck.map(c => ({ t: c, d: false })); } { const pi = TP.taskPh ? (TP.taskPh[i] || 0) : TP.phases.indexOf(ph); if (nodes.some(n => n.id === key + 'p' + pi)) x.ms = key + 'p' + pi; /* Startaufgabe gehört zu ihrer Phase, auch ohne taskPh */ } TASKS.push(x); TASK[id] = x; });
         (nw.llTake || []).forEach((wid, i) => { const w = WISSEN.find(z => z.id === wid); if (!w) return; const rec = (w.f.find(z => z[0] === 'Empfehlung') || w.f[w.f.length - 1])[1], id = key + 'l' + i;
           const x = { id, title: rec.length > 90 ? w.title : rec, proj: name, due: addDays(nw.start, 14), bucket: 'Backlog', prio: 'Mittel', owner: 'Du', mine: true, ms: null, desc: 'Aus Lessons Learned „' + w.title + '“ (' + w.origin + ')', est: 2, co: [] }; TASKS.push(x); TASK[id] = x; });
-        const u = { key, name, code, color: nw.color, tpl: nw.tpl, model: TP.model, stufe: nwStufe, mods: nw.mods, start: nw.start, members: nw.members.slice(), nodes, risks: [], costs: [], budget: nwStufe >= 3 ? 50000 : 0, reqs: [], archived: false };
+        const u = { key, name, code, color: nw.color, tpl: nw.tpl, model: TP.model, stufe: nwStufe, mods: nwPs.mods, start: nw.start, members: nw.members.slice(), nodes, risks: [], costs: [], budget: nwStufe >= 3 ? 50000 : 0, reqs: [], archived: false };
         if (isHy) u.hybrid = { rahmen: nw.hyR };
         if (nw.tpl === 'ki') { u.risks = (nw.kiRisks || []).map(r => Object.assign({}, r)); if (nw.kiBrief && (nw.kiBrief.auf || nw.kiBrief.ziel || nw.kiBrief.nutzen)) u.brief = Object.assign({}, nw.kiBrief); }  // Fachinterview: Risiken und Steckbrief
         u.art = (typeof window !== 'undefined' && window.EC_FIRMA && nw.art !== 'privat') ? 'firma' : 'privat';  // Wahl im Assistenten; der Server entscheidet beim ersten Speichern endgültig
@@ -5872,8 +5935,8 @@ class Component extends DCLogic {
           u.nodes = []; (function fl(l) { l.forEach(n => { u.nodes.push(n); fl(n.children || []); }); })(u.tree); }
         else if (nodes.some(n => n.arbeit === 'spirale')) { regU(u); nodes.filter(n => n.arbeit === 'spirale').forEach(n => { const z = ecSpZyklus(n.id, 1, n.start, n.end); n.children.push(z); regT(z, n.id); }); }
         if (s.erst && s.erst.type === 'firma') u.pending = true;
-        if (nw.tiefe) u.tiefe = nw.tiefe;  // Methodentreue aus dem Assistenten (später: Einstellungen › Vorgehensmodell)
-        if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = nw.tiefe || 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }
+        if (nw.tiefe || NEU.tiefe) u.tiefe = nw.tiefe || NEU.tiefe;  // Methodentreue aus dem Assistenten (später: Einstellungen › Vorgehensmodell)
+        if (((typeof EC_REAL !== 'undefined' && EC_REAL)) && TP.fam === 'scrum' && typeof ecScDefault === 'function') { u.scrum = ecScDefault(); u.tiefe = nw.tiefe || NEU.tiefe || 50; TASKS.filter(x => x.proj === name).forEach((x, i) => { Object.assign(x, { owner: 'Team', mine: false, due: '', sprint: null, rank: i + 1, us: true }); }); }
         const dmap = {}; nodes.forEach((n, i) => { if (i && n.start >= nodes[i - 1].end) dmap[n.id] = [nodes[i - 1].id]; });  // Phasenfolge als Abhängigkeit: Verschieben zieht Folgephasen mit
         this.setState({ rev: (s.rev || 0) + 1, chk: Object.keys(newChk).length ? Object.assign({}, s.chk, newChk) : s.chk, uprojs: UP.concat([u]), deps: Object.assign({}, this.depsOf(), dmap), screen: (typeof EC_REAL !== 'undefined' && EC_REAL) ? 'projekt' : 'pn', proj: key, ptab: ((nodes.length || isSp) && !/scrum|kanban/.test(TP.fam || '')) ? 'planung' : 'aufgaben', upView: 'board', upSel: key, upTab: TP.tasks.length || !(nodes.length || isSp) ? 'aufgaben' : 'planung', newP: null, mvMsg: '', boardMsg: '', scMsg: '', verMode: false, pnMsg: 'Projekt „' + name + '“ angelegt' + (isSp ? ' mit ' + TP.phases.length + (TP.phases.length === 1 ? ' Runde' : ' Runden') + ' zu je vier Schritten' : (nodes.length ? ' mit ' + nodes.filter(n => n.type === 'phase').length + (nodes.filter(n => n.type === 'phase').length === 1 ? ' Phase und ' : ' Phasen und ') + nodes.filter(n => n.type === 'gate').length + (TP.einfach ? (nodes.filter(n => n.type === 'gate').length === 1 ? ' Meilenstein' : ' Meilensteine') : (nodes.filter(n => n.type === 'gate').length === 1 ? ' Quality Gate' : ' Quality Gates')) : '')) + (TP.tasks.length ? ' und ' + TP.tasks.length + ' Aufgaben' : '') + '. Aufgaben direkt in einer Spalte mit „+ Aufgabe“ anlegen.' }); } };
 
@@ -6066,6 +6129,12 @@ class Component extends DCLogic {
           else if (ZM === 'woche') { G0 = addD(monOf(anc), -14 - gw[0] * 28); const wE = Math.min(26, Math.max(10, Math.ceil(dd(monOf(anc), D(p1)) / 7) + 1)); G1 = addD(monOf(anc), 7 * wE - 1 + gw[1] * 28); }
           else if (ZM === 'quartal') { G0 = new Date(f0.getFullYear(), Math.floor(f0.getMonth() / 3) * 3 - gw[0] * 3, 1); G1 = new Date(D(p1).getFullYear(), Math.floor(D(p1).getMonth() / 3) * 3 + 3 + gw[1] * 3, 0); if (dd(G0, G1) < 360) G1 = new Date(G0.getFullYear(), G0.getMonth() + 12, 0); }
           else if (ZM === 'jahr') { G0 = new Date(f0.getFullYear() - gw[0], 0, 1); G1 = new Date(D(p1).getFullYear() + gw[1], 11, 31); if (dd(G0, G1) < 700) G1 = new Date(G0.getFullYear() + 1, 11, 31); }
+          else if (typeof EC_REAL !== 'undefined' && EC_REAL) {
+            // Echtbetrieb: Achse aus den echten Terminen: früheste Phase/Heute minus 1 Woche bis späteste Phase plus 2 Wochen, mindestens 2 volle Monate (>= 8 Wochen); heute immer sichtbar
+            const a0 = addD(f0, -7), b0 = addD(D(p1) > TODAY ? D(p1) : TODAY, 14);
+            G0 = new Date(a0.getFullYear(), a0.getMonth() - gw[0], 1); G1 = new Date(b0.getFullYear(), b0.getMonth() + 1 + gw[1], 0);
+            if (dd(G0, G1) < 59) G1 = new Date(G0.getFullYear(), G0.getMonth() + 2, 0);
+          }
           else { G0 = new Date(f0.getFullYear(), f0.getMonth() - 1 - gw[0], 1); G1 = new Date(D(p1).getFullYear(), D(p1).getMonth() + 2 + gw[1], 0); if (dd(G0, G1) < 120) G1 = new Date(G0.getFullYear(), G0.getMonth() + 4, 0); }
           const canP = this.canPlan(u.key), setW = w => this.setState({ pnGWin: Object.assign({}, s.pnGWin, { [u.key]: w }) });
           const GS = dd(G0, G1) + 1, MNL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], gMonths = [], gLines = [];
@@ -6721,6 +6790,75 @@ class Component extends DCLogic {
     const projCrumb = { label: 'SM42 Schraubstation', open: () => this.openProject('sm42') };
     const nodeCrumbs = id => { const chain = []; let c = PARENT[id]; while (c) { chain.unshift(c); c = PARENT[c]; } const rpk = this.pkOfNode(id), ru = (s.uprojs || []).find(u => u.key === rpk); return [NODE[id] && NODE[id].pd ? { label: 'Prüfstand Drehmoment', open: () => this.openProject('pd') } : (ru ? { label: ru.name, open: () => this.setState({ screen: 'pn', upSel: ru.key, upTab: 'planung', panel: null }) } : (PNAME_OF[rpk] ? { label: PNAME_OF[rpk], open: () => this.openProject(rpk) } : projCrumb))].concat(chain.map(cid => ({ label: NODE[cid].name, open: () => this.openNode(cid, pan.from) }))); };
     const inPlanung = s.screen === 'projekt' && s.ptab === 'planung';
+    // Startfragen („So passt sich das Cockpit an dich an“) und Einstellungen › Meine Oberfläche (REQ-ONB-001 bis 004). Regeln: 04_startfragen.js
+    const sfReal = typeof EC_REAL !== 'undefined' && EC_REAL, sfFirma = sfReal ? !!(typeof window !== 'undefined' && window.EC_FIRMA) : true;
+    const sfS = s.sf || {}, sfProf = s.ecProfil || null, sfAns = sfProf && sfProf.fertig ? sfProf : null;
+    // Neues, leeres Konto, noch nie gefragt: Fragebogen statt aller Funktionen. Bestandsnutzer (haben Projekte oder Aufgaben) bekommen nur eine Karte.
+    const sfLeer = (s.uprojs || []).length === 0 && TASKS.length === 0;
+    const sfPend = sfReal && !s.erst && !!s.ecLoaded && !sfProf && sfLeer;
+    const sfFragen = !s.erst && (sfPend || !!sfS.open) && s.screen === 'start';
+    const sfNavLimit = sfPend;
+    const sfPick = o => { const r = {}; ['zweck', 'erfahrung', 'arbeitsweise', 'zeit'].forEach(k => { if (o && o[k]) r[k] = o[k]; }); return r; };
+    const sfA = Object.assign({}, sfReal && sfFirma && !sfProf ? { zweck: 'team' } : {}, sfPick(sfAns), sfPick(sfS.a));
+    const sfSet = patch => this.setState({ sf: Object.assign({}, this.state.sf, patch) });
+    const sfClone = o => JSON.parse(JSON.stringify(o));
+    const sfFlt = v => { try { localStorage.setItem('ecFltOpen', v ? '1' : '0'); } catch (e) { /* ohne Speicher */ } };
+    const sfPill = (on, label, go) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go });
+    const sfLayoutPatch = k => Object.assign({ dPortSeen: true }, sfClone(EC_DLAY[k][2]));
+    // Alle Vorgaben aus den Antworten setzen (überschreibt Menü, Startseite, Vorgaben für neue Projekte und Profi-Hinweise; bestehende Projekte bleiben unberührt)
+    const sfPatch = (abl, ans) => Object.assign({ ecProfil: { zweck: abl.zweck, erfahrung: ans.erfahrung, arbeitsweise: ans.arbeitsweise, zeit: ans.zeit, fertig: true, datum: TODAY_ISO },
+      navHide: sfClone(abl.navHide), ecNeu: sfClone(abl.neu), ecUi: { filter: abl.ui.filter, kbd: abl.ui.kbd, layout: abl.layout }, fltOpen: abl.ui.filter, sf: null }, sfLayoutPatch(abl.layout));
+    const sfAnswered = () => { const a = sfA; return !!(a.erfahrung && a.arbeitsweise && a.zeit); };
+    const sfSkip = () => { const st = this.state; if (!st.ecProfil) this.setState({ ecProfil: { uebersprungen: true, datum: TODAY_ISO }, sf: null }); else this.setState({ sf: null }); };
+    const sfStep = Math.max(0, Math.min(4, sfS.step || 0)), sfQ = EC_SF_Q[Math.min(sfStep, 3)];
+    const sfAbl = sfFragen && sfStep === 4 ? ecSfAbleiten(sfA, sfFirma) : null;
+    const sfTitleOf = (l, k) => ((l.find(x => x[0] === k) || [])[2]) || '';
+    const sf = { fragen: sfFragen, isQ: sfStep < 4, isSum: sfStep === 4,
+      prog: sfStep < 4 ? (sfStep + 1) + ' von 4' : 'Fertig', pct: (sfStep < 4 ? (sfStep + 1) * 25 : 100) + '%', progA: sfStep < 4 ? 'Frage ' + (sfStep + 1) + ' von 4' : 'Zusammenfassung',
+      q: { title: sfQ[1], sub: sfQ[2], opts: sfQ[3].map(([k, ic, ti, su]) => { const on = sfA[sfQ[0]] === k; return { icon: ic, title: ti, sub: su, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+        go: () => sfSet({ step: sfStep + 1, a: Object.assign({}, sfA, { [sfQ[0]]: k }) }) }; }) },
+      hasFoot: sfStep > 0 || sfStep === 4 || !!sfA[sfQ[0]], canBack: sfStep > 0, back: () => sfSet({ step: Math.max(0, sfStep - 1), a: sfA }), canNext: sfStep < 4 && !!sfA[sfQ[0]], next: () => sfSet({ step: sfStep + 1, a: sfA }),
+      skipLabel: sfAns || sfProf ? 'Abbrechen' : 'Überspringen', skip: sfSkip,
+      sumRows: sfAbl ? ecSfListe(sfAbl, sfFirma).map(r => Object.assign({ fg: r.on ? '#107C10' : t.muted, hasNote: !!r.note }, r)) : [],
+      sumHead: sfAbl ? 'Passend zu „' + sfAbl.zweckName + '“, ' + ({ neu: 'neu in der Projektplanung', etwas: 'mit etwas Erfahrung', viel: 'mit viel Erfahrung' })[sfA.erfahrung || 'etwas'] + '.' : '',
+      rerun: !!sfAns, fresh: !sfAns,
+      apply: () => { if (sfAbl) this.setState(Object.assign(sfPatch(sfAbl, sfA), { screen: 'start', profMsg: '' })); sfFlt(sfAbl && sfAbl.ui.filter); },
+      adjust: () => { if (sfAbl) { this.setState(Object.assign(sfPatch(sfAbl, sfA), { screen: 'profil', prfCat: 'ui', navOpen: false, panel: null, profMsg: 'Das haben wir für dich eingestellt. Hier änderst du jeden Punkt einzeln.' })); sfFlt(sfAbl.ui.filter); } },
+      // Karte für Bestandsnutzer
+      karte: sfReal && !s.erst && !!s.ecLoaded && !sfProf && !sfLeer && s.screen === 'start' && !sfFragen,
+      karteGo: () => this.setState({ sf: { open: true, step: 0, a: {} } }), karteLater: () => this.setState({ ecProfil: { uebersprungen: true, datum: TODAY_ISO } }),
+      // Hinweis, wenn ein im Menü ausgeblendeter Bereich über Suche oder Befehlspalette geöffnet wurde
+      hint: (() => { const k = s.screen, L = { projekte: 'Projekte', teams: 'Teams', wissen: 'Wissen', berichte: 'Berichte', eingang: 'Posteingang' }[k], hid = !!(L && (s.navHide || {})[k]) && !(k === 'teams' && !sfFirma) && !sfPend;
+        return { show: hid, text: hid ? '„' + L + '“ ist im Menü ausgeblendet. Du hast es über die Suche oder die Befehlspalette (' + EC_KK + ') geöffnet.' : '', unhide: () => this.setState({ navHide: Object.assign({}, this.state.navHide, { [k]: false }) }), cfg: () => this.setState({ screen: 'profil', prfCat: 'ui', navOpen: false, panel: null, profMsg: '' }) }; })() };
+    // Startseite des Fragebogens statt der Kacheln
+    is.sf = sfFragen; if (sfFragen) is.start = false;
+
+    // Einstellungen › Meine Oberfläche: Antworten und jeder Schalter einzeln, Änderungen wirken sofort
+    const sfU = s.ecUi || {}, sfN = s.ecNeu || {}, sfHid = s.navHide || {};
+    const sfSetUi = patch => this.setState({ ecUi: Object.assign({}, this.state.ecUi, patch) });
+    const sfSetNeu = patch => this.setState({ ecNeu: Object.assign({}, this.state.ecNeu, patch) });
+    const sfStufeEff = sfN.stufe || 1, sfMods = sfN.mods || {};
+    const sfModOn = m => (sfMods[m[0]] !== undefined ? sfMods[m[0]] : m[2] <= sfStufeEff);
+    const sfLayouts = ['std', 'ein', 'pl'].concat(sfFirma ? ['bl'] : []);
+    const sfQShort = [['zweck', 'Wofür', EC_SF_ZWECK], ['erfahrung', 'Erfahrung', EC_SF_ERF], ['arbeitsweise', 'Arbeitsweise', EC_SF_ARB], ['zeit', 'Zeit pro Woche', EC_SF_ZEIT]];
+    const sfu = {
+      has: !!sfAns, none: !sfAns, skipped: !!(sfProf && sfProf.uebersprungen),
+      answers: sfQShort.map(([k, l, list]) => ({ label: l, value: (sfAns && sfAns[k]) ? sfTitleOf(list, sfAns[k]) : '–' })),
+      again: () => this.setState({ screen: 'start', panel: null, navOpen: false, sf: { open: true, step: 0, a: sfPick(sfAns) } }), againLabel: sfAns ? 'Fragen erneut beantworten' : 'Fragen beantworten',
+      nav: EC_SF_NAV.filter(([k]) => k !== 'teams' || sfFirma).map(([k, l]) => { const on = !sfHid[k]; return sfPill(on, (on ? '✓ ' : '+ ') + l, () => this.setState({ navHide: Object.assign({}, this.state.navHide, { [k]: on }), profMsg: l + (on ? ' ist im Menü ausgeblendet, über die Suche (' + EC_KK + ') bleibt es erreichbar.' : ' ist wieder im Menü.') })); }),
+      layouts: sfLayouts.map(k => sfPill(sfU.layout === k, EC_DLAY[k][0], () => this.setState(Object.assign({ ecUi: Object.assign({}, this.state.ecUi, { layout: k }), profMsg: 'Startseite: ' + EC_DLAY[k][0] + '. ' + EC_DLAY[k][1] + '. Auf dem Start stellst du Kacheln weiter einzeln ein.' }, sfLayoutPatch(k))))),
+      layoutNote: sfU.layout ? 'Aktuell gewählt: ' + EC_DLAY[sfU.layout][0] + '.' : 'Noch kein Layout über die Antworten gewählt. Auf dem Start stellst du Kacheln einzeln ein.',
+      methods: Object.keys(EC_SF_TPL).map(k => sfPill((sfN.tpl || 'leer') === EC_SF_TPL[k], EC_SF_ARBNAME[k], () => sfSetNeu({ tpl: EC_SF_TPL[k] }))),
+      stufen: STUFEN.map(([n, name]) => sfPill(sfStufeEff === n, 'Stufe ' + n + ' · ' + name, () => sfSetNeu({ stufe: n }))),
+      tiefen: EC_SF_TIEFE.map(([v, name]) => sfPill((sfN.tiefe || 50) === v, name, () => sfSetNeu({ tiefe: v }))),
+      mods: P_MODS.map(m => { const on = sfModOn(m); return sfPill(on, (on ? '✓ ' : '+ ') + m[1], () => { const nm = Object.assign({}, sfMods); if (!on === (m[2] <= sfStufeEff)) delete nm[m[0]]; else nm[m[0]] = !on; sfSetNeu({ mods: nm }); }); }),
+      filter: sfPill(!!sfU.filter, sfU.filter ? '✓ Filterleiste standardmäßig offen' : '+ Filterleiste standardmäßig offen', () => { const v = !sfU.filter; sfFlt(v); this.setState({ fltOpen: v, ecUi: Object.assign({}, this.state.ecUi, { filter: v }) }); }),
+      kbd: sfPill(sfU.kbd !== false, sfU.kbd !== false ? '✓ Tastenkürzel-Hinweise zeigen' : '+ Tastenkürzel-Hinweise zeigen', () => sfSetUi({ kbd: sfU.kbd === false })),
+      showAll: () => { sfFlt(true); this.setState(Object.assign({ navHide: {}, ecUi: { filter: true, kbd: true, layout: 'std' }, ecNeu: Object.assign({}, sfN, { stufe: 3, tiefe: 75, mods: {} }), fltOpen: true, profMsg: 'Profi-Ansicht: alle Bereiche im Menü, alle Kacheln, Filterleiste offen, Tastenkürzel-Hinweise an. Bestehende Projekte blieben unverändert.' }, sfLayoutPatch('std'))); },
+      reset: () => { if (!sfAns) return; const abl = ecSfAbleiten(sfAns, sfFirma); this.setState(Object.assign(sfPatch(abl, sfAns), { sf: s.sf || null, profMsg: 'Zurückgesetzt auf deine Antworten.' })); sfFlt(abl.ui.filter); }
+    };
+    const ecKbd = sfU.kbd !== false;
+
     // Akte am Objekt: Überblick, Doku, Dateien, Zeiten, Kosten
     const akKind = pan && (pan.kind === 'task' || pan.kind === 'node') ? pan.kind : (pan && pan.kind === 'story' ? 'task' : null);   // die Story der Beispieldaten hängt an ihrer Aufgabe rt<Story>
     const akId = pan ? (pan.kind === 'story' ? 'rt' + pan.id : pan.id) : '';
@@ -7150,11 +7288,11 @@ class Component extends DCLogic {
       mv, fo, dash, paletteItems, mo, dashHasMsg: !!s.dashMsg, dashMsg: s.dashMsg,
       openMobil: () => this.setState({ screen: 'mobil', panel: null, moScreen: 'list', moMsg: '' }),
       focusRows, themeBars, prioSug, applySug, aThemes, aFocusHint,
-      adViews, ad, ig, fb, wn, brief, er, isF, inv, orgTop, orgTeams, orgDetail, orgTargets, orgHist, orgPeople, rules, pfBtns, pf, groupsAd, vertrList, vtPick,
+      adViews, ad, ig, fb, wn, brief, er, sf, sfu, ecKbd, isF, inv, orgTop, orgTeams, orgDetail, orgTargets, orgHist, orgPeople, rules, pfBtns, pf, groupsAd, vertrList, vtPick,
       adHasMsg: !!s.adMsg, adMsg: s.adMsg, adRing: s.screen === 'admin' || s.screen === 'profil' ? accent : '#FFFFFF', wKiOpen: !!s.wKi, wKiOpenA: s.wKi ? 'true' : 'false', wKiBtn: s.wKi ? '🧠 KI-Vorschläge ausblenden' : '🧠 KI-Vorschläge zum Pflegen', wKiToggle: () => this.setState({ wKi: !s.wKi }),
       wSideOpen: !!s.wSide, wSideOpenA: s.wSide ? 'true' : 'false', wSideBtn: s.wSide ? 'Häufige Themen und Lessons Learned ausblenden' : 'Häufige Themen und Lessons Learned', wSideToggle: () => this.setState({ wSide: !s.wSide }),
-      navShow: s.erst ? { projekte: true, teams: false, wissen: false, berichte: false, eingang: false } : (h => ({ projekte: !h.projekte, teams: !h.teams && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), wissen: !h.wissen, berichte: !h.berichte, eingang: !h.eingang }))(s.navHide || {}), navCls: s.navOpen ? 'open' : '', navOpen: !!s.navOpen, navOpenA: s.navOpen ? 'true' : 'false',
-      burger: () => this.setState({ navOpen: !s.navOpen }), navClose: () => this.setState({ navOpen: false }), navCfg: () => this.setState({ screen: 'profil', navOpen: false, panel: null, profMsg: 'Unter „Darstellung und Sprache“ legst du fest, welche Bereiche im Menü und welche Reiter in Meine Arbeit erscheinen.' }),
+      navShow: (s.erst || sfNavLimit) ? { projekte: true, teams: false, wissen: false, berichte: false, eingang: false } : (h => ({ projekte: !h.projekte, teams: !h.teams && !((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), wissen: !h.wissen, berichte: !h.berichte, eingang: !h.eingang }))(s.navHide || {}), navCls: s.navOpen ? 'open' : '', navOpen: !!s.navOpen, navOpenA: s.navOpen ? 'true' : 'false',
+      burger: () => this.setState({ navOpen: !s.navOpen }), navClose: () => this.setState({ navOpen: false }), navCfg: () => this.setState({ screen: 'profil', prfCat: 'ui', navOpen: false, panel: null, profMsg: 'Unter „Meine Oberfläche“ legst du fest, welche Bereiche im Menü stehen. Die Reiter in Meine Arbeit stellst du unter „Darstellung und Sprache“ ein.' }),
       openProfil: () => this.setState({ screen: 'profil', panel: null, profMsg: '' }), prf,
       openAdmin: () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null }) : this.setState({ screen: 'admin', panel: null, adMsg: '' })),
       vtSave: () => this.setState({ vtSet: true, adMsg: 'Vertretung festgelegt: ' + s.vtBy + ' gibt vom 21.12.2026 bis 06.01.2027 an deiner Stelle frei. ' + s.vtBy + ' ist benachrichtigt.' }),
@@ -7165,7 +7303,7 @@ class Component extends DCLogic {
       openNew: () => this.neu(),
       rBoard: () => { this.setState({ rMsg: 'Lenkungskreis-Deck wird erzeugt …' }); this.pptBoard(t, accent).then(n0 => this.setState({ rMsg: 'Lenkungskreis-Deck mit ' + n0 + ' Folien heruntergeladen: Titel, Agenda, Portfolio, eine Folie je Projekt, Ressourcenkonflikte, Entscheidungsbedarf.' })).catch(e => this.setState({ rMsg: 'Fehler: ' + (e && e.message ? e.message : e) })); },
       tdl: this.layUI('teamsdash', ['plan', 'kap', 'eingang', 'quali', 'zert'], { plan: 'Tagesplanung', kap: 'Kapazität 6 Wochen', eingang: 'Team-Eingang', quali: 'Qualifikationsmatrix', zert: 'Zertifikate' }, [], t, accent, { kap: 'half', eingang: 'half', quali: 'half', zert: 'half' }),
-      cfmOn: !!s.cfm, cfmText: s.cfm || '', cfmOk: () => { const b = this._cfmBtn, f = this._cfmFn; this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); if (typeof f === 'function') { try { f({ target: b, currentTarget: b, preventDefault() {}, stopPropagation() {} }); } catch (er) { if (typeof console !== 'undefined') console.error(er); } } else if (b && b.isConnected) { b.__ecOk = true; b.click(); } }, cfmNo: () => { this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); },
+      cfmOn: !!s.cfm, cfmText: s.cfm || '', cfmTitle: this._cfmOkLabel ? 'Bitte bestätigen' : 'Wirklich löschen?', cfmIcon: this._cfmOkLabel ? '❓' : '🗑', cfmOkLabel: this._cfmOkLabel || 'Ja, löschen', cfmOkBg: this._cfmOkLabel ? '#0F6CBD' : '#C50F1F', cfmOk: () => { const b = this._cfmBtn, f = this._cfmFn; this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); if (typeof f === 'function') { try { f({ target: b, currentTarget: b, preventDefault() {}, stopPropagation() {} }); } catch (er) { if (typeof console !== 'undefined') console.error(er); } } else if (b && b.isConnected) { b.__ecOk = true; b.click(); } }, cfmNo: () => { this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); },
       rViews, rv1, rConf, rKpis, rHasMsg: !!s.rMsg, rMsg: s.rMsg, rFilterOn: s.rFilter !== 'alle', rFilterLabel: RF[s.rFilter] || '',
       rClearFilter: () => this.setState({ rFilter: 'alle' }), portRows, portEmpty: portRows.length === 0, portAll,
       rMonths, rToday: rp(TODAY_ISO), roadRows, capRows, reportRows, rAutoBtn, rAutoPressed: s.rAuto ? 'true' : 'false',

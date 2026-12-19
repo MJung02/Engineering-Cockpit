@@ -60,6 +60,12 @@
           else if (ZM === 'woche') { G0 = addD(monOf(anc), -14 - gw[0] * 28); const wE = Math.min(26, Math.max(10, Math.ceil(dd(monOf(anc), D(p1)) / 7) + 1)); G1 = addD(monOf(anc), 7 * wE - 1 + gw[1] * 28); }
           else if (ZM === 'quartal') { G0 = new Date(f0.getFullYear(), Math.floor(f0.getMonth() / 3) * 3 - gw[0] * 3, 1); G1 = new Date(D(p1).getFullYear(), Math.floor(D(p1).getMonth() / 3) * 3 + 3 + gw[1] * 3, 0); if (dd(G0, G1) < 360) G1 = new Date(G0.getFullYear(), G0.getMonth() + 12, 0); }
           else if (ZM === 'jahr') { G0 = new Date(f0.getFullYear() - gw[0], 0, 1); G1 = new Date(D(p1).getFullYear() + gw[1], 11, 31); if (dd(G0, G1) < 700) G1 = new Date(G0.getFullYear() + 1, 11, 31); }
+          else if (typeof EC_REAL !== 'undefined' && EC_REAL) {
+            // Echtbetrieb: Achse aus den echten Terminen: früheste Phase/Heute minus 1 Woche bis späteste Phase plus 2 Wochen, mindestens 2 volle Monate (>= 8 Wochen); heute immer sichtbar
+            const a0 = addD(f0, -7), b0 = addD(D(p1) > TODAY ? D(p1) : TODAY, 14);
+            G0 = new Date(a0.getFullYear(), a0.getMonth() - gw[0], 1); G1 = new Date(b0.getFullYear(), b0.getMonth() + 1 + gw[1], 0);
+            if (dd(G0, G1) < 59) G1 = new Date(G0.getFullYear(), G0.getMonth() + 2, 0);
+          }
           else { G0 = new Date(f0.getFullYear(), f0.getMonth() - 1 - gw[0], 1); G1 = new Date(D(p1).getFullYear(), D(p1).getMonth() + 2 + gw[1], 0); if (dd(G0, G1) < 120) G1 = new Date(G0.getFullYear(), G0.getMonth() + 4, 0); }
           const canP = this.canPlan(u.key), setW = w => this.setState({ pnGWin: Object.assign({}, s.pnGWin, { [u.key]: w }) });
           const GS = dd(G0, G1) + 1, MNL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'], gMonths = [], gLines = [];

@@ -33,6 +33,7 @@ skript/01_befehlspalette.js
 skript/01b_tastatur-esc-zurueck.js
 skript/02_kontextmenue.js
 skript/03_panel-reiter.js
+skript/04_startfragen.js
 skript/10_klasse-und-methoden.js
 skript/200_rendervals-anfang.js
 skript/201_texteingabe-mit-vorschlaegen-einwand-rue.js
@@ -104,5 +105,6 @@ skript/263_ki-assistent-to-dos-aus-saetzen-mails-au.js
 skript/264_change-requests-sm42.js
 skript/265_import-aus-excel-csv-einfuegen-aus-der-z.js
 skript/266_panel.js
+skript/266b_startfragen-oberflaeche.js
 skript/267_akte-am-objekt-ueberblick-doku-dateien-z.js
 99_ende.html

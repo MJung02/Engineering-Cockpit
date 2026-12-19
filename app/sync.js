@@ -14,7 +14,7 @@
   var ITEM_LISTS = ['sent', 'trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd'];
   // persönliche Einstellungen (nur für mich)
   var PREFS = ['result', 'porder', 'arbMore', 'absOff', 'thOrder', 'prfCat', 'upPlanV', 'pTabPin', 'pTabMe', 'wnHide', 'kiUse', 'kiSkip', 'planOv', 'wHelp', 'prioC', 'lay', 'dH', 'dHidden', 'dOpt', 'dSize', 'dOrder', 'dExtra', 'dPortSeen', 'dNote', 'mview', 'ovBy', 'svBy', 'mvf', 'mvg', 'navHide', 'kiPref', 'notif', 'kiToneBy', 'kiNoteBy', 'tplHide', 'arbHide',
-    'calP', 'showArch', 'projF', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'pTabBy', 'focus', 'kiSum'];
+    'calP', 'showArch', 'projF', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'pTabBy', 'focus', 'kiSum', 'ecProfil', 'ecNeu', 'ecUi'];
 
   var me = null, app = null, ec = null, sent = {}, version = 0, busy = false, lastErr = '', online = true, statusEl = null, loaded = false;
 
@@ -280,6 +280,7 @@
       hookFiles();
       return pull(true).then(function () {
         loaded = true;
+        app.setState({ ecLoaded: true });  // erst jetzt weiß die App, ob das Konto neu ist (Startfragen)
         setInterval(push, 1200);
         setInterval(function () { push().then(function () { return pull(false); }); }, 4000);
         window.addEventListener('beforeunload', function () { var snap2 = snapshot(), ch = []; Object.keys(snap2).forEach(function (k) { if (sent[k] !== ser(snap2[k])) ch.push(snap2[k]); }); if (ch.length && navigator.sendBeacon) navigator.sendBeacon(API + 'sync-beacon', new Blob([JSON.stringify({ aenderungen: ch })], { type: 'application/json' })); });

@@ -1846,6 +1846,36 @@ Als **Projektleiter eines regulierten Projekts** möchte ich je Anforderung Test
 Als **Teamleiter** möchte ich beim Einladen sehen, wie viel Prozent eine Person danach insgesamt verplant ist.
 **Prio** M · **Phase** 2 · **Anforderungen** REQ-KAP-017
 
+### US-359 Cockpit an mich anpassen
+Als **neuer Nutzer** möchte ich vier kurze Fragen beantworten und danach ein Cockpit sehen, das zu meinem Zweck, meiner Erfahrung und meiner Zeit passt, damit ich nicht von vielen Bereichen erschlagen werde.
+**Prio** M · **Phase** 1 · **Anforderungen** REQ-ONB-016, REQ-ONB-017
+
+- [ ] Jede Frage zeigt „n von 4“, große Karten, Zurück und Überspringen.
+- [ ] Die Zusammenfassung nennt, was eingestellt wurde (✓) und was nicht (–); „Passt, los geht’s“ übernimmt, „Anpassen“ öffnet die Einstellungen.
+- [ ] Überspringen lässt Menü und Startseite wie bisher.
+- [ ] Bestehende Projekte bleiben unverändert; ausgeblendete Bereiche bleiben über die Suche erreichbar.
+
+### US-360 Meine Oberfläche ändern
+Als **Nutzer** möchte ich in den Einstellungen meine Antworten sehen und jeden Schalter einzeln ändern, damit ich die Oberfläche später anders einstellen kann.
+**Prio** M · **Phase** 1 · **Anforderungen** REQ-ONB-018
+
+- [ ] „Alles zeigen (Profi-Ansicht)“ blendet alles ein, „Auf meine Antworten zurücksetzen“ stellt den Stand der Fragen wieder her.
+- [ ] „Fragen erneut beantworten“ überschreibt erst nach Bestätigung.
+- [ ] Bestandsnutzer sehen nur eine schließbare Karte, keinen Zwang.
+
+### US-361 Projekt mit Vorlage starten
+Als **Privatperson** möchte ich beim neuen Projekt direkt unter dem Namen eine Vorlage wie Umzug oder Abschlussarbeit wählen, damit ich nicht bei null anfange.
+**Prio** S · **Phase** 1 · **Anforderungen** REQ-ONB-019
+
+- [ ] Die Kacheln stehen direkt unter dem Namensfeld; „Leer“ startet ohne Vorlage.
+- [ ] Firmenkonten sehen ihre bisherigen Vorlagen zuerst.
+
+### US-362 Zukünftige Projekte im Gantt sehen
+Als **Projektleiter** möchte ich, dass die Zeitachse zu meinen echten Terminen passt, damit ein Projekt in 2027 ohne Blättern sichtbar ist.
+**Prio** M · **Phase** 1 · **Anforderungen** REQ-GANTT-021
+
+- [ ] Die Achse umfasst Plan und heute, mindestens acht Wochen, ohne einen Monat Leerlauf davor.
+
 ---
 
 ## Verfolgbarkeit Anforderung → Story (Auszug)
@@ -1891,6 +1921,7 @@ Als **Teamleiter** möchte ich beim Einladen sehen, wie viel Prozent eine Person
 | REQ-GANTT-016 | US-356 |
 | REQ-ANF-002, REQ-ANF-005 | US-357 |
 | REQ-KAP-017 | US-358 |
+| REQ-ONB-016 bis -019, REQ-GANTT-021 | US-359 bis US-362 |
 | REQ-PSP | US-150 bis US-153 |
 | REQ-LL | US-170 bis US-175 |
 | REQ-ZEIT, REQ-RES-009 bis -011 | US-180 bis US-182 |
