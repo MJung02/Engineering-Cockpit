@@ -101,7 +101,7 @@
           const parents = flat.map(f => f.n).filter(n => n.children && n.children.length), allOpen = parents.every(isOpen);
           const L = [['alle', 'Alle', t.track, t.strong], ['erledigt', 'Erledigt', GREEN, GREEN], ['plan', 'Im Plan', t.surface, t.strong], ['ueberfaellig', 'Überfällig', RED, RED]];
           const moved = flat.map(f => f.n).filter(n => blM[n.id] && dd(D(blM[n.id][1]), D(n.end)) !== 0), mx = moved.reduce((m0, n) => Math.max(m0, dd(D(blM[n.id][1]), D(n.end))), 0);
-          return { gMonths, gLines, gToday: pct(dd(G0, TODAY) / GS * 100), gTodayOn: TODAY >= G0 && TODAY <= G1, gEmpty: !!flat.length && !raw.length,
+          return { critC: this.theme().critC, gMonths, gLines, gToday: pct(dd(G0, TODAY) / GS * 100), gTodayOn: TODAY >= G0 && TODAY <= G1, gEmpty: !!flat.length && !raw.length,
             gEarlier: () => setW([gw[0] + 1, gw[1]]), gLater: () => setW([gw[0], gw[1] + 1]), gShifted: !!(gw[0] || gw[1]), gReset: () => setW([0, 0]),
             gLegend: L.map(([k, l, bg, bd]) => ({ label: l, bg, bd, pressed: amp === k ? 'true' : 'false', ring: amp === k ? accent : t.border, pick: () => this.setState({ pnAmpel: k }) })),
             gToggleLabel: allOpen ? 'Alle zuklappen' : 'Alle aufklappen', gToggleAll: () => { const e = Object.assign({}, ex); parents.forEach(n => { e[n.id] = !allOpen; }); this.setState({ pnExp: e }); },
@@ -126,7 +126,7 @@
                 left: pct(dd(G0, a1) / GS * 100), width: point ? '16px' : pct(Math.max((dd(a1, b1) + 1) / GS * 100, 0.8)),
                 barH: point ? '16px' : (n.type === 'phase' ? '22px' : '16px'), barMt: point ? '-8px' : (n.type === 'phase' ? '-11px' : '-8px'),
                 transform: point ? (n.msPoint ? 'translateX(-50%) rotate(45deg)' : 'translateX(-50%)') : 'none', radius: point ? (n.msPoint ? '3px' : '4px') : '6px',
-                shadow: critU.has(n.id) ? '0 0 0 3px rgba(197,15,31,0.55)' : '0 1px 2px rgba(0,0,0,0.12)', ...depLbl(n),
+                shadow: '0 1px 2px rgba(0,0,0,0.12)', isCrit: critU.has(n.id), critLine: critU.has(n.id) ? '3px dashed ' + this.theme().critC : 'none', ...depLbl(n),
                 barText: point ? (n.msPoint ? '' : 'G') : (st === 'erledigt' ? ' ✓' : (st === 'ueberfaellig' ? ' !' : '')), aria: (n.kindLabel || KIND[n.type] || '') + ' ' + n.name + ', ' + ch.label,
                 rowBg: lkFrom && lkFrom.id === n.id ? t.soft : (s.panel && s.panel.id === n.id ? t.hl : 'transparent') }, bl); }); })(), gWeekends, gTools }; })(),
         trows: flat.map(({ n, d }) => { const st = this.nodeStatus(n), ch = this.chip(st, t, accent), gr = gres[n.id], isPt = n.type === 'gate', isG = isPt && !n.msPoint, a0 = D(n.start), b0 = D(n.end);

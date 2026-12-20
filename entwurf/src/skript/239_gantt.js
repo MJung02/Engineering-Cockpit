@@ -11,7 +11,7 @@
       PTREE.forEach(ph => { pushNode(ph, '8px', 700, ph.type === 'phase' ? t.surface2 : 'transparent'); (ph.children || []).forEach(c => pushNode(c, '24px', 500, 'transparent')); });
       const ticks = []; for (let d = new Date(PR0.getFullYear(), PR0.getMonth(), 1); d < PR1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) if (d >= PR0) ticks.push({ label: MON[d.getMonth()] + (d.getMonth() === 0 || ticks.length === 0 ? ' ' + d.getFullYear() : ''), left: gp(isoD(d)) });
       const GH = { pd: 'Ebenen des V-Modells als Zeitplan. Das V zeigt, was zusammengehört, der Gantt zeigt, wann es passiert und wo sich Ebenen überlappen.', rl2: 'Sprints und Release als Zeitplan. Der Sprint-Inhalt wird im Scrum-Zyklus geplant, nicht hier.', ih: 'Wartungsfenster und Prüftermine als Zeitplan. Störungen kommen ungeplant und laufen über das Kanban.' };
-      gantt = { rows, ticks, today: gp(TODAY_ISO), hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
+      gantt = { rows, ticks, today: gp(TODAY_ISO), todayOn: parseFloat(gp(TODAY_ISO)) >= 0 && parseFloat(gp(TODAY_ISO)) <= 100, hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
     } else {
       // Fenster ab dem Montag der Vorwoche, so lang wie die späteste Fälligkeit (mind. 6, höchstens 26 Wochen)
       const G0 = (() => { const d = new Date(TODAY); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return d; })();
@@ -30,7 +30,7 @@
           rows.push({ label: (n.msPoint ? '◆ ' : '▣ ') + n.name, rot: n.msPoint ? 'rotate(45deg)' : 'none', rad: n.msPoint ? '2px' : '4px', indent: '24px', fw: 500, isBar: false, isMs: true, left: gq(D(n.end)), width: '0', top: '0', h: '0', bg: stBg(ns), bd: stc(ns) === t.strong ? t.text : stc(ns), title: n.name + ' · ' + fmt(D(n.end)), rowBg: 'transparent', open: () => this.openNode(n.id, mvFrom), nid: n.id, ctx: 'n:' + n.id }); });
       });
       const ticks = Array.from({ length: GW }, (_, i) => ({ label: 'KW ' + kwN(new Date(G0.getTime() + i * 7 * 864e5)), left: pct(i * 7 / GSPAN * 100) })).filter((k, i) => GW <= 8 || i % Math.ceil(GW / 8) === 0);
-      gantt = { rows, ticks, today: gq(TODAY), hasFull: false, full: () => {}, hint: 'Deine Aufgaben als Balken: Dauer aus dem Aufwand und 5,6 h planbarer Zeit pro Tag, Ende am Fälligkeitstag. ★ = im Fokus.' };
+      gantt = { rows, ticks, today: gq(TODAY), todayOn: parseFloat(gq(TODAY)) >= 0 && parseFloat(gq(TODAY)) <= 100, hasFull: false, full: () => {}, hint: 'Deine Aufgaben als Balken: Dauer aus dem Aufwand und 5,6 h planbarer Zeit pro Tag, Ende am Fälligkeitstag. ★ = im Fokus.' };
     }
 
     gantt.rows.forEach(r => { if (r.nid === undefined) r.nid = ''; if (r.ctx === undefined) r.ctx = ''; if (r.canResize === undefined) { r.canResize = false; r.dragS = () => {}; r.dragE = () => {}; } if (!r.drag) { r.drag = () => {}; r.over = () => {}; r.drop = () => {}; r.draggable = 'false'; } });

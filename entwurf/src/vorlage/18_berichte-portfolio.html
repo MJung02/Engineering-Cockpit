@@ -39,24 +39,46 @@
                     <button onClick="{{rClearFilter}}" style="height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">Filter: {{rFilterLabel}} ×</button>
                   </sc-if>
                 </div>
-                <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 12px">Die Reihenfolge legt die Bereichsleitung mit ↑ ↓ fest. Bei Engpässen bekommt das höher priorisierte Projekt die Kapazität zuerst.</div>
+                <div style="font-size: 13px; color: {{t.muted}}; margin-bottom: 12px">Bei „Priorität“ legt die Bereichsleitung die Reihenfolge mit ↑ ↓ fest. Bei Engpässen bekommt das höher priorisierte Projekt die Kapazität zuerst.</div>
+                <sc-if value="{{pf.show}}" hint-placeholder-val="{{true}}">
+                  <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px">
+                    <div role="status" aria-label="{{pf.aria}}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 700">
+                      <sc-for list="{{pf.parts}}" as="pp" hint-placeholder-count="4"><span style="padding: 4px 10px; border-radius: 999px; border: 1.5px solid {{pp.bd}}; background: {{pp.bg}}; color: {{pp.fg}}; font-size: 13px; font-weight: 700; white-space: nowrap">{{pp.label}}</span></sc-for>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px">
+                      <div role="group" aria-label="Nach Ampel filtern" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}">Zeigen</span>
+                        <sc-for list="{{pf.amp}}" as="pc" hint-placeholder-count="3"><button onClick="{{pc.go}}" aria-pressed="{{pc.pressed}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid {{pc.ring}}; background: {{pc.bg}}; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: {{pc.fw}}; cursor: pointer">{{pc.label}}</button></sc-for>
+                      </div>
+                      <div role="group" aria-label="Sortierung" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}">Sortieren</span>
+                        <sc-for list="{{pf.sort}}" as="pc" hint-placeholder-count="2"><button onClick="{{pc.go}}" aria-pressed="{{pc.pressed}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid {{pc.ring}}; background: {{pc.bg}}; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: {{pc.fw}}; cursor: pointer">{{pc.label}}</button></sc-for>
+                      </div>
+                      <div role="group" aria-label="Gruppierung" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 12px; font-weight: 600; color: {{t.muted}}">Gruppieren</span>
+                        <sc-for list="{{pf.grp}}" as="pc" hint-placeholder-count="2"><button onClick="{{pc.go}}" aria-pressed="{{pc.pressed}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 2px solid {{pc.ring}}; background: {{pc.bg}}; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: {{pc.fw}}; cursor: pointer">{{pc.label}}</button></sc-for>
+                      </div>
+                    </div>
+                    <sc-if value="{{pf.hasHint}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: {{t.muted}}">{{pf.hint}}</div></sc-if>
+                    <sc-if value="{{pf.hasHidden}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: {{t.muted}}">{{pf.shown}} von {{pf.n}} Projekten sichtbar.<button onClick="{{pf.showAll}}" style="min-height: 44px; padding: 0 14px; border-radius: 8px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Alle anzeigen</button></div></sc-if>
+                  </div>
+                </sc-if>
                 <div style="overflow-x: auto">
                   <div style="min-width: 1080px">
                     <div style="display: grid; grid-template-columns: 96px minmax(230px, 2fr) 104px 64px 64px 64px 140px 120px minmax(170px, 1.2fr) 150px; gap: 8px; padding: 0 0 8px; border-bottom: 1px solid {{t.strong}}; font-size: 12px; font-weight: 600; color: {{t.muted}}">
                       <span>Priorität</span><span>Projekt</span><span>Modell</span><span style="text-align: center">Termin</span><span style="text-align: center">Kosten</span><span style="text-align: center">Qualität</span><span>Fortschritt</span><span>Budget</span><span>Nächster Meilenstein</span><span>Ressourcen</span>
                     </div>
                     <sc-for list="{{portRows}}" as="r" hint-placeholder-count="6">
+                      <div>
+                      <sc-if value="{{r.grpHead}}" hint-placeholder-val="{{false}}"><div style="padding: 12px 0 6px; font-size: 13px; font-weight: 700; color: {{t.text}}; border-bottom: 2px solid {{t.strong}}">{{r.grpLabel}}</div></sc-if>
                       <div style="display: grid; grid-template-columns: 96px minmax(230px, 2fr) 104px 64px 64px 64px 140px 120px minmax(170px, 1.2fr) 150px; gap: 8px; align-items: center; min-height: 60px; border-bottom: 1px solid {{t.border}}; font-size: 13px">
                         <span style="display: flex; align-items: center; gap: 4px">
                           <span style="width: 24px; font-size: 18px; font-weight: 700">{{r.rank}}</span>
-                          <button onClick="{{r.up}}" aria-label="{{r.upLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.upOp}}">↑</button>
-                          <button onClick="{{r.down}}" aria-label="{{r.downLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.downOp}}">↓</button>
+<sc-if value="{{r.canMove}}" hint-placeholder-val="{{true}}"><span style="display: flex; gap: 4px">                          <button onClick="{{r.up}}" aria-label="{{r.upLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.upOp}}">↑</button>
+                          <button onClick="{{r.down}}" aria-label="{{r.downLabel}}" style="width: 30px; height: 30px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; cursor: pointer; opacity: {{r.downOp}}">↓</button></span></sc-if>
                         </span>
                         <span style="display: flex; align-items: center; gap: 10px; min-width: 0">
                           <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: {{r.color}}; color: #FFFFFF; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{r.code}}</span>
                           <span style="min-width: 0">
                             <sc-if value="{{r.clickable}}" hint-placeholder-val="{{true}}"><button onClick="{{r.open}}" style="border: 0; background: transparent; padding: 0; color: {{accentText}}; font: inherit; font-weight: 700; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px">{{r.name}}</button></sc-if>
-                            <sc-if value="{{r.static}}" hint-placeholder-val="{{false}}"><span style="font-weight: 700">{{r.name}}</span></sc-if>
+                            <sc-if value="{{r.static}}" hint-placeholder-val="{{false}}"><span style="font-weight: 700">{{r.name}}</span></sc-if><span title="{{r.stufeTitle}}" style="display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; border: 1.5px solid {{r.stufeBg}}; background: {{r.stufeBg}}; color: {{r.stufeFg}}; font-size: 11px; font-weight: 700; white-space: nowrap">{{r.stufeMark}} {{r.stufeLabel}}</span>
                             <span style="display: block; font-size: 12px; color: {{t.muted}}">{{r.sub}}</span><sc-if value="{{r.hasZiel}}" hint-placeholder-val="{{false}}"><span title="Ziel aus dem Projektsteckbrief" style="display: block; font-size: 12px; color: {{t.text}}; margin-top: 2px">🎯 {{r.ziel}}</span></sc-if>
                             <span style="display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px"><sc-for list="{{r.themes}}" as="th" hint-placeholder-count="2"><span style="padding: 3px 8px; border-radius: 999px; border: 1.5px solid {{th.color}}; color: {{t.text}}; font-size: 11px; font-weight: {{th.fw}}">{{th.label}}</span></sc-for></span>
                           </span>
@@ -72,6 +94,7 @@
                         <span><span style="display: block; font-weight: 600; color: {{r.budgetColor}}">{{r.budget}}</span><span style="font-size: 11px; color: {{t.muted}}">{{r.budgetSub}}</span></span>
                         <span>{{r.next}}</span>
                         <span><span title="{{r.res.title}}" style="padding: 3px 10px; border-radius: 999px; background: {{r.res.bg}}; color: {{r.res.fg}}; border: 1px solid {{r.res.bd}}; font-size: 12px; font-weight: 600; white-space: nowrap">{{r.res.label}}</span></span>
+                      </div>
                       </div>
                     </sc-for>
                     <sc-if value="{{portEmpty}}" hint-placeholder-val="{{false}}"><div style="padding: 20px; text-align: center; color: {{t.muted}}">Kein Projekt passt zum Filter.</div></sc-if>

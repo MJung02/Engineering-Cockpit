@@ -26,7 +26,7 @@ section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[d
 @container rt (max-width: 600px){.ec-rt-tab{display:none!important}.ec-rt-karten{display:flex!important}}
 /* Einstellungen: Rubriken-Menü klebt nur, solange es neben dem Inhalt steht; wird es zu eng, wird es eine Leiste oben (nie über dem Inhalt) */
 .ec-prf{container-type:inline-size;container-name:prf}
-@container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;flex-direction:row!important;overflow-x:auto;padding-bottom:4px}.ec-prf-nav button{white-space:nowrap;flex:0 0 auto}}
+@container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;overflow:visible}.ec-prf-nav button{height:auto!important;min-height:44px;padding:6px 8px!important;gap:6px!important;min-width:0;font-size:13px!important;white-space:normal;overflow-wrap:anywhere;line-height:1.25}.ec-prf-nav button>span{width:18px!important;flex:none}}
 @media print{nav,.ec-head,.ec-fab,.ec-burger,.ec-aside,[role=menu],[aria-label="Hinweise aus früheren Projekten"]{display:none!important}.ec-scroll{overflow:visible!important;height:auto!important;padding:0!important}body{background:#FFFFFF!important}}
 [aria-label="Projektbereiche"]{overflow:visible}
 .ec-mclose{display:none!important}.ec-monly{display:none!important}.ec-fab-t{display:none}

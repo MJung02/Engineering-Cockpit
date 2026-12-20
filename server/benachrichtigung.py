@@ -147,3 +147,131 @@ def tagesuebersicht(erzwingen=False):
             mail.senden(u['email'], 'Dein Tag: ' + inhalt[0] + ' – Engineering Cockpit', inhalt[1])
             n += 1
     return n
+
+
+# ---------- Wochenüberblick (Profil › Benachrichtigungen › „Wochenüberblick per E-Mail (montags)“, Standard AUS) ----------
+
+def _pref_notif(uid):
+    with db.tx() as cur:
+        r = cur.execute("SELECT daten FROM objekte WHERE typ = 'pref' AND id = ? AND privat = 1 AND geloescht = 0", uid + ':notif').fetchone()
+    try:
+        d = json.loads(r[0]) if r and r[0] else {}
+    except ValueError:
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def _knoten(liste):
+    for n in liste if isinstance(liste, list) else []:
+        if isinstance(n, dict):
+            yield n
+            yield from _knoten(n.get('children'))
+
+
+def _knoten_erledigt(n, tasks_erledigt):
+    if n.get('done'):
+        return True
+    kids = [k for k in (n.get('children') or []) if isinstance(k, dict)]
+    ts = [t for t in (n.get('tasks') or []) if isinstance(t, str)]
+    return bool(kids or ts) and all(_knoten_erledigt(k, tasks_erledigt) for k in kids) and all(t in tasks_erledigt for t in ts)
+
+
+def _projekt_ampel(d, offene_spaet, heute):
+    """(stufe, Grund): 2 rot = überfällige Punkte oder Budget überschritten, 1 gelb = Budget zu mindestens 90 % verbraucht, sonst 0 grün.
+    Wie die Portfolio-Ampel der Oberfläche, nur ohne die Ressourcenlücke (die braucht die Teamplanung im Browser)."""
+    kosten = 0.0
+    for c in d.get('costs') or []:
+        try:
+            kosten += float(c[1])
+        except (TypeError, ValueError, IndexError, KeyError):
+            pass
+    try:
+        budget = float(d.get('budget') or 0)
+    except (TypeError, ValueError):
+        budget = 0.0
+    if offene_spaet:
+        return 2, '%d überfällig' % offene_spaet
+    if budget > 0 and kosten > budget:
+        return 2, 'Budget überschritten'
+    if budget > 0 and kosten / budget >= 0.9:
+        return 1, 'Budget zu %d %% verbraucht' % round(kosten / budget * 100)
+    return 0, 'im Plan'
+
+
+def wochenueberblick_fuer(u, heute=None):
+    """Text des Wochenüberblicks für eine Person oder None, wenn nichts anliegt. Inhalt nur aus dem, was die Person in der App sehen darf
+    (gleiche Sichtbarkeit wie der Abgleich): ihre Projekte mit Ampel, ihre eigenen überfälligen Aufgaben, Meilensteine der Woche in diesen Projekten.
+    Namen anderer Personen kommen nicht vor."""
+    import schnittstelle
+    heute = heute or _jetzt().date()
+    h = heute.isoformat()
+    mo = heute - dt.timedelta(days=heute.weekday())
+    von, bis = mo.isoformat(), (mo + dt.timedelta(days=6)).isoformat()
+    P = [r for r in schnittstelle._sichtbare(u, ['proj']) if isinstance(r['d'], dict)]
+    erledigt = schnittstelle._erledigt_menge(u)
+    T = schnittstelle._sichtbare(u, ['task'])
+    PS = {r['id']: r['d'] for r in schnittstelle._sichtbare(u, ['st_psetBy']) if isinstance(r['d'], dict)}
+    projekte, meilensteine = [], []
+    for r in P:
+        d, ps = r['d'], PS.get(r['id']) or {}
+        if d.get('archived') or ps.get('archived'):
+            continue
+        spaet = sum(1 for t in T if t['projekt'] == r['id'] and t['id'] not in erledigt and (t['d'].get('due') or '9999') < h and not schnittstelle._zurueck(t['d']))
+        nodes = [n for n in _knoten(d.get('tree')) if n.get('type') != 'phase']
+        spaet += sum(1 for n in nodes if (n.get('end') or '9999') < h and not _knoten_erledigt(n, erledigt))
+        stufe, grund = _projekt_ampel(d, spaet, heute)
+        pst = ps.get('pstatus') if isinstance(ps.get('pstatus'), dict) else None
+        name = (d.get('name') or '(ohne Namen)').strip()
+        projekte.append((-stufe, name.lower(), stufe, name + (' (pausiert)' if pst and pst.get('s') == 'pausiert' else ''), grund))
+        for n in nodes:
+            if n.get('type') in ('gate', 'ms') or n.get('msPoint'):
+                if von <= (n.get('end') or '') <= bis and not _knoten_erledigt(n, erledigt):
+                    meilensteine.append((n['end'], name, (n.get('name') or '').strip() or 'Meilenstein'))
+    projekte.sort()
+    meilensteine.sort()
+    eigene = [a for a in schnittstelle.aufgaben(u, nur_offen=True, nur_meine=True, limit=1000, mit_zurueckgestellt=False) if a['faellig'] and a['faellig'] < h]
+    if not (projekte or eigene or meilensteine):
+        return None
+    marke = {2: '! ROT ', 1: '▲ GELB', 0: '✓ GRÜN'}
+    teile = []
+    if projekte:
+        zeilen = ['- %s  %s (%s)' % (marke[p[2]], p[3], p[4]) for p in projekte[:20]]
+        teile.append('Deine Projekte (%d)\n%s' % (len(projekte), '\n'.join(zeilen) + ('\n- … und %d weitere' % (len(projekte) - 20) if len(projekte) > 20 else '')))
+    if eigene:
+        zeile = lambda a: '- ' + (a['titel'] or '(ohne Titel)') + (' · ' + a['projekt'] if a['projekt'] else '') + ' (fällig ' + _tag(a['faellig']) + ')'
+        teile.append('Deine überfälligen Aufgaben (%d)\n%s' % (len(eigene), '\n'.join(zeile(a) for a in eigene[:15]) + ('\n- … und %d weitere' % (len(eigene) - 15) if len(eigene) > 15 else '')))
+    if meilensteine:
+        teile.append('Meilensteine in dieser Woche (%d)\n%s' % (len(meilensteine), '\n'.join('- %s · %s (%s)' % (m[1], m[2], _tag(m[0])) for m in meilensteine[:15])))
+    rot = sum(1 for p in projekte if p[2] == 2)
+    kw = heute.isocalendar()[1]
+    betreff = 'Wochenüberblick KW %d: %d %s rot, %d überfällig' % (kw, rot, 'Projekt' if rot == 1 else 'Projekte', len(eigene))
+    return (betreff, 'Hallo ' + u['name'] + ',\n\ndein Wochenüberblick im Engineering Cockpit (KW %d, %s–%s):\n\n' % (kw, _tag(von), _tag(bis))
+            + '\n\n'.join(teile) + '\n\nIm Cockpit öffnen: ' + mail.basis_url() + '/\n\nAbschalten: Einstellungen › Benachrichtigungen › „Wochenüberblick per E-Mail (montags)“.')
+
+
+def wochenueberblick(erzwingen=False):
+    """Montags ab 7:00, einmal pro Woche, nur an Personen, die „Wochenüberblick“ ausdrücklich eingeschaltet haben (Standard: aus; Gäste nie)."""
+    if not mail.aktiv():
+        return 0
+    t = _jetzt()
+    woche = (t.date() - dt.timedelta(days=t.weekday())).isoformat()
+    if not erzwingen and (t.weekday() != 0 or t.hour < 7 or db.get_setting('wochenueberblick_am', '') == woche):
+        return 0
+    db.set_setting('wochenueberblick_am', woche)
+    import auth
+    n = 0
+    for u in auth.all_users():
+        if not u.get('aktiv') or u.get('rolle') == 'gast' or not u.get('email') or u['email'].endswith('@invalid'):
+            continue
+        pref = _pref_notif(u['id'])
+        if pref.get('wochen') is not True or pref.get('mail') is False:
+            continue
+        try:
+            inhalt = wochenueberblick_fuer(auth.find_user(uid=u['id']), t.date())
+        except Exception as ex:
+            print('Wochenüberblick für', u['id'], 'fehlgeschlagen:', str(ex)[:160], file=sys.stderr)
+            continue
+        if inhalt:
+            mail.senden(u['email'], inhalt[0] + ' – Engineering Cockpit', inhalt[1])
+            n += 1
+    return n

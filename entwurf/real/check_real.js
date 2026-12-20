@@ -184,6 +184,26 @@ try {
   c.setState({ mvMsg: 'Alt', ptab: 'uebersicht', screen: 'projekt', proj: tg.key }); { const vt = R('rundgang/tabs'); const t2 = vt.ptabs.find(z => z.k !== 'uebersicht'); t2.go(); chk('Reiterwechsel leert alte Meldungen', !c.state.mvMsg); }
   // Portfolio: Projekt ohne Budget zeigt kein „NaN %“
   const pf = go({ screen: 'berichte', rview: 'portfolio', rFilter: 'alle' }, 'rundgang/portfolio'); chk('Portfolio: ohne Budget kein NaN', !!pf && !/NaN|undefined/.test(JSON.stringify(pf.portRows.map(r => [r.budget, r.budgetSub]))) && pf.portRows.some(r => /kein Budget/.test(r.budgetSub)));
+  // Portfolio für viele Projekte (Michael, 5 Minuten pro Woche): 24 künstliche Projekte – Zähler, Ampel-Filter, Sortierung, Gruppierung, Start-Kachel
+  try {
+    const keepU = c.state.uprojs, keepD = { dExtra: c.state.dExtra, dOrder: c.state.dOrder, dOpt: c.state.dOpt }, N = 24;
+    const mkP = i => Object.assign({}, U, { key: 'pfx' + i, code: 'P' + (i % 100), name: 'Portfolio ' + i, model: i % 3 ? 'Wasserfall' : 'Scrum', budget: 20000, costs: [['M', i % 4 === 0 ? 25000 : (i % 4 === 1 ? 19000 : 1000)]], tree: [] });
+    const many = [U].concat(Array.from({ length: N }, (_, i) => mkP(i)));
+    let pv = go({ screen: 'berichte', rview: 'portfolio', rFilter: 'alle', pfAmp: 'alle', pfSort: '', pfGrp: 'keine', porder: [], uprojs: many }, 'pf/viele');
+    const st = r => r.stufe, rot = pv.portAll.filter(r => st(r) === 2).length, gelb = pv.portAll.filter(r => st(r) === 1).length, tot = pv.portAll.length;
+    chk('Portfolio viele: Zähler "n Projekte · rot · gelb · grün" stimmt', tot === N + 1 && rot >= 6 && gelb >= 6 && pv.pf.parts[0].label === tot + ' Projekte' && pv.pf.parts[1].label === '! ' + rot + ' rot' && pv.pf.parts[2].label === '▲ ' + gelb + ' gelb' && pv.pf.parts[3].label === '✓ ' + (tot - rot - gelb) + ' grün' && /rot/.test(pv.pf.aria));
+    chk('Portfolio viele: ab 8 Projekten Ampel zuerst, Rot vor Gelb vor Grün, darin nach Meilenstein', pv.portRows.every((r, i, a) => !i || st(a[i - 1]) >= st(r)) && pv.pf.sort[1].pressed === 'true' && pv.portRows.every(r => !r.canMove));
+    pv = go({ pfAmp: 'rot' }, 'pf/rot'); chk('Portfolio viele: Nur Rot', pv.portRows.length === rot && pv.portRows.every(r => st(r) === 2) && pv.pf.hasHidden && pv.pf.amp[1].pressed === 'true');
+    pv = go({ pfAmp: 'rotgelb' }, 'pf/rotgelb'); chk('Portfolio viele: Rot + Gelb', pv.portRows.length === rot + gelb && pv.portRows.every(r => st(r) >= 1));
+    pv.pf.showAll(); pv = R('pf/alle'); chk('Portfolio viele: Alle anzeigen setzt Filter zurück', pv.portRows.length === tot && !pv.pf.hasHidden);
+    pv = go({ pfSort: 'prio', pfGrp: 'keine' }, 'pf/prio'); chk('Portfolio viele: Sortierung nach Priorität behält Reihenfolge und Pfeile', pv.portRows.map(r => r.key).join() === pv.portAll.map(r => r.key).join() && pv.portRows.every(r => r.canMove));
+    pv = go({ pfSort: 'ampel', pfGrp: 'methode' }, 'pf/gruppe'); { const heads = pv.portRows.filter(r => r.grpHead), modelle = new Set(pv.portRows.map(r => r.model)); chk('Portfolio viele: Gruppierung nach Vorgehen, je Gruppe eine Kopfzeile', heads.length === modelle.size && heads.length >= 2 && pv.portRows.every((r, i, a) => !i || a[i - 1].model === r.model || r.grpHead) && heads.every(r => /Projekt/.test(r.grpLabel))); }
+    // Start-Kachel „Portfolio-Ampel“: rote zuerst, Kopfzeile mit Zähler, „weitere anzeigen“
+    go({ screen: 'start', pfAmp: 'alle', pfSort: '', pfGrp: 'keine', dExtra: ['portfolio'], dOrder: (c.state.dOrder || []).filter(x => x !== 'portfolio').concat(['portfolio']), dOpt: {} }, 'pf/kachel0'); pv = R('pf/kachel');
+    { const kx = pv.dashX.find(x => x.key === 'portfolio'), rr = kx ? kx.rows : []; chk('Portfolio-Kachel: Zähler oben, Rot zuerst, begrenzt, „weitere anzeigen“', !!kx && /^\d+ Projekte · \d+ rot · \d+ gelb · \d+ grün$/.test(rr[0].label) && rr.length <= 8 && /kritisch/.test(rr[1].val) && /weitere anzeigen/.test(rr[rr.length - 1].label));
+      rr[rr.length - 1].go(); pv = R('pf/kachel2'); const k2 = pv.dashX.find(x => x.key === 'portfolio'); chk('Portfolio-Kachel: „alle anzeigen“ zeigt jedes Projekt', k2.rows.length === tot + 1); }
+    c.setState(Object.assign({ uprojs: keepU }, keepD)); R('pf/zurueck');
+  } catch (e) { fails++; errs.add('Portfolio viele: ' + e.message + ' @ ' + (e.stack.split('\n')[1] || '').trim()); }
   // Stundensatz: lesen, speichern, Rechte
   chk('Stundensatz: Eingabe lesen', window.__ec.ecRateParse('90') === 90 && window.__ec.ecRateParse('85,50') === 85.5 && window.__ec.ecRateParse('1.250,5') === 1250.5 && window.__ec.ecRateParse('') === null && window.__ec.ecRateParse('  ') === null && ['0', '-5', 'abc', '10001', '1,2,3'].every(v => isNaN(window.__ec.ecRateParse(v))));
   chk('Stundensatz: nur Zahlen > 0 zählen', window.__ec.ecRate({ stundensatz: 90 }) === 90 && window.__ec.ecRate({ stundensatz: 0 }) === 0 && window.__ec.ecRate({ stundensatz: '90' }) === 0 && window.__ec.ecRate({}) === 0 && window.__ec.ecRate(null) === 0);

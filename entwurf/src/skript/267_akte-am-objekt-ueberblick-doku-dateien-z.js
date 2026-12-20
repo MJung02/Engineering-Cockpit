@@ -419,7 +419,7 @@
           hasMsg: !!s.blMsg, msg: s.blMsg || '' }; })(),
       mta: this.mtaUI({ key: 'sm42', tree: TREE, blMap, blDate: blCur ? blCur.date : '', reports: MTA_REPORTS, hist: MTA_HIST, t, accent, accentText }),
 
-      months, monthLines, todayLeft, rows, legend, toggleAll, toggleAllLabel: allOpen ? 'Alle zuklappen' : 'Alle aufklappen',
+      critC: this.theme().critC, months, monthLines, todayLeft, rows, legend, toggleAll, toggleAllLabel: allOpen ? 'Alle zuklappen' : 'Alle aufklappen',
       stacey, staceyZone, staceyRec,
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
@@ -445,7 +445,7 @@
       tdl: this.layUI('teamsdash', ['plan', 'kap', 'eingang', 'quali', 'zert'], { plan: 'Tagesplanung', kap: 'Kapazität 6 Wochen', eingang: 'Team-Eingang', quali: 'Qualifikationsmatrix', zert: 'Zertifikate' }, [], t, accent, { kap: 'half', eingang: 'half', quali: 'half', zert: 'half' }),
       cfmOn: !!s.cfm, cfmText: s.cfm || '', cfmTitle: this._cfmOkLabel ? 'Bitte bestätigen' : 'Wirklich löschen?', cfmIcon: this._cfmOkLabel ? '❓' : '🗑', cfmOkLabel: this._cfmOkLabel || 'Ja, löschen', cfmOkBg: this._cfmOkLabel ? '#0F6CBD' : '#C50F1F', cfmOk: () => { const b = this._cfmBtn, f = this._cfmFn; this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); if (typeof f === 'function') { try { f({ target: b, currentTarget: b, preventDefault() {}, stopPropagation() {} }); } catch (er) { if (typeof console !== 'undefined') console.error(er); } } else if (b && b.isConnected) { b.__ecOk = true; b.click(); } }, cfmNo: () => { this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); },
       rViews, rv1, rConf, rKpis, rHasMsg: !!s.rMsg, rMsg: s.rMsg, rFilterOn: s.rFilter !== 'alle', rFilterLabel: RF[s.rFilter] || '',
-      rClearFilter: () => this.setState({ rFilter: 'alle' }), portRows, portEmpty: portRows.length === 0, portAll,
+      rClearFilter: () => this.setState({ rFilter: 'alle' }), portRows, portEmpty: portRows.length === 0, portAll, pf: pfo,
       rMonths, rToday: rp(TODAY_ISO), roadRows, capRows, reportRows, rAutoBtn, rAutoPressed: s.rAuto ? 'true' : 'false',
       rToggleAuto: () => this.setState({ rAuto: !s.rAuto, rMsg: s.rAuto ? 'Automatischer Versand aus.' : 'Der Statusbericht geht ab jetzt jeden Freitag um 12:00 an die Geschäftsführung.' }),
       rExport: () => { const kwTxt = 'KW ' + ecIsoKw(TODAY), esc = v => String(v == null ? '' : v).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);

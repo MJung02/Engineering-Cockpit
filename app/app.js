@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-19 10:23 */
+/* Engineering Cockpit – App, Stand 2026-12-20 12:06 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -800,8 +800,12 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
   const setFeld = (x, feld, label, alt, neu, wert) => { const a = app(); a.logH('t:' + x.id, label, alt, neu); if (wert === null) delete x[feld]; else x[feld] = wert; a.setState({ rev: (a.state.rev || 0) + 1 }); };
   const leute = () => { const echte = Array.isArray(window.EC_USERS) && window.EC_USERS.length ? window.EC_USERS : null;
     return echte ? echte.map(u => ({ k: u.ich ? 'Du' : u.kuerzel, n: u.ich ? 'mich' : (typeof ecMentionName === 'function' ? ecMentionName(u) : (u.name || u.kuerzel)) })) : Object.keys(typeof AV === 'object' ? AV : {}).map(k => ({ k, n: k === 'Du' ? 'mich' : k })); };
-  const SCREENS = [['start', 'Start', 's'], ['arbeit', 'Meine Arbeit', 'a'], ['projekte', 'Projekte', 'p'], ['teams', 'Teams', 't'], ['wissen', 'Wissen', 'w'], ['berichte', 'Berichte', 'b'], ['eingang', 'Posteingang', 'i']];
-  const KUERZEL = [['Strg+K', 'Befehlspalette öffnen'], ['Strg+M', 'Suche'], ['N', 'Neue Aufgabe'], ['G dann S/A/P/T/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Teams, Wissen, Berichte, Posteingang'], ['?', 'Diese Übersicht'],
+  // Teams gibt es nur in Firmen: Privatkonten (echte Konten ohne Firma) bekommen den Eintrag weder in der Palette noch als Kürzel (sonst leere Seite)
+  const teamsDa = () => !(typeof EC_REAL !== 'undefined' && EC_REAL && !window.EC_FIRMA);
+  const SCREENS_ALLE = [['start', 'Start', 's'], ['arbeit', 'Meine Arbeit', 'a'], ['projekte', 'Projekte', 'p'], ['teams', 'Teams', 't'], ['wissen', 'Wissen', 'w'], ['berichte', 'Berichte', 'b'], ['eingang', 'Posteingang', 'i']];
+  const screens = () => SCREENS_ALLE.filter(z => z[0] !== 'teams' || teamsDa());
+  const KUERZEL_G = () => teamsDa() ? ['G dann S/A/P/T/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Teams, Wissen, Berichte, Posteingang'] : ['G dann S/A/P/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Wissen, Berichte, Posteingang'];
+  const KUERZEL = [['Strg+K', 'Befehlspalette öffnen'], ['Strg+M', 'Suche'], ['N', 'Neue Aufgabe'], null, ['?', 'Diese Übersicht'],
     ['E', 'Offene Aufgabe erledigt / wieder öffnen'], ['F', 'In den Fokus / aus dem Fokus'], ['1 2 3 4', 'Priorität Dringend, Hoch, Mittel, Niedrig'], ['A', 'Zuweisen an …'], ['D', 'Fällig am …'], ['T', 'Typ ändern …'], ['Esc', 'Oberstes Fenster oder Seitenfeld schließen'], ['Alt+← / Cmd+[', 'Zurück zur vorherigen Ansicht'], ['Alt+→ / Cmd+]', 'Wieder vorwärts']];
 
   // Alle Einträge für einen Suchtext
@@ -835,7 +839,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
     add('Anlegen', '🐞', 'Neuer Bug', () => a.neu('Bug: '), 'neu anlegen bug fehler', '');
     add('Anlegen', '📗', 'Neue Story', () => a.neu('Story: '), 'neu anlegen story', '');
     add('Anlegen', '⚡', 'Neues Epic', () => a.neu('Epic: '), 'neu anlegen epic', '');
-    SCREENS.forEach(([k, l, key]) => add('Springen', '→', l, () => a.setState({ screen: k, panel: null, navOpen: false }), 'gehe zu öffnen', 'G ' + key.toUpperCase()));
+    screens().forEach(([k, l, key]) => add('Springen', '→', l, () => a.setState({ screen: k, panel: null, navOpen: false }), 'gehe zu öffnen', 'G ' + key.toUpperCase()));
     add('Springen', '→', 'Einstellungen und Profil', () => a.setState({ screen: 'profil', panel: null }), 'profil einstellungen', '');
     add('Hilfe', '⌨', 'Tastenkürzel anzeigen', () => setTimeout(hilfe, 0), 'hilfe tastatur kürzel shortcuts', '?');
     if (worte.length) {
@@ -902,7 +906,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
   function hilfe() {
     oeffnen(''); const c = farben(); PAL.items = []; PAL.list.innerHTML = '';
     const h = document.createElement('div'); h.textContent = 'Tastenkürzel'; h.style.cssText = 'padding:12px 16px 6px;font-weight:700'; PAL.list.appendChild(h);
-    KUERZEL.forEach(([k, l]) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:12px;padding:5px 16px;align-items:center';
+    KUERZEL.map(z => z || KUERZEL_G()).forEach(([k, l]) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:12px;padding:5px 16px;align-items:center';
       const kb = document.createElement('kbd'); kb.textContent = k; kb.style.cssText = 'min-width:150px;font:12px ui-monospace,Consolas,monospace;color:' + c.muted;
       const t2 = document.createElement('span'); t2.textContent = l; r.appendChild(kb); r.appendChild(t2); PAL.list.appendChild(r); });
     const n = document.createElement('div'); n.textContent = 'Kürzel ohne Strg wirken, wenn der Cursor in keinem Eingabefeld steht. E, F, 1–4, A, D und T betreffen die geöffnete Aufgabe.'; n.style.cssText = 'padding:10px 16px;font-size:12px;color:' + c.muted; PAL.list.appendChild(n);
@@ -918,7 +922,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     const a = app(); if (!a) return;
     const k = String(e.key);
-    if (gWartet && Date.now() - gWartet < 1200) { gWartet = 0; const sc = SCREENS.find(z => z[2] === k.toLowerCase()); if (sc) { e.preventDefault(); a.setState({ screen: sc[0], panel: null, navOpen: false }); } return; }
+    if (gWartet && Date.now() - gWartet < 1200) { gWartet = 0; const sc = screens().find(z => z[2] === k.toLowerCase()); if (sc) { e.preventDefault(); a.setState({ screen: sc[0], panel: null, navOpen: false }); } return; }
     if (k === 'g' || k === 'G') { gWartet = Date.now(); return; }
     if (k === '?') { e.preventDefault(); hilfe(); return; }
     if (k === 'n' || k === 'N') { e.preventDefault(); a.neu(''); return; }
@@ -1044,8 +1048,12 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     const el = mk('div', 'position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;z-index:100005;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:' + (c.dark ? '#F5F5F5' : '#242424') + ';color:' + (c.dark ? '#1B1B1B' : '#FFFFFF') + ';box-shadow:0 8px 28px rgba(0,0,0,.3);font:13px/1.4 "Segoe UI",system-ui,sans-serif', null, { role: 'status', 'aria-live': 'polite' });
     el.appendChild(mk('span', 'min-width:0;overflow-wrap:anywhere', text));
     (act ? [].concat(act) : []).forEach(a0 => { const b = mk('button', 'flex:none;min-height:32px;padding:4px 10px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer', a0.l, { type: 'button' }); b.addEventListener('click', () => { el.remove(); if (TO === el) TO = null; if (a0.run) a0.run(); }); el.appendChild(b); });
-    document.body.appendChild(el); TO = el; if (!sticky) toT = setTimeout(() => { if (TO === el) { el.remove(); TO = null; } }, act ? 10000 : 6000); return { close: () => { el.remove(); if (TO === el) TO = null; } };
+    // Nie über einem offenen Dialog (z. B. „Was ist neu?“): erst anzeigen, wenn er zu ist (höchstens 20 s warten, dann verfällt der Hinweis)
+    TO = el; const zeigen = () => { if (TO !== el) return; document.body.appendChild(el); if (!sticky) toT = setTimeout(() => { if (TO === el) { el.remove(); TO = null; } }, act ? 10000 : 6000); };
+    if (dialogOffen()) { let n = 0; const w = setInterval(() => { if (TO !== el || ++n > 80) { clearInterval(w); if (TO === el) TO = null; return; } if (!dialogOffen()) { clearInterval(w); zeigen(); } }, 250); } else zeigen();
+    return { close: () => { el.remove(); if (TO === el) TO = null; } };
   }
+  function dialogOffen() { return [...document.querySelectorAll('[role="dialog"]')].some(d => d.getClientRects().length > 0); }
   const say = (a, text, undo) => { a.setState({ pnMsg: text, mvMsg: text, boardMsg: text }); toast(text, undo ? { l: '↶ Rückgängig', run: undo } : null); };
 
   // ---------- Dialog ----------
@@ -1787,10 +1795,10 @@ class Component extends DCLogic {
       sst: { s1: 'Done', s2: 'Review', s3: 'In Arbeit', s4: 'To Do' },
       acs: { s1: [true, true, true], s2: [true, true, false], s3: [true, false, false], s4: [false, false, false], s5: [false, false], s6: [false, false], s7: [false, false], s8: [], s9: [false, false] },
       plan5: [], boardMsg: '', accept: {}, goal: null, mood: null,
-      rview: 'portfolio', rFilter: 'alle', rMsg: '', rAuto: false, porder: ['sm42', 'rl2', 'pd', 'ih', 'mes', 'ets'],
+      rview: 'portfolio', rFilter: 'alle', pfAmp: 'alle', pfSort: '', pfGrp: 'keine', rMsg: '', rAuto: false, porder: ['sm42', 'rl2', 'pd', 'ih', 'mes', 'ets'],
       wcat: 'alle', wtag: null, wHelp: {}, wMsg: '',
       nt: { who: 'ich', person: 'M. Yilmaz', proj: 'Ohne Projekt', h: 4, due: TODAY_ISO, co: [], rep: 'nie', kind: 'aufgabe', title: '', ctx: null, parent: null, date: ecDatumOder('2026-11-27', 14), dur: 14, owner: 'Du', check: 'Konstruktionsfreigabe' },
-      arbTab: 'aufgaben', panelW: 420, panelMax: false, descEdit: null, themeMode: 'system', accentOv: null, densOv: null, profMsg: '', prof: { title: 'Projektingenieur Automatisierung', site: 'Werk 1', phone: '+49 2722 62-0', pic: '#5B2D90', photo: false, levels: { 'TIA Portal': 3, 'Safety': 3, 'KUKA': 1, 'Profinet': 2, 'WinCC': 2, 'Projektmanagement': 3 }, extra: [], certs: [['Safety-Schulung (TÜV)', '2027-01-05']], hours: 35, days: [true, true, true, true, true], share: 80, start: '07:00', deputy: 'S. Keller' }, notif: { mail: true, push: true, teams: false, digest: true, quiet: true, mention: true }, cal: { outlook: true, block: true, ical: false, fokusFree: true }, kiPref: { outlook: true, drafts: true, replies: true, mails: true, termine: true, status: true, wissen: true, team: true }, drState: {}, drSlot: {}, drMsg: '', drVar: {}, q: '', drIdx: 0, kmState: {}, kmIdx: 0, kmMsg: '', tpH: 'woche', tpKi: false, tdKi: false, tpW: 0, tpZoom: 'w1', teamAdd: {}, tdPlan: {}, tdSel: null, recurAdd: {}, pSub: 'details', akte: {}, akMsg: '', akTyp: 'Notiz', akH: 1, akD: 'heute', akWho: 'Du', akSup: 'Würth', akSupQ: '', supAdd: [], akView: null, akKind: 'Material', akAmt: '', akBeleg: false, nodeCo: { m42: ['T. Brandt'], m23: ['T. Brandt', 'L. Wagner'] }, invAdd: {}, coOv: { t12: ['L. Wagner'], t5: ['S. Keller'], t10: ['Du'], t3: ['S. Keller'] }, kiSkip: {},
+      arbTab: 'aufgaben', panelW: 420, panelMax: false, descEdit: null, themeMode: 'system', accentOv: null, densOv: null, profMsg: '', prof: { title: 'Projektingenieur Automatisierung', site: 'Werk 1', phone: '+49 2722 62-0', pic: '#5B2D90', photo: false, levels: { 'TIA Portal': 3, 'Safety': 3, 'KUKA': 1, 'Profinet': 2, 'WinCC': 2, 'Projektmanagement': 3 }, extra: [], certs: [['Safety-Schulung (TÜV)', '2027-01-05']], hours: 35, days: [true, true, true, true, true], share: 80, start: '07:00', deputy: 'S. Keller' }, notif: { mail: true, push: true, teams: false, digest: true, wochen: false, quiet: true, mention: true }, cal: { outlook: true, block: true, ical: false, fokusFree: true }, kiPref: { outlook: true, drafts: true, replies: true, mails: true, termine: true, status: true, wissen: true, team: true }, drState: {}, drSlot: {}, drMsg: '', drVar: {}, q: '', drIdx: 0, kmState: {}, kmIdx: 0, kmMsg: '', tpH: 'woche', tpKi: false, tdKi: false, tpW: 0, tpZoom: 'w1', teamAdd: {}, tdPlan: {}, tdSel: null, recurAdd: {}, pSub: 'details', akte: {}, akMsg: '', akTyp: 'Notiz', akH: 1, akD: 'heute', akWho: 'Du', akSup: 'Würth', akSupQ: '', supAdd: [], akView: null, akKind: 'Material', akAmt: '', akBeleg: false, nodeCo: { m42: ['T. Brandt'], m23: ['T. Brandt', 'L. Wagner'] }, invAdd: {}, coOv: { t12: ['L. Wagner'], t5: ['S. Keller'], t10: ['Du'], t3: ['S. Keller'] }, kiSkip: {},
       txt: {}, cmpOpen: null, cmpErr: null, reqTxt: {}, gateRes: {}, wait: { t2: { who: 'Lieferant', why: 'Angebot Servoantriebe, angefragt am 04.11.', until: '18.11.', since: '04.11.' }, t12: { who: 'L. Wagner', why: 'Überarbeiteter Pneumatikplan, Ventilinsel neu dimensionieren', until: '16.11.', since: '10.11.' } }, waitAsk: null, waitEdit: null, waitDraft: {}, comments: {}, pMsg: '',
       tplan: {}, tpSel: null, planOv: {}, dueTol: {}, dueWhy: {}, calMove: false, calPick: null, calMsg: '', dueReq: { t12: { from: '2026-11-12', to: '2026-11-19', why: 'Der überarbeitete Pneumatikplan kommt erst am 17.11. vom Konstrukteur.', by: 'S. Keller', pl: 'Du', st: 'offen', rule: '7 Tage später, ohne Freigabe gehen 3' } }, tpMsg: '', meetDay: {}, weekMsg: '', daySel: TODAY_ISO, daySel2: null, dayMsg: '', dayPlan: { TODAY_ISO: [{ id: 't2', start: 7, h: 0.5 }, { id: 't3', start: 8.5, h: 1 }] }, ovBy: {}, ovEdit: false, kiSum: {}, kiUse: { mail: true, status: true, risiko: true, ll: true, sum: true }, sent: [], reqObj: {}, reqAns: {},
       aStep: 1, aClar: 1, aTech: 2, aTeams: { auto: true }, aEff: 1, aStartI: 1, aSent: false, aAnswered: false, aMsg: '',
@@ -1848,7 +1856,7 @@ class Component extends DCLogic {
     const t = dark
       ? { bg: '#1B1B1B', surface: '#262626', surface2: '#2E2E2E', border: '#3B3B3B', strong: '#8A8A8A', text: '#FFFFFF', muted: '#B3B3B3', track: '#3B3B3B', soft: accent + '33', hl: accent + '2E' }
       : { bg: '#F4F5F7', surface: '#FFFFFF', surface2: '#F7F7F8', border: '#E1E1E3', strong: '#8A8886', text: '#242424', muted: '#5E5E5E', track: '#E6E6E8', soft: accent + '1A', hl: accent + '14' };
-    return { t, accent, accentText: dark ? '#9CC9F5' : accent };
+    return { t, accent, accentText: dark ? '#9CC9F5' : accent, critC: dark ? '#D6B4F7' : '#6B2D8F' };  // critC: Kritischer Pfad im Gantt (violett, gestrichelt; nie rot, damit er nicht mit „überfällig“ verwechselt wird)
   }
 
   isDone(task) { if (!task) return false; if (task.story) return this.state.sst[task.story] === 'Done'; if (task.kb) return this.state.kb[task.kb] === 'erledigt'; const d = this.state.done[task.id]; return d === undefined ? task.bucket === 'Erledigt' : d; }
@@ -4016,7 +4024,7 @@ class Component extends DCLogic {
         left: pct(dd(START, a) / SPAN * 100), width: point ? '16px' : pct(Math.max((dd(a, b) + 1) / SPAN * 100, 0.8)),
         barH: point ? '16px' : (n.type === 'phase' ? '22px' : '16px'), barMt: point ? '-8px' : (n.type === 'phase' ? '-11px' : '-8px'),
         transform: point ? (n.msPoint ? 'translateX(-50%) rotate(45deg)' : 'translateX(-50%)') : 'none', radius: point ? (n.msPoint ? '3px' : '4px') : '6px',
-        shadow: critG.has(n.id) ? '0 0 0 3px rgba(197,15,31,0.55)' : '0 1px 2px rgba(0,0,0,0.12)', ...this.depLabel(n, depsG),
+        shadow: '0 1px 2px rgba(0,0,0,0.12)', isCrit: critG.has(n.id), critLine: critG.has(n.id) ? '3px dashed ' + this.theme().critC : 'none', ...this.depLabel(n, depsG),
         barText: point ? (n.msPoint ? '' : 'G') : (status === 'erledigt' ? ' ✓' : (status === 'ueberfaellig' ? ' !' : '')), aria: n.name + ', ' + ch.label,
         rowBg: (s.highlight === n.id || (s.panel && s.panel.id === n.id)) ? t.hl : 'transparent',
         ...(() => { const bm = blMap[n.id]; if (!bm || !blOn) return { blShow: false, blLeft: '0%', blWidth: '0%', hasDev: false, dev: '', devColor: t.muted, devTitle: '' };
@@ -4087,7 +4095,12 @@ class Component extends DCLogic {
       const res = g ? { label: '! ' + g + ' h/Wo fehlen', bg: RED, fg: '#FFFFFF', bd: RED, text: RED, title: gapTeams[x.key].join(', ') } : { label: '✓ Gedeckt', bg: GREEN, fg: '#FFFFFF', bd: GREEN, text: GREEN, title: 'Bedarf vollständig eingeplant' };
       const move = dir => () => { const o = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPorder(this) : s.porder).slice(), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; this.setState({ porder: o, rMsg: x.name + ' steht jetzt auf Priorität ' + (j + 1) + '.' }); };
       const overB = x.budget[0] > x.budget[1];
+      // Gesamt-Ampel je Projekt: rot = Termin, Kosten oder Qualität kritisch · gelb = Ressourcenlücke oder Budget zu mindestens 90 % verbraucht · sonst grün
+      const hot = x.budget[1] > 0 && !overB && x.budget[0] / x.budget[1] >= 0.9, stufe = amp.some(a => a === 'rot') ? 2 : (g > 0 || hot ? 1 : 0);
+      const nextD = (x.ms || []).filter(m => m[2] !== 'erledigt' && m[2] !== 'zurueck' && m[0]).map(m => m[0]).sort()[0] || x.nextEnd || '';
       return {
+        stufe, stufeLabel: ['Grün', 'Gelb', 'Rot'][stufe], stufeMark: ['✓', '▲', '!'][stufe], stufeBg: [GREEN, '#FFD84D', RED][stufe], stufeFg: ['#FFFFFF', '#2B2100', '#FFFFFF'][stufe], nextD,
+        stufeTitle: 'Gesamt-Ampel ' + ['Grün: im Plan', 'Gelb: ' + (g > 0 ? 'Ressourcen fehlen' : 'Budget fast verbraucht'), 'Rot: Termin, Kosten oder Qualität kritisch'][stufe],
         key: x.key, rank: i + 1, code: x.code, name: x.name, color: x.color, model: x.key === 'tl3' ? ((s.ko && s.ko.model) || 'offen') : x.model, pl: x.key === 'tl3' ? s.zt.pl : x.pl,
         sub: (x.status === 'genehmigt' ? 'Genehmigt · Start ' + fmt(D(x.start)) + D(x.start).getFullYear() : (x.status === 'pausiert' ? '⏸ Pausiert' + (x.pgrund ? ': ' + x.pgrund : '') + ' · zählt nicht zur Auslastung' : 'Laufend')) + ' · PL ' + (x.key === 'tl3' ? s.zt.pl : x.pl),
         clickable: !!PROJ_OPEN[x.key], static: !PROJ_OPEN[x.key], open: () => PROJ_OPEN[x.key] && this.openProject(x.key),
@@ -4106,7 +4119,28 @@ class Component extends DCLogic {
     const portAll = ordered.map(rowOf);
     const RF = { kritisch: 'Termin oder Kosten kritisch', luecke: 'Ressourcen fehlen', genehmigt: 'Noch nicht gestartet' };
     const fPass = r => s.rFilter === 'alle' || (s.rFilter === 'kritisch' && r.amps.slice(0, 2).some(a => a.val === 'rot')) || (s.rFilter === 'luecke' && r.gap > 0) || (s.rFilter === 'genehmigt' && PORTK[r.key].status === 'genehmigt');
-    const portRows = portAll.filter(fPass);
+    // Portfolio für viele Projekte: Zähler, Ampel-Filter, Sortierung (Ampel zuerst, dann nächster Meilenstein), Gruppierung nach Vorgehen
+    const pfN = portAll.length, pfCnt = [0, 1, 2].map(k => portAll.filter(r => r.stufe === k).length);
+    const pfAmp = s.pfAmp || 'alle', pfSort = s.pfSort || (pfN >= 8 ? 'ampel' : 'prio'), pfGrp = s.pfGrp || 'keine';
+    const ampPass = r => pfAmp === 'alle' || (pfAmp === 'rot' && r.stufe === 2) || (pfAmp === 'rotgelb' && r.stufe >= 1);
+    const dKey = r => r.nextD || '9999-12-31';
+    let pfList = (pfSort === 'ampel' ? portAll.slice().sort((a, b) => (b.stufe - a.stufe) || (dKey(a) < dKey(b) ? -1 : (dKey(a) > dKey(b) ? 1 : 0)) || (a.rank - b.rank)) : portAll).filter(r => fPass(r) && ampPass(r));
+    const pfMove = pfSort === 'prio' && pfGrp === 'keine';
+    if (pfGrp === 'methode') {
+      const gs = []; pfList.forEach(r => { let g0 = gs.find(g1 => g1.k === r.model); if (!g0) { g0 = { k: r.model, rows: [], w: 0 }; gs.push(g0); } g0.rows.push(r); g0.w = Math.max(g0.w, r.stufe); });
+      if (pfSort === 'ampel') gs.sort((a, b) => b.w - a.w);
+      pfList = [].concat(...gs.map(g1 => g1.rows.map((r, j) => Object.assign({}, r, { grpHead: j === 0, grpLabel: g1.k + ' · ' + g1.rows.length + (g1.rows.length === 1 ? ' Projekt' : ' Projekte') }))));
+    }
+    const portRows = pfList.map(r => Object.assign({ grpHead: false, grpLabel: '' }, r, { canMove: pfMove }));
+    const pfChip = (label, on, go) => ({ label, pressed: on ? 'true' : 'false', bg: on ? t.soft : t.surface, ring: on ? accent : t.border, fw: on ? 700 : 500, go });
+    const pfSet = patch => () => this.setState(patch);
+    const pfo = { show: pfN >= 2, n: pfN, aria: pfN + ' Projekte: ' + pfCnt[2] + ' rot, ' + pfCnt[1] + ' gelb, ' + pfCnt[0] + ' grün',
+      parts: [{ label: pfN + (pfN === 1 ? ' Projekt' : ' Projekte'), bg: 'transparent', fg: t.text, bd: 'transparent' }, { label: '! ' + pfCnt[2] + ' rot', bg: RED, fg: '#FFFFFF', bd: RED }, { label: '▲ ' + pfCnt[1] + ' gelb', bg: '#FFD84D', fg: '#2B2100', bd: '#B38F00' }, { label: '✓ ' + pfCnt[0] + ' grün', bg: GREEN, fg: '#FFFFFF', bd: GREEN }],
+      amp: [pfChip('Alle', pfAmp === 'alle', pfSet({ pfAmp: 'alle' })), pfChip('Nur Rot (' + pfCnt[2] + ')', pfAmp === 'rot', pfSet({ pfAmp: 'rot' })), pfChip('Rot + Gelb (' + (pfCnt[2] + pfCnt[1]) + ')', pfAmp === 'rotgelb', pfSet({ pfAmp: 'rotgelb' }))],
+      sort: [pfChip('Priorität', pfSort === 'prio', pfSet({ pfSort: 'prio' })), pfChip('Ampel zuerst', pfSort === 'ampel', pfSet({ pfSort: 'ampel' }))],
+      grp: [pfChip('Keine', pfGrp === 'keine', pfSet({ pfGrp: 'keine' })), pfChip('Nach Vorgehen', pfGrp === 'methode', pfSet({ pfGrp: 'methode' }))],
+      hint: pfSort === 'ampel' ? 'Sortiert: Rot, Gelb, Grün; innerhalb davon nach dem nächsten offenen Meilenstein. Die Pfeile zum Umordnen gibt es bei „Priorität“.' : (pfGrp === 'methode' ? 'Gruppiert nach Vorgehen. Die Pfeile zum Umordnen gibt es ohne Gruppierung.' : ''),
+      hasHint: pfSort === 'ampel' || pfGrp === 'methode', shown: portRows.length, hidden: pfN - portRows.length, hasHidden: pfN > portRows.length, showAll: () => this.setState({ pfAmp: 'alle', rFilter: 'alle' }) };
     const sumB = ordered.reduce((a, x) => [a[0] + x.budget[0], a[1] + x.budget[1]], [0, 0]);
     const gapSum = Object.values(gap).reduce((a, b) => a + b, 0);
     const kpi = (label, value, sub, color, f) => ({ label, value, sub, color, ring: s.rFilter === f ? accent : t.border, pressed: s.rFilter === f ? 'true' : 'false', go: () => this.setState({ rview: 'portfolio', rFilter: s.rFilter === f ? 'alle' : f }) });
@@ -4522,9 +4556,13 @@ class Component extends DCLogic {
         this.setState({ fbMsg: 'Danke! Dein Mailprogramm öffnet einen Entwurf. Empfänger eintragen (Projektleitung des Entwurfs), Bildschirmfoto einfügen, senden.', fbN: (s.fbN || 0) + 1 }); },
       copy: () => { if (!fbOk()) return this.setState({ fbMsg: 'Bitte kurz beschreiben, was du gemacht hast oder was passiert ist.' }); let fin = false; const done = ok2 => { if (fin) return; fin = true; this.setState({ fbMsg: ok2 ? 'Danke! Text kopiert. In Teams oder eine Mail einfügen, gern mit Bildschirmfoto.' : 'Kopieren hat der Browser nicht bestätigt. Falls nichts in der Zwischenablage ist: Text unter „Vorschau des Textes“ markieren und kopieren.', fbN: (this.state.fbN || 0) + 1 }); }; setTimeout(() => done(false), 1500);
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
-    const WN_VER = '2026-12-19b', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
+    const WN_VER = '2026-12-20', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['19.12.', 'Firma kann eine Start-Oberfläche vorschlagen', 'Firmen-Admins können (müssen nicht) unter Verwaltung › Oberfläche für neue Mitarbeiter die vier Startantworten vorgeben. Neue Mitarbeiter sehen dann „Deine Firma hat das für dich eingestellt“ mit „Passt“ und „Anpassen“. Es ist nur ein Startwert: Jeder ändert alles unter Einstellungen › Meine Oberfläche, dort gibt es auch „Auf Vorgabe meiner Firma zurücksetzen“. Bestehende Einstellungen werden nie überschrieben.', () => this.setState({ screen: 'profil', prfCat: 'ui', panel: null, wnOpen: false })],
+    const WN = [['20.12.', 'Portfolio für viele Projekte', 'Berichte › Portfolio zeigt oben „12 Projekte · 2 rot · 3 gelb · 7 grün“. Mit „Nur Rot“ und „Rot + Gelb“ filterst du, „Ampel zuerst“ sortiert Rot, Gelb, Grün und darin nach dem nächsten Meilenstein, „Nach Vorgehen“ gruppiert. Ab 8 Projekten ist „Ampel zuerst“ voreingestellt. Die Start-Kachel „Portfolio-Ampel“ zeigt die roten und gelben Projekte zuerst, „Alle“ zeigt jedes.', () => this.setState({ screen: 'berichte', rview: 'portfolio', panel: null, wnOpen: false })],
+      ['20.12.', 'Kritischer Pfad im Gantt ist nicht mehr rot', 'Der kritische Pfad ist jetzt gestrichelt violett umrandet und mit „KP“ markiert, überfällige Elemente bleiben rot gefüllt mit „!“. Unter dem Gantt steht eine Legende, die „Heute“-Linie hat ein Etikett und ist blau statt rot.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
+      ['20.12.', 'Wochenüberblick per E-Mail (montags)', 'Einstellungen › Benachrichtigungen › „Wochenüberblick per E-Mail (montags)“: deine Projekte mit Ampel, deine überfälligen Aufgaben und die Meilensteine der Woche, einmal pro Woche. Standardmäßig aus; es steht nur drin, was du in der App ohnehin sehen darfst.', () => this.setState({ screen: 'profil', prfCat: 'notif', panel: null, wnOpen: false })],
+      ['20.12.', 'Kleine Korrekturen', 'Privatkonten bekommen „Teams“ nicht mehr in der Befehlspalette und der Suche angeboten (gibt es nur in Firmen). Die Rubriken der Einstellungen laufen am Handy nicht mehr seitlich weg. Meldungen wie „gespeichert“ erscheinen nicht mehr über einem offenen Fenster. Gäste bekommen die Oberfläche-Vorgabe der Firma nicht.', () => this.setState({ wnOpen: false })],
+      ['19.12.', 'Firma kann eine Start-Oberfläche vorschlagen', 'Firmen-Admins können (müssen nicht) unter Verwaltung › Oberfläche für neue Mitarbeiter die vier Startantworten vorgeben. Neue Mitarbeiter sehen dann „Deine Firma hat das für dich eingestellt“ mit „Passt“ und „Anpassen“. Es ist nur ein Startwert: Jeder ändert alles unter Einstellungen › Meine Oberfläche, dort gibt es auch „Auf Vorgabe meiner Firma zurücksetzen“. Bestehende Einstellungen werden nie überschrieben.', () => this.setState({ screen: 'profil', prfCat: 'ui', panel: null, wnOpen: false })],
       ['19.12.', 'Das Cockpit passt sich an dich an', 'Beim ersten Start stellt das Cockpit vier kurze Fragen (Wofür, Erfahrung, Arbeitsweise, Zeit) und blendet danach nur ein, was du brauchst. Später änderst du alles unter Einstellungen › Meine Oberfläche; „Alles zeigen“ holt die Profi-Ansicht zurück. Im Assistenten „Neues Projekt“ gibt es den Schnellstart mit Vorlage, und der Gantt zeigt Projekte in 2027 ohne Leerlauf.', () => this.setState({ screen: 'profil', prfCat: 'ui', panel: null, wnOpen: false })],
       ['18.12.', 'Einfache Vorlagen, Wiederholungen, Filter zum Einklappen', 'Neue Vorlagen für Umzug, Abschlussarbeit, Fest mit Helfern, Renovierung und Kundenauftrag/Baustelle (mit Checklisten; ohne Firma stehen sie im Assistenten oben). Beim Anlegen einer Aufgabe gibt es den Knopf „↻ Wiederholen“; eine wiederkehrende Aufgabe legt beim Erledigen die nächste an, die Vorlage „Wartungsplanung“ bringt solche Aufgaben mit. Die Filterleiste klappt unter „Filter (n)“ ein. Im Scrum-Projekt zeigt Kennzahlen den Burndown, auf dem Start gibt es die Kachel „Portfolio-Ampel“, und „Methodentreue“ heißt jetzt „Wie streng nach Lehrbuch“.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
       ['18.12.', 'Vorgehensmodelle: Spirale, Gates, Wechsel', 'Spirale: vorab angelegte Runden werden genutzt, mitgenommene Aufgaben werden in der neuen Runde fällig statt überfällig. Wasserfall: ein mit „Bestanden“ oder „Auflage“ bewertetes Gate zählt als erledigt, „Nicht bestanden“ hält die Abnahme auf. Beim Wechsel des Vorgehens starten Phasen ab heute und hängen aneinander; Wechsel auf Scrum legt echte Sprints an. Der Gantt unter Meine Arbeit zeigt die aktuellen Wochen.', () => this.setState({ screen: 'start', panel: null, wnOpen: false })],
@@ -4941,7 +4979,7 @@ class Component extends DCLogic {
       PTREE.forEach(ph => { pushNode(ph, '8px', 700, ph.type === 'phase' ? t.surface2 : 'transparent'); (ph.children || []).forEach(c => pushNode(c, '24px', 500, 'transparent')); });
       const ticks = []; for (let d = new Date(PR0.getFullYear(), PR0.getMonth(), 1); d < PR1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) if (d >= PR0) ticks.push({ label: MON[d.getMonth()] + (d.getMonth() === 0 || ticks.length === 0 ? ' ' + d.getFullYear() : ''), left: gp(isoD(d)) });
       const GH = { pd: 'Ebenen des V-Modells als Zeitplan. Das V zeigt, was zusammengehört, der Gantt zeigt, wann es passiert und wo sich Ebenen überlappen.', rl2: 'Sprints und Release als Zeitplan. Der Sprint-Inhalt wird im Scrum-Zyklus geplant, nicht hier.', ih: 'Wartungsfenster und Prüftermine als Zeitplan. Störungen kommen ungeplant und laufen über das Kanban.' };
-      gantt = { rows, ticks, today: gp(TODAY_ISO), hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
+      gantt = { rows, ticks, today: gp(TODAY_ISO), todayOn: parseFloat(gp(TODAY_ISO)) >= 0 && parseFloat(gp(TODAY_ISO)) <= 100, hasFull: false, full: () => {}, hint: GH[mvPk] || '' };
     } else {
       // Fenster ab dem Montag der Vorwoche, so lang wie die späteste Fälligkeit (mind. 6, höchstens 26 Wochen)
       const G0 = (() => { const d = new Date(TODAY); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7) - 7); return d; })();
@@ -4960,7 +4998,7 @@ class Component extends DCLogic {
           rows.push({ label: (n.msPoint ? '◆ ' : '▣ ') + n.name, rot: n.msPoint ? 'rotate(45deg)' : 'none', rad: n.msPoint ? '2px' : '4px', indent: '24px', fw: 500, isBar: false, isMs: true, left: gq(D(n.end)), width: '0', top: '0', h: '0', bg: stBg(ns), bd: stc(ns) === t.strong ? t.text : stc(ns), title: n.name + ' · ' + fmt(D(n.end)), rowBg: 'transparent', open: () => this.openNode(n.id, mvFrom), nid: n.id, ctx: 'n:' + n.id }); });
       });
       const ticks = Array.from({ length: GW }, (_, i) => ({ label: 'KW ' + kwN(new Date(G0.getTime() + i * 7 * 864e5)), left: pct(i * 7 / GSPAN * 100) })).filter((k, i) => GW <= 8 || i % Math.ceil(GW / 8) === 0);
-      gantt = { rows, ticks, today: gq(TODAY), hasFull: false, full: () => {}, hint: 'Deine Aufgaben als Balken: Dauer aus dem Aufwand und 5,6 h planbarer Zeit pro Tag, Ende am Fälligkeitstag. ★ = im Fokus.' };
+      gantt = { rows, ticks, today: gq(TODAY), todayOn: parseFloat(gq(TODAY)) >= 0 && parseFloat(gq(TODAY)) <= 100, hasFull: false, full: () => {}, hint: 'Deine Aufgaben als Balken: Dauer aus dem Aufwand und 5,6 h planbarer Zeit pro Tag, Ende am Fälligkeitstag. ★ = im Fokus.' };
     }
 
     gantt.rows.forEach(r => { if (r.nid === undefined) r.nid = ''; if (r.ctx === undefined) r.ctx = ''; if (r.canResize === undefined) { r.canResize = false; r.dragS = () => {}; r.dragE = () => {}; } if (!r.drag) { r.drag = () => {}; r.over = () => {}; r.drop = () => {}; r.draggable = 'false'; } });
@@ -5248,7 +5286,7 @@ class Component extends DCLogic {
           absHits: hits.map(x => { const r = (s.absDone || {})[x.id]; return { label: x.title + ' · fällig ' + fmt(D(x.due)) + ' · ' + x.proj, deputy: dep, open: !r, isDone: !!r, result: r || '',
             toDeputy: () => this.setState({ ownerOv: Object.assign({}, s.ownerOv, { [x.id]: dep }), absDone: Object.assign({}, s.absDone, { [x.id]: '→ an ' + dep + ' gegeben, ' + dep + ' ist benachrichtigt' }) }),
             earlier: () => this.setState({ bk: Object.assign({}, s.bk, { [x.id]: 'Fokus' }), absDone: Object.assign({}, s.absDone, { [x.id]: '★ in deinen Fokus gelegt, vor der Abwesenheit erledigen' }) }) }; }) }; })(),
-      notif: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['mail', 'Mail bei neuen Aufgaben, Erwähnungen und Freigaben'], ['digest', 'Tagesübersicht per Mail um 7:00 (werktags: überfällig, heute, die nächsten Tage)'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende: Mails sammeln und morgens schicken']] : [['mail', 'Mail bei neuen Aufgaben und Freigaben'], ['push', 'Push aufs Handy'], ['teams', 'Teams-Nachricht'], ['mention', '@Erwähnungen sofort, alles andere gesammelt'], ['digest', 'Tagesübersicht um 7:00'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende']]).map(([k, l]) => tg(s.notif[k], l, () => this.setState({ notif: Object.assign({}, s.notif, { [k]: !s.notif[k] }) }))),
+      notif: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['mail', 'Mail bei neuen Aufgaben, Erwähnungen und Freigaben'], ['digest', 'Tagesübersicht per Mail um 7:00 (werktags: überfällig, heute, die nächsten Tage)'], ['wochen', 'Wochenüberblick per E-Mail (montags): deine Projekte mit Ampel, deine überfälligen Aufgaben, Meilensteine der Woche (standardmäßig aus)'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende: Mails sammeln und morgens schicken']] : [['mail', 'Mail bei neuen Aufgaben und Freigaben'], ['push', 'Push aufs Handy'], ['teams', 'Teams-Nachricht'], ['mention', '@Erwähnungen sofort, alles andere gesammelt'], ['digest', 'Tagesübersicht um 7:00'], ['quiet', 'Ruhezeit 18:00–7:00 und am Wochenende']]).map(([k, l]) => tg(s.notif[k], l, () => this.setState({ notif: Object.assign({}, s.notif, { [k]: !s.notif[k] }) }))),
       cal: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : [['outlook', 'Outlook-Kalender (Microsoft 365) verbunden']]).concat([['fokusFree', 'Termine „Fokuszeit“ (Titel oder Kategorie) sind Platz für Aufgaben, kein Termin'], ['block', 'Eingeplante Aufgaben als Fokuszeit in Outlook blocken'], ['ical', 'Zusätzlich iCal-Abo für andere Kalender']]).map(([k, l]) => tg(s.cal[k], l, () => this.setState({ cal: Object.assign({}, s.cal, { [k]: !s.cal[k] }) }))),
       calNote: ((typeof EC_REAL !== 'undefined' && EC_REAL) && typeof ecOlNote === 'function') ? ecOlNote() : s.cal.outlook ? 'Verbunden über den Cockpit-Server mit Microsoft Graph. Das Cockpit liest Termine und schreibt nur, was du freigibst.' : 'Nicht verbunden: Mein Tag zeigt keine Termine.',
       ki: [['outlook', 'KI-Hilfe mit Outlook: Mails lesen, Entwürfe und Termine vorbereiten (Hauptschalter)'], ['drafts', 'KI bereitet Entwürfe vor (Posteingang)'], ['replies', 'Antwortvorschläge auf eingehende Mails zu meinen Projekten'], ['wissen', 'KI pflegt Lessons Learned, Technik-Gedächtnis und Vorlagen mit'], ['team', 'KI schlägt in der Teamplanung eine Verteilung vor'], ['mails', 'Nachfass-Mails bei „Warten auf“'], ['termine', 'Terminvorschläge mit freien Zeiten aus Outlook'], ['status', 'Wöchentlicher Statusbericht als Entwurf']].map(([k, l]) => tg(s.kiPref[k], l, () => this.setState({ kiPref: Object.assign({}, s.kiPref, { [k]: !s.kiPref[k] }) }))),
@@ -5351,7 +5389,7 @@ class Component extends DCLogic {
         ['Dateien und Doku', Object.keys(AKTE_SEED).reduce((acc, k) => acc.concat((AKTE_SEED[k].files || []).filter(f => hitQ(f[1])).map(f => ({ title: f[1], sub: 'Datei an „' + objName(k) + '“', go: goQ(() => openAk(k, 'dateien')) })))
           .concat((AKTE_SEED[k].doku || []).filter(d2 => hitQ(d2[3])).map(d2 => ({ title: d2[0] + ': ' + d2[3].slice(0, 70), sub: 'Doku an „' + objName(k) + '“', go: goQ(() => openAk(k, 'doku')) }))), []).slice(0, 5)],
         ['Kommentare', Object.keys(COMMENTS).reduce((acc, id) => acc.concat(COMMENTS[id].filter(c2 => hitQ(c2[2])).map(c2 => ({ title: '„' + c2[2].slice(0, 70) + '“', sub: c2[0] + ' an „' + TASK[id].title + '“', go: goQ(() => this.openTask(id, s.screen)) }))), []).slice(0, 4)],
-        ['Personen', Object.keys(AV).filter(n => n !== 'Du' && hitQ(n)).slice(0, 4).map(n => ({ title: n, sub: 'Aufgaben: ' + TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x)).length + ' offen', go: goQ(() => this.setState({ screen: 'teams' })) }))]
+        ['Personen', Object.keys(AV).filter(n => n !== 'Du' && hitQ(n)).slice(0, 4).map(n => ({ title: n, sub: 'Aufgaben: ' + TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x)).length + ' offen', go: goQ(() => this.setState({ screen: (typeof EC_REAL !== 'undefined' && EC_REAL && !window.EC_FIRMA) ? 'arbeit' : 'teams' })) }))]
       ].filter(g => g[1].length).map(([label, items]) => ({ label, items }));
       sr.groups = G; sr.none = !G.length; sr.count = String(G.reduce((acc, g) => acc + g.items.length, 0));
     }
@@ -5616,9 +5654,18 @@ class Component extends DCLogic {
         rows: o => certAll.filter(c => dd(TODAY, D(c.until)) <= o).sort((x, y) => (x.until < y.until ? -1 : 1)).map(c => { const dl = dd(TODAY, D(c.until)); return { label: c.name + ': ' + c.cert, sub: 'Team ' + c.team, val: dl + ' Tage', color: dl <= 30 ? RED : (dl <= 60 ? '#A33F06' : GREEN), go: () => this.setState({ screen: 'teams' }) }; }), empty: 'Nichts läuft ab.' },
       kivor: { icon: '✨', title: 'KI-Vorschläge', desc: 'Entwürfe und Wissens-Vorschläge, die auf dich warten', opts: null,
         rows: () => [{ label: 'Entwürfe für Mails und Termine', sub: 'im Posteingang, einer nach dem anderen', val: '›', color: '#5B2D90', go: () => this.setState({ screen: 'eingang' }) }, { label: 'Wissen und Vorlagen pflegen', sub: 'Lessons Learned, Technik-Gedächtnis', val: '›', color: '#5B2D90', go: () => this.setState({ screen: 'wissen' }) }], empty: '' },
-      portfolio: { icon: '🚦', title: 'Portfolio-Ampel', desc: 'Alle eigenen Projekte mit Ampel für Termin, Kosten und Qualität', opts: null,
-        rows: () => portAll.map(p => { const rot = p.amps.filter(a => a.val === 'rot'), worst = rot.length ? RED : (p.gap ? '#A33F06' : GREEN);
-          return { label: p.name, sub: p.amps.map(a => a.long).join(' · ') + (p.gap ? ' · ' + p.gap + ' h/Wo fehlen' : ''), val: rot.length ? '! ' + rot.length + ' kritisch' : (p.gap ? '! Kapazität' : '✓ im Plan'), color: worst, go: () => (p.open ? p.open() : null) }; }), empty: 'Noch keine Projekte. Lege eins unter „Projekte“ an.' },
+      portfolio: { icon: '🚦', title: 'Portfolio-Ampel', desc: 'Alle eigenen Projekte mit Ampel für Termin, Kosten und Qualität: Rot zuerst, dann Gelb, dann nach dem nächsten Meilenstein', optLabel: 'Anzeigen', opts: [['top', 'Wichtigste'], ['alle', 'Alle']], def: 'top',
+        rows: o => { const N = 6, dk = r => r.nextD || '9999', srt = portAll.slice().sort((a, b) => (b.stufe - a.stufe) || (dk(a) < dk(b) ? -1 : (dk(a) > dk(b) ? 1 : 0)) || (a.rank - b.rank)), cn = [0, 1, 2].map(k => portAll.filter(r => r.stufe === k).length);
+          const rowP = p => { const rot = p.amps.filter(a => a.val === 'rot'), worst = [GREEN, '#8A5A00', RED][p.stufe];
+            return { label: p.name, sub: p.amps.map(a => a.long).join(' · ') + (p.gap ? ' · ' + p.gap + ' h/Wo fehlen' : ''), val: rot.length ? '! ' + rot.length + ' kritisch' : (p.stufe === 1 ? '▲ ' + (p.gap ? 'Kapazität' : 'Budget') : '✓ im Plan'), color: worst, go: () => (p.open ? p.open() : null) }; };
+          if (!srt.length) return [];
+          const alle = () => this.setState({ dOpt: Object.assign({}, this.state.dOpt, { portfolio: 'alle' }) });
+          const kopf = { label: srt.length + (srt.length === 1 ? ' Projekt' : ' Projekte') + ' · ' + cn[2] + ' rot · ' + cn[1] + ' gelb · ' + cn[0] + ' grün', sub: 'Klick öffnet das Portfolio mit Filter und Sortierung', val: '', color: accentText, go: () => this.setState({ screen: 'berichte', rview: 'portfolio' }) };
+          const show = o === 'alle' ? srt : srt.filter(r => r.stufe > 0).slice(0, N), rest = srt.length - show.length;
+          const out = [kopf].concat(show.map(rowP));
+          if (!show.length) out.push({ label: 'Alles im Plan', sub: 'Kein Projekt ist rot oder gelb.', val: '✓', color: GREEN, go: alle });
+          if (rest > 0) out.push({ label: '+ ' + rest + ' weitere anzeigen', sub: 'alle Projekte in der Kachel', val: '', color: accentText, go: alle });
+          return out; }, empty: 'Noch keine Projekte. Lege eins unter „Projekte“ an.' },
       notiz: { icon: '📝', title: 'Notiz', desc: 'Freier Text, nur für dich', opts: null, note: true, rows: () => [], empty: '' }
     };
     const dashX = (s.dExtra || []).filter(k => XW[k]).map(k => { const w = XW[k], sz = s.dSize[k] !== undefined ? s.dSize[k] : 0, hot = s.dragOver === 'dash|' + k, o = optOf(k, w.def), rows = w.rows(o);
@@ -6171,7 +6218,7 @@ class Component extends DCLogic {
           const parents = flat.map(f => f.n).filter(n => n.children && n.children.length), allOpen = parents.every(isOpen);
           const L = [['alle', 'Alle', t.track, t.strong], ['erledigt', 'Erledigt', GREEN, GREEN], ['plan', 'Im Plan', t.surface, t.strong], ['ueberfaellig', 'Überfällig', RED, RED]];
           const moved = flat.map(f => f.n).filter(n => blM[n.id] && dd(D(blM[n.id][1]), D(n.end)) !== 0), mx = moved.reduce((m0, n) => Math.max(m0, dd(D(blM[n.id][1]), D(n.end))), 0);
-          return { gMonths, gLines, gToday: pct(dd(G0, TODAY) / GS * 100), gTodayOn: TODAY >= G0 && TODAY <= G1, gEmpty: !!flat.length && !raw.length,
+          return { critC: this.theme().critC, gMonths, gLines, gToday: pct(dd(G0, TODAY) / GS * 100), gTodayOn: TODAY >= G0 && TODAY <= G1, gEmpty: !!flat.length && !raw.length,
             gEarlier: () => setW([gw[0] + 1, gw[1]]), gLater: () => setW([gw[0], gw[1] + 1]), gShifted: !!(gw[0] || gw[1]), gReset: () => setW([0, 0]),
             gLegend: L.map(([k, l, bg, bd]) => ({ label: l, bg, bd, pressed: amp === k ? 'true' : 'false', ring: amp === k ? accent : t.border, pick: () => this.setState({ pnAmpel: k }) })),
             gToggleLabel: allOpen ? 'Alle zuklappen' : 'Alle aufklappen', gToggleAll: () => { const e = Object.assign({}, ex); parents.forEach(n => { e[n.id] = !allOpen; }); this.setState({ pnExp: e }); },
@@ -6196,7 +6243,7 @@ class Component extends DCLogic {
                 left: pct(dd(G0, a1) / GS * 100), width: point ? '16px' : pct(Math.max((dd(a1, b1) + 1) / GS * 100, 0.8)),
                 barH: point ? '16px' : (n.type === 'phase' ? '22px' : '16px'), barMt: point ? '-8px' : (n.type === 'phase' ? '-11px' : '-8px'),
                 transform: point ? (n.msPoint ? 'translateX(-50%) rotate(45deg)' : 'translateX(-50%)') : 'none', radius: point ? (n.msPoint ? '3px' : '4px') : '6px',
-                shadow: critU.has(n.id) ? '0 0 0 3px rgba(197,15,31,0.55)' : '0 1px 2px rgba(0,0,0,0.12)', ...depLbl(n),
+                shadow: '0 1px 2px rgba(0,0,0,0.12)', isCrit: critU.has(n.id), critLine: critU.has(n.id) ? '3px dashed ' + this.theme().critC : 'none', ...depLbl(n),
                 barText: point ? (n.msPoint ? '' : 'G') : (st === 'erledigt' ? ' ✓' : (st === 'ueberfaellig' ? ' !' : '')), aria: (n.kindLabel || KIND[n.type] || '') + ' ' + n.name + ', ' + ch.label,
                 rowBg: lkFrom && lkFrom.id === n.id ? t.soft : (s.panel && s.panel.id === n.id ? t.hl : 'transparent') }, bl); }); })(), gWeekends, gTools }; })(),
         trows: flat.map(({ n, d }) => { const st = this.nodeStatus(n), ch = this.chip(st, t, accent), gr = gres[n.id], isPt = n.type === 'gate', isG = isPt && !n.msPoint, a0 = D(n.start), b0 = D(n.end);
@@ -7298,7 +7345,7 @@ class Component extends DCLogic {
           hasMsg: !!s.blMsg, msg: s.blMsg || '' }; })(),
       mta: this.mtaUI({ key: 'sm42', tree: TREE, blMap, blDate: blCur ? blCur.date : '', reports: MTA_REPORTS, hist: MTA_HIST, t, accent, accentText }),
 
-      months, monthLines, todayLeft, rows, legend, toggleAll, toggleAllLabel: allOpen ? 'Alle zuklappen' : 'Alle aufklappen',
+      critC: this.theme().critC, months, monthLines, todayLeft, rows, legend, toggleAll, toggleAllLabel: allOpen ? 'Alle zuklappen' : 'Alle aufklappen',
       stacey, staceyZone, staceyRec,
       pj, pjPlaceholder, goPlanung: () => this.setState({ ptab: mainTab }),
       zy, ring, sprintStrip, rCfg, ptl, pTabMeOpts, pTabMeOpen, pTabMeToggle, kbHead, kbLanes, laneBtns, kbKpis, kbMsg, cfd, kbGrid, kbMinW, kbAddCol, kbAdd, kbReport,
@@ -7324,7 +7371,7 @@ class Component extends DCLogic {
       tdl: this.layUI('teamsdash', ['plan', 'kap', 'eingang', 'quali', 'zert'], { plan: 'Tagesplanung', kap: 'Kapazität 6 Wochen', eingang: 'Team-Eingang', quali: 'Qualifikationsmatrix', zert: 'Zertifikate' }, [], t, accent, { kap: 'half', eingang: 'half', quali: 'half', zert: 'half' }),
       cfmOn: !!s.cfm, cfmText: s.cfm || '', cfmTitle: this._cfmOkLabel ? 'Bitte bestätigen' : 'Wirklich löschen?', cfmIcon: this._cfmOkLabel ? '❓' : '🗑', cfmOkLabel: this._cfmOkLabel || 'Ja, löschen', cfmOkBg: this._cfmOkLabel ? '#0F6CBD' : '#C50F1F', cfmOk: () => { const b = this._cfmBtn, f = this._cfmFn; this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); if (typeof f === 'function') { try { f({ target: b, currentTarget: b, preventDefault() {}, stopPropagation() {} }); } catch (er) { if (typeof console !== 'undefined') console.error(er); } } else if (b && b.isConnected) { b.__ecOk = true; b.click(); } }, cfmNo: () => { this._cfmBtn = null; this._cfmFn = null; this.setState({ cfm: null }); },
       rViews, rv1, rConf, rKpis, rHasMsg: !!s.rMsg, rMsg: s.rMsg, rFilterOn: s.rFilter !== 'alle', rFilterLabel: RF[s.rFilter] || '',
-      rClearFilter: () => this.setState({ rFilter: 'alle' }), portRows, portEmpty: portRows.length === 0, portAll,
+      rClearFilter: () => this.setState({ rFilter: 'alle' }), portRows, portEmpty: portRows.length === 0, portAll, pf: pfo,
       rMonths, rToday: rp(TODAY_ISO), roadRows, capRows, reportRows, rAutoBtn, rAutoPressed: s.rAuto ? 'true' : 'false',
       rToggleAuto: () => this.setState({ rAuto: !s.rAuto, rMsg: s.rAuto ? 'Automatischer Versand aus.' : 'Der Statusbericht geht ab jetzt jeden Freitag um 12:00 an die Geschäftsführung.' }),
       rExport: () => { const kwTxt = 'KW ' + ecIsoKw(TODAY), esc = v => String(v == null ? '' : v).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[ch]);
@@ -7482,7 +7529,7 @@ function ecPortSync(app) { const s = app.state;
     const d0 = flat.length ? flat.reduce((a, n) => (n.start < a ? n.start : a), flat[0].start) : (u.start || iso), d1 = flat.length ? flat.reduce((a, n) => (n.end > a ? n.end : a), flat[0].end) : (u.end && u.end > d0 ? u.end : app.isoAdd(d0, 60));
     const x = { key: k, code: u.code, name: u.name, color: u.color, model: ecModelShort(u), pl: PL_OF[k] || 'Du', status: pst && pst.s === 'pausiert' ? 'pausiert' : 'laufend', pgrund: pst ? pst.grund : '', start: d0, end: d1, ec: true,
       budget: [Math.round(cost / 1000), Math.round(bud / 1000)], amp: [lateN ? 'rot' : 'gruen', bud ? (cost > bud ? 'rot' : 'gruen') : 'weiss', 'weiss'],
-      next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
+      next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', nextEnd: nx ? nx.end : '', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
       stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',
       progress: (tk.length ? Math.round((tk.length - open.length) / tk.length * 100) : 0) + '%' };
     PORT.push(x); PORTK[k] = x; PROJ_OPEN[k] = true; });

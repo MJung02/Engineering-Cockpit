@@ -121,7 +121,7 @@ function ecPortSync(app) { const s = app.state;
     const d0 = flat.length ? flat.reduce((a, n) => (n.start < a ? n.start : a), flat[0].start) : (u.start || iso), d1 = flat.length ? flat.reduce((a, n) => (n.end > a ? n.end : a), flat[0].end) : (u.end && u.end > d0 ? u.end : app.isoAdd(d0, 60));
     const x = { key: k, code: u.code, name: u.name, color: u.color, model: ecModelShort(u), pl: PL_OF[k] || 'Du', status: pst && pst.s === 'pausiert' ? 'pausiert' : 'laufend', pgrund: pst ? pst.grund : '', start: d0, end: d1, ec: true,
       budget: [Math.round(cost / 1000), Math.round(bud / 1000)], amp: [lateN ? 'rot' : 'gruen', bud ? (cost > bud ? 'rot' : 'gruen') : 'weiss', 'weiss'],
-      next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
+      next: nx ? nx.name + ' ' + fmt(D(nx.end)) : '–', nextEnd: nx ? nx.end : '', ms: flat.filter(n => n.type !== 'phase').map(n => [n.end, n.name, app.nodeStatus(n)]), demand,
       stand: open.length + ' offene, ' + (tk.length - open.length) + ' erledigte Aufgaben' + (lateN ? ', ' + lateN + ' überfällig' : '') + '.', schritte: nx ? 'Als Nächstes: ' + nx.name + ' (' + fmt(D(nx.end)) + ').' : '', bedarf: lateN ? lateN + ' überfällige Punkte klären.' : '',
       progress: (tk.length ? Math.round((tk.length - open.length) / tk.length * 100) : 0) + '%' };
     PORT.push(x); PORTK[k] = x; PROJ_OPEN[k] = true; });

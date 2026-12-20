@@ -11,8 +11,12 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
   const setFeld = (x, feld, label, alt, neu, wert) => { const a = app(); a.logH('t:' + x.id, label, alt, neu); if (wert === null) delete x[feld]; else x[feld] = wert; a.setState({ rev: (a.state.rev || 0) + 1 }); };
   const leute = () => { const echte = Array.isArray(window.EC_USERS) && window.EC_USERS.length ? window.EC_USERS : null;
     return echte ? echte.map(u => ({ k: u.ich ? 'Du' : u.kuerzel, n: u.ich ? 'mich' : (typeof ecMentionName === 'function' ? ecMentionName(u) : (u.name || u.kuerzel)) })) : Object.keys(typeof AV === 'object' ? AV : {}).map(k => ({ k, n: k === 'Du' ? 'mich' : k })); };
-  const SCREENS = [['start', 'Start', 's'], ['arbeit', 'Meine Arbeit', 'a'], ['projekte', 'Projekte', 'p'], ['teams', 'Teams', 't'], ['wissen', 'Wissen', 'w'], ['berichte', 'Berichte', 'b'], ['eingang', 'Posteingang', 'i']];
-  const KUERZEL = [['Strg+K', 'Befehlspalette öffnen'], ['Strg+M', 'Suche'], ['N', 'Neue Aufgabe'], ['G dann S/A/P/T/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Teams, Wissen, Berichte, Posteingang'], ['?', 'Diese Übersicht'],
+  // Teams gibt es nur in Firmen: Privatkonten (echte Konten ohne Firma) bekommen den Eintrag weder in der Palette noch als Kürzel (sonst leere Seite)
+  const teamsDa = () => !(typeof EC_REAL !== 'undefined' && EC_REAL && !window.EC_FIRMA);
+  const SCREENS_ALLE = [['start', 'Start', 's'], ['arbeit', 'Meine Arbeit', 'a'], ['projekte', 'Projekte', 'p'], ['teams', 'Teams', 't'], ['wissen', 'Wissen', 'w'], ['berichte', 'Berichte', 'b'], ['eingang', 'Posteingang', 'i']];
+  const screens = () => SCREENS_ALLE.filter(z => z[0] !== 'teams' || teamsDa());
+  const KUERZEL_G = () => teamsDa() ? ['G dann S/A/P/T/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Teams, Wissen, Berichte, Posteingang'] : ['G dann S/A/P/W/B/I', 'Springen zu Start, Meine Arbeit, Projekte, Wissen, Berichte, Posteingang'];
+  const KUERZEL = [['Strg+K', 'Befehlspalette öffnen'], ['Strg+M', 'Suche'], ['N', 'Neue Aufgabe'], null, ['?', 'Diese Übersicht'],
     ['E', 'Offene Aufgabe erledigt / wieder öffnen'], ['F', 'In den Fokus / aus dem Fokus'], ['1 2 3 4', 'Priorität Dringend, Hoch, Mittel, Niedrig'], ['A', 'Zuweisen an …'], ['D', 'Fällig am …'], ['T', 'Typ ändern …'], ['Esc', 'Oberstes Fenster oder Seitenfeld schließen'], ['Alt+← / Cmd+[', 'Zurück zur vorherigen Ansicht'], ['Alt+→ / Cmd+]', 'Wieder vorwärts']];
 
   // Alle Einträge für einen Suchtext
@@ -46,7 +50,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
     add('Anlegen', '🐞', 'Neuer Bug', () => a.neu('Bug: '), 'neu anlegen bug fehler', '');
     add('Anlegen', '📗', 'Neue Story', () => a.neu('Story: '), 'neu anlegen story', '');
     add('Anlegen', '⚡', 'Neues Epic', () => a.neu('Epic: '), 'neu anlegen epic', '');
-    SCREENS.forEach(([k, l, key]) => add('Springen', '→', l, () => a.setState({ screen: k, panel: null, navOpen: false }), 'gehe zu öffnen', 'G ' + key.toUpperCase()));
+    screens().forEach(([k, l, key]) => add('Springen', '→', l, () => a.setState({ screen: k, panel: null, navOpen: false }), 'gehe zu öffnen', 'G ' + key.toUpperCase()));
     add('Springen', '→', 'Einstellungen und Profil', () => a.setState({ screen: 'profil', panel: null }), 'profil einstellungen', '');
     add('Hilfe', '⌨', 'Tastenkürzel anzeigen', () => setTimeout(hilfe, 0), 'hilfe tastatur kürzel shortcuts', '?');
     if (worte.length) {
@@ -113,7 +117,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
   function hilfe() {
     oeffnen(''); const c = farben(); PAL.items = []; PAL.list.innerHTML = '';
     const h = document.createElement('div'); h.textContent = 'Tastenkürzel'; h.style.cssText = 'padding:12px 16px 6px;font-weight:700'; PAL.list.appendChild(h);
-    KUERZEL.forEach(([k, l]) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:12px;padding:5px 16px;align-items:center';
+    KUERZEL.map(z => z || KUERZEL_G()).forEach(([k, l]) => { const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:12px;padding:5px 16px;align-items:center';
       const kb = document.createElement('kbd'); kb.textContent = k; kb.style.cssText = 'min-width:150px;font:12px ui-monospace,Consolas,monospace;color:' + c.muted;
       const t2 = document.createElement('span'); t2.textContent = l; r.appendChild(kb); r.appendChild(t2); PAL.list.appendChild(r); });
     const n = document.createElement('div'); n.textContent = 'Kürzel ohne Strg wirken, wenn der Cursor in keinem Eingabefeld steht. E, F, 1–4, A, D und T betreffen die geöffnete Aufgabe.'; n.style.cssText = 'padding:10px 16px;font-size:12px;color:' + c.muted; PAL.list.appendChild(n);
@@ -129,7 +133,7 @@ if (typeof document !== 'undefined' && !window.__ecPal) { window.__ecPal = true;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     const a = app(); if (!a) return;
     const k = String(e.key);
-    if (gWartet && Date.now() - gWartet < 1200) { gWartet = 0; const sc = SCREENS.find(z => z[2] === k.toLowerCase()); if (sc) { e.preventDefault(); a.setState({ screen: sc[0], panel: null, navOpen: false }); } return; }
+    if (gWartet && Date.now() - gWartet < 1200) { gWartet = 0; const sc = screens().find(z => z[2] === k.toLowerCase()); if (sc) { e.preventDefault(); a.setState({ screen: sc[0], panel: null, navOpen: false }); } return; }
     if (k === 'g' || k === 'G') { gWartet = Date.now(); return; }
     if (k === '?') { e.preventDefault(); hilfe(); return; }
     if (k === 'n' || k === 'N') { e.preventDefault(); a.neu(''); return; }

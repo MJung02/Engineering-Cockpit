@@ -32,7 +32,12 @@
       const res = g ? { label: '! ' + g + ' h/Wo fehlen', bg: RED, fg: '#FFFFFF', bd: RED, text: RED, title: gapTeams[x.key].join(', ') } : { label: '✓ Gedeckt', bg: GREEN, fg: '#FFFFFF', bd: GREEN, text: GREEN, title: 'Bedarf vollständig eingeplant' };
       const move = dir => () => { const o = ((typeof EC_REAL !== 'undefined' && EC_REAL) ? ecPorder(this) : s.porder).slice(), j = i + dir; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; this.setState({ porder: o, rMsg: x.name + ' steht jetzt auf Priorität ' + (j + 1) + '.' }); };
       const overB = x.budget[0] > x.budget[1];
+      // Gesamt-Ampel je Projekt: rot = Termin, Kosten oder Qualität kritisch · gelb = Ressourcenlücke oder Budget zu mindestens 90 % verbraucht · sonst grün
+      const hot = x.budget[1] > 0 && !overB && x.budget[0] / x.budget[1] >= 0.9, stufe = amp.some(a => a === 'rot') ? 2 : (g > 0 || hot ? 1 : 0);
+      const nextD = (x.ms || []).filter(m => m[2] !== 'erledigt' && m[2] !== 'zurueck' && m[0]).map(m => m[0]).sort()[0] || x.nextEnd || '';
       return {
+        stufe, stufeLabel: ['Grün', 'Gelb', 'Rot'][stufe], stufeMark: ['✓', '▲', '!'][stufe], stufeBg: [GREEN, '#FFD84D', RED][stufe], stufeFg: ['#FFFFFF', '#2B2100', '#FFFFFF'][stufe], nextD,
+        stufeTitle: 'Gesamt-Ampel ' + ['Grün: im Plan', 'Gelb: ' + (g > 0 ? 'Ressourcen fehlen' : 'Budget fast verbraucht'), 'Rot: Termin, Kosten oder Qualität kritisch'][stufe],
         key: x.key, rank: i + 1, code: x.code, name: x.name, color: x.color, model: x.key === 'tl3' ? ((s.ko && s.ko.model) || 'offen') : x.model, pl: x.key === 'tl3' ? s.zt.pl : x.pl,
         sub: (x.status === 'genehmigt' ? 'Genehmigt · Start ' + fmt(D(x.start)) + D(x.start).getFullYear() : (x.status === 'pausiert' ? '⏸ Pausiert' + (x.pgrund ? ': ' + x.pgrund : '') + ' · zählt nicht zur Auslastung' : 'Laufend')) + ' · PL ' + (x.key === 'tl3' ? s.zt.pl : x.pl),
         clickable: !!PROJ_OPEN[x.key], static: !PROJ_OPEN[x.key], open: () => PROJ_OPEN[x.key] && this.openProject(x.key),
@@ -51,7 +56,28 @@
     const portAll = ordered.map(rowOf);
     const RF = { kritisch: 'Termin oder Kosten kritisch', luecke: 'Ressourcen fehlen', genehmigt: 'Noch nicht gestartet' };
     const fPass = r => s.rFilter === 'alle' || (s.rFilter === 'kritisch' && r.amps.slice(0, 2).some(a => a.val === 'rot')) || (s.rFilter === 'luecke' && r.gap > 0) || (s.rFilter === 'genehmigt' && PORTK[r.key].status === 'genehmigt');
-    const portRows = portAll.filter(fPass);
+    // Portfolio für viele Projekte: Zähler, Ampel-Filter, Sortierung (Ampel zuerst, dann nächster Meilenstein), Gruppierung nach Vorgehen
+    const pfN = portAll.length, pfCnt = [0, 1, 2].map(k => portAll.filter(r => r.stufe === k).length);
+    const pfAmp = s.pfAmp || 'alle', pfSort = s.pfSort || (pfN >= 8 ? 'ampel' : 'prio'), pfGrp = s.pfGrp || 'keine';
+    const ampPass = r => pfAmp === 'alle' || (pfAmp === 'rot' && r.stufe === 2) || (pfAmp === 'rotgelb' && r.stufe >= 1);
+    const dKey = r => r.nextD || '9999-12-31';
+    let pfList = (pfSort === 'ampel' ? portAll.slice().sort((a, b) => (b.stufe - a.stufe) || (dKey(a) < dKey(b) ? -1 : (dKey(a) > dKey(b) ? 1 : 0)) || (a.rank - b.rank)) : portAll).filter(r => fPass(r) && ampPass(r));
+    const pfMove = pfSort === 'prio' && pfGrp === 'keine';
+    if (pfGrp === 'methode') {
+      const gs = []; pfList.forEach(r => { let g0 = gs.find(g1 => g1.k === r.model); if (!g0) { g0 = { k: r.model, rows: [], w: 0 }; gs.push(g0); } g0.rows.push(r); g0.w = Math.max(g0.w, r.stufe); });
+      if (pfSort === 'ampel') gs.sort((a, b) => b.w - a.w);
+      pfList = [].concat(...gs.map(g1 => g1.rows.map((r, j) => Object.assign({}, r, { grpHead: j === 0, grpLabel: g1.k + ' · ' + g1.rows.length + (g1.rows.length === 1 ? ' Projekt' : ' Projekte') }))));
+    }
+    const portRows = pfList.map(r => Object.assign({ grpHead: false, grpLabel: '' }, r, { canMove: pfMove }));
+    const pfChip = (label, on, go) => ({ label, pressed: on ? 'true' : 'false', bg: on ? t.soft : t.surface, ring: on ? accent : t.border, fw: on ? 700 : 500, go });
+    const pfSet = patch => () => this.setState(patch);
+    const pfo = { show: pfN >= 2, n: pfN, aria: pfN + ' Projekte: ' + pfCnt[2] + ' rot, ' + pfCnt[1] + ' gelb, ' + pfCnt[0] + ' grün',
+      parts: [{ label: pfN + (pfN === 1 ? ' Projekt' : ' Projekte'), bg: 'transparent', fg: t.text, bd: 'transparent' }, { label: '! ' + pfCnt[2] + ' rot', bg: RED, fg: '#FFFFFF', bd: RED }, { label: '▲ ' + pfCnt[1] + ' gelb', bg: '#FFD84D', fg: '#2B2100', bd: '#B38F00' }, { label: '✓ ' + pfCnt[0] + ' grün', bg: GREEN, fg: '#FFFFFF', bd: GREEN }],
+      amp: [pfChip('Alle', pfAmp === 'alle', pfSet({ pfAmp: 'alle' })), pfChip('Nur Rot (' + pfCnt[2] + ')', pfAmp === 'rot', pfSet({ pfAmp: 'rot' })), pfChip('Rot + Gelb (' + (pfCnt[2] + pfCnt[1]) + ')', pfAmp === 'rotgelb', pfSet({ pfAmp: 'rotgelb' }))],
+      sort: [pfChip('Priorität', pfSort === 'prio', pfSet({ pfSort: 'prio' })), pfChip('Ampel zuerst', pfSort === 'ampel', pfSet({ pfSort: 'ampel' }))],
+      grp: [pfChip('Keine', pfGrp === 'keine', pfSet({ pfGrp: 'keine' })), pfChip('Nach Vorgehen', pfGrp === 'methode', pfSet({ pfGrp: 'methode' }))],
+      hint: pfSort === 'ampel' ? 'Sortiert: Rot, Gelb, Grün; innerhalb davon nach dem nächsten offenen Meilenstein. Die Pfeile zum Umordnen gibt es bei „Priorität“.' : (pfGrp === 'methode' ? 'Gruppiert nach Vorgehen. Die Pfeile zum Umordnen gibt es ohne Gruppierung.' : ''),
+      hasHint: pfSort === 'ampel' || pfGrp === 'methode', shown: portRows.length, hidden: pfN - portRows.length, hasHidden: pfN > portRows.length, showAll: () => this.setState({ pfAmp: 'alle', rFilter: 'alle' }) };
     const sumB = ordered.reduce((a, x) => [a[0] + x.budget[0], a[1] + x.budget[1]], [0, 0]);
     const gapSum = Object.values(gap).reduce((a, b) => a + b, 0);
     const kpi = (label, value, sub, color, f) => ({ label, value, sub, color, ring: s.rFilter === f ? accent : t.border, pressed: s.rFilter === f ? 'true' : 'false', go: () => this.setState({ rview: 'portfolio', rFilter: s.rFilter === f ? 'alle' : f }) });

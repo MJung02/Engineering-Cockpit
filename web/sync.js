@@ -13,7 +13,7 @@
   // gemeinsame Listen, deren Einträge einzeln gespeichert werden (gleichzeitiges Hinzufügen überschreibt nichts)
   var ITEM_LISTS = ['sent', 'trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd'];
   // persönliche Einstellungen (nur für mich)
-  var PREFS = ['result', 'porder', 'arbMore', 'absOff', 'thOrder', 'prfCat', 'upPlanV', 'pTabPin', 'pTabMe', 'wnHide', 'kiUse', 'kiSkip', 'planOv', 'wHelp', 'prioC', 'lay', 'dH', 'dHidden', 'dOpt', 'dSize', 'dOrder', 'dExtra', 'dPortSeen', 'dNote', 'mview', 'ovBy', 'svBy', 'mvf', 'mvg', 'navHide', 'kiPref', 'notif', 'kiToneBy', 'kiNoteBy', 'tplHide', 'arbHide',
+  var PREFS = ['result', 'porder', 'pfSort', 'pfGrp', 'arbMore', 'absOff', 'thOrder', 'prfCat', 'upPlanV', 'pTabPin', 'pTabMe', 'wnHide', 'kiUse', 'kiSkip', 'planOv', 'wHelp', 'prioC', 'lay', 'dH', 'dHidden', 'dOpt', 'dSize', 'dOrder', 'dExtra', 'dPortSeen', 'dNote', 'mview', 'ovBy', 'svBy', 'mvf', 'mvg', 'navHide', 'kiPref', 'notif', 'kiToneBy', 'kiNoteBy', 'tplHide', 'arbHide',
     'calP', 'showArch', 'projF', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'pTabBy', 'focus', 'kiSum', 'ecProfil', 'ecNeu', 'ecUi', 'ecFirma'];
 
   var me = null, app = null, ec = null, sent = {}, version = 0, busy = false, lastErr = '', online = true, statusEl = null, loaded = false;
@@ -280,8 +280,8 @@
       hookFiles();
       return pull(true).then(function () {
         loaded = true;
-        // Optionale Standard-Oberfläche der Firma (nur Startwert, keine Sperre): nur Firmenmitglieder fragen; ohne Antwort oder bei Fehler gilt „keine Vorgabe“
-        return (window.EC_FIRMA ? req('GET', 'firma/oberflaeche').then(function (r) { return r && r.vorhanden ? { daten: r.daten, geaendert_am: r.geaendert_am } : null; }, function () { return null; }) : Promise.resolve(null)).then(function (fv) {
+        // Optionale Standard-Oberfläche der Firma (nur Startwert, keine Sperre): nur Firmenmitglieder fragen (nicht Gäste: die Vorgabe gilt für Mitarbeiter); ohne Antwort oder bei Fehler gilt „keine Vorgabe“
+        return (window.EC_FIRMA && !(me && me.rolle === 'gast') ? req('GET', 'firma/oberflaeche').then(function (r) { return r && r.vorhanden ? { daten: r.daten, geaendert_am: r.geaendert_am } : null; }, function () { return null; }) : Promise.resolve(null)).then(function (fv) {
         app.setState({ firmaVorgabe: fv, ecLoaded: true });  // erst jetzt weiß die App, ob das Konto neu ist und ob die Firma eine Oberfläche vorschlägt (Startfragen)
         setInterval(push, 1200);
         setInterval(function () { push().then(function () { return pull(false); }); }, 4000);

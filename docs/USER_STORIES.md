@@ -1889,6 +1889,42 @@ Als **Firmen-Admin** möchte ich optional festlegen, mit welcher Oberfläche neu
 - [ ] Bestehende Mitarbeiter werden nicht überschrieben und sehen höchstens einmal einen schließbaren Hinweis.
 - [ ] Nur Firmen-Admins setzen und löschen (Server prüft), nur Mitglieder derselben Firma bekommen sie, Privatkonten nie.
 
+### US-364 Portfolio mit vielen Projekten in fünf Minuten überblicken
+Als **Bereichsleiter mit 20 und mehr Projekten** möchte ich oben sehen, wie viele Projekte rot oder gelb sind, und nur diese filtern und sortieren können, damit ich in fünf Minuten pro Woche weiß, wo ich eingreifen muss.
+**Prio** M · **Phase** 3 · **Anforderungen** REQ-PORT-009, REQ-PORT-010
+
+- [ ] Über der Liste steht „n Projekte · x rot · y gelb · z grün“.
+- [ ] „Nur Rot“ und „Rot + Gelb“ zeigen nur diese Projekte und sagen, wie viele ausgeblendet sind; „Alle anzeigen“ setzt zurück.
+- [ ] „Ampel zuerst“ sortiert Rot, Gelb, Grün und darin nach dem nächsten offenen Meilenstein; „Priorität“ bringt die Reihenfolge mit den Pfeilen zurück.
+- [ ] „Nach Vorgehen“ gruppiert mit Kopfzeile je Gruppe.
+- [ ] Die Start-Kachel „Portfolio-Ampel“ zeigt die roten und gelben zuerst und „+ n weitere anzeigen“.
+
+### US-365 Kritischer Pfad vom Überfälligen unterscheiden
+Als **Projektleiterin im Wasserfall** möchte ich den kritischen Pfad nicht in derselben Farbe wie „überfällig“ sehen, damit ich beides auf einen Blick auseinanderhalte, auch bei Farbfehlsichtigkeit.
+**Prio** M · **Phase** 2 · **Anforderungen** REQ-GANTT-022
+
+- [ ] Kritischer Pfad: gestrichelte violette Kontur und Etikett „KP“; überfällig: rot gefüllt mit „!“.
+- [ ] Eine Legende über dem Gantt erklärt Kritischer Pfad, Überfällig und Heute.
+- [ ] Die Heute-Linie hat ein Etikett „Heute“, das keine Monatsüberschrift verdeckt.
+
+### US-366 Wochenüberblick montags per E-Mail
+Als **Projektleiter** möchte ich montags eine Mail mit meinen Projekten, überfälligen Aufgaben und den Meilensteinen der Woche bekommen, wenn ich das einschalte, damit ich die Woche ohne Anmelden planen kann.
+**Prio** S · **Phase** 1 · **Anforderungen** REQ-BEN-001
+
+- [ ] Standardmäßig aus; Schalter unter Einstellungen › Benachrichtigungen.
+- [ ] Ohne Einschalten und ohne „Mail“ kommt nie eine Mail.
+- [ ] Inhalt nur aus meinen sichtbaren Projekten und meinen eigenen Aufgaben, keine Namen anderer, keine fremden Firmen.
+- [ ] Höchstens eine Mail pro Woche, nur montags ab 7:00; Gäste bekommen keine.
+
+### US-367 Kleine Korrekturen aus dem Kundentest
+Als **Privatperson oder Handynutzer** möchte ich nur Ziele angeboten bekommen, die es für mich gibt, und Meldungen und Rubriken ohne Überlappung sehen.
+**Prio** S · **Phase** 1 · **Anforderungen** REQ-NAV-014, REQ-UI-015, REQ-UI-016, REQ-ONB-020
+
+- [ ] Privatkonten sehen „Teams“ nicht in Befehlspalette, Kürzeln und Suche.
+- [ ] Die Rubriken der Einstellungen stehen am Handy in zwei Spalten, jede mindestens 44 px hoch.
+- [ ] „gespeichert“ erscheint nie über einem offenen Fenster.
+- [ ] Gäste bekommen die Oberfläche-Vorgabe der Firma nicht.
+
 ## Verfolgbarkeit Anforderung → Story (Auszug)
 
 | Anforderungsbereich | Stories |
@@ -1933,6 +1969,7 @@ Als **Firmen-Admin** möchte ich optional festlegen, mit welcher Oberfläche neu
 | REQ-ANF-002, REQ-ANF-005 | US-357 |
 | REQ-KAP-017 | US-358 |
 | REQ-ONB-016 bis -019, REQ-GANTT-021, REQ-ONB-020 | US-359 bis US-363 |
+| REQ-PORT-009, -010, REQ-GANTT-022, REQ-BEN-001, REQ-NAV-014, REQ-UI-015, -016 | US-364 bis US-367 |
 | REQ-PSP | US-150 bis US-153 |
 | REQ-LL | US-170 bis US-175 |
 | REQ-ZEIT, REQ-RES-009 bis -011 | US-180 bis US-182 |

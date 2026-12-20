@@ -76,6 +76,28 @@ def test_privatkonto_hat_nie_eine_vorgabe():
     assert cp.delete(URL).status_code == 403
 
 
+def test_gast_in_der_firma_bekommt_nie_eine_vorgabe():
+    """Gäste (Konto-Rolle gast) sind Externe: auch wenn sie einer Firma zugeordnet sind, gilt die Vorgabe für sie nicht (leere Antwort, kein Fehler)."""
+    f, ca, _ = firma_mit_admin()
+    assert ca.put(URL, json=GUT).status_code == 200
+    cg, ug = mitglied(f)
+    assert cg.get(URL).json()['vorhanden'] is True  # als Mitarbeiter sieht die Person die Vorgabe
+    with db.tx() as cur:
+        cur.execute("UPDATE benutzer SET rolle = 'gast' WHERE id = ?", ug['id'])
+    assert cg.get(URL).status_code == 200
+    assert cg.get(URL).json() == {'vorhanden': False}
+    assert cg.put(URL, json=GUT).status_code == 403  # setzen und löschen bleiben Firmen-Admins vorbehalten
+    assert cg.delete(URL).status_code == 403
+
+
+def test_gast_ohne_firma_hat_keine_vorgabe():
+    """Ein reiner Projekt-Gast ohne Firma ist wie ein Privatkonto: 403, nie eine Vorgabe."""
+    cg, ug = neuer_nutzer('Extern')
+    with db.tx() as cur:
+        cur.execute("UPDATE benutzer SET rolle = 'gast' WHERE id = ?", ug['id'])
+    assert cg.get(URL).status_code == 403
+
+
 def test_nicht_angemeldet():
     from fastapi.testclient import TestClient
     import main

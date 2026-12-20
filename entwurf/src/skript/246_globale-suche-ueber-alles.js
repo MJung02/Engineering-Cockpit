@@ -16,7 +16,7 @@
         ['Dateien und Doku', Object.keys(AKTE_SEED).reduce((acc, k) => acc.concat((AKTE_SEED[k].files || []).filter(f => hitQ(f[1])).map(f => ({ title: f[1], sub: 'Datei an „' + objName(k) + '“', go: goQ(() => openAk(k, 'dateien')) })))
           .concat((AKTE_SEED[k].doku || []).filter(d2 => hitQ(d2[3])).map(d2 => ({ title: d2[0] + ': ' + d2[3].slice(0, 70), sub: 'Doku an „' + objName(k) + '“', go: goQ(() => openAk(k, 'doku')) }))), []).slice(0, 5)],
         ['Kommentare', Object.keys(COMMENTS).reduce((acc, id) => acc.concat(COMMENTS[id].filter(c2 => hitQ(c2[2])).map(c2 => ({ title: '„' + c2[2].slice(0, 70) + '“', sub: c2[0] + ' an „' + TASK[id].title + '“', go: goQ(() => this.openTask(id, s.screen)) }))), []).slice(0, 4)],
-        ['Personen', Object.keys(AV).filter(n => n !== 'Du' && hitQ(n)).slice(0, 4).map(n => ({ title: n, sub: 'Aufgaben: ' + TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x)).length + ' offen', go: goQ(() => this.setState({ screen: 'teams' })) }))]
+        ['Personen', Object.keys(AV).filter(n => n !== 'Du' && hitQ(n)).slice(0, 4).map(n => ({ title: n, sub: 'Aufgaben: ' + TASKS.filter(x => this.ownerOf(x) === n && !this.isDone(x)).length + ' offen', go: goQ(() => this.setState({ screen: (typeof EC_REAL !== 'undefined' && EC_REAL && !window.EC_FIRMA) ? 'arbeit' : 'teams' })) }))]
       ].filter(g => g[1].length).map(([label, items]) => ({ label, items }));
       sr.groups = G; sr.none = !G.length; sr.count = String(G.reduce((acc, g) => acc + g.items.length, 0));
     }

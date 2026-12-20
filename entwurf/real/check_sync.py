@@ -80,7 +80,7 @@ NUR_ANZEIGE = set("""
 # Die Daten selbst (ziele, risiken, pos, done, review, von an den Runden-Knoten) liegen im Baum des Projekts und werden mit uprojs gespeichert.
 NUR_ANZEIGE |= set("spSel spHelp spDlg spIn spMsg".split())
 # Stundensatz (15.12.2026): nur die Eingabe im Feld (Text, kann halb getippt sein); der Wert selbst steht in uprojs[].stundensatz.
-NUR_ANZEIGE |= set("rateDr".split())
+NUR_ANZEIGE |= set("rateDr pfAmp".split())  # pfAmp: Ampel-Filter im Portfolio (Ansicht); Sortierung und Gruppierung (pfSort, pfGrp) werden je Person gemerkt
 # Startfragen: sf = Stand des Fragebogens (Schritt, Entwurf der Antworten), ecLoaded = Server-Stand ist geladen. Gespeichert werden ecProfil, ecNeu, ecUi (PREFS in sync.js).
 NUR_ANZEIGE |= set("sf ecLoaded firmaVorgabe".split())  # firmaVorgabe: Standard-Oberfläche der Firma, kommt vom Server (GET firma/oberflaeche); gemerkt wird nur ecFirma (Hinweis gesehen, PREFS)
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)

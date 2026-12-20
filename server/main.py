@@ -1284,10 +1284,12 @@ def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
 @app.get('/api/v1/firma/oberflaeche')
 def firma_oberflaeche_lesen(u=Depends(current_user)):
     """Optionale Standard-Oberfläche der eigenen Firma (nur die vier Startantworten). Lesbar für jedes Mitglied derselben Firma, nie für andere.
-    Privatkonten haben keine Firma und damit nie eine Vorgabe (403). Den Namen der Person, die zuletzt gespeichert hat, sehen nur Firmen-Admins."""
+    Privatkonten haben keine Firma und damit nie eine Vorgabe (403). Gäste (Konto-Rolle gast, auch wenn sie einer Firma zugeordnet sind) bekommen immer {'vorhanden': False}. Den Namen der Person, die zuletzt gespeichert hat, sehen nur Firmen-Admins."""
     f = firmen.hole(u.get('firma_id'))
     if not f or not f['aktiv']:
         raise HTTPException(403, 'Nur für Mitglieder einer Firma.')
+    if u['rolle'] == 'gast':
+        return {'vorhanden': False}  # Gäste (Externe) bekommen die Firmen-Vorgabe nie: sie gehört zur Oberfläche der Mitarbeiter
     r = firmen.oberflaeche_lesen(f['id'])
     if not r:
         return {'vorhanden': False}
@@ -1627,6 +1629,7 @@ def _mail_loop():
         try:
             benachrichtigung.warteschlange_senden()
             benachrichtigung.tagesuebersicht()
+            benachrichtigung.wochenueberblick()
         except Exception as e:
             print('Mail-Warteschlange:', e)
         time.sleep(300)

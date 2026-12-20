@@ -35,8 +35,12 @@ if (typeof document !== 'undefined' && document.head && !window.__ecCtx) { windo
     const el = mk('div', 'position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;z-index:100005;display:flex;align-items:center;gap:10px;box-sizing:border-box;max-width:min(560px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:' + (c.dark ? '#F5F5F5' : '#242424') + ';color:' + (c.dark ? '#1B1B1B' : '#FFFFFF') + ';box-shadow:0 8px 28px rgba(0,0,0,.3);font:13px/1.4 "Segoe UI",system-ui,sans-serif', null, { role: 'status', 'aria-live': 'polite' });
     el.appendChild(mk('span', 'min-width:0;overflow-wrap:anywhere', text));
     (act ? [].concat(act) : []).forEach(a0 => { const b = mk('button', 'flex:none;min-height:32px;padding:4px 10px;border-radius:6px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer', a0.l, { type: 'button' }); b.addEventListener('click', () => { el.remove(); if (TO === el) TO = null; if (a0.run) a0.run(); }); el.appendChild(b); });
-    document.body.appendChild(el); TO = el; if (!sticky) toT = setTimeout(() => { if (TO === el) { el.remove(); TO = null; } }, act ? 10000 : 6000); return { close: () => { el.remove(); if (TO === el) TO = null; } };
+    // Nie über einem offenen Dialog (z. B. „Was ist neu?“): erst anzeigen, wenn er zu ist (höchstens 20 s warten, dann verfällt der Hinweis)
+    TO = el; const zeigen = () => { if (TO !== el) return; document.body.appendChild(el); if (!sticky) toT = setTimeout(() => { if (TO === el) { el.remove(); TO = null; } }, act ? 10000 : 6000); };
+    if (dialogOffen()) { let n = 0; const w = setInterval(() => { if (TO !== el || ++n > 80) { clearInterval(w); if (TO === el) TO = null; return; } if (!dialogOffen()) { clearInterval(w); zeigen(); } }, 250); } else zeigen();
+    return { close: () => { el.remove(); if (TO === el) TO = null; } };
   }
+  function dialogOffen() { return [...document.querySelectorAll('[role="dialog"]')].some(d => d.getClientRects().length > 0); }
   const say = (a, text, undo) => { a.setState({ pnMsg: text, mvMsg: text, boardMsg: text }); toast(text, undo ? { l: '↶ Rückgängig', run: undo } : null); };
 
   // ---------- Dialog ----------

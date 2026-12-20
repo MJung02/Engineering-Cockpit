@@ -14,9 +14,18 @@
         rows: o => certAll.filter(c => dd(TODAY, D(c.until)) <= o).sort((x, y) => (x.until < y.until ? -1 : 1)).map(c => { const dl = dd(TODAY, D(c.until)); return { label: c.name + ': ' + c.cert, sub: 'Team ' + c.team, val: dl + ' Tage', color: dl <= 30 ? RED : (dl <= 60 ? '#A33F06' : GREEN), go: () => this.setState({ screen: 'teams' }) }; }), empty: 'Nichts läuft ab.' },
       kivor: { icon: '✨', title: 'KI-Vorschläge', desc: 'Entwürfe und Wissens-Vorschläge, die auf dich warten', opts: null,
         rows: () => [{ label: 'Entwürfe für Mails und Termine', sub: 'im Posteingang, einer nach dem anderen', val: '›', color: '#5B2D90', go: () => this.setState({ screen: 'eingang' }) }, { label: 'Wissen und Vorlagen pflegen', sub: 'Lessons Learned, Technik-Gedächtnis', val: '›', color: '#5B2D90', go: () => this.setState({ screen: 'wissen' }) }], empty: '' },
-      portfolio: { icon: '🚦', title: 'Portfolio-Ampel', desc: 'Alle eigenen Projekte mit Ampel für Termin, Kosten und Qualität', opts: null,
-        rows: () => portAll.map(p => { const rot = p.amps.filter(a => a.val === 'rot'), worst = rot.length ? RED : (p.gap ? '#A33F06' : GREEN);
-          return { label: p.name, sub: p.amps.map(a => a.long).join(' · ') + (p.gap ? ' · ' + p.gap + ' h/Wo fehlen' : ''), val: rot.length ? '! ' + rot.length + ' kritisch' : (p.gap ? '! Kapazität' : '✓ im Plan'), color: worst, go: () => (p.open ? p.open() : null) }; }), empty: 'Noch keine Projekte. Lege eins unter „Projekte“ an.' },
+      portfolio: { icon: '🚦', title: 'Portfolio-Ampel', desc: 'Alle eigenen Projekte mit Ampel für Termin, Kosten und Qualität: Rot zuerst, dann Gelb, dann nach dem nächsten Meilenstein', optLabel: 'Anzeigen', opts: [['top', 'Wichtigste'], ['alle', 'Alle']], def: 'top',
+        rows: o => { const N = 6, dk = r => r.nextD || '9999', srt = portAll.slice().sort((a, b) => (b.stufe - a.stufe) || (dk(a) < dk(b) ? -1 : (dk(a) > dk(b) ? 1 : 0)) || (a.rank - b.rank)), cn = [0, 1, 2].map(k => portAll.filter(r => r.stufe === k).length);
+          const rowP = p => { const rot = p.amps.filter(a => a.val === 'rot'), worst = [GREEN, '#8A5A00', RED][p.stufe];
+            return { label: p.name, sub: p.amps.map(a => a.long).join(' · ') + (p.gap ? ' · ' + p.gap + ' h/Wo fehlen' : ''), val: rot.length ? '! ' + rot.length + ' kritisch' : (p.stufe === 1 ? '▲ ' + (p.gap ? 'Kapazität' : 'Budget') : '✓ im Plan'), color: worst, go: () => (p.open ? p.open() : null) }; };
+          if (!srt.length) return [];
+          const alle = () => this.setState({ dOpt: Object.assign({}, this.state.dOpt, { portfolio: 'alle' }) });
+          const kopf = { label: srt.length + (srt.length === 1 ? ' Projekt' : ' Projekte') + ' · ' + cn[2] + ' rot · ' + cn[1] + ' gelb · ' + cn[0] + ' grün', sub: 'Klick öffnet das Portfolio mit Filter und Sortierung', val: '', color: accentText, go: () => this.setState({ screen: 'berichte', rview: 'portfolio' }) };
+          const show = o === 'alle' ? srt : srt.filter(r => r.stufe > 0).slice(0, N), rest = srt.length - show.length;
+          const out = [kopf].concat(show.map(rowP));
+          if (!show.length) out.push({ label: 'Alles im Plan', sub: 'Kein Projekt ist rot oder gelb.', val: '✓', color: GREEN, go: alle });
+          if (rest > 0) out.push({ label: '+ ' + rest + ' weitere anzeigen', sub: 'alle Projekte in der Kachel', val: '', color: accentText, go: alle });
+          return out; }, empty: 'Noch keine Projekte. Lege eins unter „Projekte“ an.' },
       notiz: { icon: '📝', title: 'Notiz', desc: 'Freier Text, nur für dich', opts: null, note: true, rows: () => [], empty: '' }
     };
     const dashX = (s.dExtra || []).filter(k => XW[k]).map(k => { const w = XW[k], sz = s.dSize[k] !== undefined ? s.dSize[k] : 0, hot = s.dragOver === 'dash|' + k, o = optOf(k, w.def), rows = w.rows(o);
