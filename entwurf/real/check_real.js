@@ -669,3 +669,100 @@ process.once('beforeExit', () => {
   ck('keine Abstürze im Schichtbetrieb: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
   console.log(bad.length ? 'SCHICHTBETRIEB FEHLER:\n' + bad.join('\n') : 'Schichtbetrieb: Aufträge heute, Start/Pause/Erledigt mit WIP-Limit, Checkliste, Notiz, Störung, Übergabe mit Gelesen und Verlauf, Schichtzeiten, WIP-Überschreitung ok'); if (bad.length) process.exitCode = 1;
 });
+
+// Anforderungen und Testfälle mit Verfolgbarkeit (V-Modell): anlegen, Kennungen, Verknüpfen, Matrix, Kennzahlen, CSV, Löschen, Rechte
+process.once('beforeExit', () => {
+  const bad = [], ck = (n, ok) => { if (!ok) bad.push(n); }, e0 = errs.size, m0 = missing.size;
+  const EC = window.__ec, saveT = EC.TASKS.slice();
+  const c4 = new C({ accent: '#0F6CBD', dark: false, density: 'normal' });
+  const R4 = l => { try { const r = c4.renderVals(); walk(r, l); return r; } catch (e) { errs.add('rq/' + l + ': ' + e.message + ' @ ' + (e.stack.split('\n')[1] || '').trim()); return null; } };
+  const go4 = (p, l) => { c4.setState(p); return R4(l); };
+  try {
+    c4.setState({ ecNeu: undefined, ecProfil: null, uprojs: [], anf: [], tf: [], anfNr: {}, anfNrL: {}, screen: 'projekte', newP: null });
+    let v = R4('rq/projekte'); v.pnw.open(); v = R4('rq/pnew'); v.pnw.fams[v.pnw.fams.findIndex(f => /V-Modell/.test(f.name))].go(); v = R4('rq/pnew2'); v.pnw.setName({ target: { value: 'Prüfstand Neu' } }); v = R4('rq/pnew3'); v.pnw.create(); R4('rq/pn');
+    const U = c4.state.uprojs[0]; ck('V-Modell-Projekt angelegt', !!U && /V-Modell/.test(U.model || ''));
+    const pk = U.key, sx = () => EC.ecAnfStand(c4, pk);
+    // Reiter: im V-Modell standardmäßig an
+    v = go4({ screen: 'pn', upSel: pk, upTab: 'uebersicht' }, 'rq/ueb'); ck('Reiter Anforderungen im V-Modell standardmäßig da', (v.pn.tabs || []).some(x => /Anforderungen/.test(x.label)));
+    v = go4({ upTab: 'anf', anfV: 'anf' }, 'rq/anf0'); ck('Reiter zeigt leeren Zustand', v.pn.rq.show && v.pn.rq.empty && !v.pn.rq.kpi.has);
+    // Projektseite (so öffnen eigene Projekte im Alltag): Reiter „Anforderungen“ und sein Inhalt
+    v = go4({ screen: 'projekt', proj: pk, ptab: 'anf', panel: null }, 'rq/projekt'); ck('Projektseite: Reiter Anforderungen da und gewählt', (v.ptabs || []).some(x => x.label === 'Anforderungen' && x.show) && v.pt.uAnf && v.pn.rq.show);
+    v = go4({ screen: 'pn', upSel: pk, upTab: 'anf', anfV: 'anf' }, 'rq/anf0b');
+    // 12 Anforderungen anlegen, Kennungen fortlaufend
+    for (let i = 1; i <= 12; i++) { v.pn.rq.setNew({ target: { value: 'Anforderung Nr. ' + i } }); v = R4('rq/set' + i); v.pn.rq.add(); v = R4('rq/add' + i); }
+    let A = EC.ecAnfOf(c4, pk); ck('12 Anforderungen mit REQ-001 bis REQ-012', A.length === 12 && A[0].id === 'REQ-001' && A[11].id === 'REQ-012' && new Set(A.map(x => x.id)).size === 12 && new Set(A.map(x => x.k)).size === 12);
+    ck('Liste zeigt 12 Zeilen, Leerer Titel wird abgewiesen', v.pn.rq.rows.length === 12 && (v.pn.rq.setNew({ target: { value: '   ' } }), v = R4('rq/leer'), v.pn.rq.add(), v = R4('rq/leer2'), /Titel/.test(v.pn.rq.msg) && EC.ecAnfOf(c4, pk).length === 12));
+    // 11 Testfälle (TF-001 … TF-011)
+    v = go4({ anfV: 'tf' }, 'rq/tf0'); for (let i = 1; i <= 11; i++) { v.pn.rq.setTNew({ target: { value: 'Test ' + i } }); v = R4('rq/ts' + i); v.pn.rq.tAdd(); v = R4('rq/ta' + i); }
+    const T = EC.ecTfOf(c4, pk); ck('11 Testfälle mit TF-001 bis TF-011', T.length === 11 && T[0].id === 'TF-001' && T[10].id === 'TF-011' && v.pn.rq.tfRows.length === 11 && v.pn.rq.orphan !== '');
+    // Verknüpfen über das Seitenfeld (Suche nach ID): TF-i prüft REQ-i (i = 1..8), TF-9 und TF-10 zusätzlich REQ-1, TF-11 bleibt frei
+    const link = (ti, ai) => { v = go4({ panel: { kind: 'tf', id: T[ti - 1].k, from: 'anf' }, pSub: 'anfs', anfPick: {} }, 'rq/tfp' + ti); ck('Seitenfeld Testfall ' + ti + ' mit Reitern', v.rt.has && v.rt.rq.has && v.rt.tabs.some(x => /Anforderungen/.test(x.label)));
+      v.rt.rq.reqSetQ({ target: { value: A[ai - 1].id } }); v = R4('rq/tfq' + ti); const h = v.rt.rq.reqHits.find(x => x.id === A[ai - 1].id); ck('Suche nach ' + A[ai - 1].id + ' findet die Anforderung', !!h); if (h) { h.go(); v = R4('rq/tfl' + ti); } };
+    for (let i = 1; i <= 8; i++) link(i, i); link(9, 1); link(10, 1);
+    ck('Verknüpfungen gesetzt', T[0].anf.length === 1 && T[8].anf.includes(A[0].k) && T[10].anf.length === 0);
+    // Ergebnisse: TF-1..5 bestanden, TF-6 nicht bestanden, TF-7 blockiert, TF-8 offen, TF-9/10 bestanden
+    v = go4({ screen: 'pn', upSel: pk, upTab: 'anf', anfV: 'tf', panel: null, anfF: 'alle', tfF: 'alle' }, 'rq/tf1');
+    const setE = (ti, idx) => { const i = v.pn.rq.tfRows.findIndex(r => r.id === T[ti - 1].id); v.pn.rq.tfRows[i].states[idx].go(); v = R4('rq/erg' + ti); };
+    [1, 2, 3, 4, 5, 9, 10].forEach(i => setE(i, 1)); setE(6, 2); setE(7, 3);
+    ck('Ergebnis mit einem Tipp gesetzt (Datum gesetzt)', T[0].ergebnis === 'bestanden' && T[5].ergebnis === 'nicht_bestanden' && T[6].ergebnis === 'blockiert' && T[7].ergebnis === 'offen' && /^\d{4}-\d\d-\d\d$/.test(T[0].datum));
+    // Kennzahlen: aktiv 12, abgedeckt 8, verifiziert 1..5 + REQ-1 (TF-1, 9, 10 alle bestanden) = 5, REQ-6 fehlgeschlagen, REQ-7 blockiert/offen, REQ-8 offen
+    const S = sx(); ck('Kennzahlen: 8/12 abgedeckt (67 %), verifiziert 5, ohne Test 4, fehlgeschlagen 1', S.total === 12 && S.covered === 8 && S.pct === 67 && S.ver === 5 && S.ohne === 4 && S.fail === 1 && S.text === 'Abdeckung 8/12 (67 %) · verifiziert 5 · ohne Test 4 · fehlgeschlagen 1');
+    v = go4({ anfV: 'anf' }, 'rq/anf1'); ck('Zeile zeigt Abdeckung', v.pn.rq.kpi.text === S.text && v.pn.rq.rows[0].cov === '3 Testfälle · 3 bestanden' && v.pn.rq.rows[5].cov === '1 Testfall · 0 bestanden · 1 fehlgeschlagen');
+    // Filter: ohne Testfall (4), Test fehlgeschlagen (1), Suche
+    const fl = k => { const i = v.pn.rq.filters.findIndex(f => new RegExp('^' + k).test(f.label)); v.pn.rq.filters[i].go(); v = R4('rq/f' + k); return v.pn.rq.rows.length; };
+    ck('Filter „Ohne Testfall“ = 4, „Test fehlgeschlagen“ = 1', fl('Ohne Testfall') === 4 && fl('Test fehlgeschlagen') === 1);
+    v = go4({ anfF: 'alle', anfQ: 'req-012' }, 'rq/such'); ck('Suche nach ID', v.pn.rq.rows.length === 1 && v.pn.rq.rows[0].id === 'REQ-012'); v = go4({ anfQ: '' }, 'rq/such0');
+    // Matrix: 12 Zeilen × 11 Spalten, Zellen mit Ergebnis, Handy-Liste je Anforderung
+    v = go4({ anfV: 'mx' }, 'rq/mx'); const mx = v.pn.rq.mx; ck('Matrix 12 × 11', mx.has && mx.cols.length === 11 && mx.rows.length === 12 && mx.rows[0].cells.length === 11 && mx.list.length === 12);
+    ck('Matrix: Zeile REQ-001 hat ✓ in TF-001, TF-009, TF-010; REQ-006 hat ✗', mx.rows[0].cells.filter(x => x.has && x.sym === '✓').length === 3 && mx.rows[0].cells[0].has && mx.rows[5].cells[5].sym === '✗' && mx.rows[8].cells.every(x => !x.has) && mx.list[0].items.length === 3);
+    ck('Klick auf eine Zelle öffnet den Testfall', (mx.rows[5].cells[5].open(), c4.state.panel && c4.state.panel.kind === 'tf' && c4.state.panel.id === T[5].k));
+    // Seitenfeld Anforderung: Reiter, Felder, Status, übergeordnete, Aufgabe
+    v = go4({ panel: { kind: 'req', id: A[0].k, from: 'anf' }, pSub: null, anfPick: {}, anfDr: {} }, 'rq/rp'); ck('Seitenfeld Anforderung: Reiter Übersicht · Testfälle · Aufgaben · Verlauf', v.rt.tabs.map(x => x.label).join('|') === 'Übersicht|Testfälle|Aufgaben|Verlauf' && /REQ-001/.test(v.p.kindLabel));
+    v.rt.rq.titel.set({ target: { value: 'Taktzeit 12 Teile je Minute' } }); v = R4('rq/rp-t'); v.rt.rq.stati[1].go(); v = R4('rq/rp-s'); v.rt.rq.prios[0].go(); v = R4('rq/rp-p');
+    ck('Titel und Status ändern, Verlauf schreibt mit', A[0].titel === 'Taktzeit 12 Teile je Minute' && A[0].status === 'abgestimmt' && A[0].prio === 'muss' && A[0].hist.length >= 3);
+    v.rt.rq.titel.set({ target: { value: '' } }); ck('Leerer Titel wird nicht gespeichert', A[0].titel === 'Taktzeit 12 Teile je Minute'); v.rt.rq.titel.set({ target: { value: 'Taktzeit 12 Teile je Minute' } });
+    v.rt.rq.parentSetQ({ target: { value: 'REQ-002' } }); v = R4('rq/rp-par'); v.rt.rq.parentHits[0].go(); v = R4('rq/rp-par2'); ck('Verfeinerung: übergeordnete Anforderung gesetzt', A[0].eltern === A[1].k);
+    v = go4({ pSub: 'aufg' }, 'rq/rp-aufg'); v.rt.rq.setNewTk({ target: { value: 'Takt messen' } }); v = R4('rq/rp-aufg1'); v.rt.rq.addTk(); v = R4('rq/rp-aufg2'); ck('Aufgabe zur Anforderung angelegt und verknüpft', A[0].aufgaben.length === 1 && EC.TASK[A[0].aufgaben[0]].title === 'Takt messen' && v.rt.rq.tasks.length === 1);
+    v = go4({ pSub: 'tfs' }, 'rq/rp-tfs'); ck('Reiter Testfälle zeigt 3 verknüpfte', v.rt.rq.tfs.length === 3);
+    v = go4({ pSub: 'hist2' }, 'rq/rp-hist'); ck('Verlauf zeigt Einträge', v.rt.rq.histRows.length >= 3);
+    // CSV: BOM, Semikolon, Formel-Schutz, Matrix-Spalten
+    A[2].titel = '=HYPERLINK("http://x")'; A[3].titel = 'Mit; Semikolon und "Anführung"';
+    const csv = EC.ecAnfCsv(c4, pk, 'anf'), lines = csv.split('\r\n');
+    ck('CSV Anforderungen: BOM, Semikolon, 13 Zeilen', csv.charCodeAt(0) === 0xFEFF && lines[0].indexOf('"ID";"Titel"') === 1 && lines.filter(Boolean).length === 13);
+    ck('CSV: Formel wird entschärft, Anführungszeichen verdoppelt', csv.indexOf("\"'=HYPERLINK(\"\"http://x\"\")\"") > 0 && csv.indexOf('"Mit; Semikolon und ""Anführung"""') > 0);
+    const csvM = EC.ecAnfCsv(c4, pk, 'mx').split('\r\n'); ck('CSV Matrix: 4 Kopfspalten + 11 Testfälle', csvM[0].split(';').length === 15 && csvM.filter(Boolean).length === 13); ck('CSV Testfälle: 12 Zeilen', EC.ecAnfCsv(c4, pk, 'tf').split('\r\n').filter(Boolean).length === 12);
+    // Löschen: Bestätigung, Verknüpfungen gelöst, Testfälle bleiben, Nummer wird nicht erneut vergeben
+    v = go4({ panel: { kind: 'req', id: A[0].k, from: 'anf' }, pSub: 'details', anfDel: null }, 'rq/del0'); v.rt.rq.delStart(); v = R4('rq/del1'); ck('Löschen fragt nach und nennt die Testfälle', v.rt.rq.delAsk && /3 Testfall/.test(v.rt.rq.delText) && EC.ecAnfOf(c4, pk).length === 12);
+    v.rt.rq.delYes(); v = R4('rq/del2'); ck('Gelöscht: 11 Anforderungen, 11 Testfälle bleiben, Verknüpfungen gelöst', EC.ecAnfOf(c4, pk).length === 11 && EC.ecTfOf(c4, pk).length === 11 && !EC.ecTfOf(c4, pk).some(f => f.anf.includes(A[0].k)) && A[1].eltern === '');
+    v = go4({ screen: 'pn', upSel: pk, upTab: 'anf', anfV: 'anf', panel: null }, 'rq/anf2'); v.pn.rq.setNew({ target: { value: 'Neu nach Löschen' } }); v = R4('rq/n1'); v.pn.rq.add(); v = R4('rq/n2');
+    ck('Nummer REQ-001 wird nicht neu vergeben (neu: REQ-013)', EC.ecAnfOf(c4, pk).pop().id === 'REQ-013' && !EC.ecAnfOf(c4, pk).some(x => x.id === 'REQ-001'));
+    // Import: Kopfzeilen erkannt, Kennung wird neu vergeben
+    const P = EC.ecAnfImportParse('ID;Titel;Beschreibung;Art;Priorität;Quelle;Status\nA-1;Taktzeit;Die Station schafft 12 Teile.;funktional;muss;LH 3.1;abgestimmt\nA-2;Schutzklasse;IP54;Randbedingung;soll;Norm;entwurf');
+    ck('Import erkennt 2 Anforderungen mit Art, Priorität, Status', P.items.length === 2 && P.items[1].art === 'randbedingung' && P.items[0].prio === 'muss' && P.items[0].status === 'abgestimmt');
+    v = go4({ anfImp: 'Titel;Art\nImport A;funktional\nImport B;nicht funktional', anfImpOpen: true }, 'rq/imp'); ck('Import-Vorschau', v.pn.rq.imp.preview.length === 2 && /2 Anforderungen/.test(v.pn.rq.imp.runLabel)); v.pn.rq.imp.run(); v = R4('rq/imp2'); ck('Import legt 2 Anforderungen mit neuen Kennungen an', EC.ecAnfOf(c4, pk).length === 14 && EC.ecAnfOf(c4, pk).pop().id === 'REQ-015');
+    // Abgelehnt zählt nicht in die Abdeckung
+    const rej = EC.ecAnfOf(c4, pk)[3]; rej.status = 'abgelehnt'; ck('Abgelehnte zählen nicht mit', sx().total === 13);
+    // Berichtsdaten (Folie Nachverfolgbarkeit)
+    const D = EC.ecAnfDeck(c4, pk); ck('Berichtsdaten: Zeilen mit Nachweis', D && D.rows.length === 14 && D.rows[0].length === 4 && /^Abdeckung/.test(D.text));
+    // V-Modell: Zähler an der Ebene
+    const nid = c4.state.uprojs[0].tree[0].id; A[2].ebene = nid; T[2].ebene = nid; c4.setState({ rev: (c4.state.rev || 0) + 1 });
+    ck('Zähler je Ebene', /^1 Anforderung · 1 Testfall$/.test(EC.ecAnfAmElement(c4, pk, nid) && (function (x) { return x.a + (x.a === 1 ? ' Anforderung' : ' Anforderungen') + ' · ' + x.t + (x.t === 1 ? ' Testfall' : ' Testfälle'); })(EC.ecAnfAmElement(c4, pk, nid))));
+    v = go4({ screen: 'projekt', proj: pk, ptab: 'planung', panel: null, rev: (c4.state.rev || 0) + 1 }, 'rq/vm'); ck('V-Modell-Ansicht rechnet ohne Fehler', !!v);
+    // Rechte: Leser darf nicht schreiben, Mitwirkende schon, Projektleitung immer
+    EC.PL_OF[pk] = 'Chef'; EC.PMEMBERS[pk] = [['Du', 'Leser'], ['Chef', 'Owner']]; v = go4({ screen: 'pn', upSel: pk, upTab: 'anf', anfV: 'anf' }, 'rq/leser'); const n0 = EC.ecAnfOf(c4, pk).length;
+    ck('Leser: nur Ansicht', v.pn.rq.noCan && !v.pn.rq.can); v.pn.rq.setNew({ target: { value: 'Darf nicht' } }); v = R4('rq/leser1'); v.pn.rq.add(); v = R4('rq/leser2'); ck('Leser kann nichts anlegen', EC.ecAnfOf(c4, pk).length === n0 && /Du darfst sie ansehen/.test(v.pn.rq.msg));
+    v = go4({ panel: { kind: 'req', id: EC.ecAnfOf(c4, pk)[0].k, from: 'anf' }, pSub: 'details' }, 'rq/leser-p'); v.rt.rq.stati[3].go(); ck('Leser kann Status nicht ändern, kein Löschen', EC.ecAnfOf(c4, pk)[0].status !== 'umgesetzt' && !v.rt.rq.hasDel);
+    EC.PMEMBERS[pk] = [['Du', 'Mitwirkender'], ['Chef', 'Owner']]; v = go4({ screen: 'pn', upSel: pk, upTab: 'anf', panel: null }, 'rq/mitw'); ck('Mitwirkende dürfen schreiben, nicht löschen', v.pn.rq.can && !v.pn.rq.canDel);
+    EC.PL_OF[pk] = 'Du'; EC.PMEMBERS[pk] = [['Du', 'Leser']]; v = go4({ screen: 'pn', upSel: pk, upTab: 'anf' }, 'rq/pl'); ck('Projektleitung darf immer (auch mit Rolle Leser)', v.pn.rq.can && v.pn.rq.canDel);
+    // Andere Vorgehensmodelle: Reiter standardmäßig aus, per Modul einschaltbar
+    c4.setState({ screen: 'projekte', newP: null }); v = R4('rq/p2'); v.pnw.open(); v = R4('rq/p2n'); v.pnw.fams[v.pnw.fams.findIndex(f => /Kanban/.test(f.name))].go(); v = R4('rq/p2n2'); v.pnw.setName({ target: { value: 'Wartung' } }); v = R4('rq/p2n3'); v.pnw.create(); R4('rq/p2pn');
+    const U2 = c4.state.uprojs.find(u => /Kanban/.test(u.model || '')); v = go4({ screen: 'pn', upSel: U2.key, upTab: 'uebersicht' }, 'rq/k0'); ck('Kanban: Reiter Anforderungen standardmäßig aus', !(v.pn.tabs || []).some(x => /Anforderungen/.test(x.label)));
+    c4.setState({ psetBy: Object.assign({}, c4.state.psetBy, { [U2.key]: { stufe: U2.stufe, mods: { req: true } } }) }); v = go4({ screen: 'pn', upSel: U2.key, upTab: 'anf' }, 'rq/k1'); ck('Kanban: per Modul einschaltbar, Testfälle bleiben aus', (v.pn.tabs || []).some(x => /Anforderungen/.test(x.label)) && v.pn.rq.testOff && v.pn.rq.views.length === 1);
+    // Fremdes Projekt: Einträge eines anderen Projekts erscheinen nicht
+    ck('Einträge sind je Projekt getrennt', EC.ecAnfOf(c4, U2.key).length === 0);
+  } catch (e) { bad.push('Anforderungen: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+  EC.TASKS.length = 0; EC.TASKS.push(...saveT);
+  const neuM = [...missing].slice(m0); if (neuM.length) bad.push('fehlende Werte: ' + neuM.join(', '));
+  ck('keine Abstürze bei Anforderungen: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
+  console.log(bad.length ? 'ANFORDERUNGEN FEHLER:\n' + bad.join('\n') : 'Anforderungen und Testfälle: anlegen (REQ-/TF-Kennungen), Suche und Filter, Verknüpfen, Ergebnis, Matrix und Kennzahlen, Seitenfeld, CSV mit Formelschutz, Löschen ohne Datenverlust, Import, Rechte, Modul-Standard ok'); if (bad.length) process.exitCode = 1;
+});

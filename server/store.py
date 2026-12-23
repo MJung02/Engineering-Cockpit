@@ -668,6 +668,10 @@ def push(user, changes):
                 if typ == 'task' and pk_eff and not gel:
                     import git
                     daten = git.kennung_vergeben(cur, pk_eff, oid, daten, alt)
+                # Anforderungen und Testfälle: Kennung („REQ-001“, „TF-001“) eindeutig je Projekt, nach dem Löschen nie neu vergeben
+                if typ in ('li_anf', 'li_tf') and pk_eff and not gel:
+                    import anforderungen
+                    daten = anforderungen.nummer_vergeben(cur, typ, pk_eff, oid, daten, alt if hat_alt else None, user)
                 ver = cur.execute("SELECT nextval('seq_version')").fetchone()[0]
                 txt = None if gel else json.dumps(daten, ensure_ascii=False, separators=(',', ':'))
                 if row:

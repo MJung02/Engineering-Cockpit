@@ -5,13 +5,13 @@
   'use strict';
   var API = 'api/v1/';
   // gemeinsame Sammlungen im Zustand (je Eintrag gespeichert)
-  var SHARED_MAPS = ['rel', 'akvTx', 'pTabRole', 'ownerOv', 'coOv', 'lnk', 'sbAuto', 'absDone', 'deps', 'depT', 'vTrace', 'verBy', 'mtgBy', 'standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
+  var SHARED_MAPS = ['anfNr', 'rel', 'akvTx', 'pTabRole', 'ownerOv', 'coOv', 'lnk', 'sbAuto', 'absDone', 'deps', 'depT', 'vTrace', 'verBy', 'mtgBy', 'standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
     'mbrAkv', 'mtNotes', 'mtProt', 'nodeCo', 'psetBy', 'raciBy', 'raciX', 'rightsBy', 'riskBy', 'rolesExtra', 'rulesBy', 'sbBy', 'siteBy', 'testsBy', 'tplan', 'upAkv', 'upGate', 'upRaci', 'upRole', 'wait',
     'abwBy', 'audBy', 'ktBy', 'oplBy', 'wzBy', 'llTaken', 'lpaChg', 'claimed', 'reqAns', 'reqObj', 'ntDueBy', 'wordTpl', 'ckPlan', 'git'];
   // gemeinsame Listen (als Ganzes)
   var SHARED_LISTS = [];
   // gemeinsame Listen, deren Einträge einzeln gespeichert werden (gleichzeitiges Hinzufügen überschreibt nichts)
-  var ITEM_LISTS = ['sent', 'trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd', 'uebergaben'];
+  var ITEM_LISTS = ['sent', 'trash', 'pTrash', 'userTpl', 'absAdd', 'lpaLog', 'supAdd', 'uebergaben', 'anf', 'tf'];
   // persönliche Einstellungen (nur für mich)
   var PREFS = ['result', 'porder', 'pfSort', 'pfGrp', 'arbMore', 'absOff', 'thOrder', 'prfCat', 'upPlanV', 'pTabPin', 'pTabMe', 'wnHide', 'kiUse', 'kiSkip', 'planOv', 'wHelp', 'prioC', 'lay', 'dH', 'dHidden', 'dOpt', 'dSize', 'dOrder', 'dExtra', 'dPortSeen', 'dNote', 'mview', 'ovBy', 'svBy', 'mvf', 'mvg', 'navHide', 'kiPref', 'notif', 'kiToneBy', 'kiNoteBy', 'tplHide', 'arbHide',
     'calP', 'showArch', 'projF', 'tutDone', 'dayPlan', 'ntfRead', 'read', 'themeMode', 'accentOv', 'densOv', 'lang', 'prof', 'detMode', 'ibl', 'panelW', 'pTabBy', 'focus', 'kiSum', 'ecProfil', 'ecNeu', 'ecUi', 'ecFirma', 'uebLes'];

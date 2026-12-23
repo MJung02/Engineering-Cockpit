@@ -17,6 +17,9 @@ Bisher galten sie nur im Browser; über die API ließen sie sich umgehen. Hier p
   Schichtübergabe   Einträge der Liste „uebergaben“ (Typ li_uebergaben, Schichtbetrieb im Kanban-Projekt): schreiben dürfen Projektleitung, Bearbeiter und
                     Mitwirkende, nicht Leser und Gäste. Jeder Eintrag trägt den Namen der schreibenden Person (kein Unterschreiben für andere), steht danach
                     fest (ändern nur die Verfasserin oder der Verfasser und die Projektleitung) und wird nur von der Projektleitung gelöscht.
+  Anforderungen     Einträge der Listen „anf“ und „tf“ (Typ li_anf / li_tf, Nachverfolgbarkeit Anforderung ↔ Testfall): schreiben Projektleitung, Bearbeiter und
+                    Mitwirkende, löschen Projektleitung und Bearbeiter, Leser und Gäste nur lesen; Kennung je Projekt eindeutig und nie neu vergeben,
+                    Längen und Aufzählungen begrenzt (server/anforderungen.py).
   Scrum im Hybrid   Hat ein Plan-Element die Arbeitsweise scrum (Rahmen Gantt oder V-Modell), gelten für seine Aufgaben (und die der
                     Unterelemente ohne eigene Arbeitsweise) dessen eigene Rollen, Sprints, Methodentreue und Rechtetabelle; ohne eigene Tabelle
                     die des Projekts, sonst Lehrbuch. Das Element zu ändern (Rollen, Tabelle, Ziel, Sprints) prüft der Server wie beim Projekt.
@@ -463,6 +466,14 @@ def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
 
     if typ == 'li_uebergaben':
         return _uebergabe(user, p, daten, alt, hat_alt)
+
+    if typ in ('li_anf', 'li_tf'):
+        import anforderungen
+        return anforderungen.pruefen(user, p, typ, pk, daten, alt, hat_alt, lambda: anforderungen.anzahl_je_projekt(cur, typ, pk))
+
+    if typ == 'st_anfNr':
+        # Höchststand der vergebenen Nummern: schreibt nur der Server (bei jedem neuen Eintrag), der Browser liest ihn bloß
+        return None if daten == alt else 'Die Nummern für Anforderungen und Testfälle vergibt der Server.'
 
     if typ == 'pmem':
         if hat_alt and daten != alt and not p.leitung:

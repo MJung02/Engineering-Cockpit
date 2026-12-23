@@ -208,6 +208,7 @@
                           <span style="font-weight: 700; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere">{{vn.name}}</span>
                         <sc-if value="{{vn.hasSt}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; color: {{vn.stColor}}">{{vn.stLabel}}</span></sc-if>
                           <span style="font-size: 11px; opacity: 0.92">{{vn.sub}}</span>
+                        <sc-if value="{{vn.hasRq}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700; opacity: 0.92">{{vn.rq}}</span></sc-if>
                         </button>
                         <sc-if value="{{vn.hasSum}}" hint-placeholder-val="{{true}}"><button onClick="{{vn.toggle}}" aria-expanded="{{vn.openA}}" title="Untermeilensteine und Aufgaben ein- oder ausklappen" style="display: flex; align-items: flex-start; gap: 6px; width: 100%; min-height: 28px; padding: 3px 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; font-weight: 600; text-align: left; cursor: pointer"><span aria-hidden="true">{{vn.chev}}</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere">{{vn.sum}}</span></button></sc-if>
                         <sc-if value="{{vn.isOpen}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 4px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, currentColor 30%, transparent)">
@@ -215,6 +216,7 @@
                             <button onClick="{{vs.open}}" style="padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere">{{vs.name}}</button>
                             <span style="font-size: 11px">{{vs.st}} · {{vs.tk}}</span>
                             <sc-if value="{{vs.hasVt}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700">{{vs.vt}}</span></sc-if>
+                            <sc-if value="{{vs.hasRq}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; font-weight: 700">{{vs.rq}}</span></sc-if>
                           </div></sc-for>
                           <sc-for list="{{vn.tasks}}" as="vk" hint-placeholder-count="2"><button data-ctx="{{vk.ctx}}" onClick="{{vk.open}}" style="display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 0; border-radius: 8px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font: inherit; text-align: left; cursor: pointer"><span style="font-size: 12px; font-weight: 600; text-decoration: {{vk.strike}}; overflow-wrap: anywhere">{{vk.mark}} {{vk.name}}</span><span style="font-size: 11px">{{vk.ck}} · fällig {{vk.due}}</span></button></sc-for>
                           <sc-if value="{{vn.hasMore}}" hint-placeholder-val="{{false}}"><button onClick="{{vn.moreGo}}" style="padding: 4px 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 11px; font-weight: 600; text-align: left; text-decoration: underline; cursor: pointer">{{vn.more}}</button></sc-if>

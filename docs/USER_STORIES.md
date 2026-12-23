@@ -1967,6 +1967,22 @@ Als **Teamleiterin oder Instandhalter im Schichtbetrieb** möchte ich am Handy m
 - [ ] Leser und Gäste können keine Übergabe schreiben; niemand schreibt unter fremdem Namen; nur die Projektleitung löscht.
 - [ ] Schichtzeiten sind optional; ohne sie gilt „seit letzter Übergabe“.
 
+### US-372 Anforderungen und Testfälle mit Verfolgbarkeit im V-Modell
+Als **Projektleiterin im V-Modell (Kundensicht)** möchte ich Einzelanforderungen mit Kennung anlegen, Testfälle damit verknüpfen und die Abdeckung auf einen Blick sehen, damit ich dem Auftraggeber nachweisen kann, dass jede Anforderung geprüft ist.
+**Prio** S · **Phase** 5 · **Anforderungen** REQ-VMOD-014
+
+- [ ] Im V-Modell-Projekt gibt es den Reiter „Anforderungen“ von Anfang an; in anderen Vorgehen schalte ich ihn unter Stufe und Module ein.
+- [ ] Eine neue Anforderung bekommt automatisch REQ-001, REQ-002, …; die Nummer wird nie erneut vergeben, auch nicht nach dem Löschen oder bei gleichzeitigem Anlegen durch zwei Personen.
+- [ ] Im Seitenfeld pflege ich Titel, Text, Art, Priorität, Quelle, Status, Ebene im Plan, übergeordnete Anforderung und Aufgaben; Änderungen stehen im Verlauf.
+- [ ] Testfälle (TF-001, …) lege ich mit Schritten und erwartetem Ergebnis an, verknüpfe sie per Suche nach ID oder Titel mit Anforderungen und setze das Ergebnis mit einem Tipp (bestanden, nicht bestanden, blockiert, offen).
+- [ ] Die Liste zeigt je Anforderung „2 Testfälle · 1 bestanden“ und lässt sich nach Status, „ohne Testfall“ und „Test fehlgeschlagen“ filtern und durchsuchen.
+- [ ] Die Matrix zeigt Anforderungen × Testfälle mit ✓ ✗ ⊘ ○; ein Tipp auf die Zelle öffnet den Testfall; am Handy (390 px) erscheint je Anforderung eine Gruppe mit ihren Testfällen, alle Tippziele mindestens 44 px.
+- [ ] Die Kennzahlzeile „Abdeckung 18/20 (90 %) · verifiziert 12 · ohne Test 2 · fehlgeschlagen 1“ stimmt mit der Matrix überein; im V-Diagramm steht je Ebene, wie viele Anforderungen und Testfälle daran hängen.
+- [ ] Ich exportiere Anforderungen, Testfälle und die Matrix als CSV (Semikolon, UTF-8, öffnet in Excel; Zellen mit `=` am Anfang werden entschärft) und nehme die Nachverfolgbarkeit als Folie in den PPTX-Bericht auf.
+- [ ] Ich importiere Anforderungen aus CSV, Excel oder eingefügten Zeilen; die Kennungen vergibt das Cockpit.
+- [ ] Löschen einer Anforderung mit Testfällen fragt nach, löst die Verknüpfungen und lässt die Testfälle bestehen.
+- [ ] Projektleitung, Bearbeiter und Mitwirkende schreiben; Leser und Gäste sehen nur; niemand schreibt unter fremdem Namen; Löschen dürfen Projektleitung und Bearbeiter.
+
 ## Verfolgbarkeit Anforderung → Story (Auszug)
 
 | Anforderungsbereich | Stories |
@@ -2014,6 +2030,7 @@ Als **Teamleiterin oder Instandhalter im Schichtbetrieb** möchte ich am Handy m
 | REQ-PORT-009, -010, REQ-GANTT-022, REQ-BEN-001, REQ-NAV-014, REQ-UI-015, -016 | US-364 bis US-367 |
 | REQ-RECHT-008, -022, -023, -024, REQ-BEN-001 | US-368 bis US-370 |
 | REQ-IH-008 bis -010 | US-371 |
+| REQ-VMOD-014 | US-372 |
 | REQ-PSP | US-150 bis US-153 |
 | REQ-LL | US-170 bis US-175 |
 | REQ-ZEIT, REQ-RES-009 bis -011 | US-180 bis US-182 |

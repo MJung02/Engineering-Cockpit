@@ -87,6 +87,10 @@ NUR_ANZEIGE |= set("sf ecLoaded firmaVorgabe".split())  # firmaVorgabe: Standard
 # der Gelesen-Stand je Person (uebLes) steht in PREFS, die Schichtzeiten (schichten) liegen im Projektobjekt (uprojs), die Zeitstempel (ev, stAt) an den Aufgaben.
 # Nur Anzeige: shPk (Projekt), shTab (Reiter), shMsg/shOk (Meldung), shAll, shOpen, shAsk, shNote, shChk, shSt (Störungsformular), shSeit (Zeitraum), shUe (Entwurf der Übergabe), shV (aufgeklappter Eintrag im Verlauf).
 NUR_ANZEIGE |= set("shPk shTab shMsg shOk shAll shOpen shAsk shNote shChk shSt shSeit shUe shV".split())
+# Anforderungen und Testfaelle (23.12.2026): anf und tf sind Listen mit einzeln gespeicherten Eintraegen (ITEM_LISTS, Server prueft Schreibrecht und vergibt die endgueltige
+# Nummer in server/anforderungen.py), anfNr (Zaehler je Projekt) schreibt nur der Server (SHARED_MAPS, Client liest). anfNrL ist ein lokaler Zaehler fuer die vorlaeufige Nummer.
+# Nur Anzeige: anfV (Ansicht), anfF/tfF (Filter), anfQ (Suche), anfNew/tfNew (Schnelleingabe), anfMsg (Meldung), anfExp/anfImp/anfImpOpen (Export und Import), anfDr (Entwurf im Feld), anfPick/anfNewTf/anfNewTk (Auswahl), anfDel (Loeschabfrage).
+NUR_ANZEIGE |= set("anfV anfF tfF anfQ anfNew tfNew anfMsg anfExp anfImp anfImpOpen anfDr anfPick anfNewTf anfNewTk anfDel anfNrL".split())
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
 if neu:
     print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))

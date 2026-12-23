@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-23 09:18 */
+/* Engineering Cockpit – App, Stand 2026-12-23 11:00 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -1533,6 +1533,7 @@ const EC_VERB_QUELLEN = [];
 const ecPanelTyp = pan => {
   if (!pan) return null;
   if (pan.kind === 'story') return 'story';
+  if (pan.kind === 'req' || pan.kind === 'tf') return pan.kind;   // Anforderung und Testfall (05_anforderungen.js)
   if (pan.kind === 'node') return VNODE[pan.id] ? null : 'plan';
   if (pan.kind !== 'task') return null;
   const x = TASK[pan.id]; if (!x) return null;
@@ -1541,6 +1542,8 @@ const ecPanelTyp = pan => {
 // Reihenfolge und Beschriftung der Reiter je Typ
 const ecPanelKeys = (typ, pan) => {
   const U = [['details', 'Übersicht']];
+  if (typ === 'req') return U.concat([['tfs', 'Testfälle'], ['aufg', 'Aufgaben'], ['hist2', 'Verlauf']]);
+  if (typ === 'tf') return U.concat([['anfs', 'Anforderungen'], ['hist2', 'Verlauf']]);
   if (typ === 'aufgabe') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['mehr', 'Mehr'], ['verlauf', 'Verlauf']]);
   if (typ === 'task') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare']]);
   if (typ === 'story') return U.concat([['ak', 'Akzeptanzkriterien'], ['tasks', 'Tasks'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['verlauf', 'Verlauf']]);
@@ -1589,7 +1592,7 @@ function ecPanelBuild(app, c) {
   const cnt = { checkliste: nChk ? nChkDone + '/' + nChk : '0', kommentare: (p.comments || []).length, dateien: (ak.files || []).length, doku: (ak.dokuList || []).length, zeit: (ak.times || []).length, kosten: (ak.invList || []).length, mehr: (ak.dokuList || []).length + (ak.times || []).length + (ak.invList || []).length, verlauf: (ak.hist || []).length,
     aufgaben: (p.tasks || []).length, kids: (p.kids || []).length, spirale: ((p.sp || {}).ziele || []).length + ((p.sp || {}).risiken || []).length, verbindungen: (p.depPreds || []).length + (p.depSuccs || []).length };
   p.noComments = !(p.comments || []).length;
-  const rt = { has: keys.length > 0, typ, key: act, aria: { aufgabe: 'Aufgabe', plan: 'Planungselement', story: 'User Story', task: 'Task' }[typ] || 'Details' };
+  const rt = { rqOn: false, rq: {}, has: keys.length > 0, typ, key: act, aria: { aufgabe: 'Aufgabe', plan: 'Planungselement', story: 'User Story', task: 'Task', req: 'Anforderung', tf: 'Testfall' }[typ] || 'Details' };
   rt.tabs = keys.map(([k, l]) => { const on = k === act, v = cnt[k]; return { id: 'ecpt-' + k, label: l, count: v === undefined ? '' : String(v), hasCount: v !== undefined, sel: on ? 'true' : 'false', ti: on ? '0' : '-1', line: on ? accent : 'transparent', fg: on ? t.text : t.muted, fw: on ? '700' : '500', go: () => ecPanelGo(app, typ, k) }; });
   rt.onKey = e => { const k = e && e.key; if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(k)) return; const i = Math.max(0, keys.findIndex(z => z[0] === act)); const j = k === 'Home' ? 0 : (k === 'End' ? keys.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + keys.length) % keys.length);
     if (e.preventDefault) e.preventDefault(); ecPanelGo(app, typ, keys[j][0]); setTimeout(() => { try { const el = document.getElementById('ecpt-' + keys[j][0]); if (el) el.focus(); } catch (er) { /* ohne Browser */ } }, 40); };
@@ -1617,6 +1620,12 @@ function ecPanelBuild(app, c) {
   p.pplTitle = typ === 'task' ? 'Zuständige' : 'Beteiligte';
   p.lnkShow = typ === 'aufgabe';
   if (typ === 'story' || typ === 'task') ecPanelStory(app, c, rt, G);
+  if (typ === 'req' || typ === 'tf') {   // Anforderung / Testfall: Inhalt und Kopf kommen aus 05b_anforderungen-ansicht.js
+    ecAnfPanel(app, c, rt, p);
+    const nTf = (rt.rq.tfs || []).length, nAufg = (rt.rq.tasks || []).length, nAnf = (rt.rq.reqs || []).length, nH = (rt.rq.histRows || []).length;
+    rt.tabs.forEach(tb => { const v = { 'ecpt-tfs': nTf, 'ecpt-aufg': nAufg, 'ecpt-anfs': nAnf, 'ecpt-hist2': nH }[tb.id]; if (v !== undefined) { tb.count = String(v); tb.hasCount = true; } });
+    p.hasActions = false;
+  }
   rt.addAufgabe = s.pAdd === 'aufgabe'; rt.addKid = s.pAdd === 'kid';
   rt.addAufgabeBtn = s.pAdd === 'aufgabe' ? '− Aufgabe' : '+ Aufgabe'; rt.addKidBtn = s.pAdd === 'kid' ? '− Untermeilenstein' : '+ Untermeilenstein';
   rt.toggleAufgabe = () => app.setState({ pAdd: s.pAdd === 'aufgabe' ? null : 'aufgabe' }); rt.toggleKid = () => app.setState({ pAdd: s.pAdd === 'kid' ? null : 'kid' });
@@ -1784,6 +1793,341 @@ function ecSfListe(abl, firma) {
   out.push({ mark: abl.ui.kbd ? '✓' : '–', on: abl.ui.kbd, label: 'Tastenkürzel-Hinweise', note: abl.ui.kbd ? '' : 'ausgeblendet, „?“ zeigt sie weiter' });
   return out;
 }
+// ───────── Anforderungen und Testfälle mit Nachverfolgbarkeit (Projekt-Reiter „Anforderungen“, Seitenfeld, Matrix, CSV, Import) ─────────
+// Daten, je Projekt, synchronisiert als Listen mit einzeln gespeicherten Einträgen (sync.js ITEM_LISTS, Rechte und Kennung prüft der Server: server/anforderungen.py):
+//   state.anf  [{ k, proj, id: 'REQ-001', nr, titel, text, art, prio, quelle, status, ebene (Meilenstein/Ebene im Plan), eltern (k der übergeordneten Anforderung), aufgaben [Aufgaben-IDs], von, at, hist }]
+//   state.tf   [{ k, proj, id: 'TF-001', nr, titel, schritte, erwartet, ebene, anf [k der Anforderungen], ergebnis, datum, notiz, von, at, hist }]
+//   state.anfNr  { Projekt: { anf: n, tf: m } }  höchste je vergebene Nummer (schreibt nur der Server; Nummern werden nach dem Löschen nie neu vergeben)
+// Verknüpfungen laufen über den Schlüssel „k“, nicht über die Kennung: vergibt der Server beim gleichzeitigen Anlegen eine andere Nummer, bleibt alles heil.
+// Einträge werden an Ort und Stelle geändert (nicht ersetzt), damit der Abgleich dieselbe Kennung behält und feldweise zusammenführen kann.
+
+const EC_ANF_ART = [['funktional', 'Funktional'], ['nichtfunktional', 'Nicht funktional'], ['randbedingung', 'Randbedingung']];
+const EC_ANF_PRIO = [['muss', 'Muss'], ['soll', 'Soll'], ['kann', 'Kann']];
+const EC_ANF_STATUS = [['entwurf', 'Entwurf', '#5C5C5C'], ['abgestimmt', 'Abgestimmt', '#0F6CBD'], ['umgesetzt', 'Umgesetzt', '#5B2D90'], ['verifiziert', 'Verifiziert', '#107C10'], ['abgelehnt', 'Abgelehnt', '#C50F1F']];
+const EC_TF_ERG = [['offen', 'Offen', '○', '#5C5C5C'], ['bestanden', 'Bestanden', '✓', '#107C10'], ['nicht_bestanden', 'Nicht bestanden', '✗', '#C50F1F'], ['blockiert', 'Blockiert', '⊘', '#A33F06']];
+const EC_ANF_MAX = { titel: 200, text: 5000, quelle: 200, schritte: 5000, erwartet: 5000, notiz: 2000 };
+const ecAnfLbl = (list, k) => { const x = list.find(z => z[0] === k); return x ? x[1] : String(k || ''); };
+const ecAnfClip = (v, f) => String(v == null ? '' : v).slice(0, EC_ANF_MAX[f] || 200);
+const ecAnfKey = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const ecAnfPad = n => String(n).padStart(3, '0');
+
+// Rechte (die Oberfläche zeigt sie an, der Server setzt sie durch): schreiben Projektleitung, Bearbeiter, Mitwirkende; löschen Projektleitung und Bearbeiter
+function ecAnfRolle(pk) { const m = (PMEMBERS[pk] || []).find(x => x[0] === 'Du'); return m ? m[1] : null; }
+function ecAnfCan(app, pk) { const r = ecAnfRolle(pk); return (PL_OF[pk] || '') === 'Du' || !r || r === 'Owner' || r === 'Bearbeiter' || r === 'Mitwirkender'; }
+function ecAnfCanDel(app, pk) { const r = ecAnfRolle(pk); return (PL_OF[pk] || '') === 'Du' || !r || r === 'Owner' || r === 'Bearbeiter'; }
+
+const ecAnfOf = (app, pk) => (app.state.anf || []).filter(a => a && a.proj === pk).sort((a, b) => a.nr - b.nr);
+const ecTfOf = (app, pk) => (app.state.tf || []).filter(a => a && a.proj === pk).sort((a, b) => a.nr - b.nr);
+const ecAnfByK = (app, pk) => { const o = {}; ecAnfOf(app, pk).forEach(a => { o[a.k] = a; }); return o; };
+
+// Nächste Nummer (Vorschlag): höher als alles, was es gab; der Server vergibt endgültig und ändert sie, falls sie schon belegt ist
+function ecAnfNextNr(app, pk, kind) {
+  const s = app.state; let m = 0; (s[kind] || []).forEach(x => { if (x && x.proj === pk && x.nr > m) m = x.nr; });
+  return Math.max(m, ((s.anfNr || {})[pk] || {})[kind] || 0, ((s.anfNrL || {})[pk] || {})[kind] || 0) + 1;
+}
+function ecAnfHist(it, text, wer) {
+  const now = new Date().toISOString(); it.hist = (it.hist || []).concat([[now, wer || 'Du', String(text).slice(0, 300)]]).slice(-40);
+}
+function ecAnfAdd(app, pk, kind, f) {
+  const s = app.state, isA = kind === 'anf', nr = ecAnfNextNr(app, pk, kind), now = new Date().toISOString();
+  const base = isA ? { titel: '', text: '', art: 'funktional', prio: 'soll', quelle: '', status: 'entwurf', ebene: '', eltern: '', aufgaben: [] }
+    : { titel: '', schritte: '', erwartet: '', ebene: '', anf: [], ergebnis: 'offen', datum: '', notiz: '' };
+  const it = Object.assign(base, f || {}, { k: ecAnfKey(), proj: pk, nr, id: (isA ? 'REQ-' : 'TF-') + ecAnfPad(nr), von: 'Du', at: now, hist: [[now, 'Du', 'angelegt']] });
+  Object.keys(EC_ANF_MAX).forEach(fl => { if (typeof it[fl] === 'string') it[fl] = ecAnfClip(it[fl], fl); });
+  app.setState({ [kind]: (s[kind] || []).concat([it]), anfNrL: Object.assign({}, s.anfNrL, { [pk]: Object.assign({}, (s.anfNrL || {})[pk], { [kind]: nr }) }), rev: (s.rev || 0) + 1 });
+  return it;
+}
+// Ändern an Ort und Stelle; text = Eintrag im Verlauf (leer: kein Eintrag, z. B. beim Tippen)
+function ecAnfSet(app, it, patch, text) {
+  const p = Object.assign({}, patch); Object.keys(p).forEach(fl => { if (typeof p[fl] === 'string' && EC_ANF_MAX[fl]) p[fl] = ecAnfClip(p[fl], fl); });
+  Object.assign(it, p); if (text) ecAnfHist(it, text);
+  app.setState({ rev: (app.state.rev || 0) + 1 });
+}
+// Löschen: Verknüpfungen werden gelöst, Testfälle und Verfeinerungen bleiben. Gibt zurück, was gelöst wurde.
+function ecAnfRemove(app, kind, it) {
+  const s = app.state, out = { tests: 0, kids: 0 };
+  if (kind === 'anf') {
+    (s.tf || []).forEach(f => { if (f && f.proj === it.proj && (f.anf || []).includes(it.k)) { f.anf = f.anf.filter(k => k !== it.k); ecAnfHist(f, 'Verknüpfung zu ' + it.id + ' gelöst (Anforderung gelöscht)'); out.tests++; } });
+    (s.anf || []).forEach(a => { if (a && a.proj === it.proj && a.eltern === it.k) { a.eltern = ''; ecAnfHist(a, 'Übergeordnete Anforderung ' + it.id + ' gelöscht'); out.kids++; } });
+  }
+  app.setState({ [kind]: (s[kind] || []).filter(x => x !== it), rev: (s.rev || 0) + 1 });
+  return out;
+}
+function ecAnfLink(app, f, a, on) {
+  const has = (f.anf || []).includes(a.k); if (on === has) return false;
+  f.anf = on ? (f.anf || []).concat([a.k]) : f.anf.filter(k => k !== a.k);
+  ecAnfHist(f, (on ? 'Verknüpft mit ' : 'Verknüpfung gelöst: ') + a.id); ecAnfHist(a, (on ? 'Testfall ' : 'Testfall gelöst: ') + f.id + (on ? ' verknüpft' : ''));
+  app.setState({ rev: (app.state.rev || 0) + 1 }); return true;
+}
+function ecTfErgebnis(app, f, erg) {
+  if (f.ergebnis === erg) return;
+  const alt = ecAnfLbl(EC_TF_ERG, f.ergebnis), p = { ergebnis: erg, datum: erg === 'offen' ? '' : TODAY_ISO };
+  ecAnfSet(app, f, p, 'Ergebnis: ' + alt + ' → ' + ecAnfLbl(EC_TF_ERG, erg));
+}
+
+// Nachweis je Anforderung aus den verknüpften Testfällen und Kennzahlen des Projekts
+function ecAnfStand(app, pk) {
+  const A = ecAnfOf(app, pk), T = ecTfOf(app, pk), by = {}; A.forEach(a => { by[a.k] = []; });
+  T.forEach(f => (f.anf || []).forEach(k => { if (by[k]) by[k].push(f); }));
+  const rows = A.map(a => { const ts = by[a.k], n = e => ts.filter(f => f.ergebnis === e).length, pass = n('bestanden'), fail = n('nicht_bestanden'), blk = n('blockiert');
+    const nw = !ts.length ? 'ohne' : (fail ? 'fehlgeschlagen' : (pass === ts.length ? 'bestanden' : 'offen'));
+    return { a, ts, pass, fail, blk, nw }; });
+  const act = rows.filter(r => r.a.status !== 'abgelehnt'), total = act.length, covered = act.filter(r => r.ts.length).length, ver = act.filter(r => r.nw === 'bestanden').length, fail = act.filter(r => r.nw === 'fehlgeschlagen').length;
+  const pct = total ? Math.round(covered / total * 100) : 0;
+  return { A, T, rows, total, covered, ver, ohne: total - covered, fail, pct, orphans: T.filter(f => !(f.anf || []).some(k => by[k])),
+    text: total ? 'Abdeckung ' + covered + '/' + total + ' (' + pct + ' %) · verifiziert ' + ver + ' · ohne Test ' + (total - covered) + ' · fehlgeschlagen ' + fail : 'Noch keine Anforderungen' };
+}
+
+// CSV: Semikolon, UTF-8 mit BOM, Zellen, die mit = + - @ beginnen, bekommen ein Hochkomma (kein Formel-Einschleusen, wie server/protokoll.py)
+function ecAnfZelle(v) { const s = v == null ? '' : String(v); return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; }
+function ecAnfCsvText(head, rows) { const q = v => '"' + ecAnfZelle(v).replace(/"/g, '""') + '"'; return '\ufeff' + [head].concat(rows).map(r => r.map(q).join(';')).join('\r\n') + '\r\n'; }
+function ecAnfDownload(name, text) {
+  try { if (typeof document === 'undefined' || typeof Blob === 'undefined') return false; const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return true; } catch (e) { return false; }
+}
+const ecAnfDate = iso => (/^\d{4}-\d\d-\d\d/.test(String(iso || '')) ? iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.' + iso.slice(0, 4) : '');
+function ecAnfCsv(app, pk, was) {
+  const st = ecAnfStand(app, pk), byK = {}; st.A.forEach(a => { byK[a.k] = a; });
+  const nodeN = id => (id && NODE[id] ? NODE[id].name : ''), taskT = id => (TASK[id] ? TASK[id].title : id);
+  if (was === 'anf') return ecAnfCsvText(['ID', 'Titel', 'Text', 'Art', 'Priorität', 'Quelle', 'Status', 'Ebene', 'Übergeordnet', 'Testfälle', 'Nachweis', 'Aufgaben'],
+    st.rows.map(r => [r.a.id, r.a.titel, r.a.text, ecAnfLbl(EC_ANF_ART, r.a.art), ecAnfLbl(EC_ANF_PRIO, r.a.prio), r.a.quelle, ecAnfLbl(EC_ANF_STATUS, r.a.status), nodeN(r.a.ebene), byK[r.a.eltern] ? byK[r.a.eltern].id : '',
+      r.ts.map(f => f.id).join(', '), { ohne: 'ohne Testfall', bestanden: 'bestanden', fehlgeschlagen: 'fehlgeschlagen', offen: 'offen' }[r.nw], (r.a.aufgaben || []).map(taskT).join(' | ')]));
+  if (was === 'tf') return ecAnfCsvText(['ID', 'Titel', 'Schritte', 'Erwartet', 'Ebene', 'Anforderungen', 'Ergebnis', 'Datum', 'Notiz'],
+    st.T.map(f => [f.id, f.titel, f.schritte, f.erwartet, nodeN(f.ebene), (f.anf || []).map(k => (byK[k] ? byK[k].id : '')).filter(Boolean).join(', '), ecAnfLbl(EC_TF_ERG, f.ergebnis), ecAnfDate(f.datum), f.notiz]));
+  // Matrix: je Anforderung eine Zeile, je Testfall eine Spalte (Ergebnis des verknüpften Testfalls, sonst leer)
+  return ecAnfCsvText(['Anforderung', 'Titel', 'Status', 'Nachweis'].concat(st.T.map(f => f.id)),
+    st.rows.map(r => [r.a.id, r.a.titel, ecAnfLbl(EC_ANF_STATUS, r.a.status), { ohne: 'ohne Testfall', bestanden: 'bestanden', fehlgeschlagen: 'fehlgeschlagen', offen: 'offen' }[r.nw]].concat(st.T.map(f => ((f.anf || []).includes(r.a.k) ? ecAnfLbl(EC_TF_ERG, f.ergebnis) : '')))));
+}
+// Zeilen für die Präsentation (Lenkungskreis): null, wenn es nichts gibt
+function ecAnfDeck(app, pk) {
+  const st = ecAnfStand(app, pk); if (!st.A.length) return null;
+  return { text: st.text, total: st.total, covered: st.covered, ver: st.ver, ohne: st.ohne, fail: st.fail, pct: st.pct,
+    rows: st.rows.map(r => [r.a.id, r.a.titel, r.ts.length ? r.ts.map(f => f.id).join(', ') : '–', { ohne: 'ohne Testfall', bestanden: 'bestanden', fehlgeschlagen: 'fehlgeschlagen', offen: 'offen' }[r.nw]]) };
+}
+
+// Import: Anforderungen aus Excel oder CSV (Einfügen oder Datei). Die Kennung vergibt das Cockpit; eine Kennung aus der Datei steht in „Quelle“.
+const EC_ANF_IMP_SYN = { id: /^(id|kennung|nr|nummer|req-?id|anforderungs-?id)$/i, titel: /^(titel|anforderung|name|kurztext|bezeichnung|überschrift)$/i, text: /^(text|beschreibung|inhalt|langtext|requirement)$/i, art: /^(art|typ|kategorie|type)$/i, prio: /^(prio|priorität|priority|wichtigkeit)$/i, quelle: /^(quelle|herkunft|source|ursprung)$/i, status: /^(status|stand|zustand)$/i };
+const EC_ANF_IMP_MAX = 500;
+function ecAnfImportParse(txt) {
+  const lines = String(txt || '').replace(/\r/g, '').split('\n').filter(l => l.trim()); if (!lines.length) return { head: [], rows: [], items: [], err: '' };
+  const delim = lines[0].indexOf('\t') >= 0 ? '\t' : ((lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ';' : ',');
+  const split = l => { const o = []; let cur = '', q = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (ch === '"') { if (q && l[i + 1] === '"') { cur += '"'; i++; } else q = !q; } else if (ch === delim && !q) { o.push(cur.trim()); cur = ''; } else cur += ch; } o.push(cur.trim()); return o; };
+  const all = lines.map(split), head = all[0].map(h => h.replace(/^\ufeff/, '')), rows = all.slice(1);
+  const col = {}; head.forEach((h, i) => { const k = Object.keys(EC_ANF_IMP_SYN).find(f => EC_ANF_IMP_SYN[f].test(h.trim())); if (k && col[k] === undefined) col[k] = i; });
+  if (col.titel === undefined && col.text === undefined) return { head, rows, items: [], err: 'Keine Spalte „Titel“ oder „Beschreibung“ erkannt. Die erste Zeile muss die Spaltennamen enthalten.' };
+  const get = (r, k) => (col[k] !== undefined ? (r[col[k]] || '').trim() : '');
+  const items = rows.slice(0, EC_ANF_IMP_MAX).map(r => {
+    let titel = get(r, 'titel'), text = get(r, 'text'); if (!titel) { titel = text.split(/[.\n]/)[0].slice(0, 120); }
+    const a = get(r, 'art').toLowerCase(), p = get(r, 'prio').toLowerCase(), st = get(r, 'status').toLowerCase(), id = get(r, 'id');
+    return { titel: ecAnfClip(titel, 'titel'), text: ecAnfClip(text, 'text'), quelle: ecAnfClip(get(r, 'quelle') || (id ? 'Import, ursprüngliche ID ' + id : ''), 'quelle'),
+      art: /nicht|nfa|non/.test(a) ? 'nichtfunktional' : (/rand|constraint|rb/.test(a) ? 'randbedingung' : 'funktional'),
+      prio: /muss|must|hoch|high|kritisch/.test(p) ? 'muss' : (/kann|may|nice|niedrig|low/.test(p) ? 'kann' : 'soll'),
+      status: /abgest/.test(st) ? 'abgestimmt' : (/umges/.test(st) ? 'umgesetzt' : (/verif/.test(st) ? 'verifiziert' : (/abgel/.test(st) ? 'abgelehnt' : 'entwurf'))) };
+  }).filter(x => x.titel);
+  return { head, rows, items, col, err: '', cut: rows.length > EC_ANF_IMP_MAX };
+}
+
+// Ebenen des Plans (Meilensteine und Ebenen des V), die man einer Anforderung oder einem Testfall zuordnen kann
+function ecAnfEbenen(app, pk) {
+  const out = []; (function w(l, d) { (l || []).forEach(n => { if (!n || (n.type === 'gate' && !n.msPoint)) return; if (out.length < 40) out.push({ id: n.id, name: n.name, d }); if (d < 1) w(n.children, d + 1); }); })(PTREE_OF[pk] || [], 0);
+  return out;
+}
+// Wie viele Anforderungen und Testfälle hängen an einem Element (mit seinen Untermeilensteinen)? Für das V-Modell
+function ecAnfAmElement(app, pk, id) {
+  if (!id || !NODE[id]) return { a: 0, t: 0 };
+  const ids = new Set([id]); (function w(n) { (n.children || []).forEach(k => { ids.add(k.id); w(k); }); })(NODE[id]);
+  return { a: ecAnfOf(app, pk).filter(x => ids.has(x.ebene)).length, t: ecTfOf(app, pk).filter(x => ids.has(x.ebene)).length };
+}
+const ecAnfAmText = n => (n.a || n.t ? n.a + (n.a === 1 ? ' Anforderung' : ' Anforderungen') + ' · ' + n.t + (n.t === 1 ? ' Testfall' : ' Testfälle') : '');
+
+// Übernahme der älteren, einfachen Liste (u.reqs und testsBy) in die neue Form; danach sind die alten Listen leer
+function ecAnfLegacy(app, u) {
+  const s = app.state, old = u.reqs || [], olt = (s.testsBy || {})[u.key] || [];
+  if (!old.length && !olt.length) return 0;
+  const byOld = {}, tks = TASKS.filter(x => x.proj === u.name); let n = 0;
+  old.forEach(r => { const link = tks.filter(x => (x.desc || '').indexOf(r.id) >= 0).map(x => x.id).slice(0, 200);
+    byOld[r.id] = ecAnfAdd(app, u.key, 'anf', { titel: ecAnfClip(r.text, 'titel'), text: String(r.text || '').length > 200 ? ecAnfClip(r.text, 'text') : '', quelle: 'Übernommen, frühere Kennung ' + r.id, aufgaben: link }); n++; });
+  olt.forEach(z => { const a = byOld[z.req]; ecAnfAdd(app, u.key, 'tf', { titel: ecAnfClip(z.title, 'titel'), anf: a ? [a.k] : [], ergebnis: z.st === 'bestanden' ? 'bestanden' : (z.st === 'fehlgeschlagen' ? 'nicht_bestanden' : 'offen'), datum: z.st === 'offen' ? '' : TODAY_ISO, notiz: 'Übernommen, frühere Kennung ' + z.id }); n++; });
+  app.setState({ uprojs: (app.state.uprojs || []).map(x => (x.key === u.key ? Object.assign({}, x, { reqs: [] }) : x)), testsBy: Object.assign({}, app.state.testsBy, { [u.key]: [] }), rev: (app.state.rev || 0) + 1 });
+  return n;
+}
+
+// Modulschalter: Anforderungen („req“) und Testfälle („test“) lassen sich in jedem Projekt einschalten; im V-Modell sind sie von Anfang an an, sonst aus
+const ecModStd = (k, stufe, isV, lv) => ((k === 'req' || k === 'test') ? !!isV : (lv <= stufe));
+
+const EC_TF_OFFEN_TXT = 'noch nicht ausgeführt';
+// ───────── Anforderungen und Testfälle: Darstellung (Reiter im Projekt, Seitenfeld, Verbindungen im Plan) ─────────
+// Die Daten und Regeln stehen in 05_anforderungen.js. Hier entstehen nur die Werte für die Vorlage (pn.rq im Reiter, rt.rq im Seitenfeld).
+
+const EC_ANF_NOCAN = 'Anforderungen und Testfälle schreiben Projektleitung, Bearbeiter und Mitwirkende. Du darfst sie ansehen.';
+const EC_ANF_NODEL = 'Löschen dürfen Projektleitung und Bearbeiter.';
+
+// Reiter „Anforderungen“ eines eigenen Projekts. c: { s, t, accent, accentText, u, pk, testOn }
+function ecAnfUI(app, c) {
+  const { s, t, accent, u, pk } = c, can = ecAnfCan(app, pk), canDel = ecAnfCanDel(app, pk), st = ecAnfStand(app, pk), GRAY = '#5C5C5C', AMB = '#A33F06';
+  const testOn = c.testOn !== false, view = !testOn ? 'anf' : (s.anfV === 'tf' || s.anfV === 'mx' ? s.anfV : 'anf');
+  const say = m => app.setState({ anfMsg: m });
+  const chip = (on, label, go, extra) => Object.assign({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go }, extra || {});
+  const open = (kind, k) => () => app.setState({ panel: { kind, id: k, from: 'anf' }, pSub: null, akMsg: '', pMsg: '', anfDr: {} });
+  const byK = {}; st.A.forEach(a => { byK[a.k] = a; });
+  const ST = { ohne: ['○', GRAY, 'ohne Testfall'], offen: ['◐', AMB, 'Tests offen'], bestanden: ['✓', GREEN, 'nachgewiesen'], fehlgeschlagen: ['✗', RED, 'Test fehlgeschlagen'] };
+  const stChip = k => { const x = EC_ANF_STATUS.find(z => z[0] === k) || EC_ANF_STATUS[0]; return { label: x[1], bg: x[2], fg: '#FFFFFF', bd: x[2] }; };
+  const ergOf = k => EC_TF_ERG.find(z => z[0] === k) || EC_TF_ERG[0];
+  const q = (s.anfQ || '').trim().toLowerCase(), hit = (...parts) => !q || parts.join(' ').toLowerCase().indexOf(q) >= 0, nName = id => (id && NODE[id] ? NODE[id].name : '');
+  const CAP = 200;
+
+  // Anforderungen
+  const F = s.anfF || 'alle', fOk = r => F === 'alle' || r.a.status === F || (F === 'ohne' && !r.ts.length && r.a.status !== 'abgelehnt') || (F === 'fehl' && r.nw === 'fehlgeschlagen');
+  const fCount = k => st.rows.filter(r => (k === 'alle' ? true : (k === 'ohne' ? !r.ts.length && r.a.status !== 'abgelehnt' : (k === 'fehl' ? r.nw === 'fehlgeschlagen' : r.a.status === k)))).length;
+  const filters = [['alle', 'Alle']].concat(EC_ANF_STATUS.map(x => [x[0], x[1]])).concat([['ohne', 'Ohne Testfall'], ['fehl', 'Test fehlgeschlagen']]).map(([k, l]) => chip(F === k, l + ' ' + fCount(k), () => app.setState({ anfF: k })));
+  const rowsAll = st.rows.filter(r => fOk(r) && hit(r.a.id, r.a.titel, r.a.text, r.a.quelle));
+  const rows = rowsAll.slice(0, CAP).map(r => { const a = r.a, x = ST[r.nw], meta = [ecAnfLbl(EC_ANF_ART, a.art), ecAnfLbl(EC_ANF_PRIO, a.prio), nName(a.ebene), a.quelle].filter(Boolean).join(' · ');
+    const cov = r.ts.length ? r.ts.length + (r.ts.length === 1 ? ' Testfall' : ' Testfälle') + ' · ' + r.pass + ' bestanden' + (r.fail ? ' · ' + r.fail + ' fehlgeschlagen' : '') : 'ohne Testfall';
+    return { id: a.id, title: a.titel, st: stChip(a.status), meta, parent: byK[a.eltern] ? 'verfeinert ' + byK[a.eltern].id : '', hasParent: !!byK[a.eltern], cov, covColor: r.nw === 'ohne' ? GRAY : x[1], sym: x[0], symColor: x[1], symLabel: x[2],
+      dim: a.status === 'abgelehnt' ? '0.6' : '1', aria: a.id + ' ' + a.titel + ', ' + ecAnfLbl(EC_ANF_STATUS, a.status) + ', ' + cov, open: open('req', a.k) }; });
+
+  // Testfälle
+  const TFt = s.tfF || 'alle', tOk = f => TFt === 'alle' || f.ergebnis === TFt || (TFt === 'frei' && !(f.anf || []).some(k => byK[k]));
+  const tCount = k => st.T.filter(f => (k === 'alle' ? true : (k === 'frei' ? !(f.anf || []).some(z => byK[z]) : f.ergebnis === k))).length;
+  const tfilters = [['alle', 'Alle']].concat(EC_TF_ERG.map(x => [x[0], x[1]])).concat([['frei', 'Ohne Anforderung']]).map(([k, l]) => chip(TFt === k, l + ' ' + tCount(k), () => app.setState({ tfF: k })));
+  const tfRows = st.T.filter(f => tOk(f) && hit(f.id, f.titel, f.schritte, f.erwartet, f.notiz)).slice(0, CAP).map(f => { const e = ergOf(f.ergebnis), links = (f.anf || []).map(k => byK[k]).filter(Boolean);
+    return { id: f.id, title: f.titel, erg: e[1], ergSym: e[2], ergColor: e[3], meta: [nName(f.ebene), f.datum ? 'am ' + ecAnfDate(f.datum) : ''].filter(Boolean).join(' · '),
+      reqs: links.slice(0, 6).map(a => ({ label: a.id, title: a.titel, open: open('req', a.k) })), noReqs: !links.length, more: links.length > 6 ? '+' + (links.length - 6) : '', hasMore: links.length > 6,
+      states: EC_TF_ERG.map(z => ({ label: z[2] + ' ' + z[1], pressed: f.ergebnis === z[0] ? 'true' : 'false', ring: f.ergebnis === z[0] ? z[3] : t.border, bg: f.ergebnis === z[0] ? t.soft : t.surface, can,
+        go: () => { if (!can) return say(EC_ANF_NOCAN); ecTfErgebnis(app, f, z[0]); say(f.id + ': ' + z[1] + '.'); } })),
+      aria: f.id + ' ' + f.titel + ', ' + e[1], open: open('tf', f.k) }; });
+
+  // Matrix: Anforderungen (Zeilen) × Testfälle (Spalten)
+  const mxA = st.rows.filter(r => r.a.status !== 'abgelehnt'), MC = 40, mcols = st.T.slice(0, MC);
+  const cell = (r, f) => { if (!(f.anf || []).includes(r.a.k)) return { has: false, none: true, sym: '·', aria: '' }; const e = ergOf(f.ergebnis);
+    return { has: true, none: false, sym: e[2], color: e[3], aria: r.a.id + ' × ' + f.id + ': ' + e[1], title: f.id + ' ' + f.titel + ' · ' + e[1], open: open('tf', f.k) }; };
+  const mx = { gridCols: 'minmax(200px, 280px) repeat(' + Math.max(1, mcols.length) + ', 52px)', cols: mcols.map(f => ({ id: f.id, title: f.titel, open: open('tf', f.k), aria: f.id + ' ' + f.titel })), cut: st.T.length > MC, cutText: 'Es sind ' + st.T.length + ' Testfälle; die Matrix zeigt die ersten ' + MC + '. Die Liste und der Export enthalten alle.',
+    rows: mxA.slice(0, CAP).map(r => { const x = ST[r.nw]; return { id: r.a.id, title: r.a.titel, sym: x[0], symColor: x[1], symLabel: x[2], open: open('req', r.a.k), cells: mcols.map(f => cell(r, f)) }; }),
+    list: mxA.slice(0, CAP).map(r => { const x = ST[r.nw]; return { id: r.a.id, title: r.a.titel, sym: x[0], symColor: x[1], symLabel: x[2], open: open('req', r.a.k), noTests: !r.ts.length,
+      items: r.ts.map(f => { const e = ergOf(f.ergebnis); return { id: f.id, title: f.titel, sym: e[2], color: e[3], label: e[1], open: open('tf', f.k) }; }) }; }),
+    legend: EC_TF_ERG.map(z => ({ sym: z[2], label: z[1], color: z[3] })).concat([{ sym: '·', label: 'nicht verknüpft', color: t.muted }]),
+    has: mxA.length > 0 && st.T.length > 0, noData: !(mxA.length > 0 && st.T.length > 0), hidden: st.rows.length - mxA.length, hasHidden: st.rows.length > mxA.length,
+    hint: !st.rows.length ? 'Lege zuerst Anforderungen an (Reiter „Anforderungen“).' : (!st.T.length ? 'Lege Testfälle an und verknüpfe sie mit den Anforderungen, dann füllt sich die Matrix.' : '') };
+
+  // Neu anlegen (schnell: nur Titel, Einzelheiten im Seitenfeld)
+  const addA = () => { const tt = (s.anfNew || '').trim(); if (!tt) return say('Erst einen Titel eingeben.'); if (!can) return say(EC_ANF_NOCAN); const it = ecAnfAdd(app, pk, 'anf', { titel: tt }); app.setState({ anfNew: '', anfMsg: it.id + ' „' + it.titel + '“ angelegt. Antippen öffnet die Einzelheiten.' }); };
+  const addT = () => { const tt = (s.tfNew || '').trim(); if (!tt) return say('Erst einen Titel eingeben.'); if (!can) return say(EC_ANF_NOCAN); const it = ecAnfAdd(app, pk, 'tf', { titel: tt }); app.setState({ tfNew: '', anfMsg: it.id + ' „' + it.titel + '“ angelegt. Antippen öffnet die Einzelheiten, dort verknüpfst du die Anforderungen.' }); };
+
+  // Export
+  const dl = (was, name, label) => () => { const ok = ecAnfDownload(name + '_' + u.name.replace(/\W+/g, '_') + '.csv', ecAnfCsv(app, pk, was)); say(ok ? label + ' als CSV heruntergeladen (Semikolon, UTF-8, für Excel).' : 'Download im Browser nicht möglich.'); };
+  // Import
+  const impRaw = s.anfImp || '', P = ecAnfImportParse(impRaw), nImp = P.items.length;
+  const imp = { open: !!s.anfImpOpen, toggle: () => app.setState({ anfImpOpen: !s.anfImpOpen }), raw: impRaw, setRaw: e => app.setState({ anfImp: e && e.target ? e.target.value : '', anfMsg: '' }),
+    clear: () => app.setState({ anfImp: '' }), sample: () => app.setState({ anfImp: 'ID;Titel;Beschreibung;Art;Priorität;Quelle;Status\nA-1;Taktzeit;Die Station schafft 12 Teile pro Minute.;funktional;muss;Lastenheft 3.1;abgestimmt\nA-2;Schutzklasse;Der Schaltschrank hat mindestens IP54.;Randbedingung;soll;Norm EN 60529;entwurf', anfMsg: '' }),
+    pick: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return;
+      if (/\.xlsx?$/i.test(f.name)) { if (typeof EC_REAL === 'undefined' || !EC_REAL) return say('Excel-Dateien liest nur die echte App. Hier: Zellen kopieren und einfügen, oder als CSV speichern.'); say('„' + f.name + '“ wird gelesen …'); const fd = new FormData(); fd.append('datei', f, f.name);
+        return fetch('api/v1/import/xlsx', { method: 'POST', body: fd, credentials: 'same-origin' }).then(r => r.json().then(j => [r.ok, j])).then(([ok, j]) => (ok ? app.setState({ anfImp: j.text, anfMsg: '„' + f.name + '“ gelesen.' }) : say(j.fehler || 'Die Datei konnte nicht gelesen werden.'))).catch(() => say('Die Datei konnte nicht gelesen werden.')); }
+      try { const rd = new FileReader(); rd.onload = () => app.setState({ anfImp: String(rd.result || ''), anfMsg: '„' + f.name + '“ gelesen.' }); rd.readAsText(f, 'utf-8'); } catch (er) { say('Die Datei konnte nicht gelesen werden.'); } },
+    info: impRaw.trim() ? (P.err ? P.err : nImp + ' Anforderungen erkannt' + (P.cut ? ' (die ersten ' + EC_ANF_IMP_MAX + ')' : '') + '. Titel: „' + (P.items[0] ? P.items[0].titel.slice(0, 50) : '') + '“ …') : '', hasInfo: !!impRaw.trim(), infoColor: P.err ? RED : t.text,
+    preview: P.items.slice(0, 5).map(x => ({ title: x.titel, meta: [ecAnfLbl(EC_ANF_ART, x.art), ecAnfLbl(EC_ANF_PRIO, x.prio), ecAnfLbl(EC_ANF_STATUS, x.status)].join(' · ') })),
+    runLabel: nImp ? nImp + ' Anforderungen übernehmen' : 'Nichts zu übernehmen',
+    run: () => { if (!can) return say(EC_ANF_NOCAN); if (!nImp) return say(P.err || 'Nichts zu übernehmen. Erst Zeilen einfügen oder eine Datei wählen.'); P.items.forEach(x => ecAnfAdd(app, pk, 'anf', x));
+      app.setState({ anfImp: '', anfImpOpen: false, anfV: 'anf', anfF: 'alle', anfMsg: nImp + ' Anforderungen übernommen. Die Kennungen (REQ-…) vergibt das Cockpit.' }); } };
+  // Übernahme der älteren Liste
+  const nOld = (u.reqs || []).length + (((s.testsBy || {})[pk]) || []).length;
+
+  return { show: true, can, canDel, noCan: !can, noCanText: EC_ANF_NOCAN, testOn, testOff: !testOn, view, isAnf: view === 'anf', isTf: view === 'tf', isMx: view === 'mx',
+    views: [chip(view === 'anf', 'Anforderungen ' + st.A.length, () => app.setState({ anfV: 'anf', anfMsg: '' }))].concat(testOn ? [chip(view === 'tf', 'Testfälle ' + st.T.length, () => app.setState({ anfV: 'tf', anfMsg: '' })), chip(view === 'mx', 'Matrix', () => app.setState({ anfV: 'mx', anfMsg: '' }))] : []),
+    kpi: { text: st.text, color: st.fail ? RED : (st.total && st.covered === st.total && st.ver === st.total ? GREEN : t.text), w: st.pct + '%', barColor: st.fail ? RED : (st.pct >= 100 ? GREEN : accent), has: st.total > 0 },
+    msg: s.anfMsg || '', hasMsg: !!s.anfMsg, closeMsg: () => app.setState({ anfMsg: '' }),
+    q: s.anfQ || '', setQ: e => app.setState({ anfQ: e && e.target ? e.target.value : '' }), filters, tfilters, rows, empty: !rowsAll.length, emptyText: st.A.length ? 'Keine Anforderung passt zum Filter.' : 'Noch keine Anforderungen. Unten die erste eintragen, z. B. „Die Station muss 12 Teile pro Minute schaffen“, oder mehrere über „Import“ einfügen.',
+    cutA: rowsAll.length > CAP, cutText: '… und ' + (rowsAll.length - CAP) + ' weitere. Mit Suche und Filter eingrenzen; der Export enthält alle.',
+    newText: s.anfNew || '', setNew: e => app.setState({ anfNew: e && e.target ? e.target.value : '' }), add: addA, newKey: e => { if (e && e.key === 'Enter') addA(); },
+    tfRows, tEmpty: !tfRows.length, tEmptyText: st.T.length ? 'Kein Testfall passt zum Filter.' : 'Noch keine Testfälle. Unten den ersten eintragen, z. B. „Dauerlauf 30 Minuten mit Nennlast“.',
+    tNewText: s.tfNew || '', setTNew: e => app.setState({ tfNew: e && e.target ? e.target.value : '' }), tAdd: addT, tNewKey: e => { if (e && e.key === 'Enter') addT(); },
+    orphan: st.orphans.length ? st.orphans.length + (st.orphans.length === 1 ? ' Testfall ist mit keiner Anforderung verknüpft.' : ' Testfälle sind mit keiner Anforderung verknüpft.') : '', hasOrphan: st.orphans.length > 0,
+    mx, exp: { open: !!s.anfExp, toggle: () => app.setState({ anfExp: !s.anfExp }), anf: dl('anf', 'Anforderungen', 'Anforderungen'), tf: dl('tf', 'Testfaelle', 'Testfälle'), mx: dl('mx', 'Nachverfolgbarkeit', 'Die Matrix'), hasTf: testOn },
+    imp, legacy: { has: nOld > 0 && can, text: 'Aus der früheren Liste gibt es noch ' + (u.reqs || []).length + ' Anforderungen und ' + (((s.testsBy || {})[pk]) || []).length + ' Testfälle. Übernehmen macht daraus Einträge mit Kennung (REQ-…/TF-…); die alte Liste ist danach leer.',
+      go: () => { const n = ecAnfLegacy(app, u); say(n + ' Einträge übernommen.'); } } };
+}
+
+// Reiter im Seitenfeld ergänzen (typ: 'req' oder 'tf'); p = Kopf des Seitenfelds. Gibt rt.rq zurück.
+function ecAnfPanel(app, c, rt, p) {
+  const { s, t, accent, accentText, pan, typ } = c, isA = typ === 'req', kind = isA ? 'anf' : 'tf', it = (s[kind] || []).find(x => x && x.k === pan.id);
+  const GRAY = '#5C5C5C', on = k => c.act === k;
+  const out = { has: !!it, missing: !it, reqUeb: false, reqTfs: false, reqAufg: false, tfUeb: false, tfAnfs: false, hist: false };
+  rt.rq = out; rt.rqOn = true;
+  if (!it) { p.kindLabel = isA ? 'Anforderung' : 'Testfall'; p.title = 'Nicht mehr vorhanden'; p.chip = { label: '–', bg: 'transparent', fg: t.muted, bd: t.border }; out.missingText = 'Diesen Eintrag gibt es nicht mehr (gelöscht oder in einem anderen Projekt).'; return out; }
+  const pk = it.proj, u = (s.uprojs || []).find(x => x.key === pk), can = ecAnfCan(app, pk), canDel = ecAnfCanDel(app, pk), st = ecAnfStand(app, pk), byK = {}; st.A.forEach(a => { byK[a.k] = a; });
+  const say = m => app.setState({ pMsg: m, akMsg: '' }), chip = (sel, label, go, extra) => Object.assign({ label, pressed: sel ? 'true' : 'false', ring: sel ? accent : t.border, bg: sel ? t.soft : t.surface, go: () => { if (!can) return say(EC_ANF_NOCAN); go(); } }, extra || {});
+  const open = (k2, k) => () => app.setState({ panel: { kind: k2, id: k, from: 'anf' }, pSub: null, akMsg: '', pMsg: '', anfDr: {} });
+  const nName = id => (id && NODE[id] ? NODE[id].name : '');
+  const ergOf = k => EC_TF_ERG.find(z => z[0] === k) || EC_TF_ERG[0];
+  const dr = s.anfDr || {}, drv = (f, v) => (dr[it.k + '.' + f] !== undefined ? dr[it.k + '.' + f] : v);
+  // Eingaben: Titel darf nie leer gespeichert werden (der Server lehnt das ab); getippt wird im Entwurf, gespeichert, sobald etwas dasteht
+  const field = f => ({ value: drv(f, it[f] || ''), set: e => { const v = e && e.target ? e.target.value : ''; if (!can) return say(EC_ANF_NOCAN); app.setState({ anfDr: Object.assign({}, app.state.anfDr, { [it.k + '.' + f]: v }) }); if (f !== 'titel' || v.trim()) ecAnfSet(app, it, { [f]: v }, ''); } });
+  const ebenen = ecAnfEbenen(app, pk), pickQ = (key) => ((s.anfPick || {})[it.k + key] || ''), setPickQ = key => e => app.setState({ anfPick: Object.assign({}, app.state.anfPick, { [it.k + key]: e && e.target ? e.target.value : '' }) });
+  const ebeneChips = [chip(!it.ebene, 'ohne', () => ecAnfSet(app, it, { ebene: '' }, 'Ebene: ohne'))].concat(ebenen.map(n => chip(it.ebene === n.id, (n.d ? '↳ ' : '') + n.name, () => ecAnfSet(app, it, { ebene: n.id }, 'Ebene: ' + n.name))));
+  const verl = (it.hist || []).slice().reverse().slice(0, 30).map(h => ({ when: ecAnfDate(h[0]) + ' ' + String(h[0]).slice(11, 16), who: h[1] === 'Du' ? 'Du' : h[1], text: h[2] }));
+  Object.assign(out, { id: it.id, can, noCan: !can, noCanText: EC_ANF_NOCAN, canDel, hist: on('hist2'), histRows: verl, histEmpty: !verl.length,
+    von: 'angelegt von ' + (it.von === 'Du' ? 'dir' : it.von) + ' am ' + ecAnfDate(it.at) });
+  p.crumbs = [{ label: u ? u.name : 'Projekt', open: () => app.setState({ screen: 'projekt', proj: pk, ptab: 'uebersicht', panel: null }) }, { label: isA ? 'Anforderungen' : 'Testfälle', open: () => app.setState({ screen: 'projekt', proj: pk, ptab: 'anf', anfV: isA ? 'anf' : 'tf', panel: null }) }];
+  p.kindLabel = (isA ? 'Anforderung · ' : 'Testfall · ') + it.id; p.title = it.titel; p.dates = out.von;
+  const delAsk = s.anfDel === it.k, delN = isA ? st.rows.find(r => r.a === it).ts.length : 0;
+  Object.assign(out, { delAsk, delAskNot: !delAsk, delText: isA ? (delN ? 'Löschen? ' + delN + ' Testfall(e) sind mit ' + it.id + ' verknüpft. Die Verknüpfungen werden gelöst, die Testfälle bleiben bestehen.' : it.id + ' wirklich löschen? Die Nummer wird nicht noch einmal vergeben.') : it.id + ' wirklich löschen? Die Nummer wird nicht noch einmal vergeben.',
+    delStart: () => { if (!canDel) return say(EC_ANF_NODEL); app.setState({ anfDel: it.k }); }, delNo: () => app.setState({ anfDel: null }),
+    delYes: () => { const r = ecAnfRemove(app, kind, it); app.setState({ panel: null, anfDel: null, anfMsg: it.id + ' gelöscht' + (r.tests || r.kids ? '; ' + (r.tests ? r.tests + ' Verknüpfung(en) zu Testfällen gelöst, die Testfälle bleiben' : '') + (r.tests && r.kids ? ', ' : '') + (r.kids ? r.kids + ' Verfeinerung(en) ohne übergeordnete Anforderung' : '') : '') + '.' }); }, hasDel: canDel });
+  const titel = field('titel');
+  const pickAnf = (key, exclude, onPick) => { const qq = pickQ(key).trim().toLowerCase(); return { q: pickQ(key), setQ: setPickQ(key), hits: st.A.filter(a => !exclude(a) && (!qq || (a.id + ' ' + a.titel).toLowerCase().indexOf(qq) >= 0)).slice(0, 6).map(a => ({ id: a.id, title: a.titel, go: () => { if (!can) return say(EC_ANF_NOCAN); onPick(a); } })) }; };
+  const hasHits = o => o.hits.length > 0;
+
+  if (isA) {
+    const row = st.rows.find(r => r.a === it), a = it, kids = st.A.filter(x => x.eltern === a.k), parent = byK[a.eltern], tests = row.ts;
+    p.chip = (() => { const x = EC_ANF_STATUS.find(z => z[0] === a.status) || EC_ANF_STATUS[0]; return { label: x[1], bg: x[2], fg: '#FFFFFF', bd: x[2] }; })();
+    const nwTxt = { ohne: 'ohne Testfall', offen: 'Tests offen', bestanden: 'alle Tests bestanden', fehlgeschlagen: 'Test fehlgeschlagen' }[row.nw];
+    const parentPick = pickAnf('.eltern', x => x === a || x.eltern === a.k || x.k === a.eltern, x => { ecAnfSet(app, a, { eltern: x.k }, 'Übergeordnet: ' + x.id); app.setState({ anfPick: Object.assign({}, app.state.anfPick, { [a.k + '.eltern']: '' }) }); });
+    Object.assign(out, { reqUeb: on('details'), reqTfs: on('tfs'), reqAufg: on('aufg'),
+      titel, text: field('text'), quelle: field('quelle'),
+      arts: EC_ANF_ART.map(([k, l]) => chip(a.art === k, l, () => ecAnfSet(app, a, { art: k }, 'Art: ' + l))), prios: EC_ANF_PRIO.map(([k, l]) => chip(a.prio === k, l, () => ecAnfSet(app, a, { prio: k }, 'Priorität: ' + l))),
+      stati: EC_ANF_STATUS.map(([k, l]) => chip(a.status === k, l, () => ecAnfSet(app, a, { status: k }, 'Status: ' + ecAnfLbl(EC_ANF_STATUS, a.status) + ' → ' + l))), ebenen: ebeneChips, ebeneNow: nName(a.ebene) || 'ohne',
+      nachweis: nwTxt, nachweisColor: { ohne: GRAY, offen: '#A33F06', bestanden: GREEN, fehlgeschlagen: RED }[row.nw],
+      canVerify: can && row.nw === 'bestanden' && a.status !== 'verifiziert', verify: () => { if (!can) return say(EC_ANF_NOCAN); ecAnfSet(app, a, { status: 'verifiziert' }, 'Status: ' + ecAnfLbl(EC_ANF_STATUS, a.status) + ' → Verifiziert (alle Testfälle bestanden)'); },
+      hasParent: !!parent, parentLabel: parent ? parent.id + ' ' + parent.titel : '', parentOpen: parent ? open('req', parent.k) : () => {}, parentClear: () => { if (!can) return say(EC_ANF_NOCAN); ecAnfSet(app, a, { eltern: '' }, 'Übergeordnet: keine'); },
+      parentQ: parentPick.q, parentSetQ: parentPick.setQ, parentHits: parentPick.hits, parentHasHits: hasHits(parentPick),
+      kids: kids.map(k => ({ id: k.id, title: k.titel, open: open('req', k.k) })), hasKids: kids.length > 0,
+      tfs: tests.map(f => { const e = ergOf(f.ergebnis); return { id: f.id, title: f.titel, erg: e[1], ergSym: e[2], ergColor: e[3], open: open('tf', f.k), unlink: () => { if (!can) return say(EC_ANF_NOCAN); ecAnfLink(app, f, a, false); }, unlinkAria: 'Verknüpfung mit ' + f.id + ' lösen' }; }), noTfs: !tests.length, tfSum: row.nw === 'ohne' ? 'Noch kein Testfall verknüpft.' : tests.length + ' Testfälle · ' + nwTxt + '.' });
+    const tfPick = (() => { const qq = pickQ('.tf').trim().toLowerCase(); return { q: pickQ('.tf'), setQ: setPickQ('.tf'), hits: st.T.filter(f => !(f.anf || []).includes(a.k) && (!qq || (f.id + ' ' + f.titel).toLowerCase().indexOf(qq) >= 0)).slice(0, 6).map(f => ({ id: f.id, title: f.titel, go: () => { if (!can) return say(EC_ANF_NOCAN); ecAnfLink(app, f, a, true); } })) }; })();
+    const newTf = s.anfNewTf || '', addTf = () => { const tt = newTf.trim(); if (!tt) return say('Erst einen Titel für den Testfall eingeben.'); if (!can) return say(EC_ANF_NOCAN); const f = ecAnfAdd(app, pk, 'tf', { titel: tt, anf: [a.k], ebene: '' }); ecAnfHist(a, 'Testfall ' + f.id + ' angelegt und verknüpft'); app.setState({ anfNewTf: '', pMsg: f.id + ' angelegt und mit ' + a.id + ' verknüpft.' }); };
+    Object.assign(out, { tfQ: tfPick.q, tfSetQ: tfPick.setQ, tfHits: tfPick.hits, tfHasHits: hasHits(tfPick), newTf, setNewTf: e => app.setState({ anfNewTf: e && e.target ? e.target.value : '' }), addTf, newTfKey: e => { if (e && e.key === 'Enter') addTf(); } });
+    // Aufgaben
+    const tks = TASKS.filter(x => u && x.proj === u.name && TASK[x.id]), linked = (a.aufgaben || []).map(id => TASK[id]).filter(Boolean), gone = (a.aufgaben || []).filter(id => !TASK[id]);
+    const aq = pickQ('.aufg').trim().toLowerCase(), newT = s.anfNewTk || '';
+    const addTk = () => { const tt = newT.trim() || (a.id + ': ' + a.titel); if (!can) return say(EC_ANF_NOCAN); if (!u) return; const id = app.quickTask({ title: tt.slice(0, 200), proj: u.name, owner: 'Du' }); ecAnfSet(app, a, { aufgaben: (a.aufgaben || []).concat([id]) }, 'Aufgabe angelegt: ' + tt.slice(0, 80)); app.setState({ anfNewTk: '', pMsg: 'Aufgabe angelegt und mit ' + a.id + ' verknüpft.' }); };
+    Object.assign(out, { tasks: linked.map(x => ({ title: x.title, done: app.isDone(x), mark: app.isDone(x) ? '✓' : '○', markColor: app.isDone(x) ? GREEN : GRAY, due: ecAnfDate(x.due), open: () => app.openTask(x.id, 'pn'), unlink: () => { if (!can) return say(EC_ANF_NOCAN); ecAnfSet(app, a, { aufgaben: a.aufgaben.filter(z => z !== x.id) }, 'Aufgabe gelöst: ' + x.title.slice(0, 80)); }, unlinkAria: 'Verknüpfung mit „' + x.title + '“ lösen' })),
+      noTasks: !linked.length, goneText: gone.length ? gone.length + ' verknüpfte Aufgabe(n) gibt es nicht mehr.' : '', hasGone: gone.length > 0, cleanGone: () => ecAnfSet(app, a, { aufgaben: (a.aufgaben || []).filter(id => TASK[id]) }, 'Verknüpfungen zu gelöschten Aufgaben bereinigt'),
+      tkQ: pickQ('.aufg'), tkSetQ: setPickQ('.aufg'), tkHits: tks.filter(x => !(a.aufgaben || []).includes(x.id) && (!aq || x.title.toLowerCase().indexOf(aq) >= 0)).slice(0, 6).map(x => ({ title: x.title, due: ecAnfDate(x.due), go: () => { if (!can) return say(EC_ANF_NOCAN); ecAnfSet(app, a, { aufgaben: (a.aufgaben || []).concat([x.id]) }, 'Aufgabe verknüpft: ' + x.title.slice(0, 80)); } })),
+      newTk: newT, setNewTk: e => app.setState({ anfNewTk: e && e.target ? e.target.value : '' }), addTk, newTkPh: a.id + ': ' + a.titel.slice(0, 40), newTkKey: e => { if (e && e.key === 'Enter') addTk(); } });
+    out.tkHasHits = out.tkHits.length > 0;
+  } else {
+    const f = it, e = ergOf(f.ergebnis), links = (f.anf || []).map(k => byK[k]).filter(Boolean), lost = (f.anf || []).length - links.length;
+    p.chip = { label: e[2] + ' ' + e[1], bg: e[3], fg: '#FFFFFF', bd: e[3] };
+    const pick = pickAnf('.anf', a => (f.anf || []).includes(a.k), a => { ecAnfLink(app, f, a, true); app.setState({ anfPick: Object.assign({}, app.state.anfPick, { [f.k + '.anf']: '' }) }); });
+    const mkFehler = () => { if (!can) return say(EC_ANF_NOCAN); if (!u) return; const id = app.quickTask({ title: 'Fehler beheben: ' + f.id + ' ' + f.titel, proj: u.name, owner: 'Du', art: 'bug' }); if (TASK[id]) { TASK[id].desc = 'Testfall ' + f.id + ' ist nicht bestanden (' + TODAY_DM + '). Nach der Behebung den Test erneut ausführen.'; TASK[id].prio = 'Hoch'; }
+      links.forEach(a => { if (!(a.aufgaben || []).includes(id)) ecAnfSet(app, a, { aufgaben: (a.aufgaben || []).concat([id]) }, 'Fehleraufgabe zu ' + f.id + ' angelegt'); }); ecAnfHist(f, 'Fehleraufgabe angelegt'); app.setState({ pMsg: 'Fehleraufgabe angelegt (Bug, Priorität Hoch)' + (links.length ? ' und mit ' + links.length + ' Anforderung(en) verknüpft.' : '.') }); };
+    Object.assign(out, { tfUeb: on('details'), tfAnfs: on('anfs'),
+      titel, schritte: field('schritte'), erwartet: field('erwartet'), notiz: field('notiz'), ebenen: ebeneChips, ebeneNow: nName(f.ebene) || 'ohne',
+      ergs: EC_TF_ERG.map(z => chip(f.ergebnis === z[0], z[2] + ' ' + z[1], () => { ecTfErgebnis(app, f, z[0]); app.setState({ pMsg: f.id + ': ' + z[1] + '.' }); }, { ring: f.ergebnis === z[0] ? z[3] : t.border })),
+      datum: f.datum || '', datumText: f.datum ? 'Ergebnis vom ' + ecAnfDate(f.datum) : 'noch nicht ausgeführt', setDatum: ev => { const v = ev && ev.target ? ev.target.value : ''; if (!can) return say(EC_ANF_NOCAN); if (/^\d{4}-\d\d-\d\d$/.test(v) && +v.slice(0, 4) >= 2000) ecAnfSet(app, f, { datum: v }, 'Datum: ' + ecAnfDate(v)); },
+      canFehler: can && f.ergebnis === 'nicht_bestanden', fehler: mkFehler,
+      reqs: links.map(a => ({ id: a.id, title: a.titel, open: open('req', a.k), unlink: () => { if (!can) return say(EC_ANF_NOCAN); ecAnfLink(app, f, a, false); }, unlinkAria: 'Verknüpfung mit ' + a.id + ' lösen' })), noReqs: !links.length, lostText: lost > 0 ? lost + ' verknüpfte Anforderung(en) gibt es nicht mehr.' : '', hasLost: lost > 0, cleanLost: () => ecAnfSet(app, f, { anf: (f.anf || []).filter(k => byK[k]) }, 'Verknüpfungen zu gelöschten Anforderungen bereinigt'),
+      reqQ: pick.q, reqSetQ: pick.setQ, reqHits: pick.hits, reqHasHits: hasHits(pick) });
+  }
+  return out;
+}
+
+// Verbindungen eines Meilensteins im Plan: die Anforderungen und Testfälle, die an dieser Ebene hängen (V-Modell und alle anderen)
+EC_VERB_QUELLEN.push((app, node, t, accent) => {
+  const pk = app.pkOfNode ? app.pkOfNode(node.id) : null; if (!pk) return null;
+  const ids = new Set([node.id]); (function w(n) { (n.children || []).forEach(k => { ids.add(k.id); w(k); }); })(node);
+  const A = ecAnfOf(app, pk).filter(x => ids.has(x.ebene)), T = ecTfOf(app, pk).filter(x => ids.has(x.ebene)); if (!A.length && !T.length) return null;
+  const go = (kind, k) => () => app.setState({ panel: { kind, id: k, from: 'anf' }, pSub: null, akMsg: '', pMsg: '', anfDr: {} });
+  return { titel: 'Anforderungen und Testfälle', hinweis: ecAnfAmText({ a: A.length, t: T.length }) + ' an dieser Ebene.', leer: '',
+    items: A.map(x => ({ label: x.id + ' ' + x.titel, sub: 'Anforderung · ' + ecAnfLbl(EC_ANF_STATUS, x.status), go: go('req', x.k) })).concat(T.map(x => ({ label: x.id + ' ' + x.titel, sub: 'Testfall · ' + ecAnfLbl(EC_TF_ERG, x.ergebnis), go: go('tf', x.k) }))).slice(0, 30) };
+});
 
 class Component extends DCLogic {
   constructor(props) {
@@ -1807,7 +2151,7 @@ class Component extends DCLogic {
       rem: { team: 1, extern: 2, zeit: 2, antrag: 5, gate: 2, anteil: 2 }, planF: 80, vtBy: 'S. Keller', vtSet: false,
       focus: { qual: 2, umwelt: 1, audit: 1, kosten: 3, prod: 2, ress: 1, entl: 1, arb: 1 }, aThemeSel: ['prod', 'entl'],
       mview: { arbeit: 'liste', sm42: 'board', sm42p: 'gantt', pd: 'liste', pdp: 'vmodel', rl2: 'board', rl2p: 'scrum', ih: 'kanban', ihp: 'gantt' }, bk: {}, fSort: [],
-      blane: {}, verBy: {}, verMode: null, vbOpen: {}, calP: {}, ownerOv: {}, dragOver: null, mvMsg: '', raciBy: {}, rev: 0,
+      blane: {}, verBy: {}, anf: [], tf: [], anfNr: {}, anfNrL: {}, verMode: null, vbOpen: {}, calP: {}, ownerOv: {}, dragOver: null, mvMsg: '', raciBy: {}, rev: 0,
       dOrder: ['aufgaben', 'fokus', 'eingang', 'projekte', 'last', 'woche'], dSize: {}, dHidden: {}, dashMsg: '', dH: {}, dExtra: [], dOpt: {}, dOptOpen: null, dNote: '', ibl: {}, iblOpen: false, detMode: 'popup', upAddK: 'phase', upDur: 28, upRole: {}, upAkv: {}, upRaci: {}, impRaw: '', impMap: {}, impOff: {}, impProj: 'SM42 Schraubstation', impMsg: '', impDone: false, impLast: null, blOn: true, blBy: {}, blMsg: '', crBy: {}, crNew: null, crMsg: '', chatMode: 'auto', chat: null, chatOpen: false, chatIn: '', kiToneBy: {}, kiNoteBy: {}, hist: {}, lnk: null, lnkOpen: false, lnkQ: '', lnkType: 'blockiert durch', delAsk: null, trash: [], trashOpen: false, trMsg: '', ko: null, koMsg: '', koErr: '', koEf: '', koUsR: '', koUsZ: '', koUsN: '', koOut: '', koRisk: '', nkKind: 'ms', nkName: '', nkWho: null, nkStartBy: {}, nkEndBy: {}, mvg: {}, svBy: {}, ntText: '', ntDue: '', ntWho: null, mvf: {}, mvfOpen: {}, lblNames: {}, propOpen: null, lbl: {}, lblEdit: false, chk: {}, chkNew: '', pplOpen: null, pplQ: '', newP: null, uprojs: [], upSel: null, upTab: 'uebersicht', upView: 'board', upGate: {}, psetBy: {}, userTpl: [], qa: null, qaText: '', qaDue: '', pnMsg: '', absAdd: [], absKind: 'Urlaub', absFrom: ecDatumOder('2026-12-21', 7), absTo: ecDatumOder('2026-12-23', 9), absMsg: '', absLast: null, absDone: {}, ntfOpen: false, ntfRead: {}, ntfF: 'alle', mtSel: 'mt2', mtNotes: {}, mtProt: {}, mtMsg: '',
       setSub: null, bucketsBy: {}, rightsBy: {}, rolesExtra: {}, rulesBy: {}, rb: { trig: 0, obj: 1, act: 0, to: 0 }, setMsg: '', asRole: 'Leser',
       moScreen: 'list', moSel: 'k7', moChecks: {}, moTimer: false, moBooked: 0, moPhoto: 0, moArt: 0, moDring: 0, moMsg: '', moMsgOk: true };
@@ -2311,7 +2655,7 @@ class Component extends DCLogic {
     this.setState({ rev: (this.state.rev || 0) + 1, mvMsg: m0, pnMsg: m0 });
   }
   tabSeen(pk, role, k) { if (k === 'uebersicht' || k === 'aufgaben' || k === 'team' || role === 'Owner') return true; const rv = ((this.state.pTabRole || {})[pk] || {})[role]; if (rv && rv[k] !== undefined) return rv[k];
-    return role === 'Bearbeiter' ? true : ({ Mitwirkender: ['dokumente'], Leser: [], Gast: [] }[role] || []).includes(k); }
+    return role === 'Bearbeiter' ? true : ({ Mitwirkender: ['dokumente', 'anf'], Leser: ['anf'], Gast: [] }[role] || []).includes(k); }
   risksOf(pk) { const s = this.state; if ((s.riskBy || {})[pk]) return s.riskBy[pk]; const U = (s.uprojs || []).find(u => u.key === pk);
     return U ? (U.risks || []).map((r, i) => ({ id: 'r' + i, t: r.t, w: r.w, a: r.a, m: r.m || '', o: r.o || 'Du', st: 'offen' })) : (RISK_SEED[pk] || []).map((r, i) => ({ id: 'r' + i, t: r[0], w: r[1], a: r[2], m: r[3], o: r[4], st: 'offen' })); }
   kstOf(pk) { const s = this.state, ps = (s.psetBy || {})[pk] || {}, U = (s.uprojs || []).find(u => u.key === pk); return ps.kst !== undefined ? ps.kst : ((U && U.kst) || KST0[pk] || ''); }
@@ -2481,6 +2825,7 @@ class Component extends DCLogic {
       K.card(sl, 8.4, 1.6, 4.43, 3.2, 'Kennzahlen', ['Budget: ' + D0.fE(D0.budget), 'Ist: ' + D0.fE(D0.cost) + ' (' + Math.round(D0.cost / D0.budget * 100) + ' %)', 'Genehmigte Nachträge: ' + D0.fE(D0.nach), 'Kostenstelle ' + D0.kst + (D0.ia ? ' · Innenauftrag ' + D0.ia : '')], { fontSize: 14 }); }
     if (sel.risk && D0.risks.length) K.tableSlides('Risiken', ['W×A', 'Risiko', 'Maßnahme', 'Verantwortlich'], D0.risks.map(r => [{ text: String(r.sc), options: { bold: true, color: 'FFFFFF', fill: { color: r.c }, align: 'center' } }, r.t, r.m, r.o]), { colW: [0.9, 4.6, 4.9, 1.93], rowH: 0.5, lines: 2, sub: D0.name });
     if (sel.opl && D0.opl.length) K.tableSlides('Offene Punkte', ['ID', 'Offener Punkt', 'Wer', 'Bis'], D0.opl.map(r => [r.id, r.t, r.who, { text: r.due, options: { color: r.late ? 'C50F1F' : '242424', bold: r.late } }]), { colW: [1.0, 7.4, 2.3, 1.63], rowH: 0.5, lines: 2, sub: D0.name });
+    if (sel.trace && D0.trace) K.tableSlides('Nachverfolgbarkeit', ['ID', 'Anforderung', 'Testfälle', 'Nachweis'], D0.trace.rows.slice(0, 120).map(r => [r[0], r[1], r[2], { text: r[3], options: { color: r[3] === 'bestanden' ? '107C10' : (r[3] === 'fehlgeschlagen' ? 'C50F1F' : '242424'), bold: r[3] === 'fehlgeschlagen' } }]), { colW: [1.3, 6.2, 2.7, 2.13], rowH: 0.5, lines: 2, sub: D0.name + ' · ' + D0.trace.text });
     if (sel.opl && D0.dec.length) K.tableSlides('Entscheidungen', ['ID', 'Entscheidung', 'Am'], D0.dec.slice(-30).reverse().map(r => [r.id, r.t, r.d]), { colW: [1.0, 9.2, 2.13], rowH: 0.5, lines: 2, sub: D0.name });
     if (sel.next) { const sl = K.S(); K.head(sl, 'Nächste Schritte', D0.name); bul(sl, D0.nextLines, { x: 0.5, y: 1.6, w: 12.33, h: 5.2, fontSize: 18 }); }
     return K.finish(file); }
@@ -2714,7 +3059,7 @@ class Component extends DCLogic {
     status.chg = { lines: chgOrder.map(k => ({ k, n: String(chgG[k].length), items: chgG[k].slice(0, 4).join(' · ') + (chgG[k].length > 4 ? ' …' : '') })), empty: !AUw.length, sum: AUw.length + ' Änderungen vom ' + fd(this.isoAdd(TODAY_ISO, -7)) + ' bis ' + TODAY_DM + ', automatisch aus dem Verlauf zusammengefasst' };
     status.auto = { on: SA.on ? 'true' : 'false', onLabel: SA.on ? '✓ Jeden Freitag 14:00 automatisch' : 'Automatisch versenden: aus', onBg: SA.on ? '#107C10' : t.surface, onFg: SA.on ? '#FFFFFF' : t.text, toggle: () => { setSA({ on: !SA.on }); this.setState({ mxMsg: !SA.on ? 'Ab jetzt jeden Freitag 14:00: Statusbericht' + (SA.att ? ' mit Präsentation' : '') + ' an ' + sponsor + (SA.ch === 'teams' ? ' im Teams-Kanal des Projekts.' : ' per E-Mail.') + ' Nächster Versand: Fr 20.11. 14:00.' : 'Automatischer Versand ausgeschaltet.' }); },
       chans: [['mail', 'E-Mail'], ['teams', 'Teams-Kanal']].map(([k, l]) => chip(SA.ch === k, l, () => setSA({ ch: k }))), att: chip(SA.att, (SA.att ? '✓ ' : '+ ') + 'Präsentation anhängen', () => setSA({ att: !SA.att })), next: SA.on ? 'Nächster Versand: Freitag 20.11.2026, 14:00 · Am Freitag 10:00 bekommst du eine Erinnerung zum Prüfen.' : '' };
-    const PS0 = [['titel', 'Titel'], ['status', 'Status und Ampel'], ['gantt', 'Termine (Gantt)'], ['ms', 'Meilensteine'], ['tasks', 'Offene Aufgaben'], ['team', 'Team und Zuständigkeiten'], ['kosten', 'Kosten'], ['risk', 'Risiken'], ['opl', 'Offene Punkte und Entscheidungen'], ['next', 'Nächste Schritte'], ['chg', 'Änderungen seit letzter Woche']];
+    const PS0 = [['titel', 'Titel'], ['status', 'Status und Ampel'], ['gantt', 'Termine (Gantt)'], ['ms', 'Meilensteine'], ['tasks', 'Offene Aufgaben'], ['team', 'Team und Zuständigkeiten'], ['kosten', 'Kosten'], ['risk', 'Risiken'], ['opl', 'Offene Punkte und Entscheidungen'], ['next', 'Nächste Schritte'], ['chg', 'Änderungen seit letzter Woche'], ['trace', 'Anforderungen und Nachverfolgbarkeit']];
     const pSel = Object.assign({}, ...PS0.map(([k]) => ({ [k]: true })), s.pptSel || {}), TPm = s.pptTpl || null, MDL = U ? ecModelLabel(U) : (({ sm42: 'Gantt (Wasserfall)', rl2: 'Scrum', pd: 'V-Modell', ih: 'Kanban' })[pk] || '');
     const deck = () => { const roleOf = n => ((PMEMBERS[pk] || []).find(m => m[0] === n) || [])[1] || '', pctOf = n => ((PMEMBERS[pk] || []).find(m => m[0] === n) || [])[3] || '–';
       const ms = nodesP.filter(n => n.type === 'gate').sort((a, b) => (a.end < b.end ? -1 : 1)), lateT = open.filter(x => x.due < TODAY_ISO), stc2 = st => (st === 'erledigt' ? '107C10' : (st === 'ueberfaellig' ? 'C50F1F' : '242424'));
@@ -2729,7 +3074,7 @@ class Component extends DCLogic {
         budget, cost, nach: C.filter(c => c.st === 'genehmigt').reduce((a, c) => a + (c.cost || 0), 0), fE, kst: this.kstOf(pk) || '–', ia: this.iaOf(pk),
         risks: R.filter(r => r.st !== 'geschlossen').sort((a, b) => sc(b) - sc(a)).map(r => ({ sc: sc(r), c: rc(sc(r)).replace('#', ''), t: r.t, m: r.m || '–', o: r.o })),
         opl: OP.filter(o => o.st === 'offen').map(o => ({ id: o.id, t: o.t, who: o.who, due: dDE(o.due), late: o.due < TODAY_ISO })), dec: DC.map(d => ({ id: d.id, t: d.t, d: d.d })),
-        ver: this.verSummary(pk), chg: chgLines, nextLines: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 5).map(x => x.title + ' (' + this.ownerOf(x) + ', bis ' + fd(x.due) + ')').concat(ms.filter(n => n.end >= TODAY_ISO).slice(0, 2).map(n => (n.msPoint ? 'Meilenstein ' : 'Gate ') + n.name + ' am ' + fd(n.end))) }; };
+        ver: this.verSummary(pk), trace: ecAnfDeck(this, pk), chg: chgLines, nextLines: open.slice().sort((a, b) => (a.due < b.due ? -1 : 1)).slice(0, 5).map(x => x.title + ' (' + this.ownerOf(x) + ', bis ' + fd(x.due) + ')').concat(ms.filter(n => n.end >= TODAY_ISO).slice(0, 2).map(n => (n.msPoint ? 'Meilenstein ' : 'Gate ') + n.name + ' am ' + fd(n.end))) }; };
     const tokVals = () => { const d0 = deck(), L = a => a.join('\n') || '–', clean = v => String(v).replace(/^• /gm, ''); return { Projekt: name, Projektleitung: PL_OF[pk] || 'Du', Zeitraum: d0.sub.split(' · ').pop(), Modell: MDL, Datum: d0.date, Ampel: amp, Termine: status.lights[0].v, Kosten: status.lights[1].v, Risiken: status.lights[2].v,
       Erreicht: clean(status.erreicht), NaechsteSchritte: clean(status.naechst), Entscheidungsbedarf: clean(status.entsch), Meilensteine: L(d0.ms.map(m0 => m0.name.slice(2) + ' – ' + m0.date + ' – ' + m0.st)),
       OffeneAufgaben: L(d0.tasks.slice(0, 12).map(x => x.title + ' (' + x.who + ', ' + x.due + ')')), Ueberfaellig: L(d0.tasks.filter(x => x.late).map(x => x.title + ' (' + x.who + ', ' + x.due + ')')), Team: L(d0.team.map(x => x.name + ' – ' + x.role + (x.open ? ', ' + x.open + ' offen' : ''))),
@@ -2907,9 +3252,9 @@ class Component extends DCLogic {
   pnm(pk) { return PNAME_OF[pk] || ((this.state.uprojs || []).find(u => u.key === pk) || {}).name || ''; }
   modGroups(ps, toggle, t, accent, own, isV) { const INFO = { tasks: ['Liste, Board, Kalender, Personen, Dateien an jeder Aufgabe', 'Reiter Aufgaben'], plan: ['Phasen, Meilensteine, Quality Gates, Arbeitspakete', 'Reiter Planung'], zeit: ['Zeiten an Aufgaben buchen, Wochenzettel', 'Reiter Zeiten'], docs: ['Dokumente und Fotos am Projekt', 'Aufgabe › Dateien'],
       res: ['Auslastung je Person, Überlastung, Ausgleich', 'Reiter Kapazität'], budget: ['Budget, Kosten, Rechnungen, Nachträge', 'Reiter Finanzen'], risk: ['Risikoregister mit Wahrscheinlichkeit × Auswirkung, Maßnahmen', 'Reiter Risiken'], raci: ['Wer führt aus, verantwortet, wird gefragt, informiert; AKV mit Freigabegrenzen', 'Reiter Team › RACI und AKV'],
-      status: ['Statusbericht mit Ampel für Auftraggeber und Portfolio', 'Reiter Statusbericht'], opl: ['Offene-Punkte-Liste und Entscheidungslog, aus Besprechungen übernehmbar', 'Reiter Offene Punkte'], close: ['Abnahme, Restarbeiten, Lessons Learned, Abschlussbericht, Archivieren', 'Reiter Abschluss'], req: ['Anforderungen mit Nachweis', own ? 'Reiter Anforderungen' : 'Planung › V-Modell'], cr: ['Änderungen an Umfang, Termin, Kosten mit Freigabe', 'Reiter Change Requests'], test: ['Testfälle zu Anforderungen, Nachweis je Anforderung', own ? 'Reiter Anforderungen' : 'Planung › Verfolgbarkeit'], audit: ['Prüfpfad aller Änderungen im Projekt, Export', 'Reiter Verlauf'] };
-    const vOnly = k => (k === 'req' || k === 'test') && !isV;
-    const isOn = k => { if (vOnly(k)) return false; const m = P_MODS.find(x => x[0] === k); return ps.mods && ps.mods[k] !== undefined ? ps.mods[k] : (m ? m[2] <= ps.stufe : true); };
+      status: ['Statusbericht mit Ampel für Auftraggeber und Portfolio', 'Reiter Statusbericht'], opl: ['Offene-Punkte-Liste und Entscheidungslog, aus Besprechungen übernehmbar', 'Reiter Offene Punkte'], close: ['Abnahme, Restarbeiten, Lessons Learned, Abschlussbericht, Archivieren', 'Reiter Abschluss'], req: ['Anforderungen mit ID, Verfeinerung und Nachweis; im V-Modell standardmäßig an', own ? 'Reiter Anforderungen' : 'Planung › V-Modell'], cr: ['Änderungen an Umfang, Termin, Kosten mit Freigabe', 'Reiter Change Requests'], test: ['Testfälle mit Ergebnis, Verknüpfung zu Anforderungen, Nachverfolgbarkeits-Matrix', own ? 'Reiter Anforderungen' : 'Planung › Verfolgbarkeit'], audit: ['Prüfpfad aller Änderungen im Projekt, Export', 'Reiter Verlauf'] };
+    const vOnly = k => false;
+    const isOn = k => { if (vOnly(k)) return false; const m = P_MODS.find(x => x[0] === k); return ps.mods && ps.mods[k] !== undefined ? ps.mods[k] : (m ? ecModStd(k, ps.stufe, isV, m[2]) : true); };
     return [[1, 'Immer dabei'], [2, 'Ab Stufe 2 · Projekt'], [3, 'Ab Stufe 3 · Gesteuert'], [4, 'Stufe 4 · Reguliert']].map(([lv, title]) => ({ title, items: P_MODS.filter(m => m[2] === lv).map(([k, label]) => { const on = isOn(k), fixed = k === 'tasks', soon = /kommt/.test(INFO[k][1]);
       const vo = vOnly(k); return { name: label, desc: INFO[k][0], where: vo ? 'nur im V-Modell' : (on ? '→ ' + INFO[k][1] : (lv > ps.stufe ? 'aus (Stufe ' + lv + ')' : 'ausgeschaltet')), whereColor: on ? (soon ? '#A33F06' : accent) : t.muted, checked: on ? 'true' : 'false', track: on ? (fixed ? t.strong : '#107C10') : (vo ? t.surface2 : t.border), justify: on ? 'flex-end' : 'flex-start', cursor: fixed || vo ? 'not-allowed' : 'pointer', go: () => (fixed || vo ? null : toggle(k, on, label)) }; }) })); }
   memberUI(pk, t, accent, akvOn, roleOv) { const s = this.state, U = (s.uprojs || []).find(u => u.key === pk), ini0 = n => n === 'Kunde' ? 'KD' : n.split(/[ .]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -3556,12 +3901,12 @@ class Component extends DCLogic {
     ];
 
     // Projekt-Tabs
-    const TABK0 = ['uebersicht', 'aufgaben', 'planung', 'team', 'analyse', 'dokumente', 'finanzen'], TABK = ['uebersicht', 'aufgaben', 'planung', 'team', 'analyse', 'zeiten', 'kapazitaet', 'status', 'opl', 'dokumente', 'finanzen', 'aenderungen', 'abschluss', 'verlauf'];
-    const TLBL = { analyse: 'Risiken', zeiten: 'Zeiten', kapazitaet: 'Kapazität', status: 'Statusbericht', opl: 'Offene Punkte', abschluss: 'Abschluss', aenderungen: 'Change Requests', verlauf: 'Verlauf' }, TLBL_X = { en: { analyse: 'Risks', zeiten: 'Time', kapazitaet: 'Capacity', status: 'Status report', opl: 'Open items', abschluss: 'Closure', aenderungen: 'Change requests', verlauf: 'History' }, es: { analyse: 'Riesgos', zeiten: 'Tiempos', kapazitaet: 'Capacidad', status: 'Informe de estado', opl: 'Puntos abiertos', abschluss: 'Cierre', aenderungen: 'Solicitudes de cambio', verlauf: 'Historial' }, pl: { analyse: 'Ryzyka', zeiten: 'Czas pracy', kapazitaet: 'Obciążenie', status: 'Raport statusu', opl: 'Otwarte punkty', abschluss: 'Zamknięcie', aenderungen: 'Wnioski o zmianę', verlauf: 'Historia' }, tr: { analyse: 'Riskler', zeiten: 'Süreler', kapazitaet: 'Kapasite', status: 'Durum raporu', opl: 'Açık maddeler', abschluss: 'Kapanış', aenderungen: 'Değişiklik talepleri', verlauf: 'Geçmiş' } }, tlbl = k => ((TLBL_X[s.lang] || {})[k]) || (s.lang === 'de' || !TLBL_X[s.lang] ? TLBL[k] : null) || tr.tabs[TABK0.indexOf(k)];
+    const TABK0 = ['uebersicht', 'aufgaben', 'planung', 'team', 'analyse', 'dokumente', 'finanzen'], TABK = ['uebersicht', 'aufgaben', 'planung', 'team', 'analyse', 'zeiten', 'kapazitaet', 'status', 'opl', 'dokumente', 'finanzen', 'aenderungen', 'abschluss', 'anf', 'verlauf'];
+    const TLBL = { analyse: 'Risiken', zeiten: 'Zeiten', kapazitaet: 'Kapazität', status: 'Statusbericht', opl: 'Offene Punkte', abschluss: 'Abschluss', aenderungen: 'Change Requests', anf: 'Anforderungen', verlauf: 'Verlauf' }, TLBL_X = { en: { analyse: 'Risks', zeiten: 'Time', kapazitaet: 'Capacity', status: 'Status report', opl: 'Open items', abschluss: 'Closure', aenderungen: 'Change requests', anf: 'Requirements', verlauf: 'History' }, es: { analyse: 'Riesgos', zeiten: 'Tiempos', kapazitaet: 'Capacidad', status: 'Informe de estado', opl: 'Puntos abiertos', abschluss: 'Cierre', aenderungen: 'Solicitudes de cambio', anf: 'Requisitos', verlauf: 'Historial' }, pl: { analyse: 'Ryzyka', zeiten: 'Czas pracy', kapazitaet: 'Obciążenie', status: 'Raport statusu', opl: 'Otwarte punkty', abschluss: 'Zamknięcie', aenderungen: 'Wnioski o zmianę', anf: 'Wymagania', verlauf: 'Historia' }, tr: { analyse: 'Riskler', zeiten: 'Süreler', kapazitaet: 'Kapasite', status: 'Durum raporu', opl: 'Açık maddeler', abschluss: 'Kapanış', aenderungen: 'Değişiklik talepleri', anf: 'Gereksinimler', verlauf: 'Geçmiş' } }, tlbl = k => ((TLBL_X[s.lang] || {})[k]) || (s.lang === 'de' || !TLBL_X[s.lang] ? TLBL[k] : null) || tr.tabs[TABK0.indexOf(k)];
     const PSc = Object.assign({}, PSET0[s.proj] || { stufe: 2, mods: {} }, (s.psetBy || {})[s.proj] || {});
-    const modC = k => { const m = P_MODS.find(x => x[0] === k); return PSc.mods && PSc.mods[k] !== undefined ? PSc.mods[k] : (m ? m[2] <= PSc.stufe : true); };
-    const TABMOD = { planung: ['plan'], analyse: ['risk'], zeiten: ['zeit'], kapazitaet: ['res'], status: ['status'], opl: ['opl'], abschluss: ['close'], aenderungen: ['cr'], verlauf: ['audit'], dokumente: ['docs'], finanzen: ['budget'] };
-    const ptabs = TABK.map((k, i) => ({ k, label: tlbl(k), sel: s.ptab === k ? 'true' : 'false', line: s.ptab === k ? accent : 'transparent', fg: s.ptab === k ? t.text : t.muted, fw: s.ptab === k ? 700 : 500, go: () => this.setState(this.clearMsgs({ ptab: k, mxMsg: '' })), show: (!TABMOD[k] || TABMOD[k].some(modC)) && !((s.pTabMe || {})[s.proj] || {})[k] }));
+    const modC = k => { const m = P_MODS.find(x => x[0] === k); return PSc.mods && PSc.mods[k] !== undefined ? PSc.mods[k] : (m ? ecModStd(k, PSc.stufe, s.proj === 'pd' || /V-Modell/.test(((s.uprojs || []).find(u => u.key === s.proj) || {}).model || ''), m[2]) : true); };
+    const TABMOD = { planung: ['plan'], analyse: ['risk'], zeiten: ['zeit'], kapazitaet: ['res'], status: ['status'], opl: ['opl'], abschluss: ['close'], aenderungen: ['cr'], anf: ['req', 'test'], verlauf: ['audit'], dokumente: ['docs'], finanzen: ['budget'] };
+    const ptabs = TABK.map((k, i) => ({ k, label: tlbl(k), sel: s.ptab === k ? 'true' : 'false', line: s.ptab === k ? accent : 'transparent', fg: s.ptab === k ? t.text : t.muted, fw: s.ptab === k ? 700 : 500, go: () => this.setState(this.clearMsgs({ ptab: k, mxMsg: '' })), show: (!TABMOD[k] || TABMOD[k].some(modC)) && (k !== 'anf' || (s.uprojs || []).some(u0 => u0.key === s.proj)) && !((s.pTabMe || {})[s.proj] || {})[k] }));
     const pTabMeOpts = TABK.map(k => [k, tlbl(k)]).filter(([k]) => !['uebersicht', 'aufgaben', 'team'].includes(k)).map(([k, l]) => { const h = (s.pTabMe || {})[s.proj] || {}, mOn = !TABMOD[k] || TABMOD[k].some(modC), on = mOn && !h[k];
       return { label: (on ? '✓ ' : '+ ') + l + (mOn ? '' : ' (Modul aus)'), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
         go: () => { if (mOn) return this.setState(Object.assign({ pTabMe: Object.assign({}, s.pTabMe, { [s.proj]: Object.assign({}, h, { [k]: on }) }) }, on ? { pTabPin: Object.assign({}, s.pTabPin, { [s.proj]: Object.assign({}, (s.pTabPin || {})[s.proj], { [k]: false }) }) } : {}));
@@ -3579,7 +3924,7 @@ class Component extends DCLogic {
     const mainTab = s.proj === 'ih' ? 'aufgaben' : 'planung';
     pt.ihPlan = s.proj === 'ih' && s.ptab === 'planung';
     pt.uPlan = s.ptab === 'planung' && (s.uprojs || []).some(u => u.key === s.proj);
-    { const own = (s.uprojs || []).some(u => u.key === s.proj); pt.uDocs = own && pt.dokumente; pt.uFin = own && pt.finanzen; pt.uAkv = own && pt.team; pt.stdAkv = !own; if (own) { pt.dokumente = false; pt.finanzen = false; } }
+    { const own = (s.uprojs || []).some(u => u.key === s.proj); pt.uDocs = own && pt.dokumente; pt.uFin = own && pt.finanzen; pt.uAnf = own && pt.anf; pt.uAkv = own && pt.team; pt.stdAkv = !own; if (own) { pt.dokumente = false; pt.finanzen = false; } }
     // Planung eigener Projekte: Ansicht passend zum Vorgehensmodell (V-Modell, Sprints) oder Gantt
     // Hybrid: Scrum-Arbeitsbereich eines Plan-Elements (s.upArb) ersetzt Gantt/V, bis „zurück zum Plan“
     const arbR = (typeof EC_REAL !== 'undefined' && EC_REAL) && s.upArb && s.upArb.pk === s.proj && typeof ecArbOf === 'function' && NODE[s.upArb.nid] ? NODE[s.upArb.nid] : null, arbK = arbR ? ecArbOf(arbR).k : null;
@@ -3873,12 +4218,14 @@ class Component extends DCLogic {
       const sm = vSumOf(nd), op = !!vbOpen[v.id], direct = sm.tk.filter(x => (nd.tasks || []).includes(x.id) || x.ms === nd.id), SH = 5;
       const subs = (nd.children || []).slice(0, SH).map(k => { const isG = k.type === 'gate' && !k.msPoint, st = this.nodeStatus(k), kt = this.verTasks(k.id), kd = kt.filter(x => this.isDone(x)).length, nv = this.verOf(k.id).length;
         return { nid: k.id, ctx: 'n:' + k.id, side: v.side, name: (isG ? '◈ ' : '◆ ') + k.name, st: st === 'erledigt' ? '✓ erledigt' : (st === 'ueberfaellig' ? '! überfällig' : 'bis ' + fmt(D(k.end))), col: st === 'erledigt' ? GREEN : (st === 'ueberfaellig' ? RED : t.muted),
-          tk: kt.length ? kd + ' von ' + kt.length + ' Aufgaben' : 'keine Aufgaben', vt: nv ? '✓ ' + nv + ' Verifikation' : '', hasVt: nv > 0, vio: vVio, open: () => this.openNode(k.id, vScr === 'pn' ? 'pn' : 'planung') }; });
+          tk: kt.length ? kd + ' von ' + kt.length + ' Aufgaben' : 'keine Aufgaben', vt: nv ? '✓ ' + nv + ' Verifikation' : '', hasVt: nv > 0, rq: vOwn ? ecAnfAmText(ecAnfAmElement(this, s.proj, k.id)) : '', hasRq: vOwn && !!ecAnfAmText(ecAnfAmElement(this, s.proj, k.id)), vio: vVio, open: () => this.openNode(k.id, vScr === 'pn' ? 'pn' : 'planung') }; });
       const tasks = direct.slice(0, SH).map(x => { const ck = ckOf(x), dn = this.isDone(x); return { ctx: 't:' + x.id, name: x.title, mark: dn ? '✓' : '○', col: dn ? GREEN : t.muted, strike: dn ? 'line-through' : 'none', ck: ck.length ? 'Checkliste ' + ck.filter(Boolean).length + '/' + ck.length : 'ohne Checkliste', due: fmt(D(x.due)), open: () => this.openTask(x.id, vScr) }; });
       const nMore = Math.max(0, (nd.children || []).length - SH) + Math.max(0, direct.length - SH);
       return { side: v.side, hasSum: true, sum: sm.text, isOpen: op, openA: op ? 'true' : 'false', chev: op ? '▾' : '▸', toggle: () => this.setState({ vbOpen: Object.assign({}, this.state.vbOpen, { [v.id]: !op }) }), subs, tasks, hasSubs: subs.length > 0, hasTasks: tasks.length > 0, hasMore: nMore > 0, more: '… und ' + nMore + ' weitere, im Detail', moreGo: () => this.openNode(nid, vScr === 'pn' ? 'pn' : 'planung'),
         canAdd: vCan, addSub: () => window.ecNodeAdd && window.ecNodeAdd.sub(nid), addTask: () => window.ecNodeAdd && window.ecNodeAdd.task(nid), hasRows: subs.length + tasks.length > 0, nRows: subs.length + tasks.length + (nMore ? 1 : 0), vio: vVio }; };
     vnodes.forEach((vn, i) => Object.assign(vn, vExtra(VNx[i], i)));
+    // Anforderungen und Testfälle je Ebene (nur eigene V-Projekte; zählt auch alles darunter)
+    vnodes.forEach((vn, i) => { const tx = vOwn ? ecAnfAmText(ecAnfAmElement(this, s.proj, VNx[i].nodeId || VNx[i].id)) : ''; vn.rq = tx; vn.hasRq = !!tx; });
     // Höhe der V-Fläche: wächst, wenn Ebenen aufgeklappt sind, damit nichts überlappt (Abstand zweier Ebenen im Ast = kleinster y-Abstand)
     const vBase = vOwn ? 660 : 620, ys = ['L', 'R'].map(sd => VNx.filter(z => z.side === sd).map(z => z.y).sort((a, b) => a - b)), vGap = Math.min(...ys.map(a => a.length > 1 ? Math.min(...a.slice(1).map((y, i) => y - a[i])) : 100).concat([60]));
     const vBoxMax = Math.max(0, ...vnodes.filter(z => z.isOpen).map(z => 130 + 56 * z.nRows + (z.canAdd ? 56 : 0))), vH = Math.min(1700, Math.max(vBase, Math.ceil((vBoxMax / 2 + 78) / (vGap / 100))));
@@ -4556,9 +4903,10 @@ class Component extends DCLogic {
         this.setState({ fbMsg: 'Danke! Dein Mailprogramm öffnet einen Entwurf. Empfänger eintragen (Projektleitung des Entwurfs), Bildschirmfoto einfügen, senden.', fbN: (s.fbN || 0) + 1 }); },
       copy: () => { if (!fbOk()) return this.setState({ fbMsg: 'Bitte kurz beschreiben, was du gemacht hast oder was passiert ist.' }); let fin = false; const done = ok2 => { if (fin) return; fin = true; this.setState({ fbMsg: ok2 ? 'Danke! Text kopiert. In Teams oder eine Mail einfügen, gern mit Bildschirmfoto.' : 'Kopieren hat der Browser nicht bestätigt. Falls nichts in der Zwischenablage ist: Text unter „Vorschau des Textes“ markieren und kopieren.', fbN: (this.state.fbN || 0) + 1 }); }; setTimeout(() => done(false), 1500);
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
-    const WN_VER = '2026-12-23b', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
+    const WN_VER = '2026-12-23c', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['23.12.', 'Änderungsprotokoll und Austritt mit Übergabe', 'Firmen-Admins sehen unter Verwaltung › Protokoll, wer wann was geändert hat (Mitarbeiter, Rollen, Einstellungen, Projektleitung, Archivieren und Löschen, API-Schlüssel), mit Filtern und CSV-Export, ohne Inhalte von Aufgaben. „Austritt vorbereiten“ übergibt Projektleitung und offene Aufgaben an eine Nachfolge, bevor die Person die Firma verlässt. Jeder sieht unter Einstellungen › Meine Daten seine eigene Kontoaktivität.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null, wnOpen: false }) : this.setState({ wnOpen: false }))],
+    const WN = [['23.12.', 'Anforderungen und Testfälle mit Verfolgbarkeit', 'Im V-Modell-Projekt gibt es den Reiter „Anforderungen“: Einzelanforderungen mit Kennung (REQ-001 …), Testfälle (TF-001 …), Verknüpfung per Suche, Ergebnis mit einem Tipp und eine Nachverfolgbarkeits-Matrix mit Kennzahlen („Abdeckung 18/20 (90 %) · verifiziert 12 …“). Im V-Diagramm steht je Ebene die Anzahl, Export als CSV und Folie im PPTX-Bericht, Import aus CSV oder Excel. In anderen Vorgehen schaltest du den Reiter unter Stufe und Module ein.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
+      ['23.12.', 'Änderungsprotokoll und Austritt mit Übergabe', 'Firmen-Admins sehen unter Verwaltung › Protokoll, wer wann was geändert hat (Mitarbeiter, Rollen, Einstellungen, Projektleitung, Archivieren und Löschen, API-Schlüssel), mit Filtern und CSV-Export, ohne Inhalte von Aufgaben. „Austritt vorbereiten“ übergibt Projektleitung und offene Aufgaben an eine Nachfolge, bevor die Person die Firma verlässt. Jeder sieht unter Einstellungen › Meine Daten seine eigene Kontoaktivität.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null, wnOpen: false }) : this.setState({ wnOpen: false }))],
       ['23.12.', 'Aufträge am Handy und Schichtübergabe', 'Im Kanban-Projekt (Reiter Aufgaben): „Aufträge am Handy“ zeigt deine Aufträge von heute als große Karten mit Start, Pause und Erledigt, Checkliste, Notiz und Foto; „+ Störung“ legt eine Störung als Aufgabe an. „Schicht übergeben“ stellt zusammen, was in deiner Schicht passiert ist; die nächste Schicht sieht es oben im Projekt und tippt „Gelesen“. WIP-Limits stellst du in den Einstellungen › Buckets ein, Schichtzeiten unter „Schichten und Übergabe“. Ein überschrittenes Limit steht rot als „4 / 3“.', () => this.setState({ screen: 'projekte', wnOpen: false })],
       ['20.12.', 'Portfolio für viele Projekte', 'Berichte › Portfolio zeigt oben „12 Projekte · 2 rot · 3 gelb · 7 grün“. Mit „Nur Rot“ und „Rot + Gelb“ filterst du, „Ampel zuerst“ sortiert Rot, Gelb, Grün und darin nach dem nächsten Meilenstein, „Nach Vorgehen“ gruppiert. Ab 8 Projekten ist „Ampel zuerst“ voreingestellt. Die Start-Kachel „Portfolio-Ampel“ zeigt die roten und gelben Projekte zuerst, „Alle“ zeigt jedes.', () => this.setState({ screen: 'berichte', rview: 'portfolio', panel: null, wnOpen: false })],
       ['20.12.', 'Kritischer Pfad im Gantt ist nicht mehr rot', 'Der kritische Pfad ist jetzt gestrichelt violett umrandet und mit „KP“ markiert, überfällige Elemente bleiben rot gefüllt mit „!“. Unter dem Gantt steht eine Legende, die „Heute“-Linie hat ein Etikett und ist blau statt rot.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
@@ -5803,7 +6151,7 @@ class Component extends DCLogic {
     };
     const MODEL = { sm42: 'Gantt (Wasserfall) mit Quality Gates', rl2: 'Scrum, Sprints à 2 Wochen', pd: 'V-Modell, 9 Ebenen', ih: 'Kanban mit WIP-Limits' }; (this.state.uprojs || []).forEach(u => { if (!MODEL[u.key]) MODEL[u.key] = ecModelLabel(u) || 'Liste und Board'; });
     const psetOf = k => { const u0 = (s.uprojs || []).find(u => u.key === k); return Object.assign({}, PSET0[k] || (u0 ? { stufe: u0.stufe, mods: u0.mods || {} } : { stufe: 2, mods: {} }), (s.psetBy || {})[k] || {}); };
-    const modOn = (ps, k) => { const m = P_MODS.find(x => x[0] === k); return ps.mods && ps.mods[k] !== undefined ? ps.mods[k] : (m ? m[2] <= ps.stufe : true); };
+    const modOn = (ps, k, isV) => { const m = P_MODS.find(x => x[0] === k); return ps.mods && ps.mods[k] !== undefined ? ps.mods[k] : (m ? ecModStd(k, ps.stufe, isV, m[2]) : true); };
     const setPs = (k, patch, msg) => this.setState({ psetBy: Object.assign({}, s.psetBy, { [k]: Object.assign({}, psetOf(k), patch) }), setMsg: msg || '' });
     const PS = psetOf(SK);
     const MODELTXT = { sm42: 'Phasen, Meilensteine und Quality Gates im Gantt. Arbeitspakete lassen sich ziehen, Gates haben Checklisten.', rl2: 'Product Backlog, Sprint-Planung, Sprint-Board und Review. Der Status-Workflow der Stories ersetzt die Buckets.', pd: 'Ebenen des V von Anforderung bis Validierung, mit Verfolgbarkeit Anforderung ↔ Test.', ih: 'Fluss mit WIP-Limits, Störungen kommen ungeplant, Wartungen wiederkehrend.' }; (this.state.uprojs || []).forEach(u => { if (!MODELTXT[u.key]) MODELTXT[u.key] = /Spiral/.test(u.model || '') ? 'Zyklen mit je vier Schritten: Ziele und Alternativen, Risiken analysieren, Entwickeln und testen, Review und nächsten Zyklus planen. Einfache Ausprägung nach Boehm; Methodentreue: einfach.' : (u.hybrid ? 'Rahmen ' + (/V-Modell/.test(u.model || '') ? 'V-Modell' : 'Gantt (Wasserfall)') + '. Je Phase legt die Projektleitung die Arbeitsweise fest: Liste, Kanban, Scrum oder Spirale (im Detail der Phase).' : 'Eigenes Projekt, Vorgehen ' + (u.model || 'Liste und Board') + '. Phasen, Meilensteine und Aufgaben im Gantt, Board und in der Liste.'); });
@@ -5850,7 +6198,7 @@ class Component extends DCLogic {
       stufen: STUFEN.map(([n, name, desc]) => ({ n: String(n), name, desc, pressed: PS.stufe === n ? 'true' : 'false', ring: PS.stufe === n ? accent : t.border, bg: PS.stufe === n ? t.soft : t.surface,
         go: () => setPs(SK, { stufe: n }, 'Stufe ' + n + ' · ' + name + '. ' + (n < PS.stufe ? 'Ausgeblendete Bereiche behalten ihre Daten.' : 'Neue Bereiche sind jetzt sichtbar.')) })),
       modGroups: this.modGroups(PS, (k, on, label) => setPs(SK, { mods: Object.assign({}, PS.mods, { [k]: !on }) }, label + (on ? ' ausgeblendet.' : ' eingeschaltet.')), t, accent, !!SKU, /V-Modell/.test(MODEL[SK] || (SKU ? SKU.model : ''))),
-      mods: P_MODS.map(([k, label, lv]) => { const on = modOn(PS, k), extra = PS.mods && PS.mods[k] !== undefined; return { label: (on ? '✓ ' : '+ ') + label + (extra ? (on ? ' (zugeschaltet)' : ' (abgeschaltet)') : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
+      mods: P_MODS.map(([k, label, lv]) => { const on = modOn(PS, k, /V-Modell/.test(MODEL[SK] || (SKU ? SKU.model : ''))), extra = PS.mods && PS.mods[k] !== undefined; return { label: (on ? '✓ ' : '+ ') + label + (extra ? (on ? ' (zugeschaltet)' : ' (abgeschaltet)') : ''), pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface,
         go: () => { if (k === 'tasks') return this.setState({ setMsg: 'Aufgaben sind die Grundlage und bleiben immer an.' }); setPs(SK, { mods: Object.assign({}, PS.mods, { [k]: !on }) }, label + (on ? ' ausgeblendet.' : ' eingeschaltet.')); } }; }),
       model: (MODEL[SK] || (SKU ? SKU.model : "")), modelText: (MODELTXT[SK] || 'Eigenes Projekt, Vorgehen ' + (SKU ? SKU.model : '') + '.') + (SKU ? ' Du kannst das Vorgehen jederzeit wechseln; Daten bleiben erhalten.' : ' Beispielprojekt: Vorgehen fest.'),
       saveTpl: () => this.setState({ userTpl: (s.userTpl || []).concat([{ key: 'ut' + (s.userTpl || []).length, name: PJS.name + ' (Vorlage)', stufe: PS.stufe, model: ((SKU && SKU.model) || MODEL[SK] || ''), from: SK }]), setMsg: 'Als Vorlage gespeichert: Struktur, Dauern und Abhängigkeiten, ohne Zeiten, Kommentare und Personen. Steht ab jetzt unter „+ Neues Projekt“.' }),
@@ -5876,7 +6224,7 @@ class Component extends DCLogic {
           trMsg: '„' + u0.name + '“ mit ' + tk.length + (tk.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' liegt im Papierkorb, 30 Tage wiederherstellbar.', rev: (this.state.rev || 0) + 1 }); },
       closeGo: () => { setPs(SK, { mods: Object.assign({}, PS.mods || {}, { close: true }) }, ''); this.setState({ panel: null, screen: 'projekt', proj: SK, ptab: 'abschluss' }); } });
     const settings = [
-      ['Stammdaten', PJS.name + ' · Farbe, Kostenstelle', 'stamm'], ['Stufe und Module', 'Stufe ' + PS.stufe + ' · ' + P_MODS.filter(m => modOn(PS, m[0])).length + ' von ' + P_MODS.length + ' Modulen an', 'stufe'], ['Vorgehensmodell', (MODEL[SK] || (SKU ? SKU.model : "")), 'modell'],
+      ['Stammdaten', PJS.name + ' · Farbe, Kostenstelle', 'stamm'], ['Stufe und Module', 'Stufe ' + PS.stufe + ' · ' + P_MODS.filter(m => modOn(PS, m[0], /V-Modell/.test(MODEL[SK] || (SKU ? SKU.model : '')))).length + ' von ' + P_MODS.length + ' Modulen an', 'stufe'], ['Vorgehensmodell', (MODEL[SK] || (SKU ? SKU.model : "")), 'modell'],
       ['Etiketten', this.labelsOf(SK).map(l => this.lblName(SK, l[0])).join(', '), 'lbl'],
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
@@ -5961,7 +6309,7 @@ class Component extends DCLogic {
       stufen: STUFEN.map(([n, name, desc]) => ({ n: String(n), name, desc: desc + (n === TP.stufe ? ' · empfohlen für diese Vorlage' : ''), pressed: nwStufe === n ? 'true' : 'false', ring: nwStufe === n ? accent : t.border, bg: nwStufe === n ? t.soft : t.surface, go: () => setNw({ stufe: n, mods: {} }) })),
       modGroups: this.modGroups(nwPs, (k, on) => setNw({ mods: Object.assign({}, nw.mods, { [k]: !on }) }), t, accent, true, curFam === 'v'),
       sumTitle: nw.name.trim() ? '„' + nw.name.trim() + '“ wird angelegt' : 'Noch ohne Name',
-      sum: (curFam === 'hybrid' ? (nw.hyR ? ecModelLabel({ model: nw.hyR === 'v' ? 'V-Modell' : 'Gantt', hybrid: { rahmen: nw.hyR }, nodes: (TP.phases || []).map(p0 => ({ arbeit: nw.hyA || p0[4] })) }) : 'Hybrid (Rahmen noch wählen)') : (P_FAM.find(f => f[0] === curFam) || ['', '', ''])[2]) + (TP.name === 'Leer' ? ' (leer)' : ' · Beispiel ' + TP.name) + ' · Stufe ' + nwStufe + ' · ' + P_MODS.filter(m => modOn(nwPs, m[0])).length + (P_MODS.filter(m => modOn(nwPs, m[0])).length === 1 ? ' Modul · ' : ' Module · ') + nw.members.length + (nw.members.length === 1 ? ' Mitglied' : ' Mitglieder')
+      sum: (curFam === 'hybrid' ? (nw.hyR ? ecModelLabel({ model: nw.hyR === 'v' ? 'V-Modell' : 'Gantt', hybrid: { rahmen: nw.hyR }, nodes: (TP.phases || []).map(p0 => ({ arbeit: nw.hyA || p0[4] })) }) : 'Hybrid (Rahmen noch wählen)') : (P_FAM.find(f => f[0] === curFam) || ['', '', ''])[2]) + (TP.name === 'Leer' ? ' (leer)' : ' · Beispiel ' + TP.name) + ' · Stufe ' + nwStufe + ' · ' + P_MODS.filter(m => modOn(nwPs, m[0], curFam === 'v')).length + (P_MODS.filter(m => modOn(nwPs, m[0], curFam === 'v')).length === 1 ? ' Modul · ' : ' Module · ') + nw.members.length + (nw.members.length === 1 ? ' Mitglied' : ' Mitglieder')
         + (TP.phases.length ? (curFam === 'spirale' ? ' · ' + TP.phases.length + (TP.phases.length === 1 ? ' Runde' : ' Runden') + ' mit je 4 Schritten (Termine ab ' + fmt(D(nw.start)) + ')' : ' · ' + TP.phases.length + (TP.phases.length === 1 ? ' Phase mit ' : ' Phasen mit ') + TP.phases.filter(p => p[3]).length + (TP.einfach ? (TP.phases.filter(p => p[3]).length === 1 ? ' Meilenstein' : ' Meilensteine') : (TP.phases.filter(p => p[3]).length === 1 ? ' Quality Gate' : ' Quality Gates')) + ' (Termine ab ' + fmt(D(nw.start)) + ')') : '') + (TP.tasks.length ? ' · ' + TP.tasks.length + ' Startaufgaben' : '') + '. Du bist Projektleitung; die Mitglieder sehen das Projekt sofort.',
       hasErr: !!nw.err, err: nw.err || '',
       antrag: () => this.setState({ screen: 'antrag', aStep: 1, panel: null, aMsg: '' }),
@@ -6130,11 +6478,11 @@ class Component extends DCLogic {
       ph.forEach(n => { NODE[n.id] = n; PARENT[n.id] = null; }); u.tree = top.sort((x, y) => (x.start < y.start ? -1 : 1)); PTREE_OF[u.key] = u.tree; };
     (s.uprojs || []).forEach(regU);
     let pn = { name: '', code: '', color: accent, meta: '', tabs: [], is: {}, hasMsg: false, msg: '' };
-    if (upCur) { const u = upCur, ups = Object.assign({ stufe: u.stufe, mods: u.mods || {} }, (s.psetBy || {})[u.key] || {}), on = k => modOn(ups, k);
+    if (upCur) { const u = upCur, ups = Object.assign({ stufe: u.stufe, mods: u.mods || {} }, (s.psetBy || {})[u.key] || {}), on = k => modOn(ups, k, /V-Modell/.test(u.model || ''));
       const updU = (patch, msg) => this.setState({ uprojs: (this.state.uprojs || []).map(x => (x.key === u.key ? Object.assign({}, x, typeof patch === 'function' ? patch(x) : patch) : x)), pnMsg: msg || '', boardMsg: '' });
       const setUps = (patch, msg) => this.setState({ psetBy: Object.assign({}, s.psetBy, { [u.key]: Object.assign({}, ups, patch) }), pnMsg: msg || '' });
       const isVu = /V-Modell/.test(u.model);
-      const TABS0 = [['uebersicht', 'Übersicht', true], ['aufgaben', 'Aufgaben', true], ['planung', 'Planung', on('plan')], ['team', 'Team', true], ['risiken', 'Risiken', on('risk')], ['zeiten', 'Zeiten', on('zeit')], ['kapazitaet', 'Kapazität', on('res')], ['status', 'Statusbericht', on('status')], ['opl', 'Offene Punkte', on('opl')], ['dokumente', 'Dokumente', on('docs')], ['budget', 'Finanzen', on('budget')], ['aenderungen', 'Change Requests', on('cr')], ['abschluss', 'Abschluss', on('close')], ['anf', 'Anforderungen', isVu && (on('req') || on('test'))], ['verlauf', 'Verlauf', on('audit')]].filter(x => x[2]);
+      const TABS0 = [['uebersicht', 'Übersicht', true], ['aufgaben', 'Aufgaben', true], ['planung', 'Planung', on('plan')], ['team', 'Team', true], ['risiken', 'Risiken', on('risk')], ['zeiten', 'Zeiten', on('zeit')], ['kapazitaet', 'Kapazität', on('res')], ['status', 'Statusbericht', on('status')], ['opl', 'Offene Punkte', on('opl')], ['dokumente', 'Dokumente', on('docs')], ['budget', 'Finanzen', on('budget')], ['aenderungen', 'Change Requests', on('cr')], ['abschluss', 'Abschluss', on('close')], ['anf', 'Anforderungen', on('req') || on('test')], ['verlauf', 'Verlauf', on('audit')]].filter(x => x[2]);
       const myRoleP = ((PMEMBERS[u.key] || []).find(x => x[0] === 'Du') || [])[1] || 'Owner', asRole = (s.pnAs || {})[u.key] || myRoleP, meHide = (s.pTabMe || {})[u.key] || {};
       const TABS = TABS0.filter(x => this.tabSeen(u.key, asRole, x[0]) && !meHide[x[0]]);
       const tab = TABS.some(x => x[0] === s.upTab) ? s.upTab : 'uebersicht', tasks = TASKS.filter(x => x.proj === u.name), byDue2 = (a, b) => (a.due < b.due ? -1 : 1);
@@ -6290,24 +6638,7 @@ class Component extends DCLogic {
         budText: fE(costSum) + ' von ' + fE(u.budget || 0) + (u.budget && costSum > u.budget ? ' · überschritten' : ''), budColor: u.budget && costSum > u.budget ? RED : (u.budget && costSum > u.budget * 0.8 ? '#C19C00' : GREEN), budW: pct(u.budget ? Math.min(100, costSum / u.budget * 100) : 0),
         costs: u.costs.map(c => ({ text: c[0], amount: fE(c[1]) })), coText: s.upCoT || '', setCoText: e => this.setState({ upCoT: e && e.target ? e.target.value : '' }), coAmt: s.upCoA || '', setCoAmt: e => this.setState({ upCoA: e && e.target ? e.target.value : '' }),
         addCost: () => { const a = parseFloat(String(s.upCoA || '').replace(/\./g, '').replace(',', '.')); if (!(a > 0)) return this.setState({ pnMsg: 'Betrag eingeben, z. B. 1.480,00.' }); updU(x => ({ costs: x.costs.concat([[(s.upCoT || '').trim() || 'Kosten', a]]) }), fE(a) + ' gebucht.'); this.setState({ upCoT: '', upCoA: '' }); },
-        reqs: u.reqs.map((r, i) => { const n = tasks.filter(x => (x.desc || '').indexOf(r.id) >= 0).length; return { id: r.id, text: r.text, trace: n ? n + ' Aufgaben verknüpft' : 'noch ohne Nachweis', color: n ? GREEN : '#A33F06' }; }),
-        tr: (() => { const TS = (s.testsBy || {})[u.key] || [], setTs = (l, msg) => this.setState({ testsBy: Object.assign({}, s.testsBy, { [u.key]: l }), pnMsg: msg || '' }), testOn = on('test');
-          const rows = u.reqs.map(r => { const ts = TS.filter(z => z.req === r.id), nT = tasks.filter(x => (x.desc || '').indexOf(r.id) >= 0).length, pass = ts.filter(z => z.st === 'bestanden').length, fail = ts.filter(z => z.st === 'fehlgeschlagen').length, op = !!(s.trOpen || {})[r.id];
-            const cov = !ts.length ? ['○ ohne Test', '#8A8886'] : (fail ? ['✗ fehlgeschlagen', RED] : (pass === ts.length ? ['✓ nachgewiesen', GREEN] : ['◐ ' + pass + '/' + ts.length + ' bestanden', '#CA5010']));
-            return { id: r.id, text: r.text, tasks: nT ? nT + ' Aufgaben' : '–', taskColor: nT ? t.text : t.muted, cov: cov[0], covBg: cov[1], ok: ts.length && !fail && pass === ts.length, fail: fail > 0, rowBg: op ? t.surface2 : 'transparent',
-              open: op, openA: op ? 'true' : 'false', chev: op ? '▴' : '▾', toggleLabel: (op ? 'Zuklappen: ' : 'Testfälle: ') + r.id, toggle: () => this.setState({ trOpen: Object.assign({}, s.trOpen, { [r.id]: !op }) }),
-              newText: (s.trNew || {})[r.id] || '', setNew: e => this.setState({ trNew: Object.assign({}, s.trNew, { [r.id]: e && e.target ? e.target.value : '' }) }),
-              addTest: () => { const tt = ((this.state.trNew || {})[r.id] || '').trim(); if (!tt) return; const id = 'T' + (TS.length + 1); setTs(TS.concat([{ id, req: r.id, title: tt, st: 'offen', when: '', task: null }]), 'Testfall ' + id + ' zu ' + r.id + ' angelegt.'); this.setState({ trNew: Object.assign({}, this.state.trNew, { [r.id]: '' }) }); },
-              tests: ts.map(z => ({ id: z.id, title: z.title, meta: z.st === 'offen' ? 'noch nicht ausgeführt' : z.st + ' am ' + z.when + ' · Du', hasTask: !!z.task, openTask: () => this.openTask(z.task, 'pn'),
-                states: [['offen', '○ Offen'], ['bestanden', '✓ Bestanden'], ['fehlgeschlagen', '✗ Fehlgeschlagen']].map(([k2, l2]) => ({ label: l2, pressed: z.st === k2 ? 'true' : 'false', ring: z.st === k2 ? (k2 === 'bestanden' ? GREEN : (k2 === 'fehlgeschlagen' ? RED : accent)) : t.border, bg: z.st === k2 ? t.soft : t.surface,
-                  go: () => { let task = z.task; if (k2 === 'fehlgeschlagen' && !task) task = this.quickTask({ title: 'Fehler beheben: ' + z.title, proj: u.name, due: addDays(TODAY_ISO, 5), owner: 'Du', bucket: 'Fokus' });
-                    if (task && TASK[task] && k2 === 'fehlgeschlagen') { TASK[task].desc = 'Testfall ' + z.id + ' zu ' + r.id + ' fehlgeschlagen (' + TODAY_DM + '). Nach der Behebung den Test erneut ausführen.'; TASK[task].prio = 'Hoch'; }
-                    setTs(TS.map(y => (y.id === z.id ? Object.assign({}, y, { st: k2, when: k2 === 'offen' ? '' : TODAY_DM, task }) : y)), z.id + ': ' + l2.slice(2) + (k2 === 'fehlgeschlagen' && !z.task ? '. Fehleraufgabe „Fehler beheben: ' + z.title + '“ angelegt und mit ' + r.id + ' verknüpft.' : '.')); } })) })) }; });
-          const nOk = rows.filter(r => r.ok).length, nFail = rows.filter(r => r.fail).length;
-          return { rows, empty: !rows.length, testOn, testOff: !testOn, cov: rows.length ? nOk + ' von ' + rows.length + ' Anforderungen nachgewiesen' + (TS.length ? ' · ' + TS.length + ' Testfälle' : '') : '', covW: pct(rows.length ? nOk / rows.length * 100 : 0), covColor: nFail ? RED : GREEN,
-            hasFail: nFail > 0, failText: nFail + (nFail === 1 ? ' Anforderung hat' : ' Anforderungen haben') + ' einen fehlgeschlagenen Test. Die Fehleraufgaben stehen unter Aufgaben; nach der Behebung den Test erneut auf „Bestanden“ setzen.' }; })(),
-        rqText: s.upRq || '', setRq: e => this.setState({ upRq: e && e.target ? e.target.value : '' }),
-        addReq: () => { const tt = (s.upRq || '').trim(); if (!tt) return; updU(x => ({ reqs: x.reqs.concat([{ id: u.code + '-A' + (x.reqs.length + 1), text: tt }]) }), 'Anforderung angelegt.'); this.setState({ upRq: '' }); },
+        rq: (tab === 'anf' || (s.screen === 'projekt' && s.ptab === 'anf')) ? ecAnfUI(this, { s, t, accent, accentText, u, pk: u.key, testOn: on('test') }) : {},
         stufen: STUFEN.map(([n, name, desc]) => ({ n: String(n), name, desc, pressed: ups.stufe === n ? 'true' : 'false', ring: ups.stufe === n ? accent : t.border, bg: ups.stufe === n ? t.soft : t.surface, go: () => setUps({ stufe: n }, 'Stufe ' + n + ' · ' + name + '. Die Reiter oben passen sich an.') })),
         modGroups: this.modGroups(ups, (k, o2, label) => setUps({ mods: Object.assign({}, ups.mods, { [k]: !o2 }) }, label + (o2 ? ' ausgeblendet. Daten bleiben erhalten.' : ' eingeschaltet.')), t, accent, true, /V-Modell/.test(u.model)),
         rename: e => { const v = e && e.target ? e.target.value : u.name; if (!v.trim()) return; TASKS.forEach(x => { if (x.proj === u.name) x.proj = v; }); delete PK_OF[u.name]; PK_OF[v] = u.key; updU({ name: v }); },
@@ -7324,7 +7655,7 @@ class Component extends DCLogic {
       inboxFilters, inboxList, ib, gateChecks, timesheet, criteria,
       teamTabs, tmed, tm, kws: KWS,
       mx: (() => { const TM = { analyse: 'risk', risiken: 'risk', zeiten: 'zeit', kapazitaet: 'res', status: 'status', opl: 'opl', abschluss: 'close', aenderungen: 'cr', verlauf: 'audit' };
-        if (s.screen === 'pn' && s.upSel) { const U0 = (s.uprojs || []).find(u => u.key === s.upSel); if (U0) { const ps0 = Object.assign({ stufe: U0.stufe, mods: U0.mods || {} }, (s.psetBy || {})[U0.key] || {}); return this.modX(U0.key, TM[s.upTab] || '', t, accent, k => { const m = P_MODS.find(x => x[0] === k); return ps0.mods && ps0.mods[k] !== undefined ? ps0.mods[k] : (m ? m[2] <= ps0.stufe : true); }); } }
+        if (s.screen === 'pn' && s.upSel) { const U0 = (s.uprojs || []).find(u => u.key === s.upSel); if (U0) { const ps0 = Object.assign({ stufe: U0.stufe, mods: U0.mods || {} }, (s.psetBy || {})[U0.key] || {}); return this.modX(U0.key, TM[s.upTab] || '', t, accent, k => { const m = P_MODS.find(x => x[0] === k); return ps0.mods && ps0.mods[k] !== undefined ? ps0.mods[k] : (m ? ecModStd(k, ps0.stufe, /V-Modell/.test(U0.model || ''), m[2]) : true); }); } }
         return this.modX(s.screen === 'projekt' ? s.proj : null, TM[s.ptab] || '', t, accent, modC); })(),
       mbr: this.memberUI(OVK, t, accent, modC('raci')), projArch, ecChef: (window.EC_CHEF || 'Geschäftsleitung'), ecFirma: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? !!window.EC_FIRMA : true), ecReal: (typeof EC_REAL !== 'undefined' && EC_REAL), ecDemo: !(typeof EC_REAL !== 'undefined' && EC_REAL), ecTut: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecTutorial(this) : { show: false, steps: [] }, ecDueTxt: (typeof EC_REAL !== 'undefined' && EC_REAL) ? ecDueText(this) : '2 Dinge sind überfällig, 2 heute fällig · Kacheln lassen sich per Ziehen umordnen', ecPriv: ((typeof EC_REAL !== 'undefined' && EC_REAL) && !window.EC_FIRMA), ecLogoutGo: () => { if (typeof window !== 'undefined' && window.ecLogout) window.ecLogout(); }, ecHeute: TODAY_DE, ecPortSub: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? (this.repOrg() ? 'Portfolio ' + this.repOrg() + ' · ' : 'Portfolio · ') + 'Stand ' + TODAY_DE : 'Portfolio Bereich Technik · Sicht Bereichsleitung · Stand ' + TODAY_DE), ecKwNow: ((typeof EC_REAL !== 'undefined' && EC_REAL) ? 'KW ' + ecKw(TODAY) : 'KW 46'), projects: projectsAll, ...(() => { const sp = this.tabSplit(ptabs.filter(x => x.show !== false)); return { ptabs: sp.main, ptMore: sp }; })(), pnw, pn, pt, msCounters, nextMs, projOverdue, team, board,
       members, raciCols: PRACI[OVK].cols, raciRows, akv, akvBtn, akvIsTable: s.akv === 'tabelle' ? 'true' : 'false', akvIsDiagram: s.akv === 'diagramm' ? 'true' : 'false',
@@ -9295,6 +9626,6 @@ function ecSchichtSet(app, pk, t, accent) {
     now: jetzt ? 'Jetzt läuft die ' + jetzt.n + '-Schicht (' + jetzt.von + ' bis ' + jetzt.bis + ' Uhr).' : (rows.length ? 'Gerade liegt keine Schicht an. Die Übergabe gilt dann seit der letzten Übergabe.' : 'Ohne Schichten gilt die Übergabe „seit der letzten Übergabe“.') };
 }
 
-window.__ec = { TASKS, TASK, ecEstInfo, ecPausiert, ecSpZyklus, ecGateOk, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug, ecRate, ecRateParse, ecFotoPush, ecSfAbleiten, ecSfListe, EC_DLAY };
+window.__ec = { TASKS, TASK, ecEstInfo, ecPausiert, ecSpZyklus, ecGateOk, PMEMBERS, PK_OF, PL_OF, PCODE, PNAME_OF, NODE, PARENT, PTREE_OF, FILE_URL, AV, DIR, NT_PEOPLE, TEAMS, INBOX, WISSEN, reset: ecRealReset, EC_SC_LEHRBUCH, EC_SC_AKT, EC_SC_ROL, ecScRechteUI, VTYP, ecArt, ecPanelGo, ecStoryOffen, ecTaskBezug, ecRate, ecRateParse, ecFotoPush, ecSfAbleiten, ecSfListe, EC_DLAY, ecAnfStand, ecAnfCsv, ecAnfCsvText, ecAnfImportParse, ecAnfDeck, ecAnfAdd, ecAnfAmElement, ecAnfOf, ecTfOf };
 return Component;
 })();

@@ -24,6 +24,10 @@ section[draggable="true"]{cursor:grab}section[draggable="true"] button,section[d
 /* Rechte nach Rolle (Scrum): breit eine Tabelle, schmal (Handy) je Rolle eine Karte mit der Liste der Aktionen */
 .ec-rt{container-type:inline-size;container-name:rt}.ec-rt-karten{display:none}
 @container rt (max-width: 600px){.ec-rt-tab{display:none!important}.ec-rt-karten{display:flex!important}}
+/* Anforderungen: breit die Matrix (Tabelle), schmal (Handy, enges Feld) je Anforderung eine Gruppe mit ihren Testfällen; Knöpfe am Handy mindestens 44 px hoch */
+.ec-rq{container-type:inline-size;container-name:rq}.ec-rqml{display:none}
+@container rq (max-width: 700px){.ec-rqmx{display:none!important}.ec-rqml{display:flex!important}}
+@media (max-width: 999px){.ec-rqb{min-height:44px!important}}
 /* Einstellungen: Rubriken-Menü klebt nur, solange es neben dem Inhalt steht; wird es zu eng, wird es eine Leiste oben (nie über dem Inhalt) */
 .ec-prf{container-type:inline-size;container-name:prf}
 @container prf (max-width: 799px){.ec-prf-nav{position:static!important;flex:1 1 100%!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important;overflow:visible}.ec-prf-nav button{height:auto!important;min-height:44px;padding:6px 8px!important;gap:6px!important;min-width:0;font-size:13px!important;white-space:normal;overflow-wrap:anywhere;line-height:1.25}.ec-prf-nav button>span{width:18px!important;flex:none}}

@@ -10,6 +10,7 @@ const EC_VERB_QUELLEN = [];
 const ecPanelTyp = pan => {
   if (!pan) return null;
   if (pan.kind === 'story') return 'story';
+  if (pan.kind === 'req' || pan.kind === 'tf') return pan.kind;   // Anforderung und Testfall (05_anforderungen.js)
   if (pan.kind === 'node') return VNODE[pan.id] ? null : 'plan';
   if (pan.kind !== 'task') return null;
   const x = TASK[pan.id]; if (!x) return null;
@@ -18,6 +19,8 @@ const ecPanelTyp = pan => {
 // Reihenfolge und Beschriftung der Reiter je Typ
 const ecPanelKeys = (typ, pan) => {
   const U = [['details', 'Übersicht']];
+  if (typ === 'req') return U.concat([['tfs', 'Testfälle'], ['aufg', 'Aufgaben'], ['hist2', 'Verlauf']]);
+  if (typ === 'tf') return U.concat([['anfs', 'Anforderungen'], ['hist2', 'Verlauf']]);
   if (typ === 'aufgabe') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['mehr', 'Mehr'], ['verlauf', 'Verlauf']]);
   if (typ === 'task') return U.concat([['checkliste', 'Checkliste'], ['kommentare', 'Kommentare']]);
   if (typ === 'story') return U.concat([['ak', 'Akzeptanzkriterien'], ['tasks', 'Tasks'], ['kommentare', 'Kommentare'], ['dateien', 'Dateien'], ['verlauf', 'Verlauf']]);
@@ -66,7 +69,7 @@ function ecPanelBuild(app, c) {
   const cnt = { checkliste: nChk ? nChkDone + '/' + nChk : '0', kommentare: (p.comments || []).length, dateien: (ak.files || []).length, doku: (ak.dokuList || []).length, zeit: (ak.times || []).length, kosten: (ak.invList || []).length, mehr: (ak.dokuList || []).length + (ak.times || []).length + (ak.invList || []).length, verlauf: (ak.hist || []).length,
     aufgaben: (p.tasks || []).length, kids: (p.kids || []).length, spirale: ((p.sp || {}).ziele || []).length + ((p.sp || {}).risiken || []).length, verbindungen: (p.depPreds || []).length + (p.depSuccs || []).length };
   p.noComments = !(p.comments || []).length;
-  const rt = { has: keys.length > 0, typ, key: act, aria: { aufgabe: 'Aufgabe', plan: 'Planungselement', story: 'User Story', task: 'Task' }[typ] || 'Details' };
+  const rt = { rqOn: false, rq: {}, has: keys.length > 0, typ, key: act, aria: { aufgabe: 'Aufgabe', plan: 'Planungselement', story: 'User Story', task: 'Task', req: 'Anforderung', tf: 'Testfall' }[typ] || 'Details' };
   rt.tabs = keys.map(([k, l]) => { const on = k === act, v = cnt[k]; return { id: 'ecpt-' + k, label: l, count: v === undefined ? '' : String(v), hasCount: v !== undefined, sel: on ? 'true' : 'false', ti: on ? '0' : '-1', line: on ? accent : 'transparent', fg: on ? t.text : t.muted, fw: on ? '700' : '500', go: () => ecPanelGo(app, typ, k) }; });
   rt.onKey = e => { const k = e && e.key; if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(k)) return; const i = Math.max(0, keys.findIndex(z => z[0] === act)); const j = k === 'Home' ? 0 : (k === 'End' ? keys.length - 1 : (i + (k === 'ArrowRight' ? 1 : -1) + keys.length) % keys.length);
     if (e.preventDefault) e.preventDefault(); ecPanelGo(app, typ, keys[j][0]); setTimeout(() => { try { const el = document.getElementById('ecpt-' + keys[j][0]); if (el) el.focus(); } catch (er) { /* ohne Browser */ } }, 40); };
@@ -94,6 +97,12 @@ function ecPanelBuild(app, c) {
   p.pplTitle = typ === 'task' ? 'Zuständige' : 'Beteiligte';
   p.lnkShow = typ === 'aufgabe';
   if (typ === 'story' || typ === 'task') ecPanelStory(app, c, rt, G);
+  if (typ === 'req' || typ === 'tf') {   // Anforderung / Testfall: Inhalt und Kopf kommen aus 05b_anforderungen-ansicht.js
+    ecAnfPanel(app, c, rt, p);
+    const nTf = (rt.rq.tfs || []).length, nAufg = (rt.rq.tasks || []).length, nAnf = (rt.rq.reqs || []).length, nH = (rt.rq.histRows || []).length;
+    rt.tabs.forEach(tb => { const v = { 'ecpt-tfs': nTf, 'ecpt-aufg': nAufg, 'ecpt-anfs': nAnf, 'ecpt-hist2': nH }[tb.id]; if (v !== undefined) { tb.count = String(v); tb.hasCount = true; } });
+    p.hasActions = false;
+  }
   rt.addAufgabe = s.pAdd === 'aufgabe'; rt.addKid = s.pAdd === 'kid';
   rt.addAufgabeBtn = s.pAdd === 'aufgabe' ? '− Aufgabe' : '+ Aufgabe'; rt.addKidBtn = s.pAdd === 'kid' ? '− Untermeilenstein' : '+ Untermeilenstein';
   rt.toggleAufgabe = () => app.setState({ pAdd: s.pAdd === 'aufgabe' ? null : 'aufgabe' }); rt.toggleKid = () => app.setState({ pAdd: s.pAdd === 'kid' ? null : 'kid' });
