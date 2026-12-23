@@ -77,6 +77,8 @@ Who is responsible for which data depends on how you use the Cockpit:
 - Protection against abuse: the IP address for login, registration and password requests, only in the server's working memory and for one hour at most.
 - Technical logs: time, the interface called and error messages, to resolve faults ([[LOG_TAGE]] days).
 - History: changes to tasks and projects with time and person, so that your team can trace who changed what.
+- Change log: who administered what in a company and when (members, roles, settings, project lead, archiving or deleting projects, API keys, data export, departures), with time, person and object name, without the content of tasks or projects and without IP addresses. Purpose: traceability and security; only company admins of the own company can see it. Retention: 365 days.
+- My account activity: your sign-ins (with sign-in method), API keys, data exports, password changes and changes to your company membership, so you can spot misuse of your account. Only you can see this, including private accounts without an admin. Retention: 365 days.
 
 ### What we receive from others
 - Other users: whoever invites you or assigns you a task gives us your name and your email address or initials.
@@ -130,6 +132,7 @@ Connections are encrypted (HTTPS). We store passwords only as a hash and access 
 - Deleted tasks and projects: stay in the recycle bin for [[PAPIERKORB_TAGE]] days and can be restored; after that they are permanently deleted.
 - Invoices and accounting records: 10 years (section 147 German Fiscal Code, section 257 German Commercial Code).
 - IP addresses for protection against abuse: 1 hour at most; technical logs: [[LOG_TAGE]] days.
+- Change log and account activity: 365 days, then deleted automatically. If you delete your account, your account activity is deleted at once; in your company's change log your name is then shown as “Deleted person”.
 
 ## 10. Your rights and choices
 You have the right of access, rectification, erasure, restriction of processing, data portability and objection (Art. 15–21 GDPR).
@@ -314,7 +317,7 @@ Art. 82 GDPR applies; otherwise the liability rules of the Terms of Service. In 
 
 ## Annex 1: Description of the processing
 - Data subjects: users of the Customer (employees, externals, guests) and persons whose data users record in the Cockpit (e.g. customer and supplier contacts, stakeholders).
-- Types of data: name, email address, initials, role, team, profile details (e.g. weekly working time, skills), absences, times, projects, tasks, comments, files, messages, change history, links to Git services.
+- Types of data: name, email address, initials, role, team, profile details (e.g. weekly working time, skills), absences, times, projects, tasks, comments, files, messages, change history, company change log (time, person, action, object name; 365 days), links to Git services.
 - Special categories (Art. 9 GDPR): not intended. Absences are recorded only by type (e.g. “Sick”) without a diagnosis. The Customer ensures that users do not write health data or other special categories into free text unless permitted.
 - Nature and purpose: storing, syncing, displaying, notifying, evaluating (e.g. utilization), AI summaries on our own server, export and deletion – to provide the Cockpit.
 - Frequency: continuous.
@@ -324,7 +327,7 @@ Art. 82 GDPR applies; otherwise the liability rules of the Terms of Service. In 
 - Access control: sign-in with password (stored as a hash) or company sign-in (SSO); protection against brute-force attempts; sessions expire and end immediately on sign-out; admin access only for named persons.
 - Authorization: permission check on the server for every request by company, project role and approvals; private tasks visible only to the person themselves; data separation between companies.
 - Transfer: transport encryption (HTTPS/TLS); access keys to connected services stored encrypted; no transfer to third-party AI providers.
-- Input control: history of all changes with time and person.
+- Input control: history of all changes with time and person; company change log for its company admins (administration actions, no content, 365 days).
 - Availability: regular backups; restore tested [[WIEDERHERSTELLUNG_TEST_INTERVALL]].
 - Separation: data of different companies is logically separated (tenant identifier, checked on the server).
 - Review: automated tests for permissions, tenant separation and sign-in with every change of the software; review of these measures at least once a year.

@@ -80,6 +80,8 @@ Wer für welche Daten verantwortlich ist, hängt davon ab, wie du das Cockpit nu
 - Schutz vor Missbrauch: die IP-Adresse bei Anmelde-, Registrier- und Passwortanfragen, nur im Arbeitsspeicher des Servers und höchstens eine Stunde lang.
 - Technische Protokolle: Zeitpunkt, aufgerufene Schnittstelle und Fehlermeldungen, um Störungen zu beheben ([[LOG_TAGE]] Tage).
 - Verlauf: Änderungen an Aufgaben und Projekten mit Zeitpunkt und Person, damit dein Team nachvollziehen kann, wer was geändert hat.
+- Änderungsprotokoll: Wer in einer Firma wann was verwaltet hat (Mitarbeiter, Rollen, Einstellungen, Projektleitung, Archivieren oder Löschen von Projekten, API-Schlüssel, Datenexport, Austritte), mit Zeitpunkt, Person und Name des Objekts, ohne Inhalte von Aufgaben oder Projekten und ohne IP-Adressen. Zweck sind Nachvollziehbarkeit und Sicherheit; nur Firmen-Admins der eigenen Firma sehen es. Aufbewahrung: 365 Tage.
+- Meine Kontoaktivität: Deine Anmeldungen (mit Anmeldeweg), API-Schlüssel, Datenexporte, Passwortänderungen und Änderungen deiner Firmenzugehörigkeit, damit du Missbrauch an deinem Konto erkennst. Das siehst nur du, auch Privatkonten ohne Admin. Aufbewahrung: 365 Tage.
 
 ### Was wir von anderen erhalten
 - Andere Nutzer: Wer dich einlädt oder dir eine Aufgabe zuweist, gibt uns deinen Namen und deine E-Mail-Adresse bzw. dein Kürzel.
@@ -133,6 +135,7 @@ Verbindungen sind verschlüsselt (HTTPS). Passwörter speichern wir nur als Hash
 - Gelöschte Aufgaben und Projekte: liegen [[PAPIERKORB_TAGE]] Tage im Papierkorb und lassen sich wiederherstellen, danach werden sie endgültig gelöscht.
 - Rechnungen und Buchungsbelege: 10 Jahre (§ 147 AO, § 257 HGB).
 - IP-Adressen zum Missbrauchsschutz: höchstens 1 Stunde; technische Protokolle: [[LOG_TAGE]] Tage.
+- Änderungsprotokoll und Kontoaktivität: 365 Tage, danach löschen wir sie automatisch. Löschst du dein Konto, löschen wir deine Kontoaktivität sofort; im Änderungsprotokoll deiner Firma steht dein Name dann als „Gelöschte Person“.
 
 ## 10. Deine Rechte und Wahlmöglichkeiten
 Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch (Art. 15–21 DSGVO).
@@ -306,7 +309,7 @@ Es gilt Art. 82 DSGVO; im Übrigen die Haftungsregeln der Nutzungsbedingungen. B
 
 ## Anlage 1: Beschreibung der Verarbeitung
 - Betroffene Personen: Nutzer des Kunden (Mitarbeitende, Externe, Gäste) sowie Personen, deren Daten Nutzer im Cockpit erfassen (z. B. Kunden- und Lieferantenkontakte, Stakeholder).
-- Datenarten: Name, E-Mail-Adresse, Kürzel, Rolle, Team, Profilangaben (z. B. Wochenarbeitszeit, Fähigkeiten), Abwesenheiten, Zeiten, Projekte, Aufgaben, Kommentare, Dateien, Nachrichten, Verlauf von Änderungen, Verknüpfungen zu Git-Diensten.
+- Datenarten: Name, E-Mail-Adresse, Kürzel, Rolle, Team, Profilangaben (z. B. Wochenarbeitszeit, Fähigkeiten), Abwesenheiten, Zeiten, Projekte, Aufgaben, Kommentare, Dateien, Nachrichten, Verlauf von Änderungen, Änderungsprotokoll der Firma (Zeitpunkt, Person, Aktion, Objektname; 365 Tage), Verknüpfungen zu Git-Diensten.
 - Besondere Kategorien (Art. 9 DSGVO): sind nicht vorgesehen. Abwesenheiten werden nur als Art (z. B. „Krank“) ohne Diagnose erfasst. Der Kunde stellt sicher, dass Nutzer keine Gesundheitsdaten oder andere besondere Kategorien in Freitexte schreiben, soweit das nicht erlaubt ist.
 - Art und Zweck: Speichern, Abgleichen, Anzeigen, Benachrichtigen, Auswerten (z. B. Auslastung), KI-Zusammenfassungen auf dem eigenen Server, Export und Löschen – zur Bereitstellung des Cockpits.
 - Häufigkeit: laufend.
@@ -316,7 +319,7 @@ Es gilt Art. 82 DSGVO; im Übrigen die Haftungsregeln der Nutzungsbedingungen. B
 - Zugang: Anmeldung mit Passwort (gespeichert als Hash) oder Firmenanmeldung (SSO); Schutz gegen Durchprobieren; Sitzungen laufen ab und enden beim Abmelden sofort; Admin-Zugang nur für benannte Personen.
 - Zugriff: Rechteprüfung auf dem Server bei jeder Anfrage nach Firma, Projektrolle und Freigaben; private Aufgaben nur für die eigene Person sichtbar; Datentrennung zwischen Firmen.
 - Weitergabe: Transportverschlüsselung (HTTPS/TLS); Zugangsschlüssel zu verknüpften Diensten verschlüsselt gespeichert; keine Weitergabe an fremde KI-Anbieter.
-- Eingabekontrolle: Verlauf aller Änderungen mit Zeitpunkt und Person.
+- Eingabekontrolle: Verlauf aller Änderungen mit Zeitpunkt und Person; Änderungsprotokoll der Firma für ihre Firmen-Admins (Verwaltungsvorgänge, ohne Inhalte, 365 Tage).
 - Verfügbarkeit: regelmäßige Datensicherungen; Wiederherstellung getestet [[WIEDERHERSTELLUNG_TEST_INTERVALL]].
 - Trennung: Daten verschiedener Firmen sind logisch getrennt (Mandantenkennung, serverseitig geprüft).
 - Überprüfung: automatische Tests für Rechte, Mandantentrennung und Anmeldung bei jeder Änderung der Software; Überprüfung dieser Maßnahmen mindestens jährlich.

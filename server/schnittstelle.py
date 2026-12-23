@@ -12,6 +12,7 @@ import uuid
 
 import auth
 import db
+import protokoll
 import store
 
 PRAEFIX = 'ec_'
@@ -60,15 +61,29 @@ def erzeugen(uid, name, rechte):
     kid = uuid.uuid4().hex[:16]
     with db.tx() as cur:
         cur.execute('INSERT INTO api_schluessel (id, benutzer_id, name, hash, anfang, rechte) VALUES (?, ?, ?, ?, ?, ?)', kid, uid, name, _h(tok), tok[:10], rechte)
+    _protokollieren('schluessel.erstellt', uid, kid, name, rechte)
     return {'id': kid, 'name': name, 'rechte': rechte, 'schluessel': tok}
+
+
+def _protokollieren(aktion, uid, kid, name, rechte):
+    """Änderungsprotokoll: nur Name und Rechte des Schlüssels, nie der Schlüssel selbst. Im Firmenprotokoll steht es, wenn die Person zu einer Firma gehört."""
+    try:
+        with db.tx() as cur:
+            r = cur.execute('SELECT firma_id FROM benutzer WHERE id = ?', uid).fetchone()
+        protokoll.protokoll(aktion, akteur=uid, firma=r[0] if r else None, konto=uid, ziel_typ='schluessel', ziel_id=kid, ziel_name=name, details={'rechte': rechte})
+    except Exception as e:  # nie die Aktion stören
+        print('Protokoll:', str(e)[:200])
 
 
 def widerrufen(uid, kid):
     with db.tx() as cur:
+        k = cur.execute('SELECT name, rechte FROM api_schluessel WHERE id = ? AND benutzer_id = ? AND widerrufen = 0', kid, uid).fetchone()
         cur.execute('UPDATE api_schluessel SET widerrufen = 1 WHERE id = ? AND benutzer_id = ?', kid, uid)
         n = cur.rowcount
     if not n:
         raise SchnittstellenFehler(404, 'Schlüssel nicht gefunden.')
+    if k:
+        _protokollieren('schluessel.widerrufen', uid, kid, k[0], k[1])
 
 
 def alle_widerrufen(uid):

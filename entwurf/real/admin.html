@@ -42,6 +42,12 @@ code{background:var(--sf2);padding:2px 6px;border-radius:6px;word-break:break-al
 .card{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-top:10px}
 .oq{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1 1 200px;min-width:0;min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid var(--bd);background:var(--sf);color:var(--tx);font:inherit;text-align:left;cursor:pointer}.oq[aria-pressed=true]{border-color:var(--ac);background:var(--soft)}.oq span{font-size:12px;color:var(--mu);font-weight:400}.oq b{font-size:13px}
 .obl{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;font-size:13px}.obl li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--bd)}.obl li i{font-style:normal;width:20px;flex-shrink:0;text-align:center;font-weight:700}
+/* Änderungsprotokoll: Tabelle am Desktop, am Handy je Eintrag eine Karte (nichts läuft aus dem Bild); Austritt: große Tippziele */
+.plz{display:grid;grid-template-columns:150px 160px minmax(0,1fr) minmax(0,1.2fr);gap:4px 14px;padding:10px 6px;border-bottom:1px solid var(--bd);align-items:start;font-size:13px;overflow-wrap:anywhere}
+.plz.h{font-size:12px;font-weight:600;color:var(--mu);padding-top:4px}.plz small{display:none}.plz .m2{color:var(--mu);font-size:12px}
+.pgr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.tgt label.f{min-width:0}.tgt label.f select,.tgt label.f input{width:100%;max-width:100%;min-width:0}.ak .card{padding:14px}.ak .row label:not(.f){display:flex;gap:6px;align-items:center}.ak label.f{align-items:flex-start}.ak select{max-width:100%}
+@media (max-width:700px){.plz{grid-template-columns:minmax(0,1fr);padding:12px 8px}.plz.h{display:none}.plz small{display:block;font-size:12px;color:var(--mu);font-weight:600}.tgt button.b,.tgt select,.tgt input:not([type=radio]):not([type=checkbox]){min-height:44px}.tgt input[type=radio]{width:22px;height:22px}}
 html.dk{--bg:#1F1F1F;--sf:#292929;--sf2:#242424;--tx:#F0F0F0;--mu:#ADADAD;--bd:#3D3D3D;--st:#6E6E6E;--ac:#479EF5;--soft:#1F3349;--rd:#F1707B;--gr:#54B054}
 html.lt{--bg:#F5F5F5;--sf:#FFFFFF;--sf2:#FAFAFA;--tx:#1B1B1B;--mu:#616161;--bd:#E0E0E0;--st:#8A8886;--ac:#0F6CBD;--soft:#EBF3FC;--rd:#C50F1F;--gr:#107C10}
 html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap{max-width:none;padding:16px}
@@ -73,7 +79,7 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
   function navBuild() {
     const g = [];
     if (me.hauptadmin) g.push(['Plattform', [['uebersicht', '📊', 'Übersicht'], ['firmen', '🏢', 'Firmen'], ['personen', '👥', 'Alle Personen'], ['anmeldung', '🔐', 'Anmeldung (Plattform)'], ['pw', '🔑', 'Passwort-Anfragen'], ['einladungen', '✉', 'Einladungslinks'], ['ki', '🧠', 'KI auf dem Server'], ['feedback', '💬', 'Rückmeldungen'], ['betrieb', '🛠', 'Betrieb und Sicherung'], ['recht', '§', 'Impressum und Datenschutz']]]);
-    if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_projekte', '📌', 'Projektleitung'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_org', '🧭', 'Organigramm und Vertretung'], ['f_urlaub', '🏖', 'Urlaub, KI und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_oberflaeche', '🎛', 'Oberfläche für neue Mitarbeiter'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
+    if (me.firma && me.firma.rolle === 'admin') g.push(['Meine Firma · ' + me.firma.name, [['f_mitarbeiter', '👥', 'Mitarbeiter'], ['f_projekte', '📌', 'Projektleitung'], ['f_einladen', '✉', 'Einladen'], ['f_sso', '🔐', 'Anmeldung (Microsoft)'], ['f_org', '🧭', 'Organigramm und Vertretung'], ['f_urlaub', '🏖', 'Urlaub, KI und Feiertage'], ['f_freigabe', '✔', 'Freigaben'], ['f_oberflaeche', '🎛', 'Oberfläche für neue Mitarbeiter'], ['f_protokoll', '📜', 'Protokoll'], ['f_pw', '🔑', 'Passwort-Anfragen']]]);
     $('nav').innerHTML = g.map(([t, items]) => '<div class="grp">' + esc(t) + '</div>' + items.map(([k, ic, l]) => '<button data-k="' + k + '"' + (cur === k ? ' aria-current="page"' : '') + '><span aria-hidden="true">' + ic + '</span>' + esc(l) + '<span class="n" data-n="' + k + '" hidden></span></button>').join('')).join('');
     document.querySelectorAll('nav [data-k]').forEach(b => b.onclick = () => go(b.dataset.k));
     return g.length ? g[0][1][0][0] : null;
@@ -207,10 +213,41 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
   const firma = () => api('GET', 'firma');
   SEC.f_mitarbeiter = () => firma().then(d => {
     $('main').innerHTML = '<section><h2>Mitarbeiter von ' + esc(d.firma.name) + '</h2><p class="mu">' + d.mitglieder.length + ' Personen. Firmen-Admins verwalten die Firma; Mitglieder arbeiten im Cockpit mit Teams, Freigaben und Anträgen.</p><table><thead><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Letzte Anmeldung</th><th></th></tr></thead><tbody>' +
-      d.mitglieder.map(m => '<tr><td><b>' + esc(m.name) + '</b><div class="mu">' + esc(m.kuerzel) + '</div></td><td>' + esc(m.email) + '</td><td><select data-r="' + m.id + '"><option value="mitglied"' + (m.firma_rolle !== 'admin' ? ' selected' : '') + '>Mitglied</option><option value="admin"' + (m.firma_rolle === 'admin' ? ' selected' : '') + '>Firmen-Admin</option></select></td><td>' + dt(m.letzter_login) + '</td><td><button class="b d" data-x="' + m.id + '">Aus der Firma nehmen</button></td></tr>').join('') + '</tbody></table></section>';
+      d.mitglieder.map(m => '<tr><td><b>' + esc(m.name) + '</b><div class="mu">' + esc(m.kuerzel) + '</div></td><td>' + esc(m.email) + '</td><td><select data-r="' + m.id + '"><option value="mitglied"' + (m.firma_rolle !== 'admin' ? ' selected' : '') + '>Mitglied</option><option value="admin"' + (m.firma_rolle === 'admin' ? ' selected' : '') + '>Firmen-Admin</option></select></td><td>' + dt(m.letzter_login) + '</td><td><button class="b d" data-x="' + m.id + '" aria-label="Austritt von ' + esc(m.name) + ' vorbereiten">Austritt vorbereiten</button></td></tr>').join('') + '</tbody></table><p class="mu" style="margin-top:10px">„Austritt vorbereiten“ zeigt zuerst, was an wen übergeben wird (Projektleitung, offene Aufgaben). Die Person behält ihr Konto als Privatperson samt ihren privaten Projekten.</p></section>';
     document.querySelectorAll('[data-r]').forEach(el => el.onchange = () => api('POST', 'firma/mitglieder/' + el.dataset.r, { firma_rolle: el.value }).then(() => say('Rolle geändert.')).catch(e => { say(e.message, 1); go(cur); }));
-    document.querySelectorAll('[data-x]').forEach(el => el.onclick = () => { if (!confirm('Aus der Firma nehmen? Die Person behält ihr Konto als Privatperson.')) return; api('POST', 'firma/mitglieder/' + el.dataset.x, { entfernen: true }).then(r => { say(r.hinweis || 'Erledigt.'); go(cur); }).catch(e => say(e.message, 1)); });
+    document.querySelectorAll('[data-x]').forEach(el => el.onclick = () => austritt(el.dataset.x));
   });
+  // Austritt mit Übergabe: erst die Übersicht (Projektleitungen mit Nachfolge, offene Aufgaben je Firmenprojekt), dann „Austritt durchführen“. Der Server prüft alles noch einmal und arbeitet in einer Transaktion.
+  function austritt(uid) {
+    return api('GET', 'firma/mitglieder/' + uid + '/austritt').then(d => {
+      const K = d.kandidaten, nm = d.person.name;
+      const sel = (p, id, sv) => '<select data-nf="' + esc(p.projekt) + '" aria-label="Nachfolge für ' + esc(p.name) + '">' + (sv ? '' : '<option value="">– bitte wählen –</option>') + K.map(k => '<option value="' + k.id + '"' + (k.id === sv ? ' selected' : '') + '>' + esc(k.name) + (p.im_projekt[k.id] ? ' · ' + esc(p.im_projekt[k.id]) : ' · wird Bearbeiter') + '</option>').join('') + '</select>';
+      const karte = p => '<div class="card"><div class="row"><b style="flex:1 1 200px">' + esc(p.name) + '</b>' + (p.leitung ? '<span class="chip a">Projektleitung</span>' : '<span class="chip">' + esc(p.rolle || 'Mitglied') + '</span>') + '</div>' +
+        (p.leitung_wechselt ? '<div class="row" style="margin-top:8px"><label class="f">Neue Projektleitung' + sel(p, p.projekt, p.vorschlag && p.vorschlag.id) + '</label></div>' + (p.vorschlag ? '<p class="mu">Vorschlag nach der Regel: höchste Projektrolle zuerst, dann am längsten im Projekt, sonst der dienstälteste Firmen-Admin.</p>' : '<p class="mu" style="color:var(--rd)">Hier gibt es keinen Vorschlag. Bitte jemanden wählen.</p>')
+          : (p.leitung ? '<p class="mu" style="margin-top:8px">Die Projektleitung bleibt bei ' + esc(p.vorschlag ? p.vorschlag.name : 'der übrigen Projektleitung') + ' (es gibt noch eine weitere).</p>' : '')) +
+        (p.offene_aufgaben ? '<div style="margin-top:8px"><b>' + p.offene_aufgaben + (p.offene_aufgaben === 1 ? ' offene Aufgabe' : ' offene Aufgaben') + '</b><div class="row" role="radiogroup" aria-label="Offene Aufgaben in ' + esc(p.name) + '" style="margin-top:6px">' +
+          '<label><input type="radio" name="a-' + esc(p.projekt) + '" value="uebergeben" checked style="height:auto"> an die Nachfolge übergeben</label><label><input type="radio" name="a-' + esc(p.projekt) + '" value="unzugewiesen" style="height:auto"> unzugewiesen lassen</label></div>' +
+          (p.leitung_wechselt ? '' : '<div class="row" style="margin-top:6px"><label class="f">Übernimmt die Aufgaben' + sel(p, p.projekt, p.vorschlag && p.vorschlag.id) + '</label></div>') + '</div>' : '<p class="mu" style="margin-top:8px">Keine offenen Aufgaben.</p>') + '</div>';
+      $('main').innerHTML = '<section class="ak tgt"><h2>Austritt vorbereiten: ' + esc(nm) + '</h2><p class="mu">Prüfe, wer die Projekte und Aufgaben von ' + esc(nm) + ' übernimmt. Erst „Austritt durchführen“ ändert etwas, und zwar alles zusammen oder gar nichts.</p>' +
+        (d.kann_austreten ? '' : '<p style="color:var(--rd);font-weight:600">' + esc(d.grund) + '</p>') +
+        '<h3>Firmenprojekte (' + d.projekte.length + ')</h3>' + (d.projekte.length ? d.projekte.map(karte).join('') : '<p class="mu">' + esc(nm) + ' ist in keinem Firmenprojekt und hat dort keine offenen Aufgaben.</p>') +
+        '<h3>Was sonst passiert</h3><ul class="obl"><li><i aria-hidden="true">✓</i><span>' + esc(nm) + ' wird aus allen Firmenprojekten und aus der Firma genommen und meldet sich danach als Privatperson an.</span></li>' +
+        '<li><i aria-hidden="true">✓</i><span>Die Sitzungen von ' + esc(nm) + ' werden beendet' + (d.firmenschluessel ? ', ' + d.firmenschluessel + (d.firmenschluessel === 1 ? ' API-Schlüssel' : ' API-Schlüssel') + ' mit Zugriff auf die ganze Firma ' + (d.firmenschluessel === 1 ? 'wird' : 'werden') + ' widerrufen' : '') + ', offene Einladungen in die Firma werden zurückgezogen.</span></li>' +
+        '<li><i aria-hidden="true">–</i><span>' + esc(d.privat_hinweis) + '</span></li><li><i aria-hidden="true">✓</i><span>Der Austritt steht im Protokoll (Rubrik „Protokoll“): wer, wann, wie viele Projekte und Aufgaben, ohne Inhalte.</span></li></ul>' +
+        '<div class="row" style="margin-top:14px"><button class="b d" id="ak-go"' + (d.kann_austreten ? '' : ' disabled') + '>Austritt durchführen</button><button class="b" id="ak-back">Abbrechen</button></div></section>';
+      $('ak-back').onclick = () => go('f_mitarbeiter');
+      $('ak-go').onclick = () => {
+        const wahl = {}; let fehlt = null;
+        d.projekte.forEach(p => { const w = {}, s0 = document.querySelector('[data-nf="' + p.projekt + '"]'), r0 = document.querySelector('input[name="a-' + p.projekt + '"]:checked');
+          if (s0) { if (!s0.value && (p.leitung_wechselt || (r0 && r0.value === 'uebergeben'))) fehlt = fehlt || p.name; if (s0.value) w.nachfolge = s0.value; }
+          if (r0) w.aufgaben = r0.value; wahl[p.projekt] = w; });
+        if (fehlt) return say('Bitte für „' + fehlt + '“ eine Nachfolge wählen.', 1);
+        if (!confirm(nm + ' wirklich aus der Firma austragen?\n\nProjektleitung und Aufgaben werden wie gewählt übergeben, die Sitzungen von ' + nm + ' enden. Das lässt sich nicht automatisch zurücknehmen.')) return;
+        $('ak-go').disabled = true;
+        api('POST', 'firma/mitglieder/' + uid + '/austritt', { bestaetigt: true, projekte: wahl }).then(r => { say(r.hinweis || 'Erledigt.'); go('f_mitarbeiter'); }).catch(e => { $('ak-go').disabled = false; say(e.message, 1); });
+      };
+    }).catch(e => say(e.message, 1));
+  }
   // Projektleitung der Firmenprojekte: Firmen-Admins können sie jederzeit neu festlegen (der Server prüft: nur Projekte der eigenen Firma)
   SEC.f_projekte = () => Promise.all([api('GET', 'firma/projekte'), firma()]).then(([ps, d]) => {
     const akt = d.mitglieder.filter(m => m.aktiv);
@@ -284,6 +321,31 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
     };
     draw();
   });
+
+  // Änderungsprotokoll (Audit-Log) der Firma: nur Firmen-Admins, nur die eigene Firma (der Server prüft). Enthält nie Inhalte von Aufgaben oder Projekten, 365 Tage Aufbewahrung.
+  const PL_DET = { person_name: 'Person', neu_name: 'Neu', rolle: 'Rolle', felder: 'Geändert', projekte: 'Projekte', aufgaben_uebergeben: 'Aufgaben übergeben', aufgaben_offen: 'Aufgaben unzugewiesen', schluessel: 'Schlüssel widerrufen', einladungen: 'Einladungen zurückgezogen', versuche: 'Versuche', rechte: 'Rechte', anbieter: 'Anmeldeweg', zahl: 'Anzahl' };
+  const PL_WERT = { admin: 'Firmen-Admin', mitglied: 'Mitglied', ki: 'KI-Hilfe', urlaub: 'Abwesenheiten', feiertage: 'Feiertage', freigeber: 'Freigeber', pfrei: 'Projektfreigabe', org: 'Organigramm', name: 'Name', lesen: 'nur lesen', schreiben: 'lesen und schreiben', firma: 'ganze Firma' };
+  const plDet = d => Object.keys(d || {}).map(k => (PL_DET[k] || k) + ': ' + String(d[k]).split(', ').map(v => PL_WERT[v] || v).join(', ')).join(' · ');
+  SEC.f_protokoll = () => {
+    const S = SEC._pl = SEC._pl || { von: '', bis: '', person: '', aktion: '', seite: 1 };
+    const qs = (extra) => { const p = new URLSearchParams(); ['von', 'bis', 'person', 'aktion'].forEach(k => { if (S[k]) p.set(k, S[k]); }); Object.keys(extra || {}).forEach(k => p.set(k, extra[k])); return p.toString(); };
+    return api('GET', 'firma/protokoll?' + qs({ seite: S.seite, pro_seite: 50 })).then(r => {
+      if (S.seite > r.seiten) { S.seite = r.seiten; return SEC.f_protokoll(); }
+      const row = e => '<div class="plz"><div><small>Zeit</small>' + esc(dt(e.zeit)) + '</div><div><small>Person</small>' + esc(e.akteur || '–') + '</div><div><small>Aktion</small><b>' + esc(e.text) + '</b>' + (plDet(e.details) ? '<div class="m2">' + esc(plDet(e.details)) + '</div>' : '') + '</div><div><small>Objekt</small>' + esc(e.objekt || '–') + '</div></div>';
+      const grp = [['mitglied', 'Mitarbeiter'], ['firma', 'Firma'], ['projekt', 'Projekte'], ['schluessel', 'API-Schlüssel'], ['daten', 'Datenauskunft'], ['konto', 'Konto'], ['anmeldung', 'Anmeldung']];
+      $('main').innerHTML = '<section class="tgt"><h2>Protokoll</h2><p class="mu">Wer hat wann was in ' + esc(me.firma.name) + ' geändert: Mitarbeiter, Rollen, Einstellungen, Projektleitung, Archivieren und Löschen, API-Schlüssel, Datenauskunft. Ohne Inhalte von Aufgaben und Projekten, ohne IP-Adressen. Einträge werden ' + r.aufbewahrung_tage + ' Tage aufbewahrt und danach automatisch gelöscht. Nur Firmen-Admins sehen dieses Protokoll.</p>' +
+        '<div class="row"><label class="f">Von<input type="date" id="pl-von" value="' + esc(S.von) + '"></label><label class="f">Bis<input type="date" id="pl-bis" value="' + esc(S.bis) + '"></label>' +
+        '<label class="f">Person<select id="pl-per"><option value="">Alle</option>' + r.personen.map(p => '<option value="' + p.id + '"' + (S.person === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>').join('') + '</select></label>' +
+        '<label class="f">Aktion<select id="pl-akt"><option value="">Alle</option>' + grp.map(g => '<option value="' + g[0] + '"' + (S.aktion === g[0] ? ' selected' : '') + '>Alle: ' + g[1] + '</option>').join('') + r.aktionen.map(a => '<option value="' + a.code + '"' + (S.aktion === a.code ? ' selected' : '') + '>' + esc(a.text) + '</option>').join('') + '</select></label></div>' +
+        '<div class="pgr"><span class="mu">' + r.gesamt + (r.gesamt === 1 ? ' Eintrag' : ' Einträge') + '</span><a class="b" id="pl-csv" href="api/v1/firma/protokoll.csv?' + esc(qs()) + '" download="aenderungsprotokoll.csv" style="display:inline-flex;align-items:center;text-decoration:none">Als CSV herunterladen</a>' + (S.von || S.bis || S.person || S.aktion ? '<button class="b" id="pl-reset">Filter zurücksetzen</button>' : '') + '</div>' +
+        '<div style="margin-top:10px"><div class="plz h" aria-hidden="true"><div>Zeit</div><div>Person</div><div>Aktion</div><div>Objekt</div></div>' + (r.eintraege.length ? r.eintraege.map(row).join('') : '<p class="mu" style="padding:12px 6px">Keine Einträge mit diesen Filtern.</p>') + '</div>' +
+        '<div class="pgr"><button class="b" id="pl-zu"' + (r.seite <= 1 ? ' disabled' : '') + '>‹ Neuere</button><span class="mu">Seite ' + r.seite + ' von ' + r.seiten + '</span><button class="b" id="pl-vor"' + (r.seite >= r.seiten ? ' disabled' : '') + '>Ältere ›</button></div></section>';
+      [['pl-von', 'von'], ['pl-bis', 'bis'], ['pl-per', 'person'], ['pl-akt', 'aktion']].forEach(([id, k]) => { $(id).onchange = () => { S[k] = $(id).value; S.seite = 1; SEC.f_protokoll().catch(e => say(e.message, 1)); }; });
+      $('pl-zu').onclick = () => { S.seite = Math.max(1, S.seite - 1); SEC.f_protokoll().catch(e => say(e.message, 1)); };
+      $('pl-vor').onclick = () => { S.seite += 1; SEC.f_protokoll().catch(e => say(e.message, 1)); };
+      if ($('pl-reset')) $('pl-reset').onclick = () => { SEC._pl = null; SEC.f_protokoll().catch(e => say(e.message, 1)); };
+    });
+  };
 
   // ---------- Rückmeldungen auswerten ----------
   const FB_ST = { neu: 'Neu', geprueft: 'Geprüft', geplant: 'Geplant', umgesetzt: 'Umgesetzt', abgelehnt: 'Abgelehnt', doppelt: 'Doppelt' };

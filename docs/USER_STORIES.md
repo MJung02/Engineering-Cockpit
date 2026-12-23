@@ -1925,6 +1925,35 @@ Als **Privatperson oder Handynutzer** möchte ich nur Ziele angeboten bekommen, 
 - [ ] „gespeichert“ erscheint nie über einem offenen Fenster.
 - [ ] Gäste bekommen die Oberfläche-Vorgabe der Firma nicht.
 
+### US-368 Änderungsprotokoll der Firma
+Als **Firmen-Admin (IT)** möchte ich nachsehen, wer wann was in der Firma geändert hat, damit ich Vorfälle klären und Prüfern Auskunft geben kann.
+**Prio** M · **Phase** 1 · **Anforderungen** REQ-RECHT-022, REQ-RECHT-008
+
+- [ ] Verwaltung › Protokoll listet Zeit, Person, Aktion und Objekt, neueste zuerst, seitenweise, am Handy als Karten ohne Überlappung.
+- [ ] Filter nach Zeitraum, Person und Aktion; „Als CSV herunterladen“ liefert genau die gefilterten Einträge.
+- [ ] Protokolliert werden Mitarbeiter (einladen, beitreten, entfernen, Rolle, sperren), Firmeneinstellungen, Projektleitung, Umwandeln, Archivieren, Löschen, API-Schlüssel, Datenexport, Kontolöschung, Austritt.
+- [ ] Nie stehen Titel oder Inhalte von Aufgaben und Projekten im Protokoll, keine IP-Adressen.
+- [ ] Nur Firmen-Admins der eigenen Firma sehen es; Mitglieder, Gäste und Privatpersonen bekommen „kein Zugriff“.
+- [ ] Einträge älter als 365 Tage verschwinden automatisch; das steht in der Datenschutzerklärung.
+
+### US-369 Austritt eines Mitarbeiters mit Übergabe
+Als **Firmen-Admin** möchte ich beim Austritt eines Mitarbeiters Projektleitung und offene Aufgaben geordnet übergeben, damit nichts verwaist und er danach keinen Zugriff mehr auf Firmendaten hat.
+**Prio** M · **Phase** 1 · **Anforderungen** REQ-RECHT-023
+
+- [ ] „Austritt vorbereiten“ zeigt je Firmenprojekt die Projektleitung mit vorgeschlagener Nachfolge (änderbar) und die Zahl offener Aufgaben mit der Wahl „übergeben“ oder „unzugewiesen lassen“.
+- [ ] Ein Hinweis sagt, dass private Projekte der Person bei ihr bleiben.
+- [ ] „Austritt durchführen“ fragt nach, setzt alles zusammen oder gar nichts um, beendet die Sitzungen und widerruft Firmenschlüssel; das Konto bleibt als Privatperson.
+- [ ] Ein Gast kann nie Nachfolge werden; der letzte Firmen-Admin kann nicht austreten; fremde Firmen haben keinen Zugriff.
+- [ ] Der Austritt steht im Protokoll (nur Zahlen, keine Aufgabentitel).
+
+### US-370 Meine Kontoaktivität
+Als **Privatperson oder Mitarbeiter** möchte ich meine eigenen Anmeldungen und sicherheitsrelevanten Ereignisse sehen, damit ich Missbrauch an meinem Konto erkenne.
+**Prio** S · **Phase** 1 · **Anforderungen** REQ-RECHT-024
+
+- [ ] Einstellungen › Meine Daten zeigt Anmeldungen mit Anmeldeweg, API-Schlüssel, Export, Passwortänderung und Firmenzugehörigkeit.
+- [ ] Nur ich sehe das, kein Admin; Privatkonten haben die Funktion auch ohne Firma.
+- [ ] Gäste sehen den Schalter „Wochenüberblick per E-Mail“ nicht (sie bekommen die Mail nie).
+
 ## Verfolgbarkeit Anforderung → Story (Auszug)
 
 | Anforderungsbereich | Stories |
@@ -1970,6 +1999,7 @@ Als **Privatperson oder Handynutzer** möchte ich nur Ziele angeboten bekommen, 
 | REQ-KAP-017 | US-358 |
 | REQ-ONB-016 bis -019, REQ-GANTT-021, REQ-ONB-020 | US-359 bis US-363 |
 | REQ-PORT-009, -010, REQ-GANTT-022, REQ-BEN-001, REQ-NAV-014, REQ-UI-015, -016 | US-364 bis US-367 |
+| REQ-RECHT-008, -022, -023, -024, REQ-BEN-001 | US-368 bis US-370 |
 | REQ-PSP | US-150 bis US-153 |
 | REQ-LL | US-170 bis US-175 |
 | REQ-ZEIT, REQ-RES-009 bis -011 | US-180 bis US-182 |

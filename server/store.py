@@ -14,6 +14,7 @@ import sys
 
 import abo
 import db
+import protokoll
 import regeln
 
 MAX_PULL = 5000
@@ -228,6 +229,7 @@ def projekt_in_firma_umwandeln(cur, user, projekt):
     projekt_firma_setzen(cur, projekt, user['firma_id'])
     daten['art'] = 'firma'
     _json_schreiben(cur, 'proj', projekt, daten)
+    protokoll.protokoll('projekt.in_firma', akteur=user['id'], firma=user['firma_id'], ziel_typ='projekt', ziel_id=projekt, ziel_name=daten.get('name') or projekt, cur=cur)
     return None, 'Das Projekt gehört jetzt zur Firma.'
 
 
@@ -349,6 +351,9 @@ def _zur_leitung(cur, projekt, uid, neu_msg, art, melden=True):
         p['pl'] = kz
         _json_schreiben(cur, 'proj', projekt, p)
     _leitung_verlauf(cur, projekt, uid, art)
+    fid = projekt_firma(cur, projekt)
+    if fid and art == 'nachfolge':  # automatisch nachbesetzt (kein Mensch als Akteur); Festlegen und Übergabe protokolliert der Aufrufer mit seinem Namen
+        protokoll.protokoll('projekt.leitung_nachfolge', firma=fid, ziel_typ='projekt', ziel_id=projekt, ziel_name=projekt_name(cur, projekt), details={'person': uid}, cur=cur)
     if melden:
         _leitung_nachricht(cur, projekt, uid, neu_msg, projekt_firma(cur, projekt))
 
@@ -543,6 +548,21 @@ def zusammenfuehren(basis, theirs, mine):
 _FEHLT = object()
 
 
+def _protokoll_projekt(cur, user, typ, oid, gel, daten, alt, hat_alt):
+    """Änderungsprotokoll: Firmenprojekt gelöscht, archiviert oder aus dem Archiv geholt (nur Art, Name und Person, nie Inhalte). Archiv steht im Projekt
+    (archived) und in den Projekteinstellungen (st_psetBy); wer beides in einem Zug ändert, steht nur einmal im Protokoll."""
+    fid = projekt_firma(cur, oid)
+    if not fid:
+        return
+    name = (alt.get('name') if typ == 'proj' and isinstance(alt, dict) else None) or projekt_name(cur, oid)
+    if typ == 'proj' and gel:
+        if hat_alt:
+            protokoll.protokoll('projekt.geloescht', akteur=user['id'], firma=fid, ziel_typ='projekt', ziel_id=oid, ziel_name=name, cur=cur)
+    elif isinstance(daten, dict) and bool(daten.get('archived')) != bool(alt.get('archived') if isinstance(alt, dict) else False):
+        protokoll.protokoll('projekt.archiviert' if daten.get('archived') else 'projekt.wiederhergestellt', akteur=user['id'], firma=fid,
+                            ziel_typ='projekt', ziel_id=oid, ziel_name=name, cur=cur, entprellen=15)
+
+
 def push(user, changes):
     """changes: [{typ, id, daten (None = gelöscht), projekt?, privat?, an?}] -> {version, n, abgelehnt}"""
     n, abgelehnt, last, zusammen = 0, 0, None, 0
@@ -665,6 +685,8 @@ def push(user, changes):
                                 typ, oid, projekt, besitzer, privat, txt, ver, user['id'], an, user['id'], bereich)
                 cur.execute('INSERT INTO verlauf (typ, id, version, aktion, benutzer_id, daten) VALUES (?, ?, ?, ?, ?, ?)',
                             typ, oid, ver, 'loeschen' if gel else ('neu' if not row else 'aendern'), user['id'], txt)
+                if typ in ('proj', 'st_psetBy'):
+                    _protokoll_projekt(cur, user, typ, oid, gel, daten, alt, hat_alt)
                 if typ == 'msg' and not row and not gel and an:
                     neu_msg.append((an, daten, user['id']))
                 if not gel and typ in ('task', 'st_comments', 'st_done'):

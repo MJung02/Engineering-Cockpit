@@ -2,7 +2,7 @@
 
 Löschen entfernt: private Einträge, den Privatbereich, Nachrichten an die Person, Sitzungen, Anmeldeverknüpfungen,
 API-Schlüssel, eigene Dateien ohne Projekt und Projekte, in denen die Person allein war.
-Rückmeldungen (Feedback) bleiben als anonymer Text ohne Bezug zur Person und Firma. Gemeinsame Projektarbeit bleibt dem Team erhalten; das Konto wird anonymisiert (Name, E-Mail, Passwort).
+Rückmeldungen (Feedback) bleiben als anonymer Text ohne Bezug zur Person und Firma. Das Änderungsprotokoll der Firma behält seine Einträge ohne Namen („Gelöschte Person“), die eigene Kontoaktivität wird gelöscht. Gemeinsame Projektarbeit bleibt dem Team erhalten; das Konto wird anonymisiert (Name, E-Mail, Passwort).
 """
 import json
 import os
@@ -12,6 +12,7 @@ import uuid
 import auth
 import db
 import feedback
+import protokoll
 import store
 from config import FILES_DIR
 
@@ -84,6 +85,8 @@ def loeschen(u, bestaetigung):
             cur.execute('DELETE FROM %s WHERE benutzer_id = ?' % t, uid)
         cur.execute('DELETE FROM mail_warteschlange WHERE an = ?', uid)
         feedback.anonymisieren(cur, uid)  # Rückmeldungen bleiben als anonymer Text
+        protokoll.protokoll('konto.geloescht', akteur=uid, firma=u.get('firma_id'), ziel_typ='konto', ziel_id=uid, ziel_name='Gelöschte Person', cur=cur)  # Firmenprotokoll: ohne Namen
+        protokoll.person_anonymisieren(cur, uid)  # eigene Kontoaktivität weg, Name in alten Einträgen ersetzt
         cur.execute('DELETE FROM einstellungen WHERE schluessel = ?', 'gcal_' + uid)  # Zugang zum Google Kalender
         cur.execute('UPDATE einladungen SET widerrufen = 1 WHERE erstellt_von = ?', uid)
         cur.execute("UPDATE benutzer SET name = 'Gelöschte Person', email = ?, pw_hash = ?, aktiv = 0, firma_id = NULL, firma_rolle = NULL, letzter_login = NULL, foto = NULL, foto_v = NULL WHERE id = ?",

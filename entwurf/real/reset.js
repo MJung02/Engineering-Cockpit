@@ -1428,7 +1428,18 @@ function ecMailNote() {
 // ---------- Profil › Meine Daten: Konto löschen (Export ist ein direkter Download) ----------
 function ecDsgVals(app) {
   const s = app.state;
+  // Meine Kontoaktivität: nur meine eigenen sicherheitsrelevanten Ereignisse (Anmeldungen, API-Schlüssel, Export, Passwort, Firmenzugehörigkeit), vom Server, nur für mich. Wird erst beim Öffnen der Rubrik „Meine Daten“ geladen.
+  const A = s.aktSt || {}, setA = p => app.setState({ aktSt: Object.assign({}, app.state.aktSt, p) });
+  const laden = seite => fetch('api/v1/ich/aktivitaet?seite=' + seite + '&pro_seite=20', { credentials: 'same-origin' }).then(r => r.json().catch(() => ({})).then(j => [r.ok, j]))
+    .then(([ok, j]) => (ok ? setA({ laedt: false, geladen: true, fehler: '', liste: (seite > 1 ? (app.state.aktSt.liste || []) : []).concat(j.eintraege || []), seite: j.seite, seiten: j.seiten }) : setA({ laedt: false, geladen: true, fehler: j.fehler || 'Die Kontoaktivität ist gerade nicht erreichbar.' })))
+    .catch(() => setA({ laedt: false, geladen: true, fehler: 'Server nicht erreichbar, bitte später erneut versuchen.' }));
+  if (s.prfCat === 'daten' && !A.geladen && !A.laedt) { app.state.aktSt = Object.assign({}, A, { laedt: true }); setTimeout(() => laden(1), 0); }
+  const wann = z => { try { return new Date(z).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }); } catch (e) { return ''; } };
+  const info = e => { const d = e.details || {}, me = window.ecMe || {}; return [e.ziel_typ === 'schluessel' && e.objekt ? e.objekt.replace(/^API-Schlüssel: /, '„') + '“' : '', d.anbieter ? 'über ' + d.anbieter : '', d.rechte ? ({ lesen: 'nur lesen', schreiben: 'lesen und schreiben', firma: 'ganze Firma' })[d.rechte] || d.rechte : '',
+    d.rolle ? ({ admin: 'Rolle: Firmen-Admin', mitglied: 'Rolle: Mitglied' })[d.rolle] || '' : '', d.versuche ? d.versuche + ' Versuche' : '', e.akteur_id && e.akteur_id !== me.id && e.akteur ? 'durch ' + e.akteur : ''].filter(Boolean).join(' · '); };
+  const liste = (A.liste || []).map(e => ({ text: e.text, info: info(e), zeit: wann(e.zeit) }));
   return {
+    akt: liste, aktLeer: !!A.geladen && !A.fehler && !liste.length, aktLaedt: !A.geladen, aktFehler: A.fehler || '', aktHatFehler: !!A.fehler, aktMehr: !!A.seiten && (A.seite || 1) < A.seiten, aktMore: () => laden((A.seite || 1) + 1),
     best: s.dsgBest || '', msg: s.dsgMsg || '',
     setBest: e => app.setState({ dsgBest: e && e.target ? e.target.value : '', dsgMsg: '' }),
     del: () => {

@@ -1231,6 +1231,15 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
                   <a href="api/v1/ich/export" download="engineering-cockpit-meine-daten.json" style="align-self: flex-start; display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; text-decoration: none">⤓ Meine Daten herunterladen</a>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid {{t.border}}">
+                  <b style="font-size: 14px">Meine Kontoaktivität</b>
+                  <span style="font-size: 13px; color: {{t.muted}}">Deine eigenen sicherheitsrelevanten Ereignisse: Anmeldungen und Anmeldeweg, API-Schlüssel, Datenexport, Passwortänderungen und Firmenzugehörigkeit. Das siehst nur du, kein Admin und kein anderes Mitglied. Ohne IP-Adressen, ohne Inhalte; Einträge werden 365 Tage aufbewahrt.</span>
+                  <sc-if value="{{dsg.aktLaedt}}" hint-placeholder-val="{{false}}"><span role="status" style="font-size: 13px; color: {{t.muted}}">Lädt …</span></sc-if>
+                  <sc-if value="{{dsg.aktHatFehler}}" hint-placeholder-val="{{false}}"><span role="alert" style="font-size: 13px; color: #B42318">{{dsg.aktFehler}}</span></sc-if>
+                  <sc-if value="{{dsg.aktLeer}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: {{t.muted}}">Noch keine Ereignisse.</span></sc-if>
+                  <sc-for list="{{dsg.akt}}" as="dak" hint-placeholder-count="3"><div style="display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 10px 0; border-top: 1px solid {{t.border}}; font-size: 13px; overflow-wrap: anywhere"><span style="flex: 1 1 220px; min-width: 0"><b>{{dak.text}}</b> <span style="color: {{t.muted}}">{{dak.info}}</span></span><span style="color: {{t.muted}}; font-size: 12px">{{dak.zeit}}</span></div></sc-for>
+                  <sc-if value="{{dsg.aktMehr}}" hint-placeholder-val="{{false}}"><button onClick="{{dsg.aktMore}}" style="align-self: flex-start; min-height: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Ältere anzeigen</button></sc-if>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid {{t.border}}">
                   <b style="font-size: 14px; color: #B42318">Konto löschen</b>
                   <span style="font-size: 13px; color: {{t.muted}}">Entfernt deine privaten Daten, Nachrichten, Anmeldungen und Projekte, in denen du allein bist. Gemeinsame Projektarbeit bleibt dem Team erhalten, dein Name wird dort durch „Gelöschte Person“ ersetzt. Das lässt sich nicht rückgängig machen.</span>
                   <input type="email" aria-label="Zur Bestätigung deine E-Mail-Adresse" placeholder="Zur Bestätigung deine E-Mail-Adresse" value="{{dsg.best}}" onInput="{{dsg.setBest}}" style="height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; box-sizing: border-box; width: 100%; max-width: 360px">
@@ -8346,9 +8355,9 @@ body:not(.ec-is-admin) .ec-admin-only{display:none!important}
   </main>
 </div>
 </template>
-<script src="dc-runtime.js?v=2026-12-20_1206"></script>
-<script src="app.js?v=2026-12-20_1206"></script>
-<script src="sync.js?v=2026-12-20_1206"></script>
-<script src="boot.js?v=2026-12-20_1206"></script>
+<script src="dc-runtime.js?v=2026-12-23_0900"></script>
+<script src="app.js?v=2026-12-23_0900"></script>
+<script src="sync.js?v=2026-12-23_0900"></script>
+<script src="boot.js?v=2026-12-23_0900"></script>
 </body>
 </html>

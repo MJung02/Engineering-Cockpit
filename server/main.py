@@ -27,6 +27,7 @@ from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 
 import abo  # noqa: E402
 import auth  # noqa: E402
+import austritt  # noqa: E402
 import db  # noqa: E402
 import datenschutz  # noqa: E402
 import downloads  # noqa: E402
@@ -35,6 +36,7 @@ import feedback  # noqa: E402
 import firmen  # noqa: E402
 import mail  # noqa: E402
 import oeffentlich  # noqa: E402
+import protokoll  # noqa: E402
 import recht  # noqa: E402
 import recht_en  # noqa: E402
 import schutz  # noqa: E402
@@ -81,6 +83,11 @@ def hauptadmin_pruefen(u):
 def _set_cookie(resp: Response, tok, days):
     # hinter HTTPS (Caddy) nur über verschlüsselte Verbindungen senden: COCKPIT_COOKIE_SECURE=1
     resp.set_cookie(auth.COOKIE, tok, max_age=days * 86400 if days else None, httponly=True, secure=CFG['cookie_secure'] == '1', samesite='lax', path='/')
+
+
+def _beigetreten(u, fid, rolle, akteur):
+    """Änderungsprotokoll: Person ist Mitglied der Firma geworden (Einladung, SSO, Zuordnung)."""
+    protokoll.protokoll('mitglied.beigetreten', akteur=akteur, firma=fid, konto=u['id'], ziel_typ='person', ziel_id=u['id'], ziel_name=u['name'], details={'rolle': rolle})
 
 
 # ---------- Anmeldung ----------
@@ -147,10 +154,12 @@ def registrieren(resp: Response, request: Request, body: dict = Body(...)):
         if inv:
             auth.unuse_invite(inv['code'])
         raise
+    protokoll.protokoll('konto.angelegt', akteur=u['id'], konto=u['id'], ziel_typ='konto', ziel_id=u['id'])
     if inv:
         if inv.get('firma_id'):
             firmen.zuordnen(u['id'], inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied')
             u = auth.find_user(uid=u['id'])
+            _beigetreten(u, u['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied', u['id'])
         if inv['projekt']:
             store.mitglied_aufnehmen(inv['projekt'], u['id'], auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter')
     u = hauptadmin_pruefen(u)
@@ -168,11 +177,14 @@ def anmelden(resp: Response, request: Request, body: dict = Body(...)):
     schutz.pruefen('anmelden_mail', (body.get('email') or '').strip()[:200])
     u = auth.find_user(email=(body.get('email') or '').strip())
     if not u or not u['aktiv'] or not auth.check_pw(body.get('passwort') or '', u['pw_hash']):
+        if u and u['aktiv']:
+            protokoll.fehlversuch(u['id'], u.get('firma_id'))  # ab 5 Fehlversuchen in 15 Minuten ein Eintrag
         time.sleep(0.6)
         raise HTTPException(401, 'E-Mail oder Passwort stimmt nicht.')
     u = hauptadmin_pruefen(u)
     tok, days = auth.new_session(u['id'], body.get('bleiben') is True)
     _set_cookie(resp, tok, days)
+    protokoll.protokoll('anmeldung', akteur=u['id'], konto=u['id'], ziel_typ='konto', ziel_id=u['id'], details={'anbieter': 'passwort'})
     return {'benutzer': auth.user_public(u)}
 
 
@@ -198,6 +210,7 @@ def passwort(body: dict = Body(...), u=Depends(current_user)):
     if p:
         raise HTTPException(400, p)
     auth.set_password(u['id'], body['neu'])
+    protokoll.protokoll('konto.passwort', akteur=u['id'], konto=u['id'], ziel_typ='konto', ziel_id=u['id'])
     return {'ok': True, 'hinweis': 'Passwort geändert. Bitte neu anmelden.'}
 
 
@@ -206,6 +219,7 @@ def passwort(body: dict = Body(...), u=Depends(current_user)):
 @app.get('/api/v1/ich/export')
 def ich_export(u=Depends(current_user)):
     d = datenschutz.export(u['id'])
+    protokoll.protokoll('daten.export', akteur=u['id'], firma=u.get('firma_id'), konto=u['id'], ziel_typ='konto', ziel_id=u['id'])
     return JSONResponse(d, headers={'Content-Disposition': 'attachment; filename="engineering-cockpit-meine-daten.json"'})
 
 
@@ -381,9 +395,11 @@ async def sso_rueckruf(k: str, request: Request):
                 rolle = 'admin' if first and not (db.get_setting('hauptadmin', '') or '').strip() else (inv['rolle'] if inv and inv['rolle'] in ('nutzer', 'gast') else 'nutzer')
                 u = auth.create_user(email, name, secrets.token_urlsafe(24) + 'a1', rolle, zustimmung=True)  # Hinweis steht an den Anmelde-Knöpfen
                 auth.sso_link(k, info['sub'], u['id'], email)
+                protokoll.protokoll('konto.angelegt', akteur=u['id'], konto=u['id'], ziel_typ='konto', ziel_id=u['id'], details={'anbieter': k})
                 if inv and auth.use_invite(inv['code']):
                     if inv.get('firma_id'):
                         firmen.zuordnen(u['id'], inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied')
+                        _beigetreten(u, inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied', u['id'])
                     if inv['projekt']:
                         prolle = auth.projekt_rolle(inv['projekt_rolle']) or 'Bearbeiter'
                         store.mitglied_aufnehmen(inv['projekt'], u['id'], prolle)
@@ -394,10 +410,12 @@ async def sso_rueckruf(k: str, request: Request):
         if info.get('firma') and not u.get('firma_id'):
             firmen.zuordnen(u['id'], info['firma'], 'mitglied')
             u = auth.find_user(uid=u['id'])
+            _beigetreten(u, info['firma'], 'mitglied', u['id'])
     except sso.SsoFehler as e:
         return _sso_fehler_redirect(e)
     u = hauptadmin_pruefen(u)
     tok, days = auth.new_session(u['id'], bool(info.get('bleiben')), anbieter=k)
+    protokoll.protokoll('anmeldung', akteur=u['id'], konto=u['id'], ziel_typ='konto', ziel_id=u['id'], details={'anbieter': k})
     # Bestehendes Konto mit Einladungslink: Der Code darf beim SSO-Umweg nicht verloren gehen. Die App löst ihn danach genauso ein wie nach der
     # Passwort-Anmeldung (Bestätigung, dann /einladungen/<code>/annehmen mit denselben Prüfungen: Adresse, einmalig, Ablauf).
     # Hier wird nichts eingelöst und nichts geprüft außer: Der Code ist wohlgeformt und existiert.
@@ -480,6 +498,7 @@ def passwort_neu(body: dict = Body(...)):
     u = auth.reset_use(body.get('token') or '', body['passwort'])
     if not u:
         raise HTTPException(400, 'Der Link ist abgelaufen oder wurde schon benutzt. Bitte beim Admin einen neuen anfordern.')
+    protokoll.protokoll('konto.passwort_zurueck', akteur=u['id'], konto=u['id'], ziel_typ='konto', ziel_id=u['id'])
     return {'ok': True, 'email': u['email'], 'hinweis': 'Neues Passwort gespeichert. Du kannst dich jetzt anmelden.'}
 
 
@@ -708,6 +727,8 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
                     raise HTTPException(403, abo.teilen_text(cur, pk))
     if not adr:  # Link teilen
         code = auth.create_invite(u['id'], konto, pk, prolle or frolle, tage, maxn, domain, firma_id=fid, ziel=ziel, ziel_name=ziel_name)
+        if fid:
+            protokoll.protokoll('mitglied.eingeladen', akteur=u['id'], firma=fid, ziel_typ='einladung', ziel_name='Einladungslink', details={'rolle': frolle or 'mitglied'})
         return _antwort(code, auth.get_invite(code), False, {'einladungen': []})
     # Je Adresse eine eigene Einladung: einmal nutzbar und an die Adresse gebunden
     erg, gesendet = [], 0
@@ -731,6 +752,8 @@ def einladung_neu(body: dict = Body(...), u=Depends(current_user)):
         code = auth.create_invite(u['id'], konto, pk, prolle or frolle, tage, 1, domain, firma_id=fid, email=a, ziel=ziel, ziel_name=ziel_name)
         inv = auth.get_invite(code)
         ok = _mail_senden(u['name'], a, code, inv, nachricht)
+        if fid:
+            protokoll.protokoll('mitglied.eingeladen', akteur=u['id'], firma=fid, ziel_typ='einladung', ziel_name=auth.mail_maske(a), details={'rolle': frolle or 'mitglied'})
         gesendet += 1 if ok else 0
         erg.append({'email': a, 'status': 'eingeladen', 'code': code, 'link': _link(code), 'pfad': '#einladung=' + code, 'gesendet': bool(ok), 'ablauf': inv['ablauf'].isoformat()})
     erste = next((e for e in erg if e.get('code')), None)
@@ -755,6 +778,7 @@ def einladung_annehmen(code: str, u=Depends(current_user)):
             if not auth.use_invite(inv['code']):
                 raise HTTPException(403, 'Diese Einladung wurde schon benutzt. Bitte ' + (inv.get('von_name') or 'die einladende Person') + ' um einen neuen Link.')
             firmen.zuordnen(u['id'], inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied')
+            _beigetreten(u, inv['firma_id'], 'admin' if inv['projekt_rolle'] == 'admin' else 'mitglied', u['id'])
         f = firmen.hole(inv['firma_id'])
         return {'ok': True, 'firma': f['name'] if f else ''}
     if not inv['projekt']:
@@ -1276,9 +1300,12 @@ def firma_setzen(body: dict = Body(...), u=Depends(firma_admin)):
     ein = dict(body.get('einstellungen') or {})
     ein.pop('domains', None)  # Domains legt nur der Haupt-Admin fest (Microsoft-SSO hängt daran)
     try:
-        return firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=ein)
+        f = firmen.aendern(u['firma_id'], name=body.get('name') or None, einstellungen=ein)
     except firmen.DomainFehler as e:
         raise HTTPException(400, str(e))
+    felder = [k for k in ('freigeber', 'urlaub', 'ki', 'feiertage', 'pfrei', 'org') if k in ein] + (['name'] if body.get('name') else [])
+    protokoll.protokoll('firma.einstellungen', akteur=u['id'], firma=u['firma_id'], ziel_typ='firma', ziel_id=u['firma_id'], ziel_name=(f or {}).get('name'), details={'felder': felder})
+    return f
 
 
 @app.get('/api/v1/firma/oberflaeche')
@@ -1307,13 +1334,17 @@ def firma_oberflaeche_setzen(body: dict = Body(...), u=Depends(firma_admin)):
         r = firmen.oberflaeche_setzen(u['firma_id'], body, u['id'])
     except firmen.DomainFehler as e:
         raise HTTPException(400, str(e))
+    protokoll.protokoll('firma.oberflaeche', akteur=u['id'], firma=u['firma_id'], ziel_typ='firma', ziel_id=u['firma_id'])
     return {'ok': True, 'vorhanden': True, 'daten': r['daten'], 'geaendert_am': r['geaendert_am'], 'geaendert_von': r['geaendert_von']}
 
 
 @app.delete('/api/v1/firma/oberflaeche')
 def firma_oberflaeche_loeschen(u=Depends(firma_admin)):
     """Nur Firmen-Admins: Vorgabe entfernen. Neue Mitarbeiter beantworten die Startfragen dann wieder selbst; bereits übernommene Einstellungen bleiben."""
-    return {'ok': True, 'entfernt': firmen.oberflaeche_loeschen(u['firma_id'])}
+    entfernt = firmen.oberflaeche_loeschen(u['firma_id'])
+    if entfernt:
+        protokoll.protokoll('firma.oberflaeche_entfernt', akteur=u['id'], firma=u['firma_id'], ziel_typ='firma', ziel_id=u['firma_id'])
+    return {'ok': True, 'entfernt': entfernt}
 
 
 @app.post('/api/v1/firma/vertretung')
@@ -1339,7 +1370,9 @@ def firma_sso_setzen(body: dict = Body(...), u=Depends(firma_admin)):
     with db.tx() as cur:
         if not abo.darf(cur, u['id'], 'sso'):
             raise HTTPException(403, abo.SPERRE['sso'])
-    return sso.speichern(body, u['firma_id'])
+    r = sso.speichern(body, u['firma_id'])
+    protokoll.protokoll('firma.sso', akteur=u['id'], firma=u['firma_id'], ziel_typ='firma', ziel_id=u['firma_id'])
+    return r
 
 
 def _firma_verlassen(uid, firma_id):
@@ -1396,6 +1429,7 @@ def firma_projekt_leitung(pk: str, body: dict = Body(...), u=Depends(firma_admin
         if not b or not b['aktiv'] or b.get('firma_id') != u['firma_id']:
             raise HTTPException(400, 'Als Projektleitung kommen nur aktive Personen deiner Firma infrage.')
         store.leitung_festlegen(cur, pk, b['id'], neu_msg, bisherige_behalten=bool(body.get('bisherigeBehalten')))
+        protokoll.protokoll('projekt.leitung_festgelegt', akteur=u['id'], firma=u['firma_id'], ziel_typ='projekt', ziel_id=pk, ziel_name=store.projekt_name(cur, pk), details={'person': b['id']}, cur=cur)
     store.nachrichten_senden(neu_msg)
     return {'ok': True, 'hinweis': b['name'] + ' ist jetzt Projektleitung.'}
 
@@ -1412,12 +1446,73 @@ def firma_mitglied(uid: str, body: dict = Body(...), u=Depends(firma_admin)):
             raise HTTPException(400, 'Die Firma braucht mindestens einen Admin. Bitte vorher jemand anderen zum Admin machen.')
         firmen.zuordnen(uid, None)
         _firma_verlassen(uid, u['firma_id'])
+        protokoll.protokoll('mitglied.entfernt', akteur=u['id'], firma=u['firma_id'], konto=uid, ziel_typ='person', ziel_id=uid, ziel_name=m['name'])
         return {'ok': True, 'hinweis': m['name'] + ' ist jetzt Privatperson; eigene Projekte bleiben erhalten.'}
     if body.get('firma_rolle') in ('admin', 'mitglied'):
         if letzter and body['firma_rolle'] != 'admin':
             raise HTTPException(400, 'Die Firma braucht mindestens einen Admin.')
         firmen.zuordnen(uid, u['firma_id'], body['firma_rolle'])
+        if (m.get('firma_rolle') or 'mitglied') != body['firma_rolle']:
+            protokoll.protokoll('mitglied.rolle', akteur=u['id'], firma=u['firma_id'], konto=uid, ziel_typ='person', ziel_id=uid, ziel_name=m['name'], details={'rolle': body['firma_rolle']})
     return {'ok': True}
+
+
+@app.get('/api/v1/firma/mitglieder/{uid}/austritt')
+def firma_austritt_vorschau(uid: str, u=Depends(firma_admin)):
+    """Austritt vorbereiten (nur Firmen-Admins, nur Personen der eigenen Firma): Firmenprojekte der Person mit vorgeschlagener Nachfolge und offenen Aufgaben."""
+    try:
+        with db.tx() as cur:
+            return austritt.vorschau(cur, u['firma_id'], uid)
+    except austritt.AustrittFehler as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.post('/api/v1/firma/mitglieder/{uid}/austritt')
+def firma_austritt(uid: str, body: dict = Body(...), u=Depends(firma_admin)):
+    """Austritt durchführen (alles oder nichts in EINER Transaktion). body: bestaetigt (muss true sein), projekte: {Projekt: {nachfolge: Kennung, aufgaben: 'uebergeben'|'unzugewiesen'}}.
+    Ohne Angabe gilt die vorgeschlagene Nachfolge und die Übergabe der offenen Aufgaben."""
+    if body.get('bestaetigt') is not True:
+        raise HTTPException(400, 'Bitte den Austritt bestätigen.')
+    neu_msg = []
+    try:
+        with db.tx() as cur:
+            r = austritt.durchfuehren(cur, u['firma_id'], uid, body, u['id'], neu_msg)
+    except austritt.AustrittFehler as e:
+        raise HTTPException(e.status, str(e))
+    store.nachrichten_senden(neu_msg)
+    return {'ok': True, 'hinweis': r['name'] + ' ist aus der Firma ausgetreten und nutzt das Cockpit jetzt als Privatperson. Private Projekte bleiben bei ihr.', 'ergebnis': r}
+
+
+# ---------- Änderungsprotokoll (Audit-Log) ----------
+
+def _protokoll_filter(von, bis, person, aktion):
+    return dict(von=von or None, bis=bis or None, person=person or None, aktion=aktion or None)
+
+
+@app.get('/api/v1/firma/protokoll')
+def firma_protokoll(von: str = '', bis: str = '', person: str = '', aktion: str = '', seite: int = 1, pro_seite: int = 50, u=Depends(firma_admin)):
+    """Änderungsprotokoll der eigenen Firma, nur für Firmen-Admins: wer hat wann was geändert. Filter: Zeitraum (von, bis als JJJJ-MM-TT), Person, Aktion (Code oder Gruppe wie „projekt“). Seitenweise."""
+    try:
+        return protokoll.firma_liste(u['firma_id'], seite=seite, pro_seite=pro_seite, **_protokoll_filter(von, bis, person, aktion))
+    except protokoll.FilterFehler as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get('/api/v1/firma/protokoll.csv')
+def firma_protokoll_csv(von: str = '', bis: str = '', person: str = '', aktion: str = '', u=Depends(firma_admin)):
+    """Dasselbe als CSV (Semikolon, UTF-8). Der Abruf selbst steht im Protokoll."""
+    try:
+        txt = protokoll.firma_csv(u['firma_id'], **_protokoll_filter(von, bis, person, aktion))
+    except protokoll.FilterFehler as e:
+        raise HTTPException(400, str(e))
+    protokoll.protokoll('protokoll.export', akteur=u['id'], firma=u['firma_id'], ziel_typ='protokoll')
+    return Response(txt.encode('utf-8'), media_type='text/csv; charset=utf-8', headers={'Content-Disposition': 'attachment; filename="aenderungsprotokoll.csv"'})
+
+
+@app.get('/api/v1/ich/aktivitaet')
+def ich_aktivitaet(seite: int = 1, pro_seite: int = 50, u=Depends(current_user)):
+    """Meine Kontoaktivität: meine eigenen sicherheitsrelevanten Ereignisse (Anmeldungen, API-Schlüssel, Export, Konto-Änderungen). Nur für mich selbst, gilt für Privat- und Firmenkonten."""
+    return protokoll.konto_liste(u['id'], seite=seite, pro_seite=pro_seite)
 
 
 @app.get('/api/v1/admin/uebersicht')
@@ -1453,6 +1548,7 @@ def firma_gruenden(body: dict = Body(...), u=Depends(current_user)):
     except firmen.DomainFehler as e:
         raise HTTPException(400, str(e))
     firmen.zuordnen(u['id'], f['id'], 'admin')
+    protokoll.protokoll('firma.gegruendet', akteur=u['id'], firma=f['id'], konto=u['id'], ziel_typ='firma', ziel_id=f['id'], ziel_name=f['name'])
     # Haupt-Admin informieren (Glocke)
     jetzt = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     msgs = []
@@ -1516,11 +1612,14 @@ def admin_settings_set(body: dict = Body(...), u=Depends(admin_user)):
 @app.post('/api/v1/admin/benutzer/{uid}')
 def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
     neu_msg = []
+    ziel = auth.find_user(uid=uid) or {}
     with db.tx() as cur:
         if 'rolle' in body and body['rolle'] in ('nutzer', 'gast') and uid != u['id']:
             cur.execute('UPDATE benutzer SET rolle = ? WHERE id = ?', body['rolle'], uid)
         if 'aktiv' in body and uid != u['id']:
             cur.execute('UPDATE benutzer SET aktiv = ? WHERE id = ?', 1 if body['aktiv'] else 0, uid)
+            if bool(ziel.get('aktiv')) != bool(body['aktiv']):
+                protokoll.protokoll('mitglied.gesperrt' if not body['aktiv'] else 'mitglied.entsperrt', akteur=u['id'], firma=ziel.get('firma_id'), ziel_typ='person', ziel_id=uid, ziel_name=ziel.get('name'), cur=cur)
             if not body['aktiv']:
                 cur.execute('DELETE FROM sitzungen WHERE benutzer_id = ?', uid)
                 store.nachfolge_fuer_konto(cur, uid, neu_msg)  # war das die letzte Projektleitung, folgt automatisch jemand anderes
@@ -1529,6 +1628,11 @@ def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
         if body['firma_id'] and not firmen.hole(body['firma_id']):
             raise HTTPException(404, 'Firma nicht gefunden.')
         firmen.zuordnen(uid, body['firma_id'] or None, body.get('firma_rolle') or 'mitglied')
+        if alte_firma != (body['firma_id'] or None):
+            if alte_firma:
+                protokoll.protokoll('mitglied.entfernt', akteur=u['id'], firma=alte_firma, konto=uid, ziel_typ='person', ziel_id=uid, ziel_name=ziel.get('name'))
+            if body['firma_id']:
+                _beigetreten(ziel, body['firma_id'], body.get('firma_rolle') or 'mitglied', u['id'])
         if alte_firma and alte_firma != (body['firma_id'] or None):
             with db.tx() as cur:
                 store.firma_verlassen(cur, uid, alte_firma, neu_msg)
@@ -1536,6 +1640,7 @@ def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
     if body.get('passwortZuruecksetzen'):
         tmp = 'Start-' + uuid.uuid4().hex[:8] + '1'
         auth.set_password(uid, tmp)
+        protokoll.protokoll('konto.passwort_zurueck', akteur=u['id'], konto=uid, ziel_typ='konto', ziel_id=uid)
         return {'ok': True, 'einmalPasswort': tmp}
     return {'ok': True}
 
@@ -1632,6 +1737,7 @@ def _mail_loop():
             benachrichtigung.wochenueberblick()
         except Exception as e:
             print('Mail-Warteschlange:', e)
+        protokoll.wartung()  # Änderungsprotokoll: Einträge nach 365 Tagen löschen (höchstens einmal pro Stunde)
         time.sleep(300)
 
 
