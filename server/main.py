@@ -1424,7 +1424,7 @@ def firma_projekt_leitung(pk: str, body: dict = Body(...), u=Depends(firma_admin
     neu_msg = []
     with db.tx() as cur:
         if store.projekt_firma(cur, pk) != u['firma_id']:
-            raise HTTPException(403, 'Das ist kein Firmenprojekt deiner Firma.')
+            raise HTTPException(404, 'Nicht gefunden.')  # Projekt einer anderen Firma, privat oder unbekannt: gleiche Antwort, keine Auskunft
         b = auth.find_user(uid=str(body.get('benutzer') or ''))
         if not b or not b['aktiv'] or b.get('firma_id') != u['firma_id']:
             raise HTTPException(400, 'Als Projektleitung kommen nur aktive Personen deiner Firma infrage.')
@@ -1438,7 +1438,7 @@ def firma_projekt_leitung(pk: str, body: dict = Body(...), u=Depends(firma_admin
 def firma_mitglied(uid: str, body: dict = Body(...), u=Depends(firma_admin)):
     m = auth.find_user(uid=uid)
     if not m or m.get('firma_id') != u['firma_id']:
-        raise HTTPException(404, 'Diese Person gehört nicht zu deiner Firma.')
+        raise HTTPException(404, 'Nicht gefunden.')  # gleiche Antwort für fremde und unbekannte Personen
     admins = [x for x in firmen.mitglieder(u['firma_id']) if x['firma_rolle'] == 'admin' and x['aktiv']]
     letzter = len(admins) == 1 and admins[0]['id'] == uid
     if body.get('entfernen'):

@@ -91,6 +91,9 @@ NUR_ANZEIGE |= set("shPk shTab shMsg shOk shAll shOpen shAsk shNote shChk shSt s
 # Nummer in server/anforderungen.py), anfNr (Zaehler je Projekt) schreibt nur der Server (SHARED_MAPS, Client liest). anfNrL ist ein lokaler Zaehler fuer die vorlaeufige Nummer.
 # Nur Anzeige: anfV (Ansicht), anfF/tfF (Filter), anfQ (Suche), anfNew/tfNew (Schnelleingabe), anfMsg (Meldung), anfExp/anfImp/anfImpOpen (Export und Import), anfDr (Entwurf im Feld), anfPick/anfNewTf/anfNewTk (Auswahl), anfDel (Loeschabfrage).
 NUR_ANZEIGE |= set("anfV anfF tfF anfQ anfNew tfNew anfMsg anfExp anfImp anfImpOpen anfDr anfPick anfNewTf anfNewTk anfDel anfNrL".split())
+# WIP-Ausnahme und Pause mit Schnellgrund (23.12.2026): Die Ausnahme (wipAusnahme { von, at, grund }) und der Pausengrund (wait) stehen an der Aufgabe bzw. in wait (schon gespeichert).
+# Nur Anzeige: shWipAsk (Karte mit offener Nachfrage), shWipTxt (getippte Begründung je Aufgabe), shPause / shPauseOwn (offene Auswahl), shPauseTxt (eigener Grund); im Board wipAsk (Nachfrage nach dem Ziehen) und wipTxt.
+NUR_ANZEIGE |= set("shWipAsk shWipTxt shPause shPauseOwn shPauseTxt wipAsk wipTxt".split())
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
 if neu:
     print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))

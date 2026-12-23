@@ -633,7 +633,7 @@ process.once('beforeExit', () => {
     // wiederkehrende Aufgabe: Erledigen legt die nächste an
     const ic = v.msh.cards.findIndex(x => x.title === 'Lichtvorhang reinigen'); const nT = EC.TASKS.length; v.msh.cards[ic].done(); v = R3('sh/rep'); ck('Wiederkehrende Aufgabe: nächste angelegt', EC.TASKS.length === nT + 1 && !!EC.TASK[c].repNext);
     // Pause und Notiz
-    const ib = v.msh.cards.findIndex(x => x.title === 'Förderband 4 Lager prüfen'); v.msh.cards[ib].pause(); v = R3('sh/pause'); ck('Pause verschiebt in eine Warte-Spalte', c3.catOf(EC.TASK[b], c3.bucketOf(EC.TASK[b])) === 'wartet' && !c3.state.panel);
+    const ib = v.msh.cards.findIndex(x => x.title === 'Förderband 4 Lager prüfen'); v.msh.cards[ib].pause(); v = R3('sh/pause0'); v.msh.cards[ib].pauseOpts[0].go(); v = R3('sh/pause'); ck('Pause verschiebt in eine Warte-Spalte', c3.catOf(EC.TASK[b], c3.bucketOf(EC.TASK[b])) === 'wartet' && !c3.state.panel);
     v.msh.cards[ib].toggle(); v = R3('sh/notiz0'); v.msh.cards[ib].setNote({ target: { value: 'Lager läuft heiß, Ersatz liegt in Regal C4' } }); v = R3('sh/notiz1'); v.msh.cards[ib].saveNote(); v = R3('sh/notiz2');
     ck('Notiz am Auftrag gespeichert', ((c3.state.comments || {})[b] || []).length === 1 && v.msh.cards[ib].notes.length === 1);
     // Störung melden
@@ -765,4 +765,76 @@ process.once('beforeExit', () => {
   const neuM = [...missing].slice(m0); if (neuM.length) bad.push('fehlende Werte: ' + neuM.join(', '));
   ck('keine Abstürze bei Anforderungen: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
   console.log(bad.length ? 'ANFORDERUNGEN FEHLER:\n' + bad.join('\n') : 'Anforderungen und Testfälle: anlegen (REQ-/TF-Kennungen), Suche und Filter, Verknüpfen, Ergebnis, Matrix und Kennzahlen, Seitenfeld, CSV mit Formelschutz, Löschen ohne Datenverlust, Import, Rechte, Modul-Standard ok'); if (bad.length) process.exitCode = 1;
+});
+
+// WIP-Ausnahme „Trotzdem starten“ (nur Projektleitung, mit Begründung) und Pause mit Schnellgrund am Handy (23.12.2026)
+process.once('beforeExit', () => {
+  const bad = [], ck = (n, ok) => { if (!ok) bad.push(n); }, e0 = errs.size, m0 = missing.size;
+  const EC = window.__ec, saveT = EC.TASKS.slice();
+  const c4 = new C({ accent: '#0F6CBD', dark: false, density: 'normal' });
+  const R4 = l => { try { const r = c4.renderVals(); walk(r, l); return r; } catch (e) { errs.add('wa/' + l + ': ' + e.message + ' @ ' + (e.stack.split('\n')[1] || '').trim()); return null; } };
+  const go4 = (p, l) => { c4.setState(p); return R4(l); };
+  try {
+    c4.setState({ ecNeu: undefined, ecProfil: null, uprojs: [], screen: 'projekte', newP: null, uebergaben: [], uebLes: {}, wait: {} });
+    let v = R4('wa/projekte'); v.pnw.open(); v = R4('wa/pnew'); v.pnw.fams[v.pnw.fams.findIndex(f => /Kanban/.test(f.name))].go(); v = R4('wa/pnew2'); v.pnw.setName({ target: { value: 'Wartung Halle 4' } }); v = R4('wa/pnew3'); v.pnw.create(); v = R4('wa/pn');
+    const U = c4.state.uprojs[0], pk = U.key, mk = title => c4.quickTask({ title, proj: U.name, owner: 'Du' });
+    const t1 = mk('Pumpe 1 prüfen'), t2 = mk('Pumpe 2 prüfen'), t3 = mk('Pumpe 3 prüfen'), t4 = mk('Notfall Ventil'), t5 = mk('Kran prüfen'), t6 = mk('Lager prüfen');
+    [t1, t2, t3, t4, t5, t6].forEach(i => { EC.TASK[i].due = '2026-11-18'; });
+    v = go4({ screen: 'schicht', shPk: pk, shTab: 'heute', shAll: false }, 'wa/heute');
+    const idx = t => v.msh.cards.findIndex(x => x.title === t), card = t => v.msh.cards[idx(t)];
+    ['Pumpe 1 prüfen', 'Pumpe 2 prüfen', 'Pumpe 3 prüfen'].forEach(t => { card(t).start(); v = R4('wa/start'); });
+    ck('Drei Aufträge in Arbeit (3 / 3)', v.msh.kpis[2].value === '3 / 3');
+    // Projektleitung: viertes Starten fragt nach der Begründung
+    card('Notfall Ventil').start(); v = R4('wa/ask');
+    ck('Projektleitung: Starten bei vollem Limit öffnet die Begründung (nichts gestartet)', card('Notfall Ventil').wipAsk && /Als Projektleitung/.test(v.msh.msg) && v.msh.kpis[2].value === '3 / 3');
+    card('Notfall Ventil').setWipGrund({ target: { value: 'abc' } }); v = R4('wa/g1'); card('Notfall Ventil').wipGo(); v = R4('wa/g2');
+    ck('Begründung unter 5 Zeichen wird abgewiesen', /mindestens 5 Zeichen/.test(v.msh.msg) && v.msh.kpis[2].value === '3 / 3' && !EC.TASK[t4].wipAusnahme);
+    card('Notfall Ventil').setWipGrund({ target: { value: 'Notfall: Ventil leckt an Presse 2' } }); v = R4('wa/g3'); card('Notfall Ventil').wipGo(); v = R4('wa/g4');
+    const A = EC.TASK[t4].wipAusnahme;
+    ck('Ausnahme gestartet: Aufgabe in Arbeit, Vermerk { von, at, grund } an der Aufgabe', v.msh.kpis[2].value === '4 / 3' && !!A && A.von === 'Du' && /^\d{4}-/.test(A.at) && A.grund === 'Notfall: Ventil leckt an Presse 2' && c4.catOf(EC.TASK[t4], c4.bucketOf(EC.TASK[t4])) === 'aktiv');
+    ck('Karte zeigt „Über WIP-Limit gestartet“', card('Notfall Ventil').hasAusn && /Über WIP-Limit gestartet: Notfall/.test(card('Notfall Ventil').ausnTxt) && !card('Notfall Ventil').wipAsk);
+    // Übergabe: „begonnen“ mit Hinweis
+    v = go4({ shTab: 'ue', shMsg: '', shSeit: '8h' }, 'wa/ue'); const beg = v.msh.ue.secs.find(x => x.key === 'begonnen');
+    ck('Übergabe „begonnen“ nennt „über WIP-Limit: <Grund>“', beg.rows.some(r => /über WIP-Limit: Notfall: Ventil leckt/.test(r.sub)));
+    v.msh.ue.setText({ target: { value: 'Ventil provisorisch abgedichtet.' } }); v = R4('wa/ue2'); v.msh.ue.send(); v = R4('wa/ue3');
+    const E = c4.state.uebergaben[0];
+    ck('Gespeicherte Übergabe trägt den Grund bei „begonnen“ und im Verlauf', !!E && E.begonnen.some(b => b.wip === 'Notfall: Ventil leckt an Presse 2') && v.msh.ue.verl[0].detail.some(d => /über WIP-Limit: Notfall/.test(d.l)));
+    // Andere Person (keine Projektleitung): Abweisung mit Hinweis auf die Leitung
+    const plAlt = EC.PL_OF[pk], pmAlt = EC.PMEMBERS[pk];
+    EC.PL_OF[pk] = 'B. Bauer'; EC.PMEMBERS[pk] = [['Du', 'Bearbeiter'], ['B. Bauer', 'Owner']];
+    v = go4({ screen: 'schicht', shPk: pk, shTab: 'heute', shMsg: '' }, 'wa/nl'); card('Kran prüfen').start(); v = R4('wa/nl2');
+    ck('Ohne Leitungsrecht: Abweisung mit „Nur die Projektleitung kann eine Ausnahme machen (Bernd Bauer)“, kein Eingabefeld', /Nur die Projektleitung kann eine Ausnahme machen \(Bernd Bauer\)/.test(v.msh.msg) && !card('Kran prüfen').wipAsk && !EC.TASK[t5].wipAusnahme && c4.catOf(EC.TASK[t5], c4.bucketOf(EC.TASK[t5])) !== 'aktiv');
+    EC.PL_OF[pk] = plAlt; EC.PMEMBERS[pk] = pmAlt;
+    // Board: Ziehen auf die volle Spalte fragt die Projektleitung nach der Begründung
+    const aktivK = c4.bucketsOf(pk).find(b => b.cat === 'aktiv');
+    v = go4({ screen: 'projekt', proj: pk, ptab: 'aufgaben', mview: Object.assign({}, c4.state.mview, { [pk]: 'board' }), boardMsg: '' }, 'wa/board');
+    const bks4 = c4.bucketsOf(pk), ia4 = bks4.findIndex(b => b.cat === 'aktiv'); if (ia4 > 0) { c4.bucketTo(t5, bks4[ia4 - 1].key); v = R4('wa/board1'); }
+    const bc = []; (v.mv.lanes || []).forEach(l => (l.cells || []).forEach(cl => (cl.cards || []).forEach(cd => bc.push([cl, cd]))));
+    const kr = bc.find(([cl, cd]) => cd.title && /Kran prüfen/.test(cd.title));
+    if (!kr) ck('Board: Karte „Kran prüfen“ gefunden', false);
+    else {
+      kr[1].right && kr[1].right(); v = R4('wa/board2');
+      const st = c4.state.wipAsk; ck('Board: Ziehen/Verschieben auf volle Spalte öffnet die Nachfrage (Projektleitung)', !!st && st.id === t5 && v.mv.wipAsk.show && /Trotzdem verschieben/.test(v.mv.wipAsk.title + 'Trotzdem verschieben'));
+      v.mv.wipAsk.set({ target: { value: 'kurz' } }); v = R4('wa/board3'); v.mv.wipAsk.ok(); v = R4('wa/board4'); ck('Board: zu kurze Begründung wird abgewiesen', /mindestens 5 Zeichen/.test(c4.state.boardMsg) && !EC.TASK[t5].wipAusnahme);
+      v.mv.wipAsk.set({ target: { value: 'Kranausfall, Ersatz nötig' } }); v = R4('wa/board5'); v.mv.wipAsk.ok(); v = R4('wa/board6'); ck('Board: mit Begründung verschoben, Ausnahme vermerkt, Nachfrage zu', !!EC.TASK[t5].wipAusnahme && EC.TASK[t5].wipAusnahme.grund === 'Kranausfall, Ersatz nötig' && !c4.state.wipAsk && !v.mv.wipAsk.show);
+    }
+    // Pause mit Schnellgrund
+    v = go4({ screen: 'schicht', shPk: pk, shTab: 'heute', shMsg: '' }, 'wa/p0'); card('Pumpe 1 prüfen').pause(); v = R4('wa/p1');
+    ck('Pause öffnet die Auswahl (5 Gründe), Aufgabe bleibt in Arbeit', card('Pumpe 1 prüfen').pauseAsk && card('Pumpe 1 prüfen').pauseOpts.map(o => o.label).join('|') === 'Wartet auf Teil|Wartet auf Freigabe|Anlage belegt|Wartet auf Kollegen|Anderer Grund …' && c4.catOf(EC.TASK[t1], c4.bucketOf(EC.TASK[t1])) === 'aktiv');
+    card('Pumpe 1 prüfen').pauseOpts[0].go(); v = R4('wa/p2'); const w1 = c4.state.wait[t1];
+    ck('„Wartet auf Teil“: im Warte-Mechanismus und pausiert', !!w1 && w1.who === 'Teil' && c4.catOf(EC.TASK[t1], c4.bucketOf(EC.TASK[t1])) === 'wartet' && /Wartet auf Teil|wartet auf Teil/.test(v.msh.msg));
+    card('Pumpe 2 prüfen').pause(); v = R4('wa/p3'); card('Pumpe 2 prüfen').pauseOpts[4].go(); v = R4('wa/p4');
+    ck('„Anderer Grund …“ zeigt das freie Feld statt der Liste', card('Pumpe 2 prüfen').pauseOwn && !card('Pumpe 2 prüfen').pauseList && !c4.state.wait[t2]);
+    card('Pumpe 2 prüfen').pauseGo(); v = R4('wa/p5'); ck('Leerer eigener Grund wird abgewiesen', /Grund kurz eintippen/.test(v.msh.msg) && !c4.state.wait[t2]);
+    card('Pumpe 2 prüfen').setPauseTxt({ target: { value: 'Kran defekt' } }); v = R4('wa/p6'); card('Pumpe 2 prüfen').pauseGo(); v = R4('wa/p7');
+    ck('Eigener Grund landet als Warte-Grund', c4.state.wait[t2] && c4.state.wait[t2].why === 'Kran defekt' && c4.catOf(EC.TASK[t2], c4.bucketOf(EC.TASK[t2])) === 'wartet');
+    v = go4({ shTab: 'ue', shMsg: '', shSeit: '8h' }, 'wa/ue4');
+    ck('Übergabe, offene Punkte: Pausengrund sichtbar', v.msh.ue.offen.some(o => /Pumpe 1/.test(o.title) && /wartet auf Teil/.test(o.sub)) && v.msh.ue.offen.some(o => /Pumpe 2/.test(o.title) && /wartet: Kran defekt/.test(o.sub)));
+    v.msh.ue.send(); v = R4('wa/ue5'); const E2 = c4.state.uebergaben[c4.state.uebergaben.length - 1];
+    ck('Gespeicherte Übergabe: offener Punkt trägt „warte“', E2.offen.some(o => /Pumpe 1/.test(o.title) && /wartet auf Teil/.test(o.warte || '')) && v.msh.ue.verl[0].detail.some(d => /Pumpe 2.*wartet: Kran defekt/.test(d.l)));
+  } catch (e) { bad.push('WIP-Ausnahme/Pause: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+  EC.TASKS.length = 0; EC.TASKS.push(...saveT);
+  const neuM = [...missing].slice(m0); if (neuM.length) bad.push('fehlende Werte: ' + neuM.join(', '));
+  ck('keine Abstürze bei WIP-Ausnahme/Pause: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
+  console.log(bad.length ? 'WIP-AUSNAHME FEHLER:\n' + bad.join('\n') : 'WIP-Ausnahme (nur Projektleitung, Begründung, Übergabe) und Pause mit Schnellgrund ok'); if (bad.length) process.exitCode = 1;
 });

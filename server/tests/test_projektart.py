@@ -130,7 +130,7 @@ def test_privates_projekt_ohne_firmen_nachfolge_und_ohne_firmenadmin():
     pk = anlegen(c, 'privat')
     ca, ua, _ = firma_person('admin', fid, 'Firmen-Admin')
     # Firmen-Admin kann die Leitung nicht festlegen und das Projekt nicht übernehmen
-    assert ca.post('/api/v1/firma/projekte/%s/leitung' % pk, json={'benutzer': ua['id']}).status_code == 403
+    assert ca.post('/api/v1/firma/projekte/%s/leitung' % pk, json={'benutzer': ua['id']}).status_code == 404  # kein Firmenprojekt: nicht auffindbar
     with db.tx() as cur:
         assert store.uebernehmen_darf(cur, ua, pk) is not None
         assert store.ist_firmen_admin(ua, store.projekt_firma(cur, pk)) is False
