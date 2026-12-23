@@ -1608,6 +1608,156 @@ input,textarea,select{font-size:16px!important}
           </div>
         </sc-if>
 
+        <!-- ═════ Aufträge am Handy und Schichtübergabe (eigene Kanban-Projekte) ═════ -->
+        <sc-if value="{{is.schicht}}" hint-placeholder-val="{{false}}">
+          <sc-if value="{{msh.show}}" hint-placeholder-val="{{false}}">
+            <div style="width: 100%; max-width: 560px; margin: 0 auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; align-items: center; gap: 8px">
+                <button onClick="{{msh.back}}" aria-label="Zurück zum Board" style="flex-shrink: 0; width: 48px; height: 48px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 20px; cursor: pointer">‹</button>
+                <div style="flex: 1; min-width: 0"><div style="font-size: 12px; color: {{t.muted}}">Aufträge und Schicht</div><h1 style="margin: 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere">{{msh.name}}</h1></div>
+              </div>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+                <sc-for list="{{msh.tabs}}" as="mt" hint-placeholder-count="3">
+                  <button onClick="{{mt.go}}" aria-pressed="{{mt.pressed}}" style="min-height: 48px; padding: 8px; border-radius: 12px; border: 2px solid {{mt.bd}}; background: {{mt.bg}}; color: {{mt.fg}}; font-size: 15px; font-weight: 700; cursor: pointer">{{mt.label}}</button>
+                </sc-for>
+              </div>
+              <sc-if value="{{msh.hasMsg}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 12px; border-radius: 10px; background: {{msh.msgBg}}; color: {{msh.msgFg}}; font-size: 14px; font-weight: 600; overflow-wrap: anywhere">{{msh.msg}}</div></sc-if>
+              <sc-if value="{{msh.wipOver}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 10px 12px; border-radius: 10px; background: #FDE7E9; color: #A4262C; font-size: 14px; font-weight: 700; overflow-wrap: anywhere">▲ {{msh.wipOverTxt}}</div></sc-if>
+              <sc-if value="{{msh.wipFull}}" hint-placeholder-val="{{false}}"><div role="status" style="padding: 10px 12px; border-radius: 10px; background: #FFF4CE; color: #3B2E00; font-size: 14px; font-weight: 600; overflow-wrap: anywhere">{{msh.wipFullTxt}}</div></sc-if>
+              <sc-if value="{{msh.hasUb}}" hint-placeholder-val="{{false}}">
+                <section aria-label="Neue Schichtübergabe" style="padding: 12px; border-radius: 12px; background: {{t.soft}}; border: 2px solid {{accent}}; display: flex; flex-direction: column; gap: 8px">
+                  <div style="font-weight: 700; font-size: 16px; overflow-wrap: anywhere">Übergabe von {{msh.ub.von}}, {{msh.ub.wann}}{{msh.ub.an}}</div>
+                  <div style="font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere">{{msh.ub.text}}</div>
+                  <div style="font-size: 13px; color: {{t.muted}}">{{msh.ub.counts}}</div>
+                  <sc-if value="{{msh.ub.hasMore}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">{{msh.ub.more}}</div></sc-if>
+                  <button onClick="{{msh.ub.read}}" style="min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer">✓ Gelesen</button>
+                </section>
+              </sc-if>
+
+              <sc-if value="{{msh.isHeute}}" hint-placeholder-val="{{true}}">
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+                  <sc-for list="{{msh.kpis}}" as="mk" hint-placeholder-count="3">
+                    <div style="padding: 8px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; text-align: center"><div style="font-size: 22px; font-weight: 700; color: {{mk.color}}">{{mk.value}}</div><div style="font-size: 12px; color: {{t.muted}}; overflow-wrap: anywhere">{{mk.label}}</div></div>
+                  </sc-for>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px">
+                  <sc-for list="{{msh.scopeBtns}}" as="sb" hint-placeholder-count="2">
+                    <button onClick="{{sb.go}}" aria-pressed="{{sb.pressed}}" style="min-height: 44px; padding: 8px; border-radius: 10px; border: 2px solid {{sb.bd}}; background: {{sb.bg}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer">{{sb.label}}</button>
+                  </sc-for>
+                </div>
+                <sc-if value="{{msh.noCards}}" hint-placeholder-val="{{false}}">
+                  <div style="padding: 16px 12px; border-radius: 12px; background: {{t.surface}}; border: 1px dashed {{t.strong}}; font-size: 14px; color: {{t.muted}}; text-align: center">{{msh.emptyTxt}}</div>
+                  <button onClick="{{msh.toBoard}}" style="min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 15px; font-weight: 600; cursor: pointer">Zum Board</button>
+                </sc-if>
+                <sc-for list="{{msh.cards}}" as="c" hint-placeholder-count="3">
+                  <article style="padding: 12px; border-radius: 14px; border: 2px solid {{c.bd}}; background: {{c.bg}}; display: flex; flex-direction: column; gap: 10px">
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px">
+                      <span style="font-size: 13px; font-weight: 700; color: {{c.statusColor}}">{{c.status}}</span>
+                      <span style="font-size: 13px; color: {{t.muted}}">{{c.due}}</span>
+                      <sc-if value="{{c.hasRep}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: {{t.muted}}">{{c.rep}}</span></sc-if>
+                      <sc-if value="{{c.showWho}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: {{t.muted}}">{{c.who}}</span></sc-if>
+                    </div>
+                    <div style="font-size: 17px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere">{{c.title}}</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; color: {{t.muted}}"><span>Spalte „{{c.col}}“</span><sc-if value="{{c.hasAnlage}}" hint-placeholder-val="{{false}}"><span>Anlage / Ort: {{c.anlage}}</span></sc-if></div>
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px">
+                      <button onClick="{{c.start}}" aria-pressed="{{c.startOn}}" style="min-height: 52px; padding: 8px; border-radius: 12px; border: 2px solid {{t.strong}}; background: {{c.startBg}}; color: {{c.startFg}}; font-size: 14px; font-weight: 700; cursor: pointer">▶ Start</button>
+                      <button onClick="{{c.pause}}" aria-pressed="{{c.pauseOn}}" style="min-height: 52px; padding: 8px; border-radius: 12px; border: 2px solid {{t.strong}}; background: {{c.pauseBg}}; color: {{c.pauseFg}}; font-size: 14px; font-weight: 700; cursor: pointer">⏸ Pause</button>
+                      <button onClick="{{c.done}}" style="min-height: 52px; padding: 8px; border-radius: 12px; border: 0; background: #107C10; color: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer">{{c.doneLabel}}</button>
+                    </div>
+                    <button onClick="{{c.toggle}}" aria-expanded="{{c.isOpen}}" style="min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left">{{c.toggleLabel}}</button>
+                    <sc-if value="{{c.isOpen}}" hint-placeholder-val="{{false}}">
+                      <div style="display: flex; flex-direction: column; gap: 8px">
+                        <sc-for list="{{c.checks}}" as="ck" hint-placeholder-count="3">
+                          <button onClick="{{ck.toggle}}" aria-pressed="{{ck.pressed}}" style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 15px; cursor: pointer; text-align: left"><span style="flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; border: 2px solid {{ck.bd}}; background: {{ck.bg}}; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">{{ck.mark}}</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere">{{ck.text}}</span></button>
+                        </sc-for>
+                        <sc-if value="{{c.noChecks}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Checkliste. Punkte unten hinzufügen.</div></sc-if>
+                        <div style="display: flex; gap: 8px"><input type="text" value="{{c.ckNew}}" onInput="{{c.setCkNew}}" placeholder="Neuer Punkt, z. B. Filter gewechselt" aria-label="Neuer Checklistenpunkt" style="flex: 1; min-width: 0; height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 15px"><button onClick="{{c.addCk}}" aria-label="Punkt hinzufügen" style="flex-shrink: 0; width: 48px; height: 48px; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 20px; cursor: pointer">+</button></div>
+                        <sc-if value="{{c.hasNotes}}" hint-placeholder-val="{{false}}">
+                          <div style="display: flex; flex-direction: column; gap: 6px">
+                            <sc-for list="{{c.notes}}" as="nn" hint-placeholder-count="2"><div style="padding: 8px 10px; border-radius: 10px; background: {{t.surface2}}; font-size: 13px; overflow-wrap: anywhere"><b>{{nn.who}}</b> <span style="color: {{t.muted}}">{{nn.when}}</span><br>{{nn.text}}</div></sc-for>
+                          </div>
+                        </sc-if>
+                        <textarea rows="3" value="{{c.note}}" onInput="{{c.setNote}}" placeholder="Notiz für die nächste Schicht, z. B. Ersatzteil bestellt" aria-label="Notiz zum Auftrag" style="width: 100%; padding: 10px 12px; box-sizing: border-box; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 15px; resize: vertical"></textarea>
+                        <button onClick="{{c.saveNote}}" style="min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 15px; font-weight: 700; cursor: pointer">Notiz speichern</button>
+                        <label style="display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 15px; font-weight: 700; cursor: pointer; text-align: center">{{c.fotoLabel}}<input type="file" accept="image/*" capture="environment" onInput="{{c.foto}}" class="sr"></label>
+                        <button onClick="{{c.openFull}}" style="min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 0; background: transparent; color: {{accentText}}; font-size: 14px; font-weight: 600; cursor: pointer">Auftrag mit allen Einzelheiten öffnen ›</button>
+                      </div>
+                    </sc-if>
+                  </article>
+                </sc-for>
+              </sc-if>
+
+              <sc-if value="{{msh.isStoer}}" hint-placeholder-val="{{false}}">
+                <section style="padding: 12px; border-radius: 14px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
+                  <div style="font-size: 17px; font-weight: 700">Störung melden</div>
+                  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700">Was ist los?<input type="text" value="{{msh.stoerung.titel}}" onInput="{{msh.stoerung.setTitel}}" placeholder="z. B. Presse 2: Hydraulikdruck schwankt" style="height: 52px; padding: 0 12px; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 16px; font-weight: 400"></label>
+                  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700">Anlage / Ort<input type="text" value="{{msh.stoerung.anlage}}" onInput="{{msh.stoerung.setAnlage}}" placeholder="z. B. PR-02, Halle 2 Tor 5" style="height: 52px; padding: 0 12px; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 16px; font-weight: 400"></label>
+                  <div style="display: flex; flex-direction: column; gap: 8px">
+                    <div style="font-size: 14px; font-weight: 700">Wie dringend?</div>
+                    <sc-for list="{{msh.stoerung.dring}}" as="sd" hint-placeholder-count="3">
+                      <button onClick="{{sd.go}}" aria-pressed="{{sd.pressed}}" style="min-height: 52px; padding: 8px 12px; border-radius: 12px; border: 2px solid {{sd.ring}}; background: {{sd.bg}}; color: {{t.text}}; font-size: 15px; font-weight: 700; cursor: pointer; text-align: left">{{sd.label}}</button>
+                    </sc-for>
+                  </div>
+                  <button onClick="{{msh.stoerung.send}}" style="min-height: 56px; padding: 8px 16px; border-radius: 12px; border: 0; background: #C50F1F; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer">⚠ Störung melden</button>
+                  <div style="font-size: 13px; color: {{t.muted}}">Die Störung landet als Aufgabe (Typ Bug) im Backlog des Projekts. „Anlage steht“ wird als Expedite markiert.</div>
+                </section>
+              </sc-if>
+
+              <sc-if value="{{msh.isUe}}" hint-placeholder-val="{{false}}">
+                <section style="padding: 12px; border-radius: 14px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 12px">
+                  <div style="font-size: 17px; font-weight: 700">Schicht übergeben</div>
+                  <div style="font-size: 13px; color: {{t.muted}}">{{msh.ue.schichtTxt}}</div>
+                  <div style="display: flex; flex-direction: column; gap: 8px">
+                    <div style="font-size: 14px; font-weight: 700">Zeitraum</div>
+                    <sc-for list="{{msh.ue.seit}}" as="us" hint-placeholder-count="3">
+                      <button onClick="{{us.go}}" aria-pressed="{{us.pressed}}" style="min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 2px solid {{us.bd}}; background: {{us.bg}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left">{{us.label}}</button>
+                    </sc-for>
+                  </div>
+                  <div style="font-size: 14px; font-weight: 700">Automatisch zusammengestellt</div>
+                  <sc-for list="{{msh.ue.secs}}" as="sk" hint-placeholder-count="3">
+                    <div style="display: flex; flex-direction: column; gap: 6px">
+                      <div style="font-size: 14px; font-weight: 700; color: {{sk.color}}">{{sk.label}} ({{sk.n}})</div>
+                      <sc-if value="{{sk.none}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Nichts in diesem Zeitraum.</div></sc-if>
+                      <sc-for list="{{sk.rows}}" as="sr" hint-placeholder-count="2"><div style="padding: 8px 10px; border-radius: 10px; background: {{t.surface2}}; font-size: 14px; overflow-wrap: anywhere"><b>{{sr.title}}</b><br><span style="font-size: 13px; color: {{t.muted}}">{{sr.sub}}</span></div></sc-for>
+                    </div>
+                  </sc-for>
+                  <div style="display: flex; flex-direction: column; gap: 6px">
+                    <div style="font-size: 14px; font-weight: 700">○ Offene Punkte ({{msh.ue.offenN}})</div>
+                    <sc-if value="{{msh.ue.noOffen}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Nichts Offenes in Arbeit, Pause oder überfällig.</div></sc-if>
+                    <sc-for list="{{msh.ue.offen}}" as="op" hint-placeholder-count="2">
+                      <button onClick="{{op.toggle}}" aria-pressed="{{op.pressed}}" style="display: flex; align-items: flex-start; gap: 10px; min-height: 48px; padding: 8px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 14px; cursor: pointer; text-align: left"><span style="flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px; border: 2px solid {{op.bd}}; background: {{op.bg}}; color: #FFFFFF; font-weight: 700; display: flex; align-items: center; justify-content: center">{{op.mark}}</span><span style="flex: 1; min-width: 0; overflow-wrap: anywhere"><b>{{op.title}}</b><br><span style="font-size: 13px; color: {{t.muted}}">{{op.sub}}</span><sc-if value="{{op.hasNote}}" hint-placeholder-val="{{false}}"><br><span style="font-size: 13px">Notiz: {{op.note}}</span></sc-if></span></button>
+                    </sc-for>
+                    <div style="font-size: 12px; color: {{t.muted}}">Haken entfernen = Punkt nicht in die Übergabe aufnehmen.</div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 8px">
+                    <div style="font-size: 14px; font-weight: 700">An wen?</div>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                      <sc-for list="{{msh.ue.an}}" as="ua" hint-placeholder-count="3">
+                        <button onClick="{{ua.go}}" aria-pressed="{{ua.pressed}}" style="min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 2px solid {{ua.bd}}; background: {{ua.bg}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer">{{ua.label}}</button>
+                      </sc-for>
+                    </div>
+                  </div>
+                  <label style="display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 700">Hinweise an die nächste Schicht<textarea rows="5" value="{{msh.ue.text}}" onInput="{{msh.ue.setText}}" placeholder="z. B. Presse 2 läuft nur mit halbem Druck, Dichtung liegt im Lager Regal C4." style="width: 100%; padding: 10px 12px; box-sizing: border-box; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 15px; font-weight: 400; resize: vertical"></textarea></label>
+                  <button onClick="{{msh.ue.send}}" style="min-height: 56px; padding: 8px 16px; border-radius: 12px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: 16px; font-weight: 700; cursor: pointer">🔁 Schicht übergeben</button>
+                </section>
+                <section style="padding: 12px; border-radius: 14px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-direction: column; gap: 10px">
+                  <div style="font-size: 16px; font-weight: 700">Letzte Übergaben</div>
+                  <sc-if value="{{msh.ue.noVerl}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Übergabe in diesem Projekt.</div></sc-if>
+                  <sc-for list="{{msh.ue.verl}}" as="ve" hint-placeholder-count="2">
+                    <div style="padding: 10px; border-radius: 10px; background: {{t.surface2}}; display: flex; flex-direction: column; gap: 6px">
+                      <div style="font-size: 14px; font-weight: 700; overflow-wrap: anywhere">{{ve.von}}, {{ve.wann}} {{ve.schicht}} {{ve.an}}</div>
+                      <div style="font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere">{{ve.text}}</div>
+                      <div style="font-size: 13px; color: {{t.muted}}">{{ve.counts}}</div>
+                      <button onClick="{{ve.toggle}}" aria-expanded="{{ve.open}}" style="min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left">{{ve.label}}</button>
+                      <sc-if value="{{ve.open}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{ve.detail}}" as="vd" hint-placeholder-count="2"><div style="font-size: 13px; overflow-wrap: anywhere">{{vd.l}}</div></sc-for></div></sc-if>
+                    </div>
+                  </sc-for>
+                </section>
+              </sc-if>
+            </div>
+          </sc-if>
+        </sc-if>
+
         <!-- ═════ Projekt einreichen ═════ -->
         <sc-if value="{{is.antrag}}" hint-placeholder-val="{{false}}">
           <div style="display: flex; flex-direction: column; gap: 16px; max-width: 980px">
@@ -1920,6 +2070,17 @@ input,textarea,select{font-size:16px!important}
                     <sc-if value="{{lst.review}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: {{t.muted}}">{{lst.reviewTxt}}</span><button onClick="{{lst.reviewDo}}" style="height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 12px; font-weight: 600; cursor: pointer">✓ Durchsicht erledigt</button></sc-if>
                     <sc-if value="{{lst.tie.open}}" hint-placeholder-val="{{false}}"><div style="flex: 1 1 100%; font-size: 12px; color: {{t.muted}}">Leicht · Mittel · Fortgeschritten · Lehrbuch (Liste). Aktiv: {{lst.tie.desc}} {{lst.pflichtTxt}}</div></sc-if>
                     <sc-if value="{{lst.reviewDue}}" hint-placeholder-val="{{false}}"><div role="status" style="flex: 1 1 100%; padding: 6px 10px; border-radius: 8px; background: #FFF4CE; color: #3B2E00; font-size: 12px; font-weight: 600">Wöchentliche Durchsicht fällig: Liste durchgehen, Erledigtes abhaken, Termine und Prioritäten prüfen, dann „Durchsicht erledigt“.</div></sc-if>
+                  </section></sc-if>
+                  <sc-if value="{{msh.bar.show}}" hint-placeholder-val="{{false}}"><section aria-label="Schichtbetrieb" style="display: flex; flex-direction: column; gap: 8px">
+                    <sc-if value="{{msh.bar.hasUb}}" hint-placeholder-val="{{false}}"><div style="padding: 10px 14px; border-radius: 12px; background: {{t.soft}}; border: 2px solid {{accent}}; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px">
+                      <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 4px"><div style="font-weight: 700; font-size: 14px; overflow-wrap: anywhere">Übergabe von {{msh.bar.ub.von}}, {{msh.bar.ub.wann}}{{msh.bar.ub.an}}</div><div style="font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere">{{msh.bar.ub.text}}</div><div style="font-size: 12px; color: {{t.muted}}">{{msh.bar.ub.counts}}</div></div>
+                      <button onClick="{{msh.bar.ub.read}}" style="min-height: 44px; padding: 8px 16px; border-radius: 10px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer">✓ Gelesen</button>
+                    </div></sc-if>
+                    <sc-if value="{{msh.bar.wipOver}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 8px 14px; border-radius: 12px; background: #FDE7E9; color: #A4262C; font-size: 13px; font-weight: 700">▲ {{msh.bar.wipTxt}}</div></sc-if>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                      <button onClick="{{msh.bar.open}}" style="min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer">📱 Aufträge am Handy</button>
+                      <button onClick="{{msh.bar.uebergeben}}" style="min-height: 44px; padding: 8px 14px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.surface}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer">🔁 Schicht übergeben</button>
+                    </div>
                   </section></sc-if>
                   <sc-if value="{{kbm.show}}" hint-placeholder-val="{{false}}"><section style="padding: 8px 14px; border-radius: 12px; background: {{t.surface}}; border: 1px solid {{t.border}}; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
                     <span style="font-size: 12px; font-weight: 700; white-space: nowrap; color: {{t.muted}}" title="Methodentreue: wie streng das Vorgehen nach Lehrbuch läuft">Wie streng nach Lehrbuch</span>
@@ -8085,13 +8246,16 @@ input,textarea,select{font-size:16px!important}
               <sc-if value="{{set.bEditable}}" hint-placeholder-val="{{true}}">
                 <div style="display: flex; flex-direction: column; gap: 6px">
                   <sc-for list="{{set.buckets}}" as="b" hint-placeholder-count="4">
-                    <div style="display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                    <div style="display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                    <div style="display: flex; align-items: center; gap: 6px">
                       <span style="width: 10px; height: 28px; border-radius: 4px; background: {{b.color}}; flex-shrink: 0"></span>
                       <input type="text" value="{{b.name}}" onInput="{{b.rename}}" aria-label="{{b.aria}}" style="flex: 1; min-width: 0; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600">
                       <button onClick="{{b.cycle}}" title="Kategorie wechseln" style="height: 30px; padding: 0 8px; border-radius: 999px; border: 0; background: {{b.catBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap">{{b.catLabel}}</button>
                       <span style="width: 22px; text-align: center; font-size: 12px; color: {{t.muted}}">{{b.count}}</span>
                       <button onClick="{{b.up}}" aria-label="{{b.upLabel}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; opacity: {{b.upOp}}">↑</button>
                       <button data-confirm="Wirklich löschen?" onClick="{{b.del}}" aria-label="{{b.delLabel}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: #C50F1F; cursor: pointer">×</button>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: 16px"><span style="font-size: 12px; color: {{t.muted}}">WIP-Limit (optional)</span><input type="number" min="1" max="99" inputmode="numeric" value="{{b.lim}}" onInput="{{b.setLim}}" placeholder="kein" aria-label="{{b.limAria}}" style="width: 72px; height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"><span style="font-size: 12px; font-weight: 600; color: {{b.limColor}}">{{b.limTxt}}</span></div>
                     </div>
                   </sc-for>
                 </div>
@@ -8201,6 +8365,21 @@ input,textarea,select{font-size:16px!important}
               <sc-if value="{{set.git.hatNeu}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.soft}}; font-size: 13px"><b>So trägst du die Verbindung in {{set.git.neuName}} ein</b><span>{{set.git.schritt}}</span><span>Payload URL / URL:</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface}}; word-break: break-all">{{set.git.url}}</code><span>Secret / Secret token (nur jetzt sichtbar):</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface}}; word-break: break-all">{{set.git.geheim}}</code></div></sc-if>
               <div role="status" style="font-size: 13px; color: {{set.git.msgFarbe}}">{{set.git.msg}}</div>
             </sc-if>
+            <sc-if value="{{set.isSchicht}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{set.back}}" style="align-self: flex-start; border: 0; background: transparent; padding: 2px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Alle Einstellungen</button>
+              <div style="font-size: 13px; color: {{t.muted}}">Optional: Mit Schichtzeiten weiß „Schicht übergeben“, ab wann berichtet wird (z. B. seit Beginn der Frühschicht). Ohne Schichten gilt „seit der letzten Übergabe“.</div>
+              <div style="font-size: 13px; font-weight: 600">{{set.sch.now}}</div>
+              <sc-for list="{{set.sch.rows}}" as="sch" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                  <input type="text" value="{{sch.name}}" onInput="{{sch.setName}}" aria-label="{{sch.aria}}" style="height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px"><span style="font-size: 12px; color: {{t.muted}}">von</span><input type="time" value="{{sch.von}}" onInput="{{sch.setVon}}" aria-label="Beginn" style="height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"><span style="font-size: 12px; color: {{t.muted}}">bis</span><input type="time" value="{{sch.bis}}" onInput="{{sch.setBis}}" aria-label="Ende" style="height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"><button data-confirm="Schicht wirklich entfernen?" onClick="{{sch.del}}" aria-label="Schicht entfernen" style="margin-left: auto; width: 36px; height: 36px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: #C50F1F; cursor: pointer">×</button></div>
+                  <sc-if value="{{sch.bad}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: #C50F1F; font-weight: 600">Beginn und Ende müssen verschieden sein (Nachtschicht über Mitternacht ist erlaubt).</div></sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{set.sch.none}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Schichten eingetragen.</div><button onClick="{{set.sch.vorlage}}" style="height: 40px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Früh, Spät und Nacht eintragen</button></sc-if>
+              <button onClick="{{set.sch.add}}" style="height: 40px; border-radius: 10px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-weight: 600; cursor: pointer">+ Schicht</button>
+            </sc-if>
+
             <sc-if value="{{set.isHooks}}" hint-placeholder-val="{{false}}">
               <button onClick="{{set.back}}" style="align-self: flex-start; border: 0; background: transparent; padding: 2px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Alle Einstellungen</button>
               <div style="font-size: 13px">Das Projekt meldet sich in eurem Chat-Kanal: erledigte Aufgaben, neue Kommentare, freigegebene Releases mit Release-Notes. Für eigene Dienste gibt es signiertes JSON.</div>
@@ -8276,8 +8455,8 @@ input,textarea,select{font-size:16px!important}
 </div>
 </template>
 <script>window.EC_CHEF = 'H. Lorenz';</script>
-<script src="dc-runtime.js?v=20.12.2026_1206"></script>
-<script src="app.js?v=20.12.2026_1206"></script>
+<script src="dc-runtime.js?v=23.12.2026_0914"></script>
+<script src="app.js?v=23.12.2026_0914"></script>
 <script>
 (function () {
   var props = {"accent": "#0F6CBD", "dark": false, "density": "normal"};

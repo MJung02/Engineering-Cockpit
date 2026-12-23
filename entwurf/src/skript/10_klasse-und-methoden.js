@@ -93,7 +93,7 @@ class Component extends DCLogic {
     if (x.kb) return this.kbTo(x.kb, { Backlog: 'geplant', Fokus: 'arbeit', 'Warten auf': 'teile', Erledigt: 'erledigt' }[b]);
     const bk = Object.assign({}, this.state.bk), done = Object.assign({}, this.state.done), oldB = this.bucketName(x, this.bucketOf(x));
     done[id] = this.catOf(x, b) === 'fertig'; bk[id] = b; if (typeof ecKbTrack === 'function') ecKbTrack(this, x, b); if (done[id] && !x.doneAt) x.doneAt = TODAY_ISO_EC(); if (!done[id]) x.doneAt = null;
-    this.setState({ bk, done }); this.logH('t:' + id, 'Bucket', oldB, this.bucketName(x, b));
+    this.setState({ bk, done }); this.logH('t:' + id, 'Bucket', oldB, this.bucketName(x, b)); if (typeof ecShStamp === 'function') ecShStamp(this, x, this.catOf(x, b));
     const bl = this.catOf(x, b) === 'aktiv' ? this.blockersOf(id) : []; if (bl.length) this.setState({ boardMsg: '⛔ „' + x.title + '“ ist blockiert durch ' + bl.map(o => '„' + TASK[o].title + '“').join(', ') + '. Trotzdem verschoben.', pMsg: '⛔ Blockiert durch ' + bl.map(o => this.kenn(TASK[o])).join(', ') + '.' });
     if (this.catOf(x, b) === 'wartet' && !(this.state.wait || {})[id]) { const sc = this.state.screen; this.setState({ waitAsk: id, pMsg: '', panel: { kind: 'task', id, from: sc === 'projekt' ? 'aufgaben' : sc } }); }
   }
@@ -1318,7 +1318,7 @@ class Component extends DCLogic {
     if (t.us && !this.isDone(t)) { const g = ecStoryOffen(this, t); if (g) return this.setState({ boardMsg: g, akMsg: g }); }
     if (t.story) return t.ms ? this.storyTo(t.story, this.isDone(t) ? 'Review' : 'Done') : this.setState({ boardMsg: STORIES[t.story].key + ' liegt im Product Backlog und wird über die Sprint-Planung eingeplant.' });
     if (t.kb) return this.kbTo(t.kb, this.isDone(t) ? 'arbeit' : 'erledigt');
-    const done = Object.assign({}, this.state.done), was = this.isDone(t); done[id] = !was; t.doneAt = !was ? TODAY_ISO_EC() : null; this.setState({ done }); this.logH('t:' + id, 'Status', was ? 'erledigt' : 'offen', was ? 'offen' : 'erledigt');
+    const done = Object.assign({}, this.state.done), was = this.isDone(t); done[id] = !was; t.doneAt = !was ? TODAY_ISO_EC() : null; if (typeof ecShStamp === 'function') ecShStamp(this, t, was ? 'offen' : 'fertig'); this.setState({ done }); this.logH('t:' + id, 'Status', was ? 'erledigt' : 'offen', was ? 'offen' : 'erledigt');
     if (!was) this.repeatNext(t);
     if (t.src === 'LPA') { const st = was ? 'OPEN' : 'DONE';
       this.lpaLogPush((was ? '↺ „' : '✓ „') + t.title + '“ im Cockpit ' + (was ? 'wieder geöffnet: an das LPA-Tool gemeldet (OPEN).' : 'erledigt: an das LPA-Tool gemeldet (DONE). Der Auditor prüft jetzt die Wirksamkeit.'), { lpaL: Object.assign({}, this.state.lpaL, { [t.ext]: Object.assign({}, (this.state.lpaL || {})[t.ext], { status: st }) }) }, 'POST /api/v1/massnahmen/' + t.ext + '/status  {"status":"' + (was ? 'offen' : 'erledigt') + '"}  → ' + st); }

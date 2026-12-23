@@ -8,6 +8,7 @@ vorlage/04_profil-und-einstellungen.html
 vorlage/05_erster-start-leere-app.html
 vorlage/06_verwaltung.html
 vorlage/07_mobile-ansicht-instandhaltung.html
+vorlage/07b_auftraege-am-handy-und-schichtuebergabe.html
 vorlage/08_projekt-einreichen.html
 vorlage/09_projekt.html
 vorlage/10_scrum-retrofit-linie-2.html
@@ -93,6 +94,7 @@ skript/253_benachrichtigungen.js
 skript/254_start-dashboard-kacheln-ziehen-groesse-a.js
 skript/255_zusatzkacheln-mit-echten-daten.js
 skript/256_mobile-ansicht-instandhaltung.js
+skript/256b_schichtbetrieb.js
 skript/257_projekteinstellungen-buckets-rollen-und.js
 skript/258_neues-projekt-assistent-und-eigene-proje.js
 skript/258b_ki-fachinterview-mit-ki-planen.js

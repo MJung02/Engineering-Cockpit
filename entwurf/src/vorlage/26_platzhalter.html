@@ -845,13 +845,16 @@
               <sc-if value="{{set.bEditable}}" hint-placeholder-val="{{true}}">
                 <div style="display: flex; flex-direction: column; gap: 6px">
                   <sc-for list="{{set.buckets}}" as="b" hint-placeholder-count="4">
-                    <div style="display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                    <div style="display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                    <div style="display: flex; align-items: center; gap: 6px">
                       <span style="width: 10px; height: 28px; border-radius: 4px; background: {{b.color}}; flex-shrink: 0"></span>
                       <input type="text" value="{{b.name}}" onInput="{{b.rename}}" aria-label="{{b.aria}}" style="flex: 1; min-width: 0; height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600">
                       <button onClick="{{b.cycle}}" title="Kategorie wechseln" style="height: 30px; padding: 0 8px; border-radius: 999px; border: 0; background: {{b.catBg}}; color: #FFFFFF; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap">{{b.catLabel}}</button>
                       <span style="width: 22px; text-align: center; font-size: 12px; color: {{t.muted}}">{{b.count}}</span>
                       <button onClick="{{b.up}}" aria-label="{{b.upLabel}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: {{t.text}}; cursor: pointer; opacity: {{b.upOp}}">↑</button>
                       <button data-confirm="Wirklich löschen?" onClick="{{b.del}}" aria-label="{{b.delLabel}}" style="width: 28px; height: 28px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: #C50F1F; cursor: pointer">×</button>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: 16px"><span style="font-size: 12px; color: {{t.muted}}">WIP-Limit (optional)</span><input type="number" min="1" max="99" inputmode="numeric" value="{{b.lim}}" onInput="{{b.setLim}}" placeholder="kein" aria-label="{{b.limAria}}" style="width: 72px; height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"><span style="font-size: 12px; font-weight: 600; color: {{b.limColor}}">{{b.limTxt}}</span></div>
                     </div>
                   </sc-for>
                 </div>
@@ -961,6 +964,21 @@
               <sc-if value="{{set.git.hatNeu}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; border: 2px solid {{accent}}; background: {{t.soft}}; font-size: 13px"><b>So trägst du die Verbindung in {{set.git.neuName}} ein</b><span>{{set.git.schritt}}</span><span>Payload URL / URL:</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface}}; word-break: break-all">{{set.git.url}}</code><span>Secret / Secret token (nur jetzt sichtbar):</span><code style="padding: 6px 8px; border-radius: 6px; background: {{t.surface}}; word-break: break-all">{{set.git.geheim}}</code></div></sc-if>
               <div role="status" style="font-size: 13px; color: {{set.git.msgFarbe}}">{{set.git.msg}}</div>
             </sc-if>
+            <sc-if value="{{set.isSchicht}}" hint-placeholder-val="{{false}}">
+              <button onClick="{{set.back}}" style="align-self: flex-start; border: 0; background: transparent; padding: 2px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Alle Einstellungen</button>
+              <div style="font-size: 13px; color: {{t.muted}}">Optional: Mit Schichtzeiten weiß „Schicht übergeben“, ab wann berichtet wird (z. B. seit Beginn der Frühschicht). Ohne Schichten gilt „seit der letzten Übergabe“.</div>
+              <div style="font-size: 13px; font-weight: 600">{{set.sch.now}}</div>
+              <sc-for list="{{set.sch.rows}}" as="sch" hint-placeholder-count="3">
+                <div style="display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}">
+                  <input type="text" value="{{sch.name}}" onInput="{{sch.setName}}" aria-label="{{sch.aria}}" style="height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600">
+                  <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px"><span style="font-size: 12px; color: {{t.muted}}">von</span><input type="time" value="{{sch.von}}" onInput="{{sch.setVon}}" aria-label="Beginn" style="height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"><span style="font-size: 12px; color: {{t.muted}}">bis</span><input type="time" value="{{sch.bis}}" onInput="{{sch.setBis}}" aria-label="Ende" style="height: 36px; padding: 0 8px; border-radius: 6px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit"><button data-confirm="Schicht wirklich entfernen?" onClick="{{sch.del}}" aria-label="Schicht entfernen" style="margin-left: auto; width: 36px; height: 36px; border-radius: 6px; border: 1px solid {{t.border}}; background: {{t.surface}}; color: #C50F1F; cursor: pointer">×</button></div>
+                  <sc-if value="{{sch.bad}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: #C50F1F; font-weight: 600">Beginn und Ende müssen verschieden sein (Nachtschicht über Mitternacht ist erlaubt).</div></sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{set.sch.none}}" hint-placeholder-val="{{false}}"><div style="font-size: 13px; color: {{t.muted}}">Noch keine Schichten eingetragen.</div><button onClick="{{set.sch.vorlage}}" style="height: 40px; border-radius: 10px; border: 1px solid {{accent}}; background: {{t.soft}}; color: {{t.text}}; font-weight: 600; cursor: pointer">Früh, Spät und Nacht eintragen</button></sc-if>
+              <button onClick="{{set.sch.add}}" style="height: 40px; border-radius: 10px; border: 1px dashed {{t.strong}}; background: transparent; color: {{t.text}}; font-weight: 600; cursor: pointer">+ Schicht</button>
+            </sc-if>
+
             <sc-if value="{{set.isHooks}}" hint-placeholder-val="{{false}}">
               <button onClick="{{set.back}}" style="align-self: flex-start; border: 0; background: transparent; padding: 2px 0; color: {{accentText}}; font-weight: 600; cursor: pointer">‹ Alle Einstellungen</button>
               <div style="font-size: 13px">Das Projekt meldet sich in eurem Chat-Kanal: erledigte Aufgaben, neue Kommentare, freigegebene Releases mit Release-Notes. Für eigene Dienste gibt es signiertes JSON.</div>
