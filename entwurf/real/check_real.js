@@ -600,3 +600,72 @@ process.once('beforeExit', () => {
   ck('keine Abstürze in den Startfragen: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
   console.log(bad.length ? 'STARTFRAGEN FEHLER:\n' + bad.join('\n') : 'Startfragen: Regeln (Lea, Jonas, Michael), Fragebogen, Überspringen, Bestandsnutzer, Einstellungen, Assistent-Vorgaben, Schnellstart ok'); if (bad.length) process.exitCode = 1;
 });
+
+// Schichtbetrieb im Kanban-Projekt: Aufträge am Handy, Störung melden, Schichtübergabe, WIP-Anzeige, Schichtzeiten
+process.once('beforeExit', () => {
+  const bad = [], ck = (n, ok) => { if (!ok) bad.push(n); }, e0 = errs.size, m0 = missing.size;
+  const EC = window.__ec, saveT = EC.TASKS.slice();
+  const c3 = new C({ accent: '#0F6CBD', dark: false, density: 'normal' });
+  const R3 = l => { try { const r = c3.renderVals(); walk(r, l); return r; } catch (e) { errs.add('sh/' + l + ': ' + e.message + ' @ ' + (e.stack.split('\n')[1] || '').trim()); return null; } };
+  const go3 = (p, l) => { c3.setState(p); return R3(l); };
+  try {
+    c3.setState({ ecNeu: undefined, ecProfil: null, uprojs: [], screen: 'projekte', newP: null, uebergaben: [], uebLes: {} });
+    let v = R3('sh/projekte'); v.pnw.open(); v = R3('sh/pnew'); v.pnw.fams[v.pnw.fams.findIndex(f => /Kanban/.test(f.name))].go(); v = R3('sh/pnew2'); v.pnw.setName({ target: { value: 'Wartung Halle 3' } }); v = R3('sh/pnew3'); v.pnw.create(); v = R3('sh/pn');
+    const U = c3.state.uprojs[0]; ck('Kanban-Projekt angelegt', !!U && /Kanban/.test(U.model || ''));
+    const pk = U.key, mk = (title, extra) => { const id = c3.quickTask(Object.assign({ title, proj: U.name, owner: 'Du' }, extra || {})); return id; };
+    const a = mk('Presse 2 Ölwechsel'), b = mk('Förderband 4 Lager prüfen'), c = mk('Lichtvorhang reinigen'), d = mk('Absaugung prüfen');
+    EC.TASK[a].due = '2026-11-17'; EC.TASK[b].due = '2026-11-18'; EC.TASK[c].due = '2026-11-18'; EC.TASK[d].due = '2026-11-18'; EC.TASK[c].repeat = 'wöchentlich';
+    c3.setState({ chk: { [a]: [{ t: 'Anlage freigeschaltet', d: false }, { t: 'Öl gewechselt', d: false }] } });
+    // Projektseite: Leiste mit Knöpfen
+    v = go3({ screen: 'projekt', proj: pk, ptab: 'aufgaben' }, 'sh/projekt'); ck('Projektleiste mit Handy- und Übergabeknopf', v.msh.bar.show && typeof v.msh.bar.open === 'function' && typeof v.msh.bar.uebergeben === 'function');
+    // Handy-Bildschirm: Aufträge heute, überfällige zuerst
+    v.msh.bar.open(); v = R3('sh/heute'); ck('Handyansicht zeigt meine Aufträge heute (4), überfällig zuerst', v.msh.show && v.msh.cards.length === 4 && v.msh.cards[0].title === 'Presse 2 Ölwechsel' && v.msh.cards[0].over && /Überfällig/.test(v.msh.cards[0].status));
+    // Start respektiert das WIP-Limit (In Arbeit: 3)
+    const st = i => { v.msh.cards[i].start(); v = R3('sh/start' + i); };
+    st(0); st(1); st(2); ck('Drei Aufträge gestartet (3 / 3)', v.msh.kpis[2].value === '3 / 3' && v.msh.wipFull && !v.msh.wipOver);
+    const n4 = v.msh.cards.findIndex(x => x.title === 'Absaugung prüfen'); st(n4);
+    ck('Viertes Starten wird durch das WIP-Limit abgewiesen', /WIP-Limit/.test(v.msh.msg) && v.msh.kpis[2].value === '3 / 3');
+    // Checkliste: Erledigt mit offenen Punkten fragt nach
+    const ia = v.msh.cards.findIndex(x => x.title === 'Presse 2 Ölwechsel'); v.msh.cards[ia].toggle(); v = R3('sh/offen');
+    ck('Checkliste sichtbar mit 2 Punkten', v.msh.cards[ia].checks.length === 2);
+    v.msh.cards[ia].checks[0].toggle(); v = R3('sh/chk'); v.msh.cards[ia].done(); v = R3('sh/done1'); ck('Erledigt mit offenem Punkt fragt nach', /Checkliste offen/.test(v.msh.msg) && v.msh.cards.some(x => x.title === 'Presse 2 Ölwechsel'));
+    v.msh.cards[ia].checks[1].toggle(); v = R3('sh/chk2'); v.msh.cards[ia].done(); v = R3('sh/done2'); ck('Alles abgehakt: Auftrag erledigt und verschwindet aus der Liste', EC.TASK[a] && c3.isDone(EC.TASK[a]) && !v.msh.cards.some(x => x.title === 'Presse 2 Ölwechsel'));
+    // wiederkehrende Aufgabe: Erledigen legt die nächste an
+    const ic = v.msh.cards.findIndex(x => x.title === 'Lichtvorhang reinigen'); const nT = EC.TASKS.length; v.msh.cards[ic].done(); v = R3('sh/rep'); ck('Wiederkehrende Aufgabe: nächste angelegt', EC.TASKS.length === nT + 1 && !!EC.TASK[c].repNext);
+    // Pause und Notiz
+    const ib = v.msh.cards.findIndex(x => x.title === 'Förderband 4 Lager prüfen'); v.msh.cards[ib].pause(); v = R3('sh/pause'); ck('Pause verschiebt in eine Warte-Spalte', c3.catOf(EC.TASK[b], c3.bucketOf(EC.TASK[b])) === 'wartet' && !c3.state.panel);
+    v.msh.cards[ib].toggle(); v = R3('sh/notiz0'); v.msh.cards[ib].setNote({ target: { value: 'Lager läuft heiß, Ersatz liegt in Regal C4' } }); v = R3('sh/notiz1'); v.msh.cards[ib].saveNote(); v = R3('sh/notiz2');
+    ck('Notiz am Auftrag gespeichert', ((c3.state.comments || {})[b] || []).length === 1 && v.msh.cards[ib].notes.length === 1);
+    // Störung melden
+    v.msh.tabs[1].go(); v = R3('sh/stoer'); v.msh.stoerung.send(); v = R3('sh/stoer-leer'); ck('Störung ohne Titel wird abgewiesen', /Titel/.test(v.msh.msg));
+    v.msh.stoerung.setTitel({ target: { value: 'Presse 2: Hydraulikdruck schwankt' } }); v = R3('sh/s1'); v.msh.stoerung.setAnlage({ target: { value: 'PR-02' } }); v = R3('sh/s2'); v.msh.stoerung.send(); v = R3('sh/s3');
+    const sx = EC.TASKS.find(x => x.title === 'Presse 2: Hydraulikdruck schwankt');
+    ck('Störung liegt als Aufgabe (Bug, Expedite, Anlage) im Projekt', !!sx && sx.stoer === true && sx.art === 'bug' && sx.anlage === 'PR-02' && sx.klasse === 'expedite' && sx.proj === U.name && sx.prio === 'Dringend');
+    // Schichtübergabe: automatisch zusammengestellt
+    v = go3({ shTab: 'ue', shMsg: '', shSeit: '8h' }, 'sh/ue'); const sec = k => v.msh.ue.secs.find(x => x.key === k);
+    ck('Übergabe: erledigt 2, begonnen 2, Störung 1', sec('erledigt').n === 2 && sec('begonnen').n === 2 && sec('stoer').n === 1);
+    ck('Übergabe: offene Punkte mit Notiz', v.msh.ue.offen.some(o => /Ersatz liegt in Regal C4/.test(o.note)));
+    v.msh.ue.offen[0].toggle(); v = R3('sh/ue-aus'); ck('Offenen Punkt aus der Übergabe nehmen', /^\d+ von \d+$/.test(v.msh.ue.offenN) && v.msh.ue.offen[0].pressed === 'false');
+    v.msh.ue.setText({ target: { value: 'Presse 2 läuft nur mit halbem Druck.' } }); v = R3('sh/ue-text'); v.msh.ue.an[0].go(); v = R3('sh/ue-an');
+    v.msh.ue.send(); v = R3('sh/ue-send'); const E1 = c3.state.uebergaben[0];
+    ck('Übergabe gespeichert (Projekt, Text, Listen)', c3.state.uebergaben.length === 1 && E1.proj === pk && E1.von === 'Du' && /halbem Druck/.test(E1.text) && E1.erledigt.length === 2 && E1.stoer.length === 1 && E1.offen.length >= 1);
+    ck('Eigene Übergabe ist für mich nicht ungelesen', !v.msh.hasUb);
+    // Die nächste Schicht (andere Person) sieht die Übergabe oben, „Gelesen“ blendet sie aus
+    c3.setState({ uebergaben: c3.state.uebergaben.concat([{ proj: pk, von: 'B. Bauer', at: new Date().toISOString(), seit: '', schicht: 'Früh', an: 'Du', text: 'Tor 5 klemmt bei Frost.', erledigt: [], begonnen: [], stoer: [], offen: [] }]), uebLes: {} });
+    v = go3({ shTab: 'heute' }, 'sh/ub'); ck('Nächste Schicht sieht „Übergabe von … an dich“', v.msh.hasUb && /Bernd Bauer/.test(v.msh.ub.von) && /an dich/.test(v.msh.ub.an) && /Tor 5/.test(v.msh.ub.text));
+    v = go3({ screen: 'projekt', proj: pk, ptab: 'aufgaben' }, 'sh/projekt2'); ck('Übergabe auch oben im Projekt', v.msh.bar.hasUb);
+    v.msh.bar.ub.read(); v = R3('sh/gelesen'); ck('„Gelesen“ blendet die Übergabe aus', !v.msh.bar.hasUb);
+    v = go3({ screen: 'schicht', shPk: pk, shTab: 'ue' }, 'sh/verlauf'); ck('Verlauf zeigt beide Übergaben', v.msh.ue.verl.length === 2 && v.msh.ue.verl[0].von === 'Bernd Bauer');
+    // Schichtzeiten in den Einstellungen
+    v = go3({ screen: 'pn', upSel: pk, upTab: 'einstellungen', panel: { kind: 'settings', id: pk }, setSub: 'schicht' }, 'sh/einst'); if (v && v.set && v.set.sch) { v.set.sch.vorlage(); v = R3('sh/einst2'); ck('Schichten Früh, Spät, Nacht eingetragen', (c3.state.uprojs[0].schichten || []).length === 3 && v.set.sch.rows.length === 3); }
+    else ck('Einstellungen › Schichten erreichbar', false);
+    // WIP-Limit: Spalte überschritten wird deutlich angezeigt
+    const bk = c3.bucketsOf(pk).find(x => x.cat === 'aktiv'); c3.bucketTo(d, bk.key); c3.bucketTo(sx.id, bk.key); c3.setState({ bucketsBy: Object.assign({}, c3.state.bucketsBy, { [pk]: c3.bucketsOf(pk).map(x => (x.key === bk.key ? Object.assign({}, x, { lim: 1 }) : x)) }) });
+    v = go3({ screen: 'projekt', proj: pk, ptab: 'aufgaben', mview: Object.assign({}, c3.state.mview, { [pk]: 'board' }) }, 'sh/wip'); ck('Überschrittenes WIP-Limit: Warnung im Projekt', v.msh.bar.wipOver && /überschritten/.test(v.msh.bar.wipTxt));
+    const col = v.mv && v.mv.cols && v.mv.cols.find(x => /überschritten/.test(x.hint || '')); ck('Board-Spalte zeigt „n / Limit überschritten“', !!col && /\d+ \/ 1/.test(col.hint));
+  } catch (e) { bad.push('Schichtbetrieb: ' + e.stack.split('\n').slice(0, 3).join(' | ')); }
+  EC.TASKS.length = 0; EC.TASKS.push(...saveT);
+  const neuM = [...missing].slice(m0); if (neuM.length) bad.push('fehlende Werte: ' + neuM.join(', '));
+  ck('keine Abstürze im Schichtbetrieb: ' + [...errs].slice(e0).join(' | '), errs.size === e0);
+  console.log(bad.length ? 'SCHICHTBETRIEB FEHLER:\n' + bad.join('\n') : 'Schichtbetrieb: Aufträge heute, Start/Pause/Erledigt mit WIP-Limit, Checkliste, Notiz, Störung, Übergabe mit Gelesen und Verlauf, Schichtzeiten, WIP-Überschreitung ok'); if (bad.length) process.exitCode = 1;
+});

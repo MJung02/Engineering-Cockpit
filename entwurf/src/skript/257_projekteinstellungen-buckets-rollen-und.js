@@ -7,6 +7,8 @@
     const bkCount = key => TASKS.filter(x => x.proj === this.pnm(SK) && this.bucketOf(x) === key).length;
     const setBk = list => this.setState({ bucketsBy: Object.assign({}, s.bucketsBy, { [SK]: list }) });
     const bucketsUI = bks.map((b, i) => ({ name: b.name, color: b.color, aria: 'Name von Bucket ' + (i + 1), count: String(bkCount(b.key)),
+      lim: b.lim ? String(b.lim) : '', limAria: 'WIP-Limit für ' + b.name, limTxt: b.lim ? (bkCount(b.key) > b.lim ? '▲ ' + bkCount(b.key) + ' / ' + b.lim + ' – Limit überschritten' : bkCount(b.key) + ' / ' + b.lim) : 'kein Limit', limColor: b.lim && bkCount(b.key) > b.lim ? '#C50F1F' : t.muted,
+      setLim: e => { const v = Math.floor(+(e && e.target ? e.target.value : 0)); setBk(bks.map(x => { if (x.key !== b.key) return x; const y = Object.assign({}, x); if (v >= 1 && v <= 99) y.lim = v; else delete y.lim; return y; })); },
       catLabel: BCAT[b.cat][0], catBg: BCAT[b.cat][1], upOp: i === 0 ? '0.3' : '1', upLabel: b.name + ' nach oben', delLabel: b.name + ' löschen',
       rename: e => { const v = e && e.target ? e.target.value : b.name; setBk(bks.map(x => (x.key === b.key ? Object.assign({}, x, { name: v }) : x))); },
       cycle: () => { const order = ['offen', 'aktiv', 'wartet', 'fertig'], nc = order[(order.indexOf(b.cat) + 1) % order.length];
@@ -37,7 +39,7 @@
     const autoRules = s.rulesBy[SK] || RULES_INIT;
     const setRules = list => this.setState({ rulesBy: Object.assign({}, s.rulesBy, { [SK]: list }) });
     const partOf = (label, list, key) => ({ label, opts: list.map((l, i) => ({ label: l, pressed: rb[key] === i ? 'true' : 'false', ring: rb[key] === i ? accent : t.border, bg: rb[key] === i ? t.soft : t.surface, go: () => this.setState({ rb: Object.assign({}, rb, { [key]: i }) }) })) });
-    const SUBT = { buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
+    const SUBT = { schicht: 'Schichten und Übergabe', buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
     const set = {
       isMain: !s.setSub, isBuckets: s.setSub === 'buckets', isRollen: s.setSub === 'rollen', isAuto: s.setSub === 'auto', title: SUBT[s.setSub] || 'Einstellungen',
       hasMsg: !!s.setMsg, msg: s.setMsg || '', back: setGo(null),
@@ -100,6 +102,7 @@
           this.setState({ uprojs: (this.state.uprojs || []).map(u0 => (u0.key === SK ? Object.assign({}, u0, P.sc && !u0.scrum ? { scrum: ecScDefault() } : {}, { model: m, hybrid: u0.hybrid && ((/V-Modell/.test(m)) === (u0.hybrid.rahmen === 'v')) && /V-Modell|Wasserfall/.test(m) ? u0.hybrid : undefined }) : u0)), psetBy: Object.assign({}, this.state.psetBy, { [SK]: Object.assign({}, psetOf(SK), { mods: Object.assign({}, psetOf(SK).mods, P.mods) }) }), rev: (this.state.rev || 0) + 1,
             setMsg: 'Vorgehen jetzt: ' + m + '. ' + done.join(', ') + '. Aufgaben, Termine und Dokumente bleiben erhalten.', pnMsg: 'Vorgehen auf ' + m + ' umgestellt: ' + done.join(', ') + '.' }); } })),
       isStamm: s.setSub === 'stamm', isStufe: s.setSub === 'stufe', isModell: s.setSub === 'modell', rechte: (() => { const rr = s.setSub === 'modell' && typeof ecRechteFor === 'function' ? ecRechteFor(this, SK, t, accent) : null; return rr ? Object.assign({ has: true }, rr) : { has: false }; })(), tie: (() => { const tt = s.setSub === 'modell' && typeof ecTieFor === 'function' ? ecTieFor(this, SK, t, accent) : null; return tt ? Object.assign({ has: true }, tt) : { has: false }; })(), isArch: s.setSub === 'arch', isGit: s.setSub === 'git', git: (s.setSub === 'git' && typeof ecGitVals === 'function') ? ecGitVals(this, SK) : {},
+      isSchicht: s.setSub === 'schicht', sch: (s.setSub === 'schicht' && typeof ecSchichtSet === 'function') ? ecSchichtSet(this, SK, t, accent) : { rows: [] },
       isHooks: s.setSub === 'hooks', hk: (s.setSub === 'hooks' && typeof ecHookVals === 'function') ? ecHookVals(this, SK) : { liste: [], arten: [], evs: [] },
       art: (s.setSub === 'stamm' && typeof ecArtVals === 'function') ? ecArtVals(this, SK) : { show: false },
       // Stundensatz (€ je Stunde, optional): am Projekt gespeichert (uprojs.stundensatz). Ändern dürfen Projektleitung und Planungsberechtigte (der Server prüft dasselbe).
@@ -145,5 +148,5 @@
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
       ['Mitglieder, Rollen und Rechte', PMEMBERS[SK].length + ' Mitglieder · ' + ROLES_P.length + ' Rollen', 'rollen'],
-      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git'], ['Benachrichtigungen (Teams, Slack …)', 'Meldungen in Chat-Kanäle und eigene Dienste', 'hooks']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
+      ['Automatisierungen', autoRules.filter(r => r.on).length + ' aktive Regeln', 'auto']].concat((typeof ecIsKanban === 'function' && ecIsKanban(this, SK)) ? [['Schichten und Übergabe', (SKU && SKU.schichten && SKU.schichten.length) ? SKU.schichten.map(z => z.n).join(', ') : 'Schichtzeiten optional · Übergabe an die nächste Schicht', 'schicht']] : []).concat((typeof EC_REAL !== 'undefined' && EC_REAL) ? [['Git (GitHub/GitLab)', 'Commits und Pull-Requests an den Aufgaben', 'git'], ['Benachrichtigungen (Teams, Slack …)', 'Meldungen in Chat-Kanäle und eigene Dienste', 'hooks']] : []).concat([['Archivieren oder löschen', PS.archived ? 'archiviert' : 'Papierkorb 30 Tage', 'arch']
     ]).map(([name, sub, k]) => ({ name, sub, go: k ? setGo(k) : () => this.setState({ setMsg: name + ': im Entwurf nur angedeutet.' }) }));

@@ -83,6 +83,10 @@ NUR_ANZEIGE |= set("spSel spHelp spDlg spIn spMsg".split())
 NUR_ANZEIGE |= set("rateDr pfAmp".split())  # pfAmp: Ampel-Filter im Portfolio (Ansicht); Sortierung und Gruppierung (pfSort, pfGrp) werden je Person gemerkt
 # Startfragen: sf = Stand des Fragebogens (Schritt, Entwurf der Antworten), ecLoaded = Server-Stand ist geladen. Gespeichert werden ecProfil, ecNeu, ecUi (PREFS in sync.js).
 NUR_ANZEIGE |= set("sf ecLoaded firmaVorgabe".split())  # firmaVorgabe: Standard-Oberfläche der Firma, kommt vom Server (GET firma/oberflaeche); gemerkt wird nur ecFirma (Hinweis gesehen, PREFS)
+# Schichtbetrieb (23.12.2026, Kanban): Übergaben (uebergaben) sind eine Liste mit einzeln gespeicherten Einträgen (ITEM_LISTS, Server prüft Schreibrecht in regeln.py),
+# der Gelesen-Stand je Person (uebLes) steht in PREFS, die Schichtzeiten (schichten) liegen im Projektobjekt (uprojs), die Zeitstempel (ev, stAt) an den Aufgaben.
+# Nur Anzeige: shPk (Projekt), shTab (Reiter), shMsg/shOk (Meldung), shAll, shOpen, shAsk, shNote, shChk, shSt (Störungsformular), shSeit (Zeitraum), shUe (Entwurf der Übergabe), shV (aufgeklappter Eintrag im Verlauf).
+NUR_ANZEIGE |= set("shPk shTab shMsg shOk shAll shOpen shAsk shNote shChk shSt shSeit shUe shV".split())
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
 if neu:
     print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))

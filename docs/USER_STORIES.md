@@ -1954,6 +1954,19 @@ Als **Privatperson oder Mitarbeiter** möchte ich meine eigenen Anmeldungen und 
 - [ ] Nur ich sehe das, kein Admin; Privatkonten haben die Funktion auch ohne Firma.
 - [ ] Gäste sehen den Schalter „Wochenüberblick per E-Mail“ nicht (sie bekommen die Mail nie).
 
+### US-371 Aufträge am Handy und Schichtübergabe im Schichtbetrieb
+Als **Teamleiterin oder Instandhalter im Schichtbetrieb** möchte ich am Handy meine Aufträge des Tages abarbeiten, Störungen melden und am Schichtende übergeben, damit die nächste Schicht ohne Rückfragen weitermacht und kein Wissen an der Schichtgrenze verloren geht.
+**Prio** S · **Phase** 4 · **Anforderungen** REQ-IH-008, REQ-IH-009, REQ-IH-010
+
+- [ ] Am Handy (390 px) sehe ich „Meine Aufträge heute“ als große Karten; Start, Pause und Erledigt sind je ein Tipp, alle Tippziele mindestens 44 px hoch.
+- [ ] Ein vierter Start bei WIP-Limit 3 wird mit Hinweis abgewiesen; ein überschrittenes Limit steht als „4 / 3“ mit Warnung am Board, im Projekt und am Handy.
+- [ ] Erledigt bei offener Checkliste fragt nach; Checkliste, Notiz und Foto gehen am Auftrag.
+- [ ] „+ Störung“ legt mit Titel, Anlage/Ort und Dringlichkeit eine Aufgabe im Backlog an.
+- [ ] „Schicht übergeben“ zeigt erledigt, begonnen, neue Störungen und offene Punkte mit Notiz automatisch; ich ergänze Hinweise und adressiere optional eine Person oder Schicht.
+- [ ] Die nächste Schicht sieht beim Öffnen „Übergabe von <Name>, <Zeit>“ und tippt „Gelesen“; der Verlauf zeigt die letzten Übergaben.
+- [ ] Leser und Gäste können keine Übergabe schreiben; niemand schreibt unter fremdem Namen; nur die Projektleitung löscht.
+- [ ] Schichtzeiten sind optional; ohne sie gilt „seit letzter Übergabe“.
+
 ## Verfolgbarkeit Anforderung → Story (Auszug)
 
 | Anforderungsbereich | Stories |
@@ -2000,6 +2013,7 @@ Als **Privatperson oder Mitarbeiter** möchte ich meine eigenen Anmeldungen und 
 | REQ-ONB-016 bis -019, REQ-GANTT-021, REQ-ONB-020 | US-359 bis US-363 |
 | REQ-PORT-009, -010, REQ-GANTT-022, REQ-BEN-001, REQ-NAV-014, REQ-UI-015, -016 | US-364 bis US-367 |
 | REQ-RECHT-008, -022, -023, -024, REQ-BEN-001 | US-368 bis US-370 |
+| REQ-IH-008 bis -010 | US-371 |
 | REQ-PSP | US-150 bis US-153 |
 | REQ-LL | US-170 bis US-175 |
 | REQ-ZEIT, REQ-RES-009 bis -011 | US-180 bis US-182 |

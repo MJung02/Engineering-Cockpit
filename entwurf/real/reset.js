@@ -1695,3 +1695,187 @@ function ecMentionName(k) { var u = (window.EC_USERS || []).filter(function (x) 
   }, true);
   document.addEventListener('focusout', function () { setTimeout(function () { if (feld && document.activeElement !== feld) zu(); }, 150); }, true);
 })();
+
+// ================= Schichtbetrieb im Kanban-Projekt: Aufträge am Handy, Störung melden, Schichtübergabe, WIP-Anzeige =================
+// Daten: Übergaben = Liste „uebergaben“ (jeder Eintrag einzeln gespeichert, Schreibrecht prüft der Server), Gelesen-Stand je Person „uebLes“ { Projekt: Zeitpunkt der zuletzt gelesenen Übergabe },
+// Schichten = u.schichten [{ n, von, bis }] am Projekt, Zeitstempel an den Aufgaben: x.ev [[ISO, Art, wer]] (Art: aktiv, wartet, offen, fertig) und x.stAt (Störung gemeldet).
+const EC_SH_VORLAGE = [{ n: 'Früh', von: '06:00', bis: '14:00' }, { n: 'Spät', von: '14:00', bis: '22:00' }, { n: 'Nacht', von: '22:00', bis: '06:00' }];
+const EC_SH_DRING = [['Anlage steht', 'Dringend', 'Kritisch', '#C50F1F'], ['Läuft eingeschränkt', 'Hoch', 'Normal', '#A33F06'], ['Kann warten', 'Mittel', 'Gering', '#5C5C5C']];
+function ecShMin(h) { const m = /^(\d{1,2}):(\d\d)$/.exec(String(h || '')); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+// Welche Schicht läuft gerade? { n, von, bis, start (Date) } oder null
+function ecShJetzt(u, now) {
+  const m = now.getHours() * 60 + now.getMinutes();
+  for (const s of (u && u.schichten) || []) {
+    const a = ecShMin(s.von), b = ecShMin(s.bis); if (a === null || b === null || a === b) continue;
+    const in1 = a < b ? (m >= a && m < b) : (m >= a || m < b); if (!in1) continue;
+    const st = new Date(now); st.setHours(Math.floor(a / 60), a % 60, 0, 0); if (a > b && m < b) st.setDate(st.getDate() - 1);
+    return { n: s.n, von: s.von, bis: s.bis, start: st };
+  }
+  return null;
+}
+function ecShWann(iso) {
+  const d = new Date(iso); if (isNaN(d)) return ''; const n = new Date(), p = v => String(v).padStart(2, '0'), hm = p(d.getHours()) + ':' + p(d.getMinutes()), tag = a => a.getFullYear() * 372 + a.getMonth() * 31 + a.getDate(), dd = tag(n) - tag(d);
+  return dd === 0 ? 'heute ' + hm : (dd === 1 ? 'gestern ' + hm : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '. ' + hm);
+}
+function ecShKurz(d) { const p = v => String(v).padStart(2, '0'); return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '. ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function ecShAn(k) { return !k ? '' : (k === 'Du' ? 'dich' : (/^S:/.test(k) ? 'die ' + k.slice(2) + 'schicht' : ecShName(k))); }
+function ecShName(k) { if (k === 'Du') { const me = (window.EC_USERS || []).find(x => x.ich); return me && me.name ? me.name : 'Du'; } const u = (window.EC_USERS || []).find(x => x.kuerzel === k || x.name === k); return u && u.name ? u.name : String(k || ''); }
+// Zeitstempel an der Aufgabe (nur in Kanban-Projekten): wer hat wann begonnen, pausiert, erledigt
+function ecShStamp(app, x, art) {
+  if (!x || !ecIsKanban(app, ecPkOfTask(app, x))) return;
+  x.ev = (x.ev || []).concat([[new Date().toISOString(), art, 'Du']]).slice(-8);
+}
+// Spalten mit WIP-Limit: Anzahl, Limit, voll (n ≥ Limit), überschritten (n > Limit)
+function ecShWip(app, pk) {
+  const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u) return [];
+  return app.bucketsOf(pk).filter(b => b.lim).map(b => { const n = TASKS.filter(x => x.proj === u.name && app.bucketOf(x) === b.key).length; return { key: b.key, name: b.name, n, lim: b.lim, full: n >= b.lim, over: n > b.lim }; });
+}
+function ecShUebergaben(app, pk) { return (app.state.uebergaben || []).filter(e => e && e.proj === pk).slice().sort((a, b) => (a.at < b.at ? 1 : -1)); }
+// Ungelesene Übergaben anderer (neueste zuerst)
+function ecShUngelesen(app, pk) { const les = (app.state.uebLes || {})[pk] || ''; return ecShUebergaben(app, pk).filter(e => e.von !== 'Du' && e.at > les); }
+// Wovon seit wann berichtet wird: Schichtbeginn, letzte Übergabe oder die letzten 8 Stunden
+function ecShSeit(app, u, art) {
+  const now = new Date(), sch = ecShJetzt(u, now), last = ecShUebergaben(app, u.key)[0], h8 = new Date(now.getTime() - 8 * 36e5);
+  const opts = [];
+  if (sch) opts.push(['schicht', 'Seit Schichtbeginn (' + sch.n + ', ' + sch.von + ' Uhr)', sch.start.toISOString()]);
+  opts.push(['letzte', last ? 'Seit letzter Übergabe (' + ecShWann(last.at) + ')' : 'Seit gestern früh', last ? last.at : new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 6, 0).toISOString()]);
+  opts.push(['8h', 'Letzte 8 Stunden', h8.toISOString()]);
+  const cur = opts.find(o => o[0] === art) || opts[0];
+  return { opts, cur, sch };
+}
+// Was in der Schicht passiert ist, aus den Zeitstempeln der Aufgaben zusammengestellt
+function ecShSammeln(app, u, seit) {
+  const T = TASKS.filter(x => x.proj === u.name), s = app.state, hat = (x, arten) => (x.ev || []).some(e => e[0] >= seit && arten.includes(e[1])), cat = x => app.catOf(x, app.bucketOf(x));
+  const letzteNotiz = x => { const c = (s.comments || {})[x.id] || []; return c.length ? String(c[c.length - 1][2] || '') : ''; };
+  const item = x => ({ id: x.id, title: x.title, anlage: x.anlage || '', col: app.bucketName(x, app.bucketOf(x)) });
+  const erledigt = T.filter(x => app.isDone(x) && hat(x, ['fertig'])).map(item);
+  const begonnen = T.filter(x => !app.isDone(x) && hat(x, ['aktiv'])).map(item);
+  const stoer = T.filter(x => x.stoer && x.stAt && x.stAt >= seit).map(x => Object.assign(item(x), { dring: x.sev || '', fertig: app.isDone(x) }));
+  const offen = T.filter(x => !app.isDone(x) && (['aktiv', 'wartet'].includes(cat(x)) || (x.stoer && x.stAt && x.stAt >= seit) || (x.due && x.due < TODAY_ISO))).map(x => Object.assign(item(x), { note: letzteNotiz(x), ueber: !!(x.due && x.due < TODAY_ISO) })).slice(0, 25);
+  return { erledigt, begonnen, stoer, offen };
+}
+function ecSh(app, t, accent, accentText) {
+  const s = app.state, RED = '#C50F1F', GRN = '#107C10';
+  const kanbans = (s.uprojs || []).filter(u => /Kanban/.test(u.model || '') && u.key);
+  // ----- Leiste im Projekt (Kanban): Knöpfe, ungelesene Übergabe, WIP-Warnung -----
+  const bar = { show: false };
+  const pkB = s.screen === 'projekt' ? s.proj : null, uB = pkB ? kanbans.find(u => u.key === pkB) : null;
+  const wipTxt = pk => ecShWip(app, pk).filter(w => w.over).map(w => '„' + w.name + '“ ' + w.n + ' / ' + w.lim);
+  const lesen = pk => { const ug = ecShUngelesen(app, pk); if (!ug.length) return; app.setState({ uebLes: Object.assign({}, app.state.uebLes, { [pk]: ug[0].at }), shMsg: '', shOk: true }); };
+  const ungel = pk => { const ug = ecShUngelesen(app, pk), e = ug[0]; return e ? { has: true, von: ecShName(e.von), wann: ecShWann(e.at), an: e.an ? ' · an ' + ecShAn(e.an) : '', text: e.text || 'Keine Hinweise eingetragen.', more: ug.length > 1 ? '+ ' + (ug.length - 1) + ' weitere ungelesen' : '', hasMore: ug.length > 1, read: () => lesen(pk),
+    counts: [e.erledigt && e.erledigt.length ? e.erledigt.length + ' erledigt' : '', e.begonnen && e.begonnen.length ? e.begonnen.length + ' begonnen' : '', e.stoer && e.stoer.length ? e.stoer.length + ' Störung' + (e.stoer.length > 1 ? 'en' : '') : '', e.offen && e.offen.length ? e.offen.length + ' offen' : ''].filter(Boolean).join(' · ') } : { has: false }; };
+  if (uB) {
+    const w = wipTxt(uB.key), ub = ungel(uB.key);
+    Object.assign(bar, { show: true, open: () => app.setState({ screen: 'schicht', shPk: uB.key, shTab: 'heute', shMsg: '', panel: null }), uebergeben: () => app.setState({ screen: 'schicht', shPk: uB.key, shTab: 'ue', shMsg: '', panel: null }),
+      ub, hasUb: ub.has, wipOver: w.length > 0, wipTxt: 'WIP-Limit überschritten: ' + w.join(', ') + '. Erst Karten abschließen, dann Neues beginnen.' });
+  }
+  // ----- Bildschirm „Aufträge am Handy“ -----
+  const pk = s.screen === 'schicht' ? (s.shPk || (kanbans[0] && kanbans[0].key)) : null, u = pk ? kanbans.find(x => x.key === pk) : null;
+  if (!u) return { show: false, bar };
+  const msg = (text, ok) => app.setState({ shMsg: text, shOk: ok !== false });
+  const tab = s.shTab || 'heute', now = new Date();
+  const bks = app.bucketsOf(pk), aktivB = bks.find(b => b.cat === 'aktiv'), wartB = bks.find(b => b.cat === 'wartet'), offenB = bks.find(b => b.cat === 'offen') || bks[0];
+  const T = TASKS.filter(x => x.proj === u.name), cat = x => app.catOf(x, app.bucketOf(x));
+  const wip = ecShWip(app, pk), wipOver = wip.filter(x => x.over), wipFull = wip.filter(x => x.full && !x.over);
+  const mine = x => app.ownerOf(x) === 'Du' || (app.coOf(x) || []).includes('Du');
+  const alle = !!s.shAll;
+  const open = T.filter(x => !app.isDone(x) && (alle || mine(x)) && ((x.due && x.due <= TODAY_ISO) || ['aktiv', 'wartet'].includes(cat(x))));
+  const rank = x => (x.due && x.due < TODAY_ISO ? 0 : (cat(x) === 'aktiv' ? 1 : (x.due && x.due === TODAY_ISO ? 2 : 3)));
+  open.sort((a, b) => rank(a) - rank(b) || String(a.due || '').localeCompare(String(b.due || '')));
+  const ueber = open.filter(x => x.due && x.due < TODAY_ISO).length, inArb = open.filter(x => cat(x) === 'aktiv').length;
+  const cnt = key => T.filter(x => app.bucketOf(x) === key).length;
+  const chkOf = id => (s.chk || {})[id] || [];
+  const setChk = (id, list) => app.setState({ chk: Object.assign({}, app.state.chk, { [id]: list }) });
+  const cards = open.map(x => {
+    const c = cat(x), over = x.due && x.due < TODAY_ISO, ck = chkOf(x.id), nOpen = ck.filter(i => !i.d).length, isOpen = s.shOpen === x.id;
+    const stat = over ? ['Überfällig seit ' + fmt(D(x.due)), RED] : (c === 'aktiv' ? ['In Arbeit', accentText] : (c === 'wartet' ? ['Pausiert', '#A33F06'] : (x.due === TODAY_ISO ? ['Heute fällig', '#A33F06'] : ['Offen', t.muted])));
+    const notes = ((s.comments || {})[x.id] || []).slice(-3).map(n => ({ who: ecShName(n[0]), when: String(n[1] || ''), text: String(n[2] || '') }));
+    const ak = (s.akte || {})['t:' + x.id] || {}, fotos = (ak.files || []).filter(f => f[0] === 'IMG').length;
+    const note = (s.shNote || {})[x.id] || '', ckNew = (s.shChk || {})[x.id] || '';
+    const set = (k, v) => app.setState({ [k]: Object.assign({}, app.state[k], { [x.id]: v }) });
+    const sid = x.id;
+    const blockWip = () => { const w = aktivB && aktivB.lim ? cnt(aktivB.key) : 0; return aktivB && aktivB.lim && w >= aktivB.lim ? 'WIP-Limit „' + aktivB.name + '“ erreicht (' + w + ' von ' + aktivB.lim + '). Erst einen Auftrag abschließen oder pausieren, dann „' + x.title + '“ starten.' : ''; };
+    return { id: sid, title: x.title, anlage: x.anlage || '', hasAnlage: !!x.anlage, stoer: !!x.stoer, status: stat[0], statusColor: stat[1], over: !!over, col: app.bucketName(x, app.bucketOf(x)),
+      due: x.due ? 'fällig ' + fmt(D(x.due)) : 'ohne Termin', who: app.ownerOf(x) === 'Du' ? 'du' : ecShName(app.ownerOf(x)), showWho: alle && app.ownerOf(x) !== 'Du', rep: x.repeat ? '🔁 ' + x.repeat : '', hasRep: !!x.repeat,
+      bd: over ? RED : t.border, bg: over ? (app.props && app.props.dark ? '#3A1F22' : '#FDF3F4') : t.surface,
+      startOn: c === 'aktiv' ? 'true' : 'false', startBg: c === 'aktiv' ? accent : t.surface, startFg: c === 'aktiv' ? '#FFFFFF' : t.text,
+      pauseOn: c === 'wartet' ? 'true' : 'false', pauseBg: c === 'wartet' ? '#A33F06' : t.surface, pauseFg: c === 'wartet' ? '#FFFFFF' : t.text,
+      start: () => { if (!aktivB) return msg('Dieses Board hat keine Spalte „In Arbeit“. Anlegen unter Einstellungen › Buckets.', false); if (c === 'aktiv') return msg('„' + x.title + '“ läuft schon.');
+        const w = blockWip(); if (w) return msg(w, false); const b = typeof ecKbBlock === 'function' ? ecKbBlock(app, pk, x, aktivB.key) : ''; if (b) return msg(b, false);
+        app.bucketTo(sid, aktivB.key); msg('„' + x.title + '“ gestartet.'); },
+      pause: () => { if (!wartB) return msg('Dieses Board hat keine Spalte „Wartet“. Anlegen unter Einstellungen › Buckets.', false); if (c === 'wartet') return msg('„' + x.title + '“ ist schon pausiert.');
+        if (!(app.state.wait || {})[sid]) app.setState({ wait: Object.assign({}, app.state.wait, { [sid]: { who: 'extern', why: 'Pausiert am Handy', until: '', since: TODAY_DM } }) });
+        app.bucketTo(sid, wartB.key); app.setState({ panel: null, waitAsk: null }); msg('„' + x.title + '“ pausiert. Grund und Wartezeit trägst du im Auftrag nach.'); },
+      doneLabel: s.shAsk === sid ? 'Trotzdem erledigt' : '✓ Erledigt',
+      done: () => { if (nOpen && s.shAsk !== sid) return app.setState({ shAsk: sid, shMsg: 'Noch ' + nOpen + (nOpen === 1 ? ' Punkt' : ' Punkte') + ' der Checkliste offen. Abhaken oder „Trotzdem erledigt“ tippen.', shOk: false });
+        app.toggleDone(sid); app.setState({ shAsk: null, shOpen: null, shMsg: '„' + x.title + '“ erledigt.' + (x.repeat ? ' Die nächste ' + x.repeat + 'e Aufgabe ist angelegt.' : ''), shOk: true }); },
+      isOpen, toggle: () => app.setState({ shOpen: isOpen ? null : sid, shAsk: null }), toggleLabel: isOpen ? '▴ Weniger' : '▾ Checkliste, Notiz, Foto' + (ck.length ? ' (' + (ck.length - nOpen) + '/' + ck.length + ')' : ''),
+      checks: ck.map((i, n) => ({ text: i.t, pressed: i.d ? 'true' : 'false', mark: i.d ? '✓' : '', bg: i.d ? GRN : t.surface, bd: i.d ? GRN : t.strong, toggle: () => setChk(sid, ck.map((z, j) => (j === n ? Object.assign({}, z, { d: !z.d }) : z))) })), noChecks: !ck.length,
+      ckNew, setCkNew: e => set('shChk', e && e.target ? e.target.value : ''), addCk: () => { const v = ckNew.trim(); if (!v) return; setChk(sid, ck.concat([{ t: v, d: false }])); set('shChk', ''); },
+      note, setNote: e => set('shNote', e && e.target ? e.target.value : ''),
+      saveNote: () => { const v = note.trim(); if (!v) return msg('Bitte erst eine Notiz eintippen.', false); app.setState({ comments: Object.assign({}, app.state.comments, { [sid]: ((app.state.comments || {})[sid] || []).concat([['Du', ecShKurz(new Date()), v]]) }) }); set('shNote', ''); msg('Notiz gespeichert. Die nächste Schicht sieht sie im Auftrag und in der Übergabe.'); },
+      notes, hasNotes: notes.length > 0, fotoLabel: fotos ? '📷 Foto hinzufügen (' + fotos + ' vorhanden)' : '📷 Foto aufnehmen oder wählen',
+      foto: e => { const f = e && e.target && e.target.files && e.target.files[0]; if (!f) return; const kb = Math.max(1, Math.round((f.size || 1024) / 1024)).toLocaleString('de-DE') + ' KB';
+        msg('Foto wird hochgeladen …');
+        ecUploadOne(pk, e, (fl, err) => { if (!fl) return msg(err || 'Das Foto konnte nicht hochgeladen werden.', false); FILE_URL[fl.n] = fl.url; const cur = Object.assign({ doku: [], files: [], times: [], inv: [] }, (app.state.akte || {})['t:' + sid] || {});
+          cur.files = cur.files.concat([['IMG', fl.n, kb, 'Du', 'heute']]); app.setState({ akte: Object.assign({}, app.state.akte, { ['t:' + sid]: cur }) }); msg('Foto „' + fl.n + '“ am Auftrag abgelegt.'); }); },
+      openFull: () => app.openTask(sid, 'proj') };
+  });
+  // ----- Störung melden -----
+  const st = Object.assign({ titel: '', anlage: '', dring: 0 }, s.shSt || {}), setSt = p => app.setState({ shSt: Object.assign({}, app.state.shSt || { titel: '', anlage: '', dring: 0 }, p) });
+  const stoerung = { titel: st.titel, anlage: st.anlage, setTitel: e => setSt({ titel: e && e.target ? e.target.value : '' }), setAnlage: e => setSt({ anlage: e && e.target ? e.target.value : '' }),
+    dring: EC_SH_DRING.map((d, i) => ({ label: d[0], pressed: st.dring === i ? 'true' : 'false', ring: st.dring === i ? d[3] : t.border, bg: st.dring === i ? t.soft : t.surface, go: () => setSt({ dring: i }) })),
+    send: () => { const titel = st.titel.trim(); if (!titel) return msg('Bitte einen Titel eingeben, z. B. „Presse 2: Hydraulikdruck schwankt“.', false);
+      const d = EC_SH_DRING[st.dring], owner = (typeof PL_OF !== 'undefined' && PL_OF[pk]) || 'Du', anl = st.anlage.trim();
+      const id = app.quickTask({ title: titel, proj: u.name, owner, bucket: offenB ? offenB.key : 'Backlog', art: 'bug', sev: d[2], due: TODAY_ISO }), x = TASK[id];
+      if (x) { x.prio = d[1]; x.stoer = true; x.stAt = new Date().toISOString(); x.anlage = anl; x.desc = 'Störung gemeldet am Handy (' + ecShKurz(new Date()) + ')' + (anl ? ', Anlage/Ort: ' + anl : '') + ', Dringlichkeit: ' + d[0] + '.'; if (st.dring === 0) x.klasse = 'expedite'; ecShStamp(app, x, 'neu'); }
+      app.setState({ shSt: { titel: '', anlage: '', dring: 0 }, shTab: 'heute', rev: (app.state.rev || 0) + 1, shMsg: 'Störung „' + titel + '“ gemeldet. Sie liegt als Aufgabe im Backlog' + (owner === 'Du' ? ' (bei dir).' : ' und ' + ecShName(owner) + ' ist als Projektleitung zuständig.'), shOk: true }); } };
+  // ----- Schichtübergabe -----
+  const seitArt = s.shSeit || '', sx = ecShSeit(app, u, seitArt), samm = ecShSammeln(app, u, sx.cur[2]), ue = Object.assign({ text: '', an: '', ex: {} }, s.shUe || {});
+  const setUe = p => app.setState({ shUe: Object.assign({}, app.state.shUe || { text: '', an: '', ex: {} }, p) });
+  const offenSel = samm.offen.filter(o => !ue.ex[o.id]);
+  const members = ((typeof PMEMBERS !== 'undefined' && PMEMBERS[pk]) || []).map(m => m[0]).filter(n => n !== 'Du');
+  const ansp = [['', 'Nächste Schicht (alle)']].concat((u.schichten || []).filter(z => !sx.sch || z.n !== sx.sch.n).map(z => ['S:' + z.n, z.n + 'schicht'])).concat(members.map(m => [m, ecShName(m)]));
+  const rows = (arr, kind) => arr.map(i => ({ title: i.title, sub: [i.anlage, kind === 'offen' && i.ueber ? 'überfällig' : '', kind === 'stoer' && i.fertig ? 'schon behoben' : '', i.col && kind !== 'erledigt' ? i.col : ''].filter(Boolean).join(' · '), note: i.note || '', hasNote: !!i.note }));
+  const sec = (key, label, arr, farbe) => ({ key, label, n: arr.length, has: arr.length > 0, none: arr.length === 0, color: farbe, rows: rows(arr, key) });
+  const uebergeben = () => {
+    if (!samm.erledigt.length && !samm.begonnen.length && !samm.stoer.length && !offenSel.length && !ue.text.trim()) return msg('Es gibt nichts zu übergeben: Schreibe einen Hinweis oder wähle einen anderen Zeitraum.', false);
+    const e = { proj: pk, von: 'Du', at: new Date().toISOString(), seit: sx.cur[2], schicht: sx.sch ? sx.sch.n : '', an: ue.an, text: ue.text.trim(),
+      erledigt: samm.erledigt.map(i => ({ id: i.id, title: i.title })), begonnen: samm.begonnen.map(i => ({ id: i.id, title: i.title })), stoer: samm.stoer.map(i => ({ id: i.id, title: i.title, anlage: i.anlage })), offen: offenSel.map(i => ({ id: i.id, title: i.title, note: i.note })) };
+    app.setState({ uebergaben: (app.state.uebergaben || []).concat([e]), uebLes: Object.assign({}, app.state.uebLes, { [pk]: e.at }), shUe: { text: '', an: '', ex: {} }, shTab: 'heute', shMsg: 'Schicht übergeben. Die nächste Schicht sieht deine Übergabe beim Öffnen des Projekts, bis sie „Gelesen“ tippt.', shOk: true });
+  };
+  const verl = ecShUebergaben(app, pk).slice(0, 12).map((e, i) => { const op = s.shV === e.at + e.von;
+    return { von: e.von === 'Du' ? 'Du' : ecShName(e.von), wann: ecShWann(e.at), schicht: e.schicht ? e.schicht + '-Schicht' : '', an: e.an ? 'an ' + ecShAn(e.an) : '', text: e.text || 'Keine Hinweise eingetragen.',
+      counts: [(e.erledigt || []).length + ' erledigt', (e.begonnen || []).length + ' begonnen', (e.stoer || []).length + ' Störungen', (e.offen || []).length + ' offen'].join(' · '), open: op, toggle: () => app.setState({ shV: op ? null : e.at + e.von }), label: op ? '▴ Weniger' : '▾ Einzelheiten',
+      detail: [].concat((e.erledigt || []).map(z => '✓ ' + z.title), (e.begonnen || []).map(z => '▶ ' + z.title), (e.stoer || []).map(z => '⚠ ' + z.title + (z.anlage ? ' (' + z.anlage + ')' : '')), (e.offen || []).map(z => '○ ' + z.title + (z.note ? ': ' + z.note : ''))).map(l => ({ l })) }; });
+  const tabs = [['heute', 'Heute'], ['stoer', '+ Störung'], ['ue', 'Übergabe']].map(([k, l]) => ({ label: l, pressed: tab === k ? 'true' : 'false', bg: tab === k ? accent : t.surface, fg: tab === k ? '#FFFFFF' : t.text, bd: tab === k ? accent : t.strong, go: () => app.setState({ shTab: k, shMsg: '' }) }));
+  const ub = ungel(pk);
+  return { show: true, bar, name: u.name, tabs, isHeute: tab === 'heute', isStoer: tab === 'stoer', isUe: tab === 'ue', hasMsg: !!s.shMsg, msg: s.shMsg || '', msgBg: s.shOk === false ? '#FDE7E9' : t.soft, msgFg: s.shOk === false ? '#A4262C' : t.text,
+    back: () => app.setState({ screen: 'projekt', proj: pk, ptab: 'aufgaben', shMsg: '' }), ub, hasUb: ub.has,
+    wipOver: wipOver.length > 0, wipOverTxt: wipOver.map(w => '„' + w.name + '“ ' + w.n + ' / ' + w.lim).join(', ') + ': Limit überschritten. Erst Karten abschließen, dann Neues beginnen.',
+    wipFull: wipFull.length > 0, wipFullTxt: wipFull.map(w => '„' + w.name + '“ ' + w.n + ' / ' + w.lim).join(', ') + ': Limit erreicht, nichts Neues starten.',
+    kpis: [{ label: 'Heute offen', value: String(open.length), color: t.text }, { label: 'Überfällig', value: String(ueber), color: ueber ? RED : t.text }, { label: aktivB ? aktivB.name : 'In Arbeit', value: aktivB && aktivB.lim ? inArb + ' / ' + aktivB.lim : String(inArb), color: aktivB && aktivB.lim && inArb > aktivB.lim ? RED : t.text }],
+    scopeBtns: [[false, 'Meine Aufträge'], [true, 'Alle im Projekt']].map(([v, l]) => ({ label: l, pressed: alle === v ? 'true' : 'false', bg: alle === v ? t.soft : t.surface, bd: alle === v ? accent : t.strong, go: () => app.setState({ shAll: v }) })),
+    cards, noCards: cards.length === 0, emptyTxt: alle ? 'Im Projekt ist heute nichts fällig und nichts in Arbeit.' : 'Für dich ist heute nichts fällig und nichts in Arbeit. Wirf einen Blick ins Backlog oder melde eine Störung.', toBoard: () => app.setState({ screen: 'projekt', proj: pk, ptab: 'aufgaben' }),
+    stoerung,
+    ue: { seit: sx.opts.map(o => ({ label: o[1], pressed: sx.cur[0] === o[0] ? 'true' : 'false', bg: sx.cur[0] === o[0] ? t.soft : t.surface, bd: sx.cur[0] === o[0] ? accent : t.strong, go: () => app.setState({ shSeit: o[0] }) })),
+      schichtTxt: sx.sch ? 'Du bist in der ' + sx.sch.n + '-Schicht (' + sx.sch.von + ' bis ' + sx.sch.bis + ' Uhr).' : 'Keine Schichtzeiten eingetragen: Die Übergabe gilt für den gewählten Zeitraum. Schichten legst du unter Einstellungen › Schichten und Übergabe fest.',
+      secs: [sec('erledigt', '✓ Erledigt', samm.erledigt, GRN), sec('begonnen', '▶ Begonnen', samm.begonnen, accentText), sec('stoer', '⚠ Neu gemeldete Störungen', samm.stoer, RED)],
+      offen: samm.offen.map(o => ({ title: o.title, sub: [o.anlage, o.ueber ? 'überfällig' : '', o.col].filter(Boolean).join(' · '), note: o.note, hasNote: !!o.note, on: !ue.ex[o.id], mark: !ue.ex[o.id] ? '✓' : '', bg: !ue.ex[o.id] ? GRN : t.surface, bd: !ue.ex[o.id] ? GRN : t.strong, pressed: !ue.ex[o.id] ? 'true' : 'false', toggle: () => setUe({ ex: Object.assign({}, ue.ex, { [o.id]: !ue.ex[o.id] }) }) })),
+      offenN: offenSel.length + ' von ' + samm.offen.length, noOffen: samm.offen.length === 0,
+      an: ansp.map(([k, l]) => ({ label: l, pressed: ue.an === k ? 'true' : 'false', bg: ue.an === k ? t.soft : t.surface, bd: ue.an === k ? accent : t.strong, go: () => setUe({ an: k }) })),
+      text: ue.text, setText: e => setUe({ text: e && e.target ? e.target.value : '' }), send: uebergeben, verl, hasVerl: verl.length > 0, noVerl: verl.length === 0 } };
+}
+
+// ---------- Projekteinstellungen › Schichten und Übergabe (Kanban): Schichtzeiten sind optional, ohne sie gilt „seit letzter Übergabe“ ----------
+function ecSchichtSet(app, pk, t, accent) {
+  const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u) return { rows: [] };
+  const list = u.schichten || [], save = (l, msg) => app.setState({ uprojs: (app.state.uprojs || []).map(x => (x.key === pk ? Object.assign({}, x, { schichten: l }) : x)), setMsg: msg || '', rev: (app.state.rev || 0) + 1 });
+  const upd = (i, p) => save(list.map((z, j) => (j === i ? Object.assign({}, z, p) : z)));
+  const rows = list.map((z, i) => ({ name: z.n, von: z.von, bis: z.bis, aria: 'Schicht ' + (i + 1), setName: e => upd(i, { n: e && e.target ? e.target.value : z.n }), setVon: e => upd(i, { von: e && e.target ? e.target.value : z.von }), setBis: e => upd(i, { bis: e && e.target ? e.target.value : z.bis }),
+    bad: ecShMin(z.von) === null || ecShMin(z.bis) === null || ecShMin(z.von) === ecShMin(z.bis), del: () => save(list.filter((_, j) => j !== i), 'Schicht „' + z.n + '“ entfernt. Bisherige Übergaben bleiben erhalten.') }));
+  const jetzt = ecShJetzt(u, new Date());
+  return { rows, none: rows.length === 0, has: rows.length > 0, add: () => save(list.concat([{ n: 'Schicht ' + (list.length + 1), von: '06:00', bis: '14:00' }]), 'Schicht angelegt. Name und Zeiten direkt im Feld ändern.'),
+    vorlage: () => save(EC_SH_VORLAGE.map(z => Object.assign({}, z)), 'Früh, Spät und Nacht eingetragen. Zeiten bei Bedarf anpassen.'),
+    now: jetzt ? 'Jetzt läuft die ' + jetzt.n + '-Schicht (' + jetzt.von + ' bis ' + jetzt.bis + ' Uhr).' : (rows.length ? 'Gerade liegt keine Schicht an. Die Übergabe gilt dann seit der letzten Übergabe.' : 'Ohne Schichten gilt die Übergabe „seit der letzten Übergabe“.') };
+}

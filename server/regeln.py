@@ -14,6 +14,9 @@ Bisher galten sie nur im Browser; über die API ließen sie sich umgehen. Hier p
                     Lehrbuch (PO: ordnen, Akzeptanzkriterien, Produktziel, Abnahme, Rollen; Team: schätzen, Tasks; Planning PO + Team;
                     Sprint beenden PO + SM). Sie gilt, sobald ein Product Owner eingetragen ist und die Tabelle gespeichert ist
                     oder die Methodentreue über 75 % liegt. Die Projektleitung darf immer alles.
+  Schichtübergabe   Einträge der Liste „uebergaben“ (Typ li_uebergaben, Schichtbetrieb im Kanban-Projekt): schreiben dürfen Projektleitung, Bearbeiter und
+                    Mitwirkende, nicht Leser und Gäste. Jeder Eintrag trägt den Namen der schreibenden Person (kein Unterschreiben für andere), steht danach
+                    fest (ändern nur die Verfasserin oder der Verfasser und die Projektleitung) und wird nur von der Projektleitung gelöscht.
   Scrum im Hybrid   Hat ein Plan-Element die Arbeitsweise scrum (Rahmen Gantt oder V-Modell), gelten für seine Aufgaben (und die der
                     Unterelemente ohne eigene Arbeitsweise) dessen eigene Rollen, Sprints, Methodentreue und Rechtetabelle; ohne eigene Tabelle
                     die des Projekts, sonst Lehrbuch. Das Element zu ändern (Rollen, Tabelle, Ziel, Sprints) prüft der Server wie beim Projekt.
@@ -424,6 +427,31 @@ def _stundensatz_ok(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and 0 < v <= 10000
 
 
+UEBERGABE_SCHREIBEN = ('Owner', 'Bearbeiter', 'Mitwirkender')
+
+
+def _uebergabe(user, p, daten, alt, hat_alt):
+    """Schichtübergabe (Eintrag der Liste „uebergaben“): Schreibrecht, Verfasser, Unveränderlichkeit, Löschen nur durch die Leitung."""
+    if daten is None:
+        return None if p.leitung else 'Übergaben löscht nur die Projektleitung.'
+    if not p.leitung and p.rolle not in UEBERGABE_SCHREIBEN:
+        return 'Schichtübergaben schreiben Projektleitung, Bearbeiter und Mitwirkende.'
+    if not isinstance(daten, dict) or not isinstance(daten.get('text', ''), str) or len(daten.get('text') or '') > 5000:
+        return 'Die Übergabe ist ungültig oder der Text ist länger als 5.000 Zeichen.'
+    for feld in ('erledigt', 'begonnen', 'stoer', 'offen'):
+        if not isinstance(daten.get(feld, []), list) or len(daten.get(feld) or []) > 200:
+            return 'Die Übergabe ist ungültig (Liste „%s“).' % feld
+    if hat_alt:
+        if daten != alt and not p.leitung and (not isinstance(alt, dict) or alt.get('von') != user.get('kuerzel')):
+            return 'Eine Übergabe ändert nur, wer sie geschrieben hat, oder die Projektleitung.'
+        if isinstance(alt, dict) and daten.get('von') != alt.get('von'):
+            return 'Der Name unter einer Übergabe bleibt, wie er ist.'
+        return None
+    if daten.get('von') != user.get('kuerzel'):
+        return 'Eine Übergabe trägt immer deinen eigenen Namen.'
+    return None
+
+
 def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
     """daten = neuer Stand (None = löschen), alt = bisheriger Stand (dict/Wert oder None), hat_alt = Eintrag existiert."""
     if not pk:
@@ -432,6 +460,9 @@ def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
     grund = _scrum(cur, user, typ, oid, p, daten, alt, hat_alt)
     if grund:
         return grund
+
+    if typ == 'li_uebergaben':
+        return _uebergabe(user, p, daten, alt, hat_alt)
 
     if typ == 'pmem':
         if hat_alt and daten != alt and not p.leitung:
