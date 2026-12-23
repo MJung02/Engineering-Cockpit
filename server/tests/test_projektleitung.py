@@ -359,14 +359,16 @@ def test_projektleitung_festlegen_nur_firmen_admin_derselben_firma():
     assert mc.post(url, json={'benutzer': mitglied['id']}).status_code == 403              # Firmenmitglied ohne Admin-Recht
     assert lc.post(url, json={'benutzer': leiter['id']}).status_code == 403                # auch die Projektleitung selbst nicht über diesen Weg
     f2, ac2, admin2 = firma_mit_admin('Andere')
-    assert ac2.post(url, json={'benutzer': admin2['id']}).status_code == 403               # Admin einer anderen Firma
+    r2 = ac2.post(url, json={'benutzer': admin2['id']})                                    # Admin einer anderen Firma: das Projekt ist für ihn nicht auffindbar
+    assert r2.status_code == 404 and r2.json() == {'fehler': 'Nicht gefunden.'}
+    assert ac2.post('/api/v1/firma/projekte/PL-gibt-es-nicht/leitung', json={'benutzer': admin2['id']}).json() == r2.json()  # gleiche Antwort wie bei unbekanntem Projekt
     fremd, fu = neuer_nutzer('Privat')
     assert fremd.post(url, json={'benutzer': fu['id']}).status_code == 403
     assert ac.post(url, json={'benutzer': fu['id']}).status_code == 400                    # Person außerhalb der Firma
     assert rollen(pk) == {leiter['id']: 'Owner'}
     # Privatprojekt: kein Firmenprojekt
     _, _, ppk = neues_projekt()
-    assert ac.post('/api/v1/firma/projekte/' + ppk + '/leitung', json={'benutzer': admin['id']}).status_code == 403
+    assert ac.post('/api/v1/firma/projekte/' + ppk + '/leitung', json={'benutzer': admin['id']}).status_code == 404
 
 
 def test_mitgliederloses_firmenprojekt_ersteller_oder_firmen_admin():

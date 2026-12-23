@@ -1967,6 +1967,17 @@ Als **Teamleiterin oder Instandhalter im Schichtbetrieb** möchte ich am Handy m
 - [ ] Leser und Gäste können keine Übergabe schreiben; niemand schreibt unter fremdem Namen; nur die Projektleitung löscht.
 - [ ] Schichtzeiten sind optional; ohne sie gilt „seit letzter Übergabe“.
 
+### US-373 WIP-Ausnahme und Pause mit Schnellgrund am Handy
+Als **Projektleitung im Schichtbetrieb** möchte ich bei vollem WIP-Limit einen Notfall mit Begründung trotzdem starten können und als **Instandhalter** beim Pausieren mit einem Tipp den Grund nennen, damit die Ausnahme nachvollziehbar bleibt und die nächste Schicht sofort weiß, worauf ein Auftrag wartet.
+**Prio** S · **Phase** 4 · **Anforderungen** REQ-IH-011, REQ-IH-012
+
+- [ ] Bei vollem Limit zeigt „Start“ der Projektleitung eine Begründung (mindestens 5 Zeichen) mit „Trotzdem starten“; ohne Begründung passiert nichts.
+- [ ] Alle anderen sehen die Abweisung mit „Nur die Projektleitung kann eine Ausnahme machen (<Name>)“, ohne Eingabefeld.
+- [ ] Gilt auch beim Ziehen im Board; die Projektleitung wird dort nach der Begründung gefragt.
+- [ ] Die Ausnahme steht an der Aufgabe und in der Schichtübergabe unter „begonnen“ mit „über WIP-Limit: <Grund>“.
+- [ ] „Pause“ bietet „Wartet auf Teil“, „Wartet auf Freigabe“, „Anlage belegt“, „Wartet auf Kollegen“ und „Anderer Grund …“ (freies Feld), alle Tippziele mindestens 44 px.
+- [ ] Der Pausengrund steht im Warte-Feld der Aufgabe und in der Übergabe bei den offenen Punkten.
+
 ## Verfolgbarkeit Anforderung → Story (Auszug)
 
 | Anforderungsbereich | Stories |
@@ -2014,6 +2025,7 @@ Als **Teamleiterin oder Instandhalter im Schichtbetrieb** möchte ich am Handy m
 | REQ-PORT-009, -010, REQ-GANTT-022, REQ-BEN-001, REQ-NAV-014, REQ-UI-015, -016 | US-364 bis US-367 |
 | REQ-RECHT-008, -022, -023, -024, REQ-BEN-001 | US-368 bis US-370 |
 | REQ-IH-008 bis -010 | US-371 |
+| REQ-IH-011, -012 | US-373 |
 | REQ-PSP | US-150 bis US-153 |
 | REQ-LL | US-170 bis US-175 |
 | REQ-ZEIT, REQ-RES-009 bis -011 | US-180 bis US-182 |

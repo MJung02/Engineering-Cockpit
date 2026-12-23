@@ -170,13 +170,21 @@ def test_ohne_bestaetigung_passiert_nichts():
     assert auth.find_user(uid=pu['id'])['firma_id'] == s['f']['id']
 
 
-def test_fremdfirma_und_normale_mitglieder_bekommen_403():
+def test_fremdfirma_bekommt_404_normale_mitglieder_und_privat_403():
     s = szenario()
     pu = s['p'][1]
     f2, a2, u2 = firma_mit_admin('Fremd')
-    for c in (a2, s['q'][0]):
-        assert c.get('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt').status_code == 403
-        assert c.post('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt', json={'bestaetigt': True}).status_code == 403
+    # Normales Mitglied: fehlt das Admin-Recht (403). Admin einer ANDEREN Firma: Person ist für ihn nicht auffindbar (404, wie eine unbekannte Kennung)
+    q = s['q'][0]
+    assert q.get('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt').status_code == 403
+    assert q.post('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt', json={'bestaetigt': True}).status_code == 403
+    r1 = a2.get('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt')
+    r2 = a2.post('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt', json={'bestaetigt': True})
+    unbekannt = a2.get('/api/v1/firma/mitglieder/' + 'gibt-es-nicht-' + uuid.uuid4().hex[:8] + '/austritt')
+    assert r1.status_code == r2.status_code == unbekannt.status_code == 404
+    assert r1.json() == unbekannt.json() == {'fehler': 'Nicht gefunden.'}  # keine Auskunft, ob die Person existiert
+    assert a2.post('/api/v1/firma/mitglieder/' + pu['id'], json={'entfernen': True}).status_code == 404
+    assert a2.post('/api/v1/firma/mitglieder/' + pu['id'], json={'firma_rolle': 'admin'}).status_code == 404
     privat, _ = neuer_nutzer('Nur Privat')
     assert privat.get('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt').status_code == 403
     assert auth.find_user(uid=pu['id'])['firma_id'] == s['f']['id']
@@ -184,7 +192,7 @@ def test_fremdfirma_und_normale_mitglieder_bekommen_403():
     fremd_pk = 'PL' + uuid.uuid4().hex[:8]
     sync(a2, {'typ': 'proj', 'id': fremd_pk, 'daten': {'name': 'Fremdes Projekt'}})
     r = s['a'][0].post('/api/v1/firma/mitglieder/' + pu['id'] + '/austritt', json={'bestaetigt': True, 'projekte': {fremd_pk: {'aufgaben': 'unzugewiesen'}}})
-    assert r.status_code == 403
+    assert r.status_code == 404 and r.json() == {'fehler': 'Nicht gefunden.'}
     assert auth.find_user(uid=pu['id'])['firma_id'] == s['f']['id']
 
 

@@ -21,6 +21,9 @@ UEBERGEBEN, UNZUGEWIESEN = 'uebergeben', 'unzugewiesen'
 PRIVAT_HINWEIS = 'Private Projekte der Person bleiben bei ihr: Sie behält ihr Konto als Privatperson, mit allem, was nicht zur Firma gehört.'
 
 
+NICHT_GEFUNDEN = 'Nicht gefunden.'
+
+
 class AustrittFehler(Exception):
     def __init__(self, status, text):
         super().__init__(text)
@@ -30,7 +33,7 @@ class AustrittFehler(Exception):
 def _person(cur, uid, fid):
     r = db.rows(cur.execute('SELECT id, name, kuerzel, aktiv, rolle, firma_id, firma_rolle FROM benutzer WHERE id = ?', uid))
     if not r or r[0]['firma_id'] != fid:
-        raise AustrittFehler(403, 'Diese Person gehört nicht zu deiner Firma.')
+        raise AustrittFehler(404, NICHT_GEFUNDEN)  # fremde Firma und unbekannte Kennung sehen gleich aus: keine Auskunft, ob es die Person gibt
     return r[0]
 
 
@@ -130,7 +133,7 @@ def durchfuehren(cur, fid, uid, wahl, akteur, neu_msg):
     pro = wahl.get('projekte') if isinstance(wahl.get('projekte'), dict) else {}
     for pk in pro:
         if store.projekt_firma(cur, pk) != fid:
-            raise AustrittFehler(403, 'Das ist kein Firmenprojekt deiner Firma.')
+            raise AustrittFehler(404, NICHT_GEFUNDEN)  # wie oben: kein Hinweis, ob das Projekt existiert oder zu einer anderen Firma gehört
     mitgl = dict(_projekte_der_person(cur, fid, uid))
     aufg = _eigene_aufgaben(cur, fid, p)
     pks = list(mitgl) + [pk for pk in aufg if pk not in mitgl and cur.execute("SELECT 1 FROM objekte WHERE typ = 'proj' AND id = ? AND bereich = '' AND geloescht = 0", pk).fetchone()]

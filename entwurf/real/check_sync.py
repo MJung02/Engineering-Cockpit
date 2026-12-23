@@ -87,6 +87,9 @@ NUR_ANZEIGE |= set("sf ecLoaded firmaVorgabe".split())  # firmaVorgabe: Standard
 # der Gelesen-Stand je Person (uebLes) steht in PREFS, die Schichtzeiten (schichten) liegen im Projektobjekt (uprojs), die Zeitstempel (ev, stAt) an den Aufgaben.
 # Nur Anzeige: shPk (Projekt), shTab (Reiter), shMsg/shOk (Meldung), shAll, shOpen, shAsk, shNote, shChk, shSt (Störungsformular), shSeit (Zeitraum), shUe (Entwurf der Übergabe), shV (aufgeklappter Eintrag im Verlauf).
 NUR_ANZEIGE |= set("shPk shTab shMsg shOk shAll shOpen shAsk shNote shChk shSt shSeit shUe shV".split())
+# WIP-Ausnahme und Pause mit Schnellgrund (23.12.2026): Die Ausnahme (wipAusnahme { von, at, grund }) und der Pausengrund (wait) stehen an der Aufgabe bzw. in wait (schon gespeichert).
+# Nur Anzeige: shWipAsk (Karte mit offener Nachfrage), shWipTxt (getippte Begründung je Aufgabe), shPause / shPauseOwn (offene Auswahl), shPauseTxt (eigener Grund); im Board wipAsk (Nachfrage nach dem Ziehen) und wipTxt.
+NUR_ANZEIGE |= set("shWipAsk shWipTxt shPause shPauseOwn shPauseTxt wipAsk wipTxt".split())
 neu = sorted(k for k in keys if k not in synced and k not in NUR_ANZEIGE)
 if neu:
     print('Nicht gespeichert und nicht als Anzeige markiert:', ', '.join(neu))

@@ -55,6 +55,30 @@
                       <button onClick="{{c.pause}}" aria-pressed="{{c.pauseOn}}" style="min-height: 52px; padding: 8px; border-radius: 12px; border: 2px solid {{t.strong}}; background: {{c.pauseBg}}; color: {{c.pauseFg}}; font-size: 14px; font-weight: 700; cursor: pointer">⏸ Pause</button>
                       <button onClick="{{c.done}}" style="min-height: 52px; padding: 8px; border-radius: 12px; border: 0; background: #107C10; color: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer">{{c.doneLabel}}</button>
                     </div>
+                    <sc-if value="{{c.hasAusn}}" hint-placeholder-val="{{false}}"><div style="padding: 8px 10px; border-radius: 10px; background: #FFF4CE; color: #3B2E00; font-size: 13px; font-weight: 600; overflow-wrap: anywhere">{{c.ausnTxt}}</div></sc-if>
+                    <sc-if value="{{c.wipAsk}}" hint-placeholder-val="{{false}}">
+                      <div role="group" aria-label="Ausnahme vom WIP-Limit begründen" style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface2}}">
+                        <div style="font-size: 14px; font-weight: 700">Trotzdem starten: Warum?</div>
+                        <input type="text" value="{{c.wipGrund}}" onInput="{{c.setWipGrund}}" placeholder="Begründung, mindestens 5 Zeichen" aria-label="Begründung für die Ausnahme vom WIP-Limit" style="width: 100%; box-sizing: border-box; height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 15px">
+                        <button onClick="{{c.wipGo}}" style="min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 0; background: {{accent}}; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer">Trotzdem starten</button>
+                        <button onClick="{{c.wipCancel}}" style="min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 15px; font-weight: 600; cursor: pointer">Abbrechen</button>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{c.pauseAsk}}" hint-placeholder-val="{{false}}">
+                      <div role="group" aria-label="Grund der Pause" style="display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface2}}">
+                        <div style="font-size: 14px; font-weight: 700">Warum pausierst du?</div>
+                        <sc-if value="{{c.pauseOwn}}" hint-placeholder-val="{{false}}">
+                          <input type="text" value="{{c.pauseTxt}}" onInput="{{c.setPauseTxt}}" placeholder="Grund kurz eintippen" aria-label="Eigener Grund der Pause" style="width: 100%; box-sizing: border-box; height: 48px; padding: 0 12px; border-radius: 10px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 15px">
+                          <button onClick="{{c.pauseGo}}" style="min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 0; background: #A33F06; color: #FFFFFF; font-size: 15px; font-weight: 700; cursor: pointer">Pausieren</button>
+                        </sc-if>
+                        <sc-if value="{{c.pauseList}}" hint-placeholder-val="{{true}}">
+                          <sc-for list="{{c.pauseOpts}}" as="po" hint-placeholder-count="5">
+                            <button onClick="{{po.go}}" style="min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 1px solid {{t.strong}}; background: {{t.surface}}; color: {{t.text}}; font-size: 15px; font-weight: 600; cursor: pointer; text-align: left">{{po.label}}</button>
+                          </sc-for>
+                        </sc-if>
+                        <button onClick="{{c.pauseBack}}" style="min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 0; background: transparent; color: {{t.muted}}; font-size: 15px; font-weight: 600; cursor: pointer">Abbrechen</button>
+                      </div>
+                    </sc-if>
                     <button onClick="{{c.toggle}}" aria-expanded="{{c.isOpen}}" style="min-height: 44px; padding: 8px 12px; border-radius: 10px; border: 1px solid {{t.border}}; background: {{t.surface2}}; color: {{t.text}}; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left">{{c.toggleLabel}}</button>
                     <sc-if value="{{c.isOpen}}" hint-placeholder-val="{{false}}">
                       <div style="display: flex; flex-direction: column; gap: 8px">

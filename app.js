@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 23.12.2026 09:18 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 23.12.2026 10:59 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -4558,7 +4558,8 @@ class Component extends DCLogic {
         if (typeof window !== 'undefined') window.__ecLastFeedback = fbBody; try { navigator.clipboard.writeText(fbBody).then(() => done(true), () => done(false)); } catch (e) { done(false); } } };
     const WN_VER = '2026-12-23b', wnSeen = (() => { try { return localStorage.getItem('ecWnSeen') === WN_VER; } catch (e) { return false; } })();
     const goP = (tab, extra) => () => { this.openProject('sm42'); this.setState(Object.assign({ ptab: tab, upTab: tab, wnOpen: false, panel: null }, extra || {})); };
-    const WN = [['23.12.', 'Änderungsprotokoll und Austritt mit Übergabe', 'Firmen-Admins sehen unter Verwaltung › Protokoll, wer wann was geändert hat (Mitarbeiter, Rollen, Einstellungen, Projektleitung, Archivieren und Löschen, API-Schlüssel), mit Filtern und CSV-Export, ohne Inhalte von Aufgaben. „Austritt vorbereiten“ übergibt Projektleitung und offene Aufgaben an eine Nachfolge, bevor die Person die Firma verlässt. Jeder sieht unter Einstellungen › Meine Daten seine eigene Kontoaktivität.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null, wnOpen: false }) : this.setState({ wnOpen: false }))],
+    const WN = [['23.12.', 'WIP-Ausnahme und Pause mit Grund', 'Bei vollem WIP-Limit kann die Projektleitung mit einer kurzen Begründung trotzdem starten oder ziehen; alle anderen sehen, wer die Ausnahme machen darf. Die Ausnahme erscheint in der Schichtübergabe. „Pause“ am Handy fragt jetzt nach dem Grund (Teil, Freigabe, Anlage belegt, Kollegen oder eigener Text); der Grund steht in der Übergabe bei den offenen Punkten. Fremde Firmen erfahren bei Austritt und Projektleitung nicht mehr, ob eine Person oder ein Projekt existiert.', () => this.setState({ wnOpen: false })],
+      ['23.12.', 'Änderungsprotokoll und Austritt mit Übergabe', 'Firmen-Admins sehen unter Verwaltung › Protokoll, wer wann was geändert hat (Mitarbeiter, Rollen, Einstellungen, Projektleitung, Archivieren und Löschen, API-Schlüssel), mit Filtern und CSV-Export, ohne Inhalte von Aufgaben. „Austritt vorbereiten“ übergibt Projektleitung und offene Aufgaben an eine Nachfolge, bevor die Person die Firma verlässt. Jeder sieht unter Einstellungen › Meine Daten seine eigene Kontoaktivität.', () => ((typeof EC_REAL !== 'undefined' && EC_REAL) ? this.setState({ screen: 'ecadmin', panel: null, wnOpen: false }) : this.setState({ wnOpen: false }))],
       ['23.12.', 'Aufträge am Handy und Schichtübergabe', 'Im Kanban-Projekt (Reiter Aufgaben): „Aufträge am Handy“ zeigt deine Aufträge von heute als große Karten mit Start, Pause und Erledigt, Checkliste, Notiz und Foto; „+ Störung“ legt eine Störung als Aufgabe an. „Schicht übergeben“ stellt zusammen, was in deiner Schicht passiert ist; die nächste Schicht sieht es oben im Projekt und tippt „Gelesen“. WIP-Limits stellst du in den Einstellungen › Buckets ein, Schichtzeiten unter „Schichten und Übergabe“. Ein überschrittenes Limit steht rot als „4 / 3“.', () => this.setState({ screen: 'projekte', wnOpen: false })],
       ['20.12.', 'Portfolio für viele Projekte', 'Berichte › Portfolio zeigt oben „12 Projekte · 2 rot · 3 gelb · 7 grün“. Mit „Nur Rot“ und „Rot + Gelb“ filterst du, „Ampel zuerst“ sortiert Rot, Gelb, Grün und darin nach dem nächsten Meilenstein, „Nach Vorgehen“ gruppiert. Ab 8 Projekten ist „Ampel zuerst“ voreingestellt. Die Start-Kachel „Portfolio-Ampel“ zeigt die roten und gelben Projekte zuerst, „Alle“ zeigt jedes.', () => this.setState({ screen: 'berichte', rview: 'portfolio', panel: null, wnOpen: false })],
       ['20.12.', 'Kritischer Pfad im Gantt ist nicht mehr rot', 'Der kritische Pfad ist jetzt gestrichelt violett umrandet und mit „KP“ markiert, überfällige Elemente bleiben rot gefüllt mit „!“. Unter dem Gantt steht eine Legende, die „Heute“-Linie hat ein Etikett und ist blau statt rot.', () => this.setState({ screen: 'projekte', panel: null, wnOpen: false })],
@@ -4830,7 +4831,7 @@ class Component extends DCLogic {
             if (!x.story) return c === 'Product Backlog' ? this.setState({ boardMsg: '„' + x.title + '“ ist eine Aufgabe, keine Story, und bleibt im Sprint.' }) : this.bucketTo(id, { 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' }[c]);
             if (c === 'Product Backlog' || !x.ms) return this.setState({ boardMsg: STORIES[x.story].key + ': Stories wechseln nur über die Sprint-Planung zwischen Product Backlog und Sprint.' });
             this.storyTo(x.story, c); } }
-      : { cols: (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => { const bk1 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === c) : null; const kbB = typeof ecKbBlock === 'function' ? ecKbBlock(this, mvPk, TASK[id], c) : ''; if (kbB) return this.setState({ boardMsg: kbB }); if (bk1 && bk1.lim && TASKS.filter(x => x.proj === PNAME_OF[mvPk] && this.bucketOf(x) === c).length >= bk1.lim) return this.setState({ boardMsg: 'WIP-Limit „' + bk1.name + '“ erreicht (' + bk1.lim + '). Erst eine Karte weiterziehen oder abschließen, dann eine neue beginnen.' }); this.bucketTo(id, c); } };
+      : { cols: (mvProj ? this.bucketsOf(mvPk) : DEF_BUCKETS).map(b => [b.key, b.color, b.name]), colOf: x => this.bucketOf(x), to: (id, c) => { const bk1 = mvProj ? this.bucketsOf(mvPk).find(b => b.key === c) : null; const kbB = typeof ecKbBlock === 'function' ? ecKbBlock(this, mvPk, TASK[id], c) : ''; if (kbB) return this.setState({ boardMsg: kbB }); if (bk1 && bk1.lim && TASKS.filter(x => x.proj === PNAME_OF[mvPk] && this.bucketOf(x) === c).length >= bk1.lim) { const wm = 'WIP-Limit „' + bk1.name + '“ erreicht (' + bk1.lim + '). Erst eine Karte weiterziehen oder abschließen, dann eine neue beginnen.'; if (typeof ecShAusnahmeDarf === 'function' && ecShAusnahmeDarf(this, mvPk)) return this.setState({ wipAsk: { id, c, pk: mvPk }, wipTxt: '', boardMsg: wm + ' Als Projektleitung kannst du mit Begründung trotzdem verschieben.' }); return this.setState({ wipAsk: null, boardMsg: wm + (typeof ecShAusnahmeNur === 'function' ? ' ' + ecShAusnahmeNur(mvPk) : '') }); } if (this.state.wipAsk) this.setState({ wipAsk: null }); this.bucketTo(id, c); } };
     const colNames = BOARD.cols.map(c => c[0]);
     const bkEdit = !!(mvProj && mvPk !== 'rl2' && mvPk !== 'ih');
     const RLB = { 'Product Backlog': 'Backlog', 'To Do': 'Backlog', 'In Arbeit': 'Fokus', 'Review': 'Warten auf', 'Done': 'Erledigt' };
@@ -5200,7 +5201,7 @@ class Component extends DCLogic {
       tabs: mvTabsK.map(k => ({ label: MV_ALL[k][0], icon: MV_ALL[k][1], sel: mvView === k ? 'true' : 'false', bg: mvView === k ? t.surface : 'transparent', fg: mvView === k ? t.text : t.muted, sh: mvView === k ? '0 1px 2px rgba(0,0,0,0.12)' : 'none', go: mvSet(k) })),
       is: { eisen: mvView === 'eisen', liste: mvView === 'liste', board: mvView === 'board', kalender: mvView === 'kalender', personen: mvView === 'personen', psp: mvView === 'psp', ms: mvView === 'ms',
         gantt: mvView === 'gantt' && mvCtx !== 'sm42p', fullGantt: mvView === 'gantt' && mvCtx === 'sm42p', vmodel: mvView === 'vmodel', scrum: mvView === 'scrum', kanban: mvView === 'kanban', trace: mvView === 'trace', rel: mvView === 'rel' },
-      hint: HINT[mvCtx] || '', hasMsg: !!mvMsg, msg: mvMsg || '',
+      hint: HINT[mvCtx] || '', hasMsg: !!mvMsg, msg: mvMsg || '', wipAsk: typeof ecShWipFrage === 'function' && mvProj ? ecShWipFrage(this, mvPk) : { show: false },
       col2: mvProj ? (mvPk === 'rl2' ? 'Sprint' : 'Meilenstein') : 'Projekt', groups: mvGroups, more: mvMore, listEmpty: mvGroups.length === 0 && !mvMore.has, listEmptyTxt: (Object.keys(mvf_MF0).some(k => !!mvf_mf[k]) || (!mvProj && s.filter && s.filter !== 'alle')) ? 'Keine Aufgaben zu diesem Filter.' : 'Noch keine Aufgaben hier.',
       cols: mvCols, lanes: mvLanes, laneBtns: laneBtnsMv, laneHint: laneMode === 'person' ? 'Auf eine andere Person ziehen weist die Aufgabe neu zu.' : '',
       boardGrid: 'repeat(' + mvCols.length + ', minmax(230px, 1fr))', boardMinW: (mvCols.length * 245) + 'px',
@@ -9140,6 +9141,33 @@ function ecShStamp(app, x, art) {
   if (!x || !ecIsKanban(app, ecPkOfTask(app, x))) return;
   x.ev = (x.ev || []).concat([[new Date().toISOString(), art, 'Du']]).slice(-8);
 }
+// WIP-Ausnahme „Trotzdem starten“: nur die Projektleitung darf trotz vollem Limit beginnen oder verschieben, mit Begründung (mind. 5 Zeichen).
+// Der Vermerk steht an der Aufgabe (x.wipAusnahme = { von, at, grund }) und in der Schichtübergabe unter „begonnen“.
+function ecShAusnahmeDarf(app, pk) { return !!pk && typeof ecArbLeitung === 'function' && ecArbLeitung(pk); }
+function ecShAusnahmeNur(pk) { return 'Nur die Projektleitung kann eine Ausnahme machen (' + ecShName((typeof PL_OF !== 'undefined' && PL_OF[pk]) || 'Du') + ').'; }
+// Liefert '' bei Erfolg, sonst den Grund der Abweisung
+function ecShAusnahme(app, pk, id, col, grund) {
+  const x = TASK[id], g = String(grund || '').trim();
+  if (!x) return 'Die Aufgabe wurde nicht gefunden.';
+  if (!ecShAusnahmeDarf(app, pk)) return ecShAusnahmeNur(pk);
+  if (g.length < 5) return 'Bitte eine Begründung mit mindestens 5 Zeichen eintragen.';
+  const gg = g.slice(0, 200), jetzt = new Date();
+  x.wipAusnahme = { von: 'Du', at: jetzt.toISOString(), grund: gg };
+  app.setState({ comments: Object.assign({}, app.state.comments, { [id]: ((app.state.comments || {})[id] || []).concat([['Du', ecShKurz(jetzt), 'Über WIP-Limit begonnen: ' + gg]]) }) });
+  app.bucketTo(id, col);
+  return '';
+}
+// Nachfrage im Board (nach dem Ziehen auf eine volle Spalte): Begründung eintragen, dann verschieben
+function ecShWipFrage(app, pk) {
+  const a = app.state.wipAsk; if (!a || a.pk !== pk || !TASK[a.id]) return { show: false };
+  const txt = app.state.wipTxt || '', x = TASK[a.id];
+  return { show: true, title: '„' + x.title + '“ trotzdem verschieben?', txt, set: e => app.setState({ wipTxt: e && e.target ? e.target.value : '' }),
+    ok: () => { const r = ecShAusnahme(app, pk, a.id, a.c, txt); if (r) return app.setState({ boardMsg: r }); app.setState({ wipAsk: null, wipTxt: '', boardMsg: '„' + x.title + '“ über das WIP-Limit verschoben. Die Begründung steht an der Aufgabe.' }); },
+    cancel: () => app.setState({ wipAsk: null, wipTxt: '', boardMsg: '' }) };
+}
+// Pause am Handy: Schnellgründe (Wer/Was wartet, Zusatz) für den vorhandenen Warte-Mechanismus (state.wait: { who, why, until, since })
+const EC_SH_PAUSE = [['Wartet auf Teil', 'Teil', ''], ['Wartet auf Freigabe', 'Freigabe', ''], ['Anlage belegt', 'Anlage', 'belegt'], ['Wartet auf Kollegen', 'Kollegen', '']];
+function ecShWarte(w) { return !w ? '' : (w.who === 'extern' && w.why ? 'wartet: ' + w.why : 'wartet auf ' + w.who + (w.why ? ': ' + w.why : '')); }
 // Spalten mit WIP-Limit: Anzahl, Limit, voll (n ≥ Limit), überschritten (n > Limit)
 function ecShWip(app, pk) {
   const u = (app.state.uprojs || []).find(x => x.key === pk); if (!u) return [];
@@ -9163,10 +9191,11 @@ function ecShSammeln(app, u, seit) {
   const T = TASKS.filter(x => x.proj === u.name), s = app.state, hat = (x, arten) => (x.ev || []).some(e => e[0] >= seit && arten.includes(e[1])), cat = x => app.catOf(x, app.bucketOf(x));
   const letzteNotiz = x => { const c = (s.comments || {})[x.id] || []; return c.length ? String(c[c.length - 1][2] || '') : ''; };
   const item = x => ({ id: x.id, title: x.title, anlage: x.anlage || '', col: app.bucketName(x, app.bucketOf(x)) });
+  const wipEx = x => (x.wipAusnahme && x.wipAusnahme.at >= seit && x.wipAusnahme.grund ? String(x.wipAusnahme.grund) : '');
   const erledigt = T.filter(x => app.isDone(x) && hat(x, ['fertig'])).map(item);
-  const begonnen = T.filter(x => !app.isDone(x) && hat(x, ['aktiv'])).map(item);
+  const begonnen = T.filter(x => !app.isDone(x) && hat(x, ['aktiv'])).map(x => Object.assign(item(x), { wip: wipEx(x) }));
   const stoer = T.filter(x => x.stoer && x.stAt && x.stAt >= seit).map(x => Object.assign(item(x), { dring: x.sev || '', fertig: app.isDone(x) }));
-  const offen = T.filter(x => !app.isDone(x) && (['aktiv', 'wartet'].includes(cat(x)) || (x.stoer && x.stAt && x.stAt >= seit) || (x.due && x.due < TODAY_ISO))).map(x => Object.assign(item(x), { note: letzteNotiz(x), ueber: !!(x.due && x.due < TODAY_ISO) })).slice(0, 25);
+  const offen = T.filter(x => !app.isDone(x) && (['aktiv', 'wartet'].includes(cat(x)) || (x.stoer && x.stAt && x.stAt >= seit) || (x.due && x.due < TODAY_ISO))).map(x => Object.assign(item(x), { note: letzteNotiz(x), ueber: !!(x.due && x.due < TODAY_ISO), warte: cat(x) === 'wartet' ? ecShWarte((s.wait || {})[x.id]) : '' })).slice(0, 25);
   return { erledigt, begonnen, stoer, offen };
 }
 function ecSh(app, t, accent, accentText) {
@@ -9209,6 +9238,9 @@ function ecSh(app, t, accent, accentText) {
     const note = (s.shNote || {})[x.id] || '', ckNew = (s.shChk || {})[x.id] || '';
     const set = (k, v) => app.setState({ [k]: Object.assign({}, app.state[k], { [x.id]: v }) });
     const sid = x.id;
+    const doPause = (who, why) => { const alt = (app.state.wait || {})[sid];
+      app.setState({ wait: Object.assign({}, app.state.wait, { [sid]: { who, why, until: '', since: alt && alt.since ? alt.since : TODAY_DM } }), shPause: null, shPauseOwn: null });
+      app.bucketTo(sid, wartB.key); app.setState({ panel: null, waitAsk: null }); msg('„' + x.title + '“ pausiert: ' + ecShWarte({ who, why }) + '. Die nächste Schicht sieht den Grund in der Übergabe.'); };
     const blockWip = () => { const w = aktivB && aktivB.lim ? cnt(aktivB.key) : 0; return aktivB && aktivB.lim && w >= aktivB.lim ? 'WIP-Limit „' + aktivB.name + '“ erreicht (' + w + ' von ' + aktivB.lim + '). Erst einen Auftrag abschließen oder pausieren, dann „' + x.title + '“ starten.' : ''; };
     return { id: sid, title: x.title, anlage: x.anlage || '', hasAnlage: !!x.anlage, stoer: !!x.stoer, status: stat[0], statusColor: stat[1], over: !!over, col: app.bucketName(x, app.bucketOf(x)),
       due: x.due ? 'fällig ' + fmt(D(x.due)) : 'ohne Termin', who: app.ownerOf(x) === 'Du' ? 'du' : ecShName(app.ownerOf(x)), showWho: alle && app.ownerOf(x) !== 'Du', rep: x.repeat ? '🔁 ' + x.repeat : '', hasRep: !!x.repeat,
@@ -9216,11 +9248,22 @@ function ecSh(app, t, accent, accentText) {
       startOn: c === 'aktiv' ? 'true' : 'false', startBg: c === 'aktiv' ? accent : t.surface, startFg: c === 'aktiv' ? '#FFFFFF' : t.text,
       pauseOn: c === 'wartet' ? 'true' : 'false', pauseBg: c === 'wartet' ? '#A33F06' : t.surface, pauseFg: c === 'wartet' ? '#FFFFFF' : t.text,
       start: () => { if (!aktivB) return msg('Dieses Board hat keine Spalte „In Arbeit“. Anlegen unter Einstellungen › Buckets.', false); if (c === 'aktiv') return msg('„' + x.title + '“ läuft schon.');
-        const w = blockWip(); if (w) return msg(w, false); const b = typeof ecKbBlock === 'function' ? ecKbBlock(app, pk, x, aktivB.key) : ''; if (b) return msg(b, false);
+        const w = blockWip();
+        if (w) { if (!ecShAusnahmeDarf(app, pk)) return msg(w + ' ' + ecShAusnahmeNur(pk), false); return app.setState({ shWipAsk: sid, shPause: null, shMsg: w + ' Als Projektleitung kannst du mit Begründung trotzdem starten.', shOk: false }); }
+        const b = typeof ecKbBlock === 'function' ? ecKbBlock(app, pk, x, aktivB.key) : ''; if (b) return msg(b, false);
         app.bucketTo(sid, aktivB.key); msg('„' + x.title + '“ gestartet.'); },
+      hasAusn: c === 'aktiv' && !!(x.wipAusnahme && x.wipAusnahme.grund), ausnTxt: x.wipAusnahme ? 'Über WIP-Limit gestartet: ' + x.wipAusnahme.grund : '',
+      wipAsk: s.shWipAsk === sid, wipGrund: (s.shWipTxt || {})[sid] || '', setWipGrund: e => set('shWipTxt', e && e.target ? e.target.value : ''),
+      wipGo: () => { const b = typeof ecKbBlock === 'function' ? ecKbBlock(app, pk, x, aktivB.key) : ''; if (b) return msg(b, false); const r = ecShAusnahme(app, pk, sid, aktivB.key, (app.state.shWipTxt || {})[sid]); if (r) return msg(r, false);
+        set('shWipTxt', ''); app.setState({ shWipAsk: null }); msg('„' + x.title + '“ über das WIP-Limit gestartet. Die Begründung steht am Auftrag und in der Schichtübergabe.'); },
+      wipCancel: () => app.setState({ shWipAsk: null, shMsg: '' }),
       pause: () => { if (!wartB) return msg('Dieses Board hat keine Spalte „Wartet“. Anlegen unter Einstellungen › Buckets.', false); if (c === 'wartet') return msg('„' + x.title + '“ ist schon pausiert.');
-        if (!(app.state.wait || {})[sid]) app.setState({ wait: Object.assign({}, app.state.wait, { [sid]: { who: 'extern', why: 'Pausiert am Handy', until: '', since: TODAY_DM } }) });
-        app.bucketTo(sid, wartB.key); app.setState({ panel: null, waitAsk: null }); msg('„' + x.title + '“ pausiert. Grund und Wartezeit trägst du im Auftrag nach.'); },
+        app.setState({ shPause: s.shPause === sid ? null : sid, shPauseOwn: null, shWipAsk: null, shMsg: '' }); },
+      pauseAsk: s.shPause === sid, pauseOwn: s.shPauseOwn === sid, pauseList: s.shPauseOwn !== sid,
+      pauseOpts: EC_SH_PAUSE.map(([lab, who, why]) => ({ label: lab, go: () => doPause(who, why) })).concat([{ label: 'Anderer Grund …', go: () => app.setState({ shPauseOwn: sid }) }]),
+      pauseTxt: (s.shPauseTxt || {})[sid] || '', setPauseTxt: e => set('shPauseTxt', e && e.target ? e.target.value : ''),
+      pauseGo: () => { const v = ((app.state.shPauseTxt || {})[sid] || '').trim(); if (!v) return msg('Bitte den Grund kurz eintippen.', false); doPause('extern', v.slice(0, 120)); set('shPauseTxt', ''); },
+      pauseBack: () => app.setState({ shPause: null, shPauseOwn: null }),
       doneLabel: s.shAsk === sid ? 'Trotzdem erledigt' : '✓ Erledigt',
       done: () => { if (nOpen && s.shAsk !== sid) return app.setState({ shAsk: sid, shMsg: 'Noch ' + nOpen + (nOpen === 1 ? ' Punkt' : ' Punkte') + ' der Checkliste offen. Abhaken oder „Trotzdem erledigt“ tippen.', shOk: false });
         app.toggleDone(sid); app.setState({ shAsk: null, shOpen: null, shMsg: '„' + x.title + '“ erledigt.' + (x.repeat ? ' Die nächste ' + x.repeat + 'e Aufgabe ist angelegt.' : ''), shOk: true }); },
@@ -9251,18 +9294,18 @@ function ecSh(app, t, accent, accentText) {
   const offenSel = samm.offen.filter(o => !ue.ex[o.id]);
   const members = ((typeof PMEMBERS !== 'undefined' && PMEMBERS[pk]) || []).map(m => m[0]).filter(n => n !== 'Du');
   const ansp = [['', 'Nächste Schicht (alle)']].concat((u.schichten || []).filter(z => !sx.sch || z.n !== sx.sch.n).map(z => ['S:' + z.n, z.n + 'schicht'])).concat(members.map(m => [m, ecShName(m)]));
-  const rows = (arr, kind) => arr.map(i => ({ title: i.title, sub: [i.anlage, kind === 'offen' && i.ueber ? 'überfällig' : '', kind === 'stoer' && i.fertig ? 'schon behoben' : '', i.col && kind !== 'erledigt' ? i.col : ''].filter(Boolean).join(' · '), note: i.note || '', hasNote: !!i.note }));
+  const rows = (arr, kind) => arr.map(i => ({ title: i.title, sub: [i.anlage, kind === 'offen' && i.ueber ? 'überfällig' : '', kind === 'begonnen' && i.wip ? 'über WIP-Limit: ' + i.wip : '', kind === 'stoer' && i.fertig ? 'schon behoben' : '', i.col && kind !== 'erledigt' ? i.col : ''].filter(Boolean).join(' · '), note: i.note || '', hasNote: !!i.note }));
   const sec = (key, label, arr, farbe) => ({ key, label, n: arr.length, has: arr.length > 0, none: arr.length === 0, color: farbe, rows: rows(arr, key) });
   const uebergeben = () => {
     if (!samm.erledigt.length && !samm.begonnen.length && !samm.stoer.length && !offenSel.length && !ue.text.trim()) return msg('Es gibt nichts zu übergeben: Schreibe einen Hinweis oder wähle einen anderen Zeitraum.', false);
     const e = { proj: pk, von: 'Du', at: new Date().toISOString(), seit: sx.cur[2], schicht: sx.sch ? sx.sch.n : '', an: ue.an, text: ue.text.trim(),
-      erledigt: samm.erledigt.map(i => ({ id: i.id, title: i.title })), begonnen: samm.begonnen.map(i => ({ id: i.id, title: i.title })), stoer: samm.stoer.map(i => ({ id: i.id, title: i.title, anlage: i.anlage })), offen: offenSel.map(i => ({ id: i.id, title: i.title, note: i.note })) };
+      erledigt: samm.erledigt.map(i => ({ id: i.id, title: i.title })), begonnen: samm.begonnen.map(i => (i.wip ? { id: i.id, title: i.title, wip: i.wip } : { id: i.id, title: i.title })), stoer: samm.stoer.map(i => ({ id: i.id, title: i.title, anlage: i.anlage })), offen: offenSel.map(i => (i.warte ? { id: i.id, title: i.title, note: i.note, warte: i.warte } : { id: i.id, title: i.title, note: i.note })) };
     app.setState({ uebergaben: (app.state.uebergaben || []).concat([e]), uebLes: Object.assign({}, app.state.uebLes, { [pk]: e.at }), shUe: { text: '', an: '', ex: {} }, shTab: 'heute', shMsg: 'Schicht übergeben. Die nächste Schicht sieht deine Übergabe beim Öffnen des Projekts, bis sie „Gelesen“ tippt.', shOk: true });
   };
   const verl = ecShUebergaben(app, pk).slice(0, 12).map((e, i) => { const op = s.shV === e.at + e.von;
     return { von: e.von === 'Du' ? 'Du' : ecShName(e.von), wann: ecShWann(e.at), schicht: e.schicht ? e.schicht + '-Schicht' : '', an: e.an ? 'an ' + ecShAn(e.an) : '', text: e.text || 'Keine Hinweise eingetragen.',
       counts: [(e.erledigt || []).length + ' erledigt', (e.begonnen || []).length + ' begonnen', (e.stoer || []).length + ' Störungen', (e.offen || []).length + ' offen'].join(' · '), open: op, toggle: () => app.setState({ shV: op ? null : e.at + e.von }), label: op ? '▴ Weniger' : '▾ Einzelheiten',
-      detail: [].concat((e.erledigt || []).map(z => '✓ ' + z.title), (e.begonnen || []).map(z => '▶ ' + z.title), (e.stoer || []).map(z => '⚠ ' + z.title + (z.anlage ? ' (' + z.anlage + ')' : '')), (e.offen || []).map(z => '○ ' + z.title + (z.note ? ': ' + z.note : ''))).map(l => ({ l })) }; });
+      detail: [].concat((e.erledigt || []).map(z => '✓ ' + z.title), (e.begonnen || []).map(z => '▶ ' + z.title + (z.wip ? ' (über WIP-Limit: ' + z.wip + ')' : '')), (e.stoer || []).map(z => '⚠ ' + z.title + (z.anlage ? ' (' + z.anlage + ')' : '')), (e.offen || []).map(z => '○ ' + z.title + (z.note ? ': ' + z.note : '') + (z.warte ? ' (' + z.warte + ')' : ''))).map(l => ({ l })) }; });
   const tabs = [['heute', 'Heute'], ['stoer', '+ Störung'], ['ue', 'Übergabe']].map(([k, l]) => ({ label: l, pressed: tab === k ? 'true' : 'false', bg: tab === k ? accent : t.surface, fg: tab === k ? '#FFFFFF' : t.text, bd: tab === k ? accent : t.strong, go: () => app.setState({ shTab: k, shMsg: '' }) }));
   const ub = ungel(pk);
   return { show: true, bar, name: u.name, tabs, isHeute: tab === 'heute', isStoer: tab === 'stoer', isUe: tab === 'ue', hasMsg: !!s.shMsg, msg: s.shMsg || '', msgBg: s.shOk === false ? '#FDE7E9' : t.soft, msgFg: s.shOk === false ? '#A4262C' : t.text,
@@ -9276,7 +9319,7 @@ function ecSh(app, t, accent, accentText) {
     ue: { seit: sx.opts.map(o => ({ label: o[1], pressed: sx.cur[0] === o[0] ? 'true' : 'false', bg: sx.cur[0] === o[0] ? t.soft : t.surface, bd: sx.cur[0] === o[0] ? accent : t.strong, go: () => app.setState({ shSeit: o[0] }) })),
       schichtTxt: sx.sch ? 'Du bist in der ' + sx.sch.n + '-Schicht (' + sx.sch.von + ' bis ' + sx.sch.bis + ' Uhr).' : 'Keine Schichtzeiten eingetragen: Die Übergabe gilt für den gewählten Zeitraum. Schichten legst du unter Einstellungen › Schichten und Übergabe fest.',
       secs: [sec('erledigt', '✓ Erledigt', samm.erledigt, GRN), sec('begonnen', '▶ Begonnen', samm.begonnen, accentText), sec('stoer', '⚠ Neu gemeldete Störungen', samm.stoer, RED)],
-      offen: samm.offen.map(o => ({ title: o.title, sub: [o.anlage, o.ueber ? 'überfällig' : '', o.col].filter(Boolean).join(' · '), note: o.note, hasNote: !!o.note, on: !ue.ex[o.id], mark: !ue.ex[o.id] ? '✓' : '', bg: !ue.ex[o.id] ? GRN : t.surface, bd: !ue.ex[o.id] ? GRN : t.strong, pressed: !ue.ex[o.id] ? 'true' : 'false', toggle: () => setUe({ ex: Object.assign({}, ue.ex, { [o.id]: !ue.ex[o.id] }) }) })),
+      offen: samm.offen.map(o => ({ title: o.title, sub: [o.anlage, o.ueber ? 'überfällig' : '', o.warte, o.col].filter(Boolean).join(' · '), note: o.note, hasNote: !!o.note, on: !ue.ex[o.id], mark: !ue.ex[o.id] ? '✓' : '', bg: !ue.ex[o.id] ? GRN : t.surface, bd: !ue.ex[o.id] ? GRN : t.strong, pressed: !ue.ex[o.id] ? 'true' : 'false', toggle: () => setUe({ ex: Object.assign({}, ue.ex, { [o.id]: !ue.ex[o.id] }) }) })),
       offenN: offenSel.length + ' von ' + samm.offen.length, noOffen: samm.offen.length === 0,
       an: ansp.map(([k, l]) => ({ label: l, pressed: ue.an === k ? 'true' : 'false', bg: ue.an === k ? t.soft : t.surface, bd: ue.an === k ? accent : t.strong, go: () => setUe({ an: k }) })),
       text: ue.text, setText: e => setUe({ text: e && e.target ? e.target.value : '' }), send: uebergeben, verl, hasVerl: verl.length > 0, noVerl: verl.length === 0 } };
