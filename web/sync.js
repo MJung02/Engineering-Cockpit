@@ -18,7 +18,42 @@
 
   var me = null, app = null, ec = null, sent = {}, version = 0, busy = false, lastErr = '', online = true, statusEl = null, loaded = false;
 
+  // ---------- Offline: letzter Stand und ungesendete Änderungen auf dem Gerät (IndexedDB); Abmelden löscht alles ----------
+  var OFF = (function () {
+    var dbp = null;
+    function open() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (ok, no) {
+        if (!window.indexedDB) return no(new Error('kein IndexedDB'));
+        var q = indexedDB.open('ec-offline', 1);
+        q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
+        q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); };
+      });
+      dbp.catch(function () { dbp = null; });
+      return dbp;
+    }
+    function tx(mode, fn) {
+      return open().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = function () { ok(q && q.result); }; t.onerror = function () { no(t.error); }; }); });
+    }
+    return {
+      get: function (k) { return tx('readonly', function (st) { return st.get(k); }).catch(function () { return undefined; }); },
+      set: function (k, v) { return tx('readwrite', function (st) { st.put(v, k); }).catch(function () { }); },
+      del: function (k) { return tx('readwrite', function (st) { st.delete(k); }).catch(function () { }); },
+      leeren: function () { return tx('readwrite', function (st) { st.clear(); }).catch(function () { }); }
+    };
+  })();
+  // kein Netz (oder Server gerade nicht da): dann gilt der gemerkte Stand; echte Fehler (403, 409 …) bleiben Fehler
+  function netzWeg(e) { return !e || !e.status || e.status >= 502; }
+  var OFFLINE_GET = /^(status|auth\/ich|benutzer|firma\/oberflaeche)$/, offlineSeit = null;
   function req(method, path, body) {
+    var p = reqNetz(method, path, body), k = path.replace(/\?.*$/, '');
+    if (method !== 'GET' || !OFFLINE_GET.test(k)) return p;
+    return p.then(function (j) { OFF.set('get:' + k, j); return j; }, function (e) {
+      if (!netzWeg(e)) throw e;
+      return OFF.get('get:' + k).then(function (v) { if (v === undefined) throw e; offlineSeit = offlineSeit || new Date(); return v; });
+    });
+  }
+  function reqNetz(method, path, body) {
     return fetch(API + path, { method: method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.fehler || ('Fehler ' + r.status)); e.status = r.status; throw e; } return j; }); });
   }
@@ -154,11 +189,27 @@
     if (!changes.length) return Promise.resolve();
     busy = true;
     return req('POST', 'sync', { aenderungen: changes.map(function (c) { return c.e; }) })
-      .then(function (r) { changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; });
+      .then(function (r) { if (offenGemerkt) { offenGemerkt = false; OFF.del('offen'); } changes.forEach(function (c) { if (c.e.typ === 'msg') return; if (c.j === null) delete sent[key(c.e)]; else sent[key(c.e)] = c.j; });
         if (r && r.zurueck && r.zurueck.length) zurueckholen(r.zurueck);
         if (r && r.abgelehnt) { lastErr = (r.gruende && r.gruende.length) ? r.gruende.join(' · ') : r.abgelehnt + (r.abgelehnt === 1 ? ' Änderung' : ' Änderungen') + ' ohne Berechtigung'; setStatus(false); if (app && r.gruende && r.gruende.length) app.setState({ pMsg: r.gruende[0], calMsg: r.gruende[0], boardMsg: r.gruende[0] }); } else setStatus(true);
         if (app && r && !r.abgelehnt && r.hinweise && r.hinweise.length) app.setState({ pMsg: r.hinweise[0], mbrMsg: r.hinweise[0] }); })
-      .catch(onErr).then(function () { busy = false; });
+      .catch(function (e) {
+        if (netzWeg(e) && me) { var basis = {}; changes.forEach(function (c) { var k = key(c.e); basis[k] = sent[k] === undefined ? null : sent[k]; });
+          offenGemerkt = true; OFF.set('offen', { uid: me.id, zeit: new Date().toISOString(), aenderungen: changes.filter(function (c) { return c.e.typ !== 'msg'; }).map(function (c) { return c.e; }), basis: basis }); }
+        onErr(e);
+      }).then(function () { busy = false; });
+  }
+  var offenGemerkt = false;
+  // Beim Start: was beim letzten Mal ohne Netz liegen blieb, wieder als ungesendete Änderung einsetzen (der nächste Abgleich schickt es)
+  function offenZurueck() {
+    return OFF.get('offen').then(function (v) {
+      if (!v || v.uid !== me.id || !v.aenderungen || !v.aenderungen.length) return;
+      var objs = v.aenderungen.map(function (e) { return e.daten === null ? { typ: e.typ, id: e.id, geloescht: true } : { typ: e.typ, id: e.id, daten: e.daten }; });
+      applyAll(objs);
+      objs.forEach(function (o) { var k = o.typ + '|' + o.id, b = v.basis ? v.basis[k] : null; if (b === null || b === undefined) delete sent[k]; else sent[k] = b; });
+      offenGemerkt = true;
+      app.setState({ rev: (app.state.rev || 0) + 1 });
+    });
   }
 
   // Vom Server abgelehnte Änderungen: dessen gültigen Stand übernehmen (sonst würde der Browser den abgelehnten Stand immer wieder schicken)
@@ -172,17 +223,35 @@
   }
 
   // Änderungen holen und anwenden
+  var vorrat = null, vorratAlt = null, vorratT = null;   // Datenstand wie vom Server (neu aufgebaut ab dem Start); vorratAlt = gemerkter Stand für den Start ohne Netz
+  function vorratMerken(list) {
+    if (!vorrat || !me) return;
+    list.forEach(function (o) { var k = o.typ + '|' + o.id; if (o.geloescht) delete vorrat.objekte[k]; else vorrat.objekte[k] = o; });
+    vorrat.version = version; vorrat.zeit = new Date().toISOString();
+    clearTimeout(vorratT); vorratT = setTimeout(function () { OFF.set('daten', vorrat); }, 1500);
+  }
   function pull(initial) {
     if (busy && !initial) return Promise.resolve();
     busy = true;
     return req('GET', 'sync?seit=' + version).then(function (r) {
       var changed = applyAll(r.objekte || []);
       version = r.version || version;
+      if ((r.objekte || []).length) vorratMerken(r.objekte);
+      if (offlineSeit) { offlineSeit = null; lastErr = ''; }
       setStatus(true);
       busy = false;
       if (changed) app.setState({ rev: (app.state.rev || 0) + 1 });
       if (r.mehr) return pull(initial);
-    }).catch(function (e) { busy = false; onErr(e); });
+    }).catch(function (e) {
+      busy = false;
+      // Start ohne Netz: gemerkten Stand derselben Person anzeigen; Änderungen gehen raus, sobald wieder Netz da ist
+      if (initial && netzWeg(e) && vorratAlt && vorratAlt.version) {
+        vorrat = vorratAlt; vorratAlt = null;
+        applyAll(Object.keys(vorrat.objekte).map(function (k) { return vorrat.objekte[k]; }));
+        version = vorrat.version; offlineSeit = new Date(vorrat.zeit || Date.now());
+      }
+      onErr(e);
+    });
   }
 
   function applyAll(list) {
@@ -243,7 +312,8 @@
 
   function onErr(e) {
     if (e && e.status === 401) { lastErr = 'Sitzung abgelaufen'; setStatus(false); setTimeout(function () { location.reload(); }, 1500); return; }
-    lastErr = (e && e.message) || 'keine Verbindung'; setStatus(false);
+    lastErr = netzWeg(e) ? 'offline' + (offlineSeit && vorrat && vorrat.zeit ? ' (Stand ' + new Date(vorrat.zeit).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')' : '') + ', wird gesendet, sobald wieder Netz da ist' : ((e && e.message) || 'keine Verbindung');
+    setStatus(false);
   }
   function setStatus(ok) {
     online = ok;
@@ -278,7 +348,8 @@
       // Ausgangsstand gilt als „schon gesendet“
       var snap = snapshot(); Object.keys(snap).forEach(function (k) { sent[k] = ser(snap[k]); });
       hookFiles();
-      return pull(true).then(function () {
+      return OFF.get('daten').then(function (v) { vorratAlt = v && v.uid === me.id && v.objekte ? v : null; vorrat = { uid: me.id, version: 0, objekte: {} }; })
+        .then(function () { return pull(true); }).then(offenZurueck).then(function () {
         loaded = true;
         // Optionale Standard-Oberfläche der Firma (nur Startwert, keine Sperre): nur Firmenmitglieder fragen (nicht Gäste: die Vorgabe gilt für Mitarbeiter); ohne Antwort oder bei Fehler gilt „keine Vorgabe“
         return (window.EC_FIRMA && !(me && me.rolle === 'gast') ? req('GET', 'firma/oberflaeche').then(function (r) { return r && r.vorhanden ? { daten: r.daten, geaendert_am: r.geaendert_am } : null; }, function () { return null; }) : Promise.resolve(null)).then(function (fv) {
@@ -298,6 +369,9 @@
     },
     maps: SHARED_MAPS.slice(), lists: SHARED_LISTS.slice(), items: ITEM_LISTS.slice(),
     pushNow: function () { return push(); },
+    // Abmelden: Daten dieses Kontos vom Gerät entfernen (Programm-Cache bleibt, er enthält nichts Persönliches)
+    offlineLeeren: function () { vorrat = vorratAlt = null; clearTimeout(vorratT); return OFF.leeren(); },
+    istOffline: function () { return !!offlineSeit; },
     // Diagnose: was erfasst ist und was als gesendet gilt
     debug: function (re) { var sn = snapshot(), o = {}; Object.keys(sn).concat(Object.keys(sent)).forEach(function (k) { if (!re || re.test(k)) o[k] = { jetzt: sn[k] ? ser(sn[k]).slice(0, 160) : null, gesendet: sent[k] === undefined ? undefined : String(sent[k]).slice(0, 160) }; }); return o; },
     pullNow: function () { return pull(false); },

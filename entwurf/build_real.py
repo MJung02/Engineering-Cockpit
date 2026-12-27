@@ -51,7 +51,7 @@ _old = "    if (window.console) console.error(er);\n"
 assert _rt.count(_old) == 1
 _rt = _rt.replace(_old, _old + "    try { window.__ecErrN = (window.__ecErrN || 0) + 1; var k0 = String(er && er.message || er); window.__ecErrSeen = window.__ecErrSeen || {}; if (window.__ecErrN <= 5 && !window.__ecErrSeen[k0]) { window.__ecErrSeen[k0] = 1; var a0 = window.dcApp, s0 = a0 && a0.state || {}; var p0 = s0.proj || s0.upSel || ''; fetch('api/v1/clientfehler', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg: k0.slice(0, 500), stack: String(er && er.stack || '').slice(0, 2500), screen: s0.screen, proj: p0, ptab: s0.ptab, upTab: s0.upTab, planV: (s0.upPlanV || {})[p0], mview: JSON.stringify(s0.mview || {}).slice(0, 400), panel: JSON.stringify(s0.panel || null).slice(0, 200), url: location.hash }) }).catch(function () {}); } } catch (e2) { /* Meldung ist nur Hilfe */ }\n")
 io.open(os.path.join(OUT, 'dc-runtime.js'), 'w', encoding='utf-8', newline='\n').write(_rt)
-for f in ('sync.js', 'boot.js', 'admin.html', 'favicon.png'):
+for f in ('sync.js', 'boot.js', 'admin.html', 'favicon.png', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'):
     shutil.copy(os.path.join(E, 'real', f), os.path.join(OUT, f))
 # Verwaltung (admin.html): „Oberfläche für neue Mitarbeiter“ nutzt dieselben Fragen und Regeln wie die App (04_startfragen.js, plus STUFEN für die Vorschau)
 _sf = io.open(os.path.join(E, 'src', 'skript', '04_startfragen.js'), encoding='utf-8').read()
@@ -154,6 +154,12 @@ html = '''<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engineering Cockpit</title>
 <link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0F6CBD">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cockpit">
 ''' + helmet.strip() + '\n' + CSS + '''
 <script>window.EC_REAL = true; (function () { var d = new Date(); window.EC_TODAY = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })(); window.__dcProps = ''' + json.dumps(props) + ''';</script>
 </head>
@@ -169,6 +175,8 @@ html = '''<!doctype html>
 </html>
 '''
 io.open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8', newline='\n').write(html)
+# Service Worker mit Versionsstempel: jedes Update bekommt einen frischen Programm-Cache
+io.open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(io.open(os.path.join(E, 'real', 'sw.js'), encoding='utf-8').read().replace('__VERSION__', ver))
 print('web gebaut:', OUT, '| Stand', stamp, '| app.js', round(len(code) / 1e6, 2), 'MB')
 # Speicher-Prüfung: jedes Zustandsfeld muss gespeichert werden oder als reine Anzeige markiert sein
 import subprocess  # noqa: E402

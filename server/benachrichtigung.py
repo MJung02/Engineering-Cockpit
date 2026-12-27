@@ -47,10 +47,12 @@ def _text(d, absender):
 
 
 def neue_nachrichten(liste):
-    """liste: [(empfaenger_id, daten, absender_id)] – nach dem Speichern aufrufen."""
-    if not mail.aktiv() or not liste:
+    """liste: [(empfaenger_id, daten, absender_id)] – nach dem Speichern aufrufen. Mail (wenn SMTP) und Push aufs Handy (wenn abonniert);
+    in der Ruhezeit kommt kein Push, Mails werden gesammelt. Gibt die Zahl der Mails zurück."""
+    if not liste:
         return 0
-    n = 0
+    import push
+    mit_mail, n, pushes = mail.aktiv(), 0, []
     try:
         with db.tx() as cur:
             for an, d, von in liste:
@@ -60,17 +62,26 @@ def neue_nachrichten(liste):
                 if not u or not u[0]['aktiv']:
                     continue
                 e = _einstellungen(cur, an)
-                if not e['mail']:
-                    continue
+                ruhe = e['quiet'] and ruhezeit()
                 vn = cur.execute('SELECT name FROM benutzer WHERE id = ?', von).fetchone()
+                if not ruhe:
+                    ctx = (d.get('ctx') or '').strip()
+                    pushes.append((an, (d.get('titel') or 'Neue Nachricht').strip(), (vn[0] if vn else 'Engineering Cockpit') + (' · ' + ctx if ctx else ''), d.get('id')))
+                if not mit_mail or not e['mail']:
+                    continue
                 betreff, text = _text(d, vn[0] if vn else 'Engineering Cockpit')
-                if e['quiet'] and ruhezeit():
+                if ruhe:
                     cur.execute('INSERT INTO mail_warteschlange (an, betreff, text) VALUES (?, ?, ?)', an, betreff[:300], text[:8000])
                 else:
                     mail.senden(u[0]['email'], betreff + ' – Engineering Cockpit', 'Hallo ' + u[0]['name'] + ',\n\n' + text)
                 n += 1
     except Exception as ex:  # Benachrichtigung darf das Speichern nie stören
         print('Benachrichtigung fehlgeschlagen:', str(ex)[:200], file=sys.stderr)
+    for an, titel, text, tag in pushes:
+        try:
+            push.senden(an, titel, text, '/', tag)
+        except Exception as ex:
+            print('Push fehlgeschlagen:', str(ex)[:200], file=sys.stderr)
     return n
 
 

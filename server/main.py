@@ -898,6 +898,44 @@ def clientfehler(body: dict = Body(...), request: Request = None):
     return {'ok': True}
 
 
+# ---------- Web-Push (PWA): Mitteilungen aufs Handy oder an den Rechner ----------
+
+def _push(fn, *a):
+    import push
+    try:
+        return fn(*a)
+    except push.PushFehler as e:
+        raise HTTPException(e.status, str(e))
+
+
+@app.get('/api/v1/push/schluessel')
+def push_schluessel(u=Depends(current_user)):
+    """Öffentlicher VAPID-Schlüssel für pushManager.subscribe; verfuegbar False = auf diesem Server kein Push."""
+    import push
+    ok = push.verfuegbar()
+    return {'verfuegbar': ok, 'schluessel': push.oeffentlich() if ok else None, 'geraete': push.geraete(u['id'])}
+
+
+@app.post('/api/v1/push/abo')
+def push_abo(body: dict = Body(...), u=Depends(current_user)):
+    import push
+    return _push(push.abonnieren, u, body)
+
+
+@app.post('/api/v1/push/abo/loeschen')
+def push_abo_loeschen(body: dict = Body(default={}), u=Depends(current_user)):
+    """Ein Gerät ({endpoint}) oder alle Geräte der Person abmelden."""
+    import push
+    return _push(push.abbestellen, u, body)
+
+
+@app.post('/api/v1/push/test')
+def push_test(u=Depends(current_user)):
+    import push
+    n = push.senden(u['id'], 'Mitteilungen sind an', 'So meldet sich das Cockpit, wenn etwas für dich ansteht.', '/', 'test')
+    return {'ok': n > 0, 'geraete': n}
+
+
 @app.post('/api/v1/sync')
 def sync_push(body: dict = Body(...), u=Depends(current_user)):
     ch = body.get('aenderungen') or []
@@ -1622,6 +1660,7 @@ def admin_user_set(uid: str, body: dict = Body(...), u=Depends(admin_user)):
                 protokoll.protokoll('mitglied.gesperrt' if not body['aktiv'] else 'mitglied.entsperrt', akteur=u['id'], firma=ziel.get('firma_id'), ziel_typ='person', ziel_id=uid, ziel_name=ziel.get('name'), cur=cur)
             if not body['aktiv']:
                 cur.execute('DELETE FROM sitzungen WHERE benutzer_id = ?', uid)
+                cur.execute('DELETE FROM push_abo WHERE benutzer_id = ?', uid)  # gesperrt: keine Mitteilungen mehr aufs Handy
                 store.nachfolge_fuer_konto(cur, uid, neu_msg)  # war das die letzte Projektleitung, folgt automatisch jemand anderes
     alte_firma = (auth.find_user(uid=uid) or {}).get('firma_id')
     if 'firma_id' in body:

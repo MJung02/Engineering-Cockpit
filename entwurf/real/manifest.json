@@ -1,0 +1,17 @@
+{
+  "name": "Engineering Cockpit",
+  "short_name": "Cockpit",
+  "description": "Projekte, Aufgaben und Instandhaltung für technische Teams",
+  "lang": "de",
+  "start_url": "./?quelle=app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5F5F5",
+  "theme_color": "#0F6CBD",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

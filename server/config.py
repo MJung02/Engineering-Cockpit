@@ -51,6 +51,7 @@ _DEFAULTS = {
     'smtp_user': '',
     'smtp_password': '',
     'smtp_absender': '',
+    'vapid_privat': '',  # Web-Push: privater VAPID-Schlüssel (PEM); leer = beim ersten Bedarf erzeugen und in der Datenbank speichern
     'alarm_mail': '',  # weitere Empfänger für Fehler-Alarme (Komma-getrennt); immer auch die Haupt-Adresse der Plattform
     # Zeitzone für Ruhezeit und Tagesübersicht
     'zeitzone': 'Europe/Berlin',

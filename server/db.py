@@ -161,6 +161,17 @@ SCHEMA = [
         letzter_status VARCHAR(200) NULL,
         fehler INT NOT NULL DEFAULT 0,
         gesendet INT NOT NULL DEFAULT 0)""",
+    # Web-Push: ein Eintrag je Gerät/Browser (server/push.py)
+    """CREATE TABLE IF NOT EXISTS push_abo (
+        endpoint VARCHAR(1000) NOT NULL PRIMARY KEY,
+        benutzer_id VARCHAR(40) NOT NULL,
+        p256dh VARCHAR(200) NOT NULL,
+        auth VARCHAR(60) NOT NULL,
+        geraet VARCHAR(120) NULL,
+        erstellt TIMESTAMP NOT NULL DEFAULT jetzt_utc(),
+        zuletzt TIMESTAMP NULL,
+        fehler INT NOT NULL DEFAULT 0)""",
+    """CREATE INDEX IF NOT EXISTS ix_push_abo_benutzer ON push_abo(benutzer_id)""",
     # Überwachung: Fehler aus Server und Oberfläche, gleiche zusammengefasst (server/ueberwachung.py)
     """CREATE TABLE IF NOT EXISTS fehler (
         sig CHAR(16) NOT NULL PRIMARY KEY,

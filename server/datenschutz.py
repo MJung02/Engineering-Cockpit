@@ -81,7 +81,7 @@ def loeschen(u, bestaetigung):
         dat = [r[0] for r in cur.execute('SELECT id FROM dateien WHERE hochgeladen_von = ? AND (projekt IS NULL OR projekt = ANY(?))', uid, allein).fetchall()]
         if dat:
             cur.execute('DELETE FROM dateien WHERE id = ANY(?)', dat)
-        for t in ('sitzungen', 'benutzer_sso', 'api_schluessel', 'pw_reset'):
+        for t in ('sitzungen', 'benutzer_sso', 'api_schluessel', 'pw_reset', 'push_abo'):
             cur.execute('DELETE FROM %s WHERE benutzer_id = ?' % t, uid)
         cur.execute('DELETE FROM mail_warteschlange WHERE an = ?', uid)
         feedback.anonymisieren(cur, uid)  # Rückmeldungen bleiben als anonymer Text

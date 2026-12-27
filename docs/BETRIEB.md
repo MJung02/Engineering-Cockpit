@@ -70,6 +70,13 @@ docker compose up -d --build
 - Nachrichten (Posteingang, Glocke) sieht nur Empfänger und Absender (Server prüft).
 - Jede Änderung steht mit Benutzer und Zeit in `verlauf`.
 
+## App (PWA), offline und Push
+
+- **Installierbar** über `manifest.json` und Service Worker `sw.js` (nur über https oder localhost). Der Service Worker hält die Oberfläche vor (Netz zuerst, sonst Zwischenspeicher); API-Aufrufe speichert er nie. Daten für den Start ohne Netz und noch nicht gesendete Änderungen liegen im Browser (IndexedDB `ec-offline`) und werden beim Abmelden gelöscht. Jede neue Version tauscht den Speicher aus (Name enthält die Version).
+- **Push-Schlüssel (VAPID):** Ohne Einstellung erzeugt der Server beim ersten Bedarf einen Schlüssel und legt ihn in der Datenbank ab (Einstellung `vapid_privat`). Bleibt die Datenbank, bleiben die Abos gültig. Eigenen Schlüssel setzen: `COCKPIT_VAPID_PRIVAT` (PEM, P-256). Wird der Schlüssel gewechselt, müssen alle Geräte Mitteilungen neu einschalten.
+- Abos stehen in der Tabelle `push_abo`. Antwortet der Push-Dienst 404/410 oder fünfmal mit Fehler, wird das Abo gelöscht. Erlaubte Dienste: `fcm.googleapis.com`, `push.services.mozilla.com`, `notify.windows.com`, `push.apple.com` (Schutz gegen Anfragen an beliebige Adressen).
+- **iPhone/iPad:** Push erst ab iOS 16.4 und nur, wenn das Cockpit über „Zum Home-Bildschirm“ installiert ist.
+
 ## Überwachung (Fehler und Ausfälle)
 
 - **Fehler** aus Server (HTTP 500) und Oberfläche landen in der Tabelle `fehler` (`server/ueberwachung.py`), gleiche zusammengefasst mit Anzahl. Ansicht: Verwaltung › Betrieb und Sicherung, dort „Erledigt“ bzw. „Alle als erledigt markieren“. Kommt ein erledigter Fehler wieder, wird er erneut gemeldet.

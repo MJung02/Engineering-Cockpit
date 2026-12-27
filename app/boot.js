@@ -153,6 +153,7 @@
       inst.setState({ erst: null, erVia: null, screen: 'start', team: 'alle', inSel: null, proj: null, panel: null, dHidden: dh, editDash: false, porder: [], akSup: '', nodeCo: {}, coOv: {},
         prof: Object.assign({}, inst.state.prof, { title: '', site: '', phone: '', levels: {}, extra: [], certs: [] }) });
       return ecSync.start(me, inst).then(function () {
+        window.ecPush.hier().then(function (v) { inst.setState({ pushHier: v }); });
         if (inst.state.erst && !inst.state.erst.stage) inst.setState({ erst: null });
         // Profilbild aus der Zeit vor dem Server-Abgleich: einmal nachreichen, damit die anderen es sehen
         var pf = inst.state.prof || {}, mine = users.filter(function (u) { return u.id === me.id; })[0];
@@ -195,6 +196,41 @@
     box.hidden = false;
     box.querySelector('button').onclick = function () { box.hidden = true; box.innerHTML = ''; };
   }
+  // ---------- PWA: Programm offline (Service Worker) und Mitteilungen aufs Gerät (Web-Push) ----------
+  var swOk = 'serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+  if (swOk) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* ohne Service Worker geht alles außer offline und Push */ }); });
+  function b64u8(s) { var b = atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+  function geraetName() { var ua = navigator.userAgent || ''; return (/iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'Gerät') + ' · ' + (/Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser'); }
+  function iosOhneApp() { return /iPhone|iPad/.test(navigator.userAgent || '') && !(window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)); }
+  window.ecPush = {
+    moeglich: function () { return swOk && 'PushManager' in window && 'Notification' in window; },
+    // Abo dieses Browsers (oder null)
+    abo: function () { return this.moeglich() ? navigator.serviceWorker.ready.then(function (r) { return r.pushManager.getSubscription(); }).catch(function () { return null; }) : Promise.resolve(null); },
+    hier: function () { return this.abo().then(function (a) { return !!a && (!('Notification' in window) || Notification.permission === 'granted'); }); },
+    ein: function () {
+      if (iosOhneApp()) return Promise.reject(new Error('Auf iPhone und iPad gehen Mitteilungen nur aus der installierten App: im Teilen-Menü „Zum Home-Bildschirm“, dann dort einschalten.'));
+      if (!this.moeglich()) return Promise.reject(new Error('Dieser Browser kann keine Mitteilungen empfangen' + (location.protocol !== 'https:' ? ' (nur über https).' : '.')));
+      return Notification.requestPermission().then(function (p) {
+        if (p !== 'granted') throw new Error(p === 'denied' ? 'Mitteilungen sind für das Cockpit blockiert. Bitte in den Browser-Einstellungen der Seite erlauben.' : 'Mitteilungen wurden nicht erlaubt.');
+        return Promise.all([ecSync.req('GET', 'push/schluessel'), navigator.serviceWorker.ready]);
+      }).then(function (x) {
+        if (!x[0].verfuegbar) throw new Error('Der Server verschickt (noch) keine Mitteilungen.');
+        return x[1].pushManager.getSubscription().then(function (alt) { return alt || x[1].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u8(x[0].schluessel) }); })
+          .catch(function () { throw new Error('Dieser Browser lässt keine Mitteilungen zu (z. B. privates Fenster oder Push-Dienst abgeschaltet). Bitte Chrome, Edge, Firefox oder Safari im normalen Fenster nutzen.'); });
+      }).then(function (a) {
+        var j = a.toJSON(); return ecSync.req('POST', 'push/abo', { endpoint: j.endpoint, keys: j.keys, geraet: geraetName() });
+      }).then(function () { return ecSync.req('POST', 'push/test'); })
+        .then(function () { return 'Mitteilungen auf diesem Gerät sind an. Eine Probe-Mitteilung ist unterwegs.'; });
+    },
+    aus: function () {
+      return this.abo().then(function (a) {
+        if (!a) return;
+        var ep = a.endpoint;
+        return a.unsubscribe().catch(function () { }).then(function () { return ecSync.req('POST', 'push/abo/loeschen', { endpoint: ep }).catch(function () { }); });
+      }).then(function () { return 'Mitteilungen auf diesem Gerät sind aus.'; });
+    }
+  };
+
   var abmeldenLaeuft = false;
   window.ecLogout = function () {
     if (abmeldenLaeuft) return; abmeldenLaeuft = true;
@@ -207,7 +243,9 @@
       // Sitzung per Google/Microsoft/Facebook entstanden: Hinweis für die Anmeldeseite merken (nur für diesen Tab)
       return r.json().then(function (j) { try { if (j && j.sso) sessionStorage.setItem('ec-sso-abmeldung', j.sso); else sessionStorage.removeItem('ec-sso-abmeldung'); } catch (e) { /* egal */ } }, function () { });
     }); };
-    speichern.then(function () { return senden().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(senden); }); })
+    var aufraeumen = function () { return Promise.race([Promise.all([window.ecPush.aus().catch(function () { }), ecSync.offlineLeeren ? ecSync.offlineLeeren() : null]),
+      new Promise(function (ok) { setTimeout(ok, 2500); })]); };
+    speichern.then(function () { return gespeichert ? aufraeumen() : null; }).then(function () { return senden().catch(function () { return new Promise(function (ok) { setTimeout(ok, 1500); }).then(senden); }); })
       .then(function () { location.replace(location.pathname + '#abgemeldet' + (gespeichert ? '' : '=ungespeichert')); location.reload(); }, function () {
         abmeldenLaeuft = false;
         var d = document.createElement('div'); d.setAttribute('role', 'alert');
