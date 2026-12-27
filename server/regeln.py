@@ -33,7 +33,8 @@ import re
 STANDARD_TOLERANZ = 3
 NUR_LEITUNG = {'st_dueTol': 'Die Toleranz für Terminverschiebungen stellt die Projektleitung ein.',
                'st_gateRes': 'Gate-Entscheidungen trifft die Projektleitung.',
-               'st_upGate': 'Gate-Entscheidungen trifft die Projektleitung.'}
+               'st_upGate': 'Gate-Entscheidungen trifft die Projektleitung.',
+               'st_dueFix': 'Feste Termine (Kapazitätsabgleich) legt die Projektleitung fest.'}
 
 
 def _json(txt):

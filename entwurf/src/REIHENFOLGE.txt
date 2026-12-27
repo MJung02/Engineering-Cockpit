@@ -37,6 +37,7 @@ skript/03_panel-reiter.js
 skript/04_startfragen.js
 skript/05_anforderungen.js
 skript/05b_anforderungen-ansicht.js
+skript/06_kapazitaetsabgleich.js
 skript/10_klasse-und-methoden.js
 skript/200_rendervals-anfang.js
 skript/201_texteingabe-mit-vorschlaegen-einwand-rue.js

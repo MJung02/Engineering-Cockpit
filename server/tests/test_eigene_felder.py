@@ -118,3 +118,12 @@ def test_firmen_admin_ohne_leitung_darf_keine_felder_anlegen():
     assert r['abgelehnt'] == 0, r
     r = felder(ad, q['pk'], FELDER)
     assert r['abgelehnt'] == 1 and 'Projektleitung' in r['gruende'][0]
+
+
+# ---------- Kapazitätsabgleich: feste Termine (st_dueFix) setzt nur die Projektleitung ----------
+
+def test_feste_termine_nur_projektleitung(p):
+    r = senden(p['be'], {'typ': 'st_dueFix', 'id': p['tid'], 'projekt': p['pk'], 'daten': True})
+    assert r['abgelehnt'] == 1 and 'Projektleitung' in r['gruende'][0]
+    assert senden(p['pl'], {'typ': 'st_dueFix', 'id': p['tid'], 'projekt': p['pk'], 'daten': True})['abgelehnt'] == 0
+    assert sicht(p['be'])[('st_dueFix', p['tid'])] is True

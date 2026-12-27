@@ -24,6 +24,10 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 
 ## Neu am 27.12.2026
 
+- **Kapazitätsabgleich** (Projekt › Aufgaben › Personen › „Kapazität abgleichen“, Rechnung in `entwurf/src/skript/06_kapazitaetsabgleich.js`, Test `node entwurf/test_abgleich.js`): Ein Klick berechnet einen Vorschlag, der Wochen über dem Projektanteil auflöst, indem Aufgaben in spätere Wochen rücken (gleicher Wochentag).
+  - Regeln: niedrige Priorität zuerst, bei gleicher die mit dem meisten Spielraum; nie hinter das Ende des Meilensteins; nur in Wochen, in denen alle Beteiligten Platz haben. Überfällige Aufgaben, Aufgaben auf dem kritischen Pfad, mit offenem Verschiebungsantrag und „📌 Termin fest“ bleiben. Was sich nicht auflösen lässt, steht unter „Nicht lösbar“.
+  - Der Vorschlag lässt sich ganz, teilweise (Haken je Zeile) oder gar nicht übernehmen; jede Verschiebung steht im Verlauf der Aufgabe. Übernehmen und Termine festhalten darf die Projektleitung (privat wie Firma), ansehen jeder. Feste Termine (`st_dueFix`) prüft auch der Server.
+  - Die Personen-Ansicht rechnet jetzt mit dem eingetragenen Projektanteil (Team › Anteil) statt pauschal 50 %; fehlt er, steht das dabei.
 - **Eigene Felder je Projekt** (Projekt › ⚙ Projekteinstellungen › Eigene Felder): z. B. „Schaltplan-Nr.“, „SPS-Baustein“, „Drehmoment (Nm)“, „Prüfer“. Arten: Text, Zahl (mit Einheit), Datum, Auswahl, Person (Projektmitglieder), Ja/Nein, Link. Bis zu 30 Felder je Projekt.
   - Die Felder stehen im Überblick jeder Aufgabe des Projekts; mit „In Liste“ erscheint der Wert unter dem Titel in Listen. Die Suche findet Aufgaben auch über Feldwerte.
   - Anlegen, umbenennen, sortieren, löschen: Projektleitung (Owner), privat wie in der Firma; Firmen-Admins nur, wenn sie die Projektleitung haben. Werte setzt jeder, der die Aufgabe bearbeitet.

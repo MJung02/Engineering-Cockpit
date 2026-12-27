@@ -7,7 +7,7 @@
   // gemeinsame Sammlungen im Zustand (je Eintrag gespeichert)
   var SHARED_MAPS = ['anfNr', 'rel', 'akvTx', 'pTabRole', 'ownerOv', 'coOv', 'lnk', 'sbAuto', 'absDone', 'deps', 'depT', 'vTrace', 'verBy', 'mtgBy', 'standBy', 'antraege', 'teamsBy', 'teamAdd', 'akte', 'bk', 'blBy', 'briefBy', 'bucketsBy', 'chk', 'clBy', 'comments', 'crBy', 'decBy', 'done', 'dueReq', 'dueTol', 'gateRes', 'hist', 'invAdd', 'lbl', 'lblDel', 'lblNames', 'lblX',
     'mbrAkv', 'mtNotes', 'mtProt', 'nodeCo', 'psetBy', 'raciBy', 'raciX', 'rightsBy', 'riskBy', 'rolesExtra', 'rulesBy', 'sbBy', 'siteBy', 'testsBy', 'tplan', 'upAkv', 'upGate', 'upRaci', 'upRole', 'wait',
-    'abwBy', 'audBy', 'ktBy', 'oplBy', 'wzBy', 'llTaken', 'lpaChg', 'claimed', 'reqAns', 'reqObj', 'ntDueBy', 'wordTpl', 'ckPlan', 'git', 'cf', 'cfBy'];
+    'abwBy', 'audBy', 'ktBy', 'oplBy', 'wzBy', 'llTaken', 'lpaChg', 'claimed', 'reqAns', 'reqObj', 'ntDueBy', 'wordTpl', 'ckPlan', 'git', 'cf', 'cfBy', 'dueFix'];
   // gemeinsame Listen (als Ganzes)
   var SHARED_LISTS = [];
   // gemeinsame Listen, deren Einträge einzeln gespeichert werden (gleichzeitiges Hinzufügen überschreibt nichts)

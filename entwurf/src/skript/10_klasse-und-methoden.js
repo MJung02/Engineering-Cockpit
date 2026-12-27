@@ -1033,6 +1033,9 @@ class Component extends DCLogic {
       if (ty === 'ja') o.chips = [chip('Ja', v === true, () => setV(f.id, v === true ? null : true)), chip('Nein', v === false, () => setV(f.id, v === false ? null : false))];
       return o; }) };
   }
+  // Projektanteil einer Person: Beispieldaten aus PSHARE, sonst aus der Mitgliederliste („40 %“); ohne Angabe 50 % (gesetzt: false)
+  shareOf(pk, p) { const d = (PSHARE[pk] || {})[p]; if (d !== undefined) return { anteil: d, gesetzt: true };
+    const m = (PMEMBERS[pk] || []).find(x => x[0] === p), v = m && m[3] ? parseInt(m[3], 10) : NaN; return isNaN(v) || v <= 0 ? { anteil: 0.5, gesetzt: false } : { anteil: Math.min(100, v) / 100, gesetzt: true }; }
   cfKann(pk) { const me = (PMEMBERS[pk] || []).find(m => m[0] === 'Du'); return (PL_OF[pk] || 'Du') === 'Du' || !!(me && me[1] === 'Owner'); }
   labelsOf(pk) { const del = ((this.state.lblDel || {})[pk]) || {}; return LABELS.concat(((this.state.lblX || {})[pk]) || []).filter(l => !del[l[0]]); }
   layOf(key, def) { const L = (this.state.lay || {})[key] || {}; const order = (L.order || []).filter(k => def.includes(k)).concat(def.filter(k => !(L.order || []).includes(k))); return { order, hide: L.hide || {} }; }

@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 27.12.2026 17:09 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 27.12.2026 20:46 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -2146,6 +2146,75 @@ EC_VERB_QUELLEN.push((app, node, t, accent) => {
   return { titel: 'Anforderungen und Testfälle', hinweis: ecAnfAmText({ a: A.length, t: T.length }) + ' an dieser Ebene.', leer: '',
     items: A.map(x => ({ label: x.id + ' ' + x.titel, sub: 'Anforderung · ' + ecAnfLbl(EC_ANF_STATUS, x.status), go: go('req', x.k) })).concat(T.map(x => ({ label: x.id + ' ' + x.titel, sub: 'Testfall · ' + ecAnfLbl(EC_TF_ERG, x.ergebnis), go: go('tf', x.k) }))).slice(0, 30) };
 });
+// ───────── Kapazitätsabgleich (REQ-RES-009 bis -011): Vorschlag, der Überlastung je Person und Woche durch spätere Fälligkeiten auflöst ─────────
+// Reine Rechnung ohne Oberfläche (testbar mit node, entwurf/test_abgleich.js). Eingabe:
+//   { heute: 'JJJJ-MM-TT', wochen: Anzahl Wochen, die betrachtet werden,
+//     kap: { Person: Stunden je Woche },
+//     aufgaben: [{ id, titel, due, h (Aufwand gesamt), wer: [Personen], prio: 'Hoch'|'Mittel'|'Niedrig', grenze: 'JJJJ-MM-TT' (Meilenstein-Ende) oder null, sperre: Grund oder '' }] }
+// Ergebnis: { moves: [{ id, titel, alt, neu, wer, kw, grund }], konflikte: [{ wer, kw, h, kap, text }], ueberVorher, ueberNachher }
+// Regeln: Verschoben wird nur nach hinten, in ganzen Wochen (der Wochentag bleibt), nie über das Ende des Meilensteins hinaus, nie überfällige,
+// gesperrte (fest, kritischer Pfad) oder erledigte Aufgaben. Niedrige Priorität zuerst, bei gleicher die mit dem meisten Spielraum.
+// Eine Aufgabe mit mehreren Personen zieht nur, wenn in der Zielwoche alle Platz haben. Was sich nicht auflösen lässt, wird Konflikt.
+const EC_ABGL_PRIO = { Niedrig: 0, Mittel: 1, Hoch: 2, Kritisch: 3 };
+
+function ecIsoTag(iso) { const p = String(iso || '').slice(0, 10).split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); }
+function ecIsoPlus(iso, tage) { return new Date(ecIsoTag(iso) + tage * 86400000).toISOString().slice(0, 10); }
+function ecMontag(iso) { const t = ecIsoTag(iso), wt = (new Date(t).getUTCDay() + 6) % 7; return t - wt * 86400000; }
+function ecKwVon(iso) { const d = new Date(ecIsoTag(iso)), wt = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - wt + 3); const j = new Date(Date.UTC(d.getUTCFullYear(), 0, 4)); return 1 + Math.round(((d - j) / 86400000 - 3 + ((j.getUTCDay() + 6) % 7)) / 7); }
+
+function ecAbgleich(e) {
+  const W = Math.max(1, e.wochen || 12), m0 = ecMontag(e.heute), EPS = 0.05;
+  const woche = iso => Math.floor((ecMontag(iso) - m0) / (7 * 86400000));
+  const kap = e.kap || {}, last = {}, r1 = v => Math.round(v * 10) / 10;
+  const L = p => (last[p] = last[p] || new Array(W + 60).fill(0));
+  const offen = (e.aufgaben || []).filter(a => a && a.due && (a.wer || []).length && a.h > 0).map(a => Object.assign({}, a, {
+    w: a.due < e.heute ? 0 : woche(a.due), teil: a.h / a.wer.length, ueberf: a.due < e.heute }));
+  offen.forEach(a => a.wer.forEach(p => { if (a.w >= 0 && a.w < W + 60) L(p)[a.w] += a.teil; }));
+  const ueber = () => Object.keys(last).reduce((n, p) => n + (kap[p] > 0 ? last[p].slice(0, W).filter(h => h > kap[p] + EPS).length : 0), 0);
+  const ueberVorher = ueber(), moves = [], konflikte = [];
+  const personen = Object.keys(last).filter(p => kap[p] > 0).sort();
+  for (let w = 0; w < W; w++) {
+    personen.forEach(p => {
+      if (L(p)[w] <= kap[p] + EPS) return;
+      const kand = offen.filter(a => a.w === w && a.wer.includes(p) && !a.ueberf && !a.sperre)
+        .sort((a, b) => ((EC_ABGL_PRIO[a.prio] ?? 1) - (EC_ABGL_PRIO[b.prio] ?? 1)) || ((b.grenze ? ecIsoTag(b.grenze) : Infinity) - (a.grenze ? ecIsoTag(a.grenze) : Infinity)) || (b.teil - a.teil));
+      for (const a of kand) {
+        if (L(p)[w] <= kap[p] + EPS) break;
+        let ziel = -1;
+        for (let w2 = w + 1; w2 < W + 52; w2++) {
+          const neu = ecIsoPlus(a.due, 7 * (w2 - w));
+          if (a.grenze && neu > a.grenze) break;
+          if (a.wer.every(q => !(kap[q] > 0) || L(q)[w2] + a.teil <= kap[q] + EPS)) { ziel = w2; break; }
+        }
+        if (ziel < 0) continue;
+        const neu = ecIsoPlus(a.due, 7 * (ziel - w));
+        a.wer.forEach(q => { L(q)[w] -= a.teil; L(q)[ziel] += a.teil; });
+        const da = moves.find(m => m.id === a.id);   // zweimal verschoben: ein Eintrag, erster alter und letzter neuer Termin
+        if (da) da.neu = neu; else moves.push({ id: a.id, titel: a.titel, alt: a.due, neu, wer: a.wer.slice(), kw: ecKwVon(a.due), grund: p + ' in KW ' + ecKwVon(a.due) + ' über ' + r1(kap[p]).toLocaleString('de-DE') + ' h' });
+        a.due = neu; a.w = ziel;
+      }
+      if (L(p)[w] > kap[p] + EPS) {
+        const fest = offen.filter(a => a.w === w && a.wer.includes(p) && (a.ueberf || a.sperre)), gruende = Array.from(new Set(fest.map(a => (a.ueberf ? 'überfällig' : a.sperre))));
+        konflikte.push({ wer: p, kw: ecKwVon(new Date(m0 + w * 7 * 86400000).toISOString().slice(0, 10)), h: r1(L(p)[w]), kap: r1(kap[p]),
+          text: gruende.length ? 'Bleibt über, weil Aufgaben nicht verschoben werden dürfen (' + gruende.join(', ') + ') oder keine Woche bis zum Meilenstein Platz hat.' : 'Bleibt über: keine Woche bis zum Meilenstein hat genug Platz. Anteil erhöhen oder Aufgaben neu verteilen.' });
+      }
+    });
+  }
+  return { moves, konflikte, ueberVorher, ueberNachher: ueber() };
+}
+
+// Eingabe für ecAbgleich aus dem Zustand der App: offene Aufgaben eines Projekts, Kapazität = Projektanteil × planbare Zeit
+function ecAbgleichDaten(app, pk, wochen, festNeu) {
+  const pn = app.pnm(pk), heute = typeof TODAY_ISO !== 'undefined' ? TODAY_ISO : new Date().toISOString().slice(0, 10);
+  const nodes = []; const wk = l => (l || []).forEach(n => { nodes.push(n); wk(n.children); }); wk(PTREE_OF[pk] || []);
+  const krit = nodes.length ? app.critSet(nodes, app.depsOf()) : new Set(), fix = festNeu || app.state.dueFix || {};   // festNeu: gerade gesetzte feste Termine (setState ist noch nicht angekommen)
+  const aufgaben = TASKS.filter(x => x && x.proj === pn && TASK[x.id] && !x.story && !x.zs && !app.isDone(x) && x.due).map(x => {
+    const ms = x.ms && NODE[x.ms] ? NODE[x.ms] : null, kritisch = !!ms && krit.has(ms.id);
+    return { id: x.id, titel: x.title, due: x.due, h: ecEstH(x), wer: Array.from(new Set([app.ownerOf(x)].concat(app.coOf(x)))).filter(Boolean), prio: x.prio || 'Mittel',
+      grenze: ms && ms.end ? ms.end : null, sperre: fix[x.id] ? 'Termin fest' : (kritisch ? 'kritischer Pfad' : (app.state.dueReq && app.state.dueReq[x.id] && app.state.dueReq[x.id].st === 'offen' ? 'Verschiebung beantragt' : '')) }; });
+  const kap = {}; aufgaben.forEach(a => a.wer.forEach(p => { if (kap[p] === undefined) kap[p] = app.shareOf(pk, p).anteil * PLAN_H; }));
+  return { heute, wochen: wochen || 12, kap, aufgaben };
+}
 
 class Component extends DCLogic {
   constructor(props) {
@@ -3181,6 +3250,9 @@ class Component extends DCLogic {
       if (ty === 'ja') o.chips = [chip('Ja', v === true, () => setV(f.id, v === true ? null : true)), chip('Nein', v === false, () => setV(f.id, v === false ? null : false))];
       return o; }) };
   }
+  // Projektanteil einer Person: Beispieldaten aus PSHARE, sonst aus der Mitgliederliste („40 %“); ohne Angabe 50 % (gesetzt: false)
+  shareOf(pk, p) { const d = (PSHARE[pk] || {})[p]; if (d !== undefined) return { anteil: d, gesetzt: true };
+    const m = (PMEMBERS[pk] || []).find(x => x[0] === p), v = m && m[3] ? parseInt(m[3], 10) : NaN; return isNaN(v) || v <= 0 ? { anteil: 0.5, gesetzt: false } : { anteil: Math.min(100, v) / 100, gesetzt: true }; }
   cfKann(pk) { const me = (PMEMBERS[pk] || []).find(m => m[0] === 'Du'); return (PL_OF[pk] || 'Du') === 'Du' || !!(me && me[1] === 'Owner'); }
   labelsOf(pk) { const del = ((this.state.lblDel || {})[pk]) || {}; return LABELS.concat(((this.state.lblX || {})[pk]) || []).filter(l => !del[l[0]]); }
   layOf(key, def) { const L = (this.state.lay || {})[key] || {}; const order = (L.order || []).filter(k => def.includes(k)).concat(def.filter(k => !(L.order || []).includes(k))); return { order, hide: L.hide || {} }; }
@@ -5311,7 +5383,7 @@ class Component extends DCLogic {
     // Personen (Auslastung je Woche, Aufgaben per Ziehen neu zuweisen)
     const WEEKS = (typeof EC_REAL !== 'undefined' && EC_REAL) ? this.repWeeks(6).map(w => ['KW ' + w.kw, w.a]) : [['KW 46', '2026-11-09'], ['KW 47', '2026-11-16'], ['KW 48', '2026-11-23'], ['KW 49', '2026-11-30'], ['KW 50', '2026-12-07'], ['KW 51', '2026-12-14']];
     const weekOf = x => { const d = D(x.due); if (d < D(WEEKS[1][1])) return 0; for (let j = WEEKS.length - 1; j >= 0; j--) if (d >= D(WEEKS[j][1])) return d < new Date(D(WEEKS[j][1]).getTime() + 7 * DAY) ? j : -1; return -1; };
-    const shareOf = p => ((PSHARE[mvPk] || {})[p] || 0.5);
+    const shareOf = p => this.shareOf(mvPk, p).anteil;
     const people = uniq(ctxTasks.map(ownerOf).concat(ctxTasks.reduce((a, x) => a.concat(this.coOf(x)), []))).sort((a, b) => (a === 'Du' ? -1 : (b === 'Du' ? 1 : a.localeCompare(b))));
     const peRows = people.map(p => {
       const partOf = x => estOf(x) / (1 + this.coOf(x).length);
@@ -5320,12 +5392,41 @@ class Component extends DCLogic {
         return { label: h ? h.toLocaleString('de-DE') + ' h' : '–', bg: !h ? t.surface2 : (r > 1 ? RED : (r > 0.8 ? '#A33F06' : accent)), fg: h ? '#FFFFFF' : t.muted, title: nm(p) + ' ' + kw + ': ' + h.toLocaleString('de-DE') + ' h von ' + cap.toLocaleString('de-DE') + ' h Anteil' }; });
       const skill = mvPk === 'ih' ? (IH_SKILL[p] ? ' · ' + IH_SKILL[p] : '') : '';
       const qkP = 'pe|' + mvCtx + '|' + p, adP = s.qa === qkP;
-      return { adding: adP, notAdding: !adP, add: () => this.setState({ qa: qkP, qaText: '' }), save: qaSave(qkP, { proj: qaProj(null), owner: p, due: s.qaDue || ecDatumOder('2026-11-27', 7) }), name: nm(p), ini: ecIni(p), av: ecAv(p, accent), sub: (mvProj ? 'Anteil ' + Math.round(shareOf(p) * 100) + ' % = ' + cap.toLocaleString('de-DE') + ' h/Woche' : '') + skill,
+      return { adding: adP, notAdding: !adP, add: () => this.setState({ qa: qkP, qaText: '' }), save: qaSave(qkP, { proj: qaProj(null), owner: p, due: s.qaDue || ecDatumOder('2026-11-27', 7) }), name: nm(p), ini: ecIni(p), av: ecAv(p, accent), sub: (mvProj ? (this.shareOf(mvPk, p).gesetzt ? 'Anteil ' + Math.round(shareOf(p) * 100) + ' %' : 'Anteil nicht eingetragen, gerechnet mit 50 %') + ' = ' + cap.toLocaleString('de-DE') + ' h/Woche' : '') + skill,
         cells, total: (Math.round(open.reduce((a, x) => a + partOf(x), 0) * 10) / 10).toLocaleString('de-DE') + ' h', bg: hot ? t.soft : 'transparent', bd: hot ? accent : t.border, bdStyle: hot ? 'dashed' : 'solid',
         over: this.dragOver(key), drop: this.dropOn(key, id => { if (ownerOf(TASK[id]) !== p) this.reassign(id, p); }),
         tasks: open.map(x => { const c = this.chip(this.taskStatus(x), t, accent); return { label: (ownerOf(x) === p ? '' : '👥 ') + x.title + ' · ' + (Math.round(partOf(x) * 10) / 10).toLocaleString('de-DE') + ' h', title: x.title + ' · fällig ' + fmt(D(x.due)), bg: c.bg === t.surface ? t.surface2 : c.bg, fg: c.fg, bd: c.bd, open: () => this.openTask(x.id, mvFrom), drag: this.dragStart(x.id), dragEnd: this.dragEnd() }; }) };
     });
-    const pe = { title: mvCtx === 'ihp' ? 'Einsatzplanung nach Person und Woche' : 'Wer hat was, Woche für Woche', weeks: WEEKS.map(w => w[0]), rows: peRows,
+    // Kapazitätsabgleich (REQ-RES-009 bis -011): erst Vorschlag, dann ganz oder teilweise übernehmen; übernehmen darf die Projektleitung
+    const abgl = (() => {
+      const st0 = s.abgl && s.abgl.pk === mvPk ? s.abgl : null, fertig = st0 && st0.fertig ? st0.fertig : '', st = fertig ? null : st0, kann = this.cfKann(mvPk), F = iso => fmt(D(iso)), fix = s.dueFix || {};
+      const rechnen = (extra) => { const r = ecAbgleich(ecAbgleichDaten(this, mvPk, 12, extra && extra.dueFix)); this.setState(Object.assign({ abgl: { pk: mvPk, moves: r.moves.map(m => Object.assign({ on: true }, m)), konflikte: r.konflikte, vorher: r.ueberVorher, nachher: r.ueberNachher } }, extra || {})); };
+      const festIds = Object.keys(fix).filter(id => fix[id] && TASK[id] && TASK[id].proj === this.pnm(mvPk) && !this.isDone(TASK[id]));
+      const setze = (id, on) => { const d = Object.assign({}, this.state.dueFix || {}); if (on) d[id] = true; else delete d[id]; return d; };
+      const mv = st ? st.moves : [], an = mv.filter(m => m.on).length;
+      return { show: mvProj && mvCtx !== 'ihp', offen: !!st, zu: !st, kann, hatFertig: !!fertig, fertig, nicht: !kann,
+        intro: 'Schiebt Aufgaben in spätere Wochen, bis niemand über seinem Anteil liegt: niedrige Priorität zuerst, nie hinter den Meilenstein. Überfällige, feste und Aufgaben auf dem kritischen Pfad bleiben. Erst kommt ein Vorschlag.',
+        start: () => rechnen(),
+        leer: !!st && !mv.length && !st.konflikte.length, leerTxt: 'Niemand liegt über seinem Anteil. Nichts zu verschieben.',
+        sum: st && (mv.length || st.konflikte.length) ? (mv.length ? mv.length + (mv.length === 1 ? ' Verschiebung' : ' Verschiebungen') : 'Keine Verschiebung möglich') + ' · Wochen über dem Anteil: vorher ' + st.vorher + ', danach ' + st.nachher : '',
+        rows: mv.map(m => ({ on: m.on ? 'true' : 'false', mark: m.on ? '✓' : '', bg: m.on ? GREEN : t.surface, bd: m.on ? GREEN : t.strong, titel: m.titel, aria: 'Übernehmen: ' + m.titel,
+          wer: m.wer.map(nm).join(', '), termin: F(m.alt) + ' → ' + F(m.neu), grund: m.wer.length === 1 && m.grund.indexOf(m.wer[0] + ' ') === 0 ? m.grund.slice(m.wer[0].length + 1) : m.grund,
+          toggle: () => this.setState({ abgl: Object.assign({}, this.state.abgl, { moves: this.state.abgl.moves.map(z => (z.id === m.id ? Object.assign({}, z, { on: !z.on }) : z)) }) }),
+          open: () => this.openTask(m.id, mvFrom),
+          festLabel: 'Termin fest', festAria: 'Termin von ' + m.titel + ' festhalten, nicht verschieben',
+          fest: () => { if (!kann) return this.setState({ pMsg: 'Termine festhalten darf die Projektleitung.' }); rechnen({ dueFix: setze(m.id, true) }); } })),
+        hatKonf: !!st && st.konflikte.length > 0,
+        konf: (st ? st.konflikte : []).map(k => ({ titel: nm(k.wer) + ', KW ' + k.kw + ': ' + k.h.toLocaleString('de-DE') + ' h von ' + k.kap.toLocaleString('de-DE') + ' h', text: k.text })),
+        hatMv: mv.length > 0, an: an, uebLabel: mv.length === 1 ? (an ? 'Übernehmen' : 'Nichts ausgewählt') : an === mv.length ? 'Alle ' + an + ' übernehmen' : an + ' von ' + mv.length + ' übernehmen', uebDis: !kann || !an,
+        uebernehmen: () => { if (!kann) return this.setState({ pMsg: 'Den Abgleich übernimmt die Projektleitung.' }); const sel = (this.state.abgl.moves || []).filter(m => m.on);
+          const fest = this.state.dueFix || {}; let n = 0; sel.forEach(m => { if (TASK[m.id] && TASK[m.id].due === m.alt && !fest[m.id]) { this.changeDue(m.id, m.neu); n++; } });
+          this.setState({ abgl: { pk: mvPk, fertig: '✓ ' + n + (n === 1 ? ' Termin' : ' Termine') + ' verschoben. Steht im Verlauf der Aufgaben; die Bearbeiter sehen die neuen Termine sofort.' } }); },
+        verwerfen: () => this.setState({ abgl: null }),
+        nichtTxt: 'Übernehmen darf die Projektleitung. Den Vorschlag kannst du dir trotzdem ansehen.',
+        hatFest: festIds.length > 0, festTxt: festIds.length + (festIds.length === 1 ? ' Termin ist fest: ' : ' Termine sind fest: ') + festIds.slice(0, 4).map(id => TASK[id].title).join(', ') + (festIds.length > 4 ? ' …' : ''),
+        loesen: () => { if (!kann) return; const d = Object.assign({}, this.state.dueFix || {}); festIds.forEach(id => delete d[id]); this.setState({ dueFix: d, abgl: null, pMsg: 'Feste Termine gelöst. Der nächste Abgleich darf sie wieder verschieben.' }); } };
+    })();
+    const pe = { abgl, title: mvCtx === 'ihp' ? 'Einsatzplanung nach Person und Woche' : 'Wer hat was, Woche für Woche', weeks: WEEKS.map(w => w[0]), rows: peRows,
       sub: mvCtx === 'ihp' ? 'Stunden aus offenen Aufträgen gegen den Anteil der Person, mit Qualifikationen. Überfällige zählen in die laufende Woche.' : 'Stunden aus offenen Aufgaben dieses Projekts gegen den Projektanteil der Person (Anteil × 28 h planbar). Überfällige zählen in die laufende Woche.',
       dragHint: 'Aufgabe auf eine andere Person ziehen, um sie neu zuzuweisen (im Projekt ohne Freigabe).' };
 
