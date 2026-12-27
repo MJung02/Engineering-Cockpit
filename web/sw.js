@@ -1,7 +1,7 @@
 /* Engineering Cockpit – Service Worker: Programm auch ohne Netz starten, Mitteilungen (Web-Push) anzeigen.
    Daten (letzter Stand, ungesendete Änderungen) hält sync.js selbst in IndexedDB; hier liegt nur das Programm.
    Netz zuerst: mit Netz immer der neue Stand, ohne Netz der zuletzt geladene. API-Aufrufe gehen nie durch den Cache. */
-var VERSION = '2026-12-27_1649', CACHE = 'ec-app-' + VERSION;
+var VERSION = '2026-12-27_1709', CACHE = 'ec-app-' + VERSION;
 var SHELL = ['./', 'dc-runtime.js', 'app.js', 'sync.js', 'boot.js', 'favicon.png', 'manifest.json', 'icon-192.png', 'apple-touch-icon.png'];
 var MERKEN = /\/(index\.html|dc-runtime\.js|app\.js|sync\.js|boot\.js|favicon\.png|manifest\.json|icon-[a-z0-9-]+\.png|apple-touch-icon\.png)?$/;
 

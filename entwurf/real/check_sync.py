@@ -83,7 +83,8 @@ NUR_ANZEIGE |= set("spSel spHelp spDlg spIn spMsg".split())
 NUR_ANZEIGE |= set("rateDr pfAmp".split())  # pfAmp: Ampel-Filter im Portfolio (Ansicht); Sortierung und Gruppierung (pfSort, pfGrp) werden je Person gemerkt
 # Startfragen: sf = Stand des Fragebogens (Schritt, Entwurf der Antworten), ecLoaded = Server-Stand ist geladen. Gespeichert werden ecProfil, ecNeu, ecUi (PREFS in sync.js).
 NUR_ANZEIGE |= set("sf ecLoaded firmaVorgabe".split())  # firmaVorgabe: Standard-Oberfläche der Firma, kommt vom Server (GET firma/oberflaeche); gemerkt wird nur ecFirma (Hinweis gesehen, PREFS)
-NUR_ANZEIGE |= set("pushHier".split())  # Push auf diesem Gerät: kommt vom Browser (pushManager.getSubscription), gilt je Gerät, nicht je Person
+NUR_ANZEIGE |= set("pushHier".split())
+NUR_ANZEIGE |= set("cfNeu cfTyp cfDel cfOptDr cfDr".split())  # Eigene Felder: Eingaben in Arbeit, gespeichert werden cf und cfBy  # Push auf diesem Gerät: kommt vom Browser (pushManager.getSubscription), gilt je Gerät, nicht je Person
 # Schichtbetrieb (23.12.2026, Kanban): Übergaben (uebergaben) sind eine Liste mit einzeln gespeicherten Einträgen (ITEM_LISTS, Server prüft Schreibrecht in regeln.py),
 # der Gelesen-Stand je Person (uebLes) steht in PREFS, die Schichtzeiten (schichten) liegen im Projektobjekt (uprojs), die Zeitstempel (ev, stAt) an den Aufgaben.
 # Nur Anzeige: shPk (Projekt), shTab (Reiter), shMsg/shOk (Meldung), shAll, shOpen, shAsk, shNote, shChk, shSt (Störungsformular), shSeit (Zeitraum), shUe (Entwurf der Übergabe), shV (aufgeklappter Eintrag im Verlauf).

@@ -9,7 +9,7 @@
       const objName = k => (k[0] === 't' ? (TASK[k.slice(2)] || {}).title : (NODE[k.slice(2)] || {}).name) || k;
       const openAk = (k, sub) => { if (k[0] === 't') this.openTask(k.slice(2), s.screen); else this.openNode(k.slice(2), s.screen); this.setState({ pSub: sub }); };
       const G = [
-        ['Aufgaben', TASKS.filter(x => !x.story && (hitQ(x.title) || hitQ(x.desc) || hitQ(x.proj) || hitQ(this.ownerOf(x)))).slice(0, 6).map(x => ({ title: x.title, sub: x.proj + ' · ' + this.ownerOf(x) + ' · fällig ' + fmt(D(x.due)), go: goQ(() => this.openTask(x.id, s.screen)) }))],
+        ['Aufgaben', TASKS.filter(x => !x.story && (hitQ(x.title) || hitQ(x.desc) || hitQ(x.proj) || hitQ(this.ownerOf(x)) || Object.values(this.cfVals(x)).some(v => typeof v === 'string' && hitQ(v)))).slice(0, 6).map(x => ({ title: x.title, sub: x.proj + ' · ' + this.ownerOf(x) + ' · fällig ' + fmt(D(x.due)), go: goQ(() => this.openTask(x.id, s.screen)) }))],
         ['Meilensteine und Gates', Object.values(NODE).filter(n => n.type !== 'phase' && hitQ(n.name)).slice(0, 5).map(n => ({ title: '◆ ' + n.name, sub: PNAME_OF[this.pkOfNode(n.id)] + ' · ' + fmt(D(n.end)), go: goQ(() => this.openNode(n.id, s.screen)) }))],
         ['Projekte', Object.keys(PNAME_OF).filter(k => hitQ(PNAME_OF[k])).map(k => ({ title: PNAME_OF[k], sub: 'Projekt', go: goQ(() => this.openProject(k)) }))],
         ['Wissen', WISSEN.filter(w => hitQ(w.title) || (w.tags || []).some(hitQ) || (w.f || []).some(f => hitQ(f[1]))).slice(0, 4).map(w => ({ title: w.title, sub: w.cat + ' · ' + w.origin, go: goQ(() => this.setState({ screen: 'wissen', panel: { kind: 'wissen', id: w.id, from: 'wissen' } })) }))],

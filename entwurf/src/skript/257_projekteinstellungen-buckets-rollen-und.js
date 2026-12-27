@@ -43,7 +43,7 @@
     const chatHinweis = ' Für Teams/Slack braucht das Projekt einen Kanal (Projekteinstellungen › Benachrichtigungen).';
     const setRules = list => this.setState({ rulesBy: Object.assign({}, s.rulesBy, { [SK]: list }) });
     const partOf = (label, list, key) => ({ label, opts: list.map((l, i) => ({ label: l, pressed: rb[key] === i ? 'true' : 'false', ring: rb[key] === i ? accent : t.border, bg: rb[key] === i ? t.soft : t.surface, go: () => this.setState({ rb: Object.assign({}, rb, { [key]: i }) }) })) });
-    const SUBT = { schicht: 'Schichten und Übergabe', buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
+    const SUBT = { schicht: 'Schichten und Übergabe', buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', cf: 'Eigene Felder', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
     const set = {
       isMain: !s.setSub, isBuckets: s.setSub === 'buckets', isRollen: s.setSub === 'rollen', isAuto: s.setSub === 'auto', title: SUBT[s.setSub] || 'Einstellungen',
       hasMsg: !!s.setMsg, msg: s.setMsg || '', back: setGo(null),
@@ -148,9 +148,46 @@
         this.setState({ uprojs: (this.state.uprojs || []).filter(u => u.key !== SK), pTrash: [{ u: u0, tasks: tk, when: fmt(TODAY), by: 'Du' }].concat(this.state.pTrash || []), panel: null, screen: 'projekte', proj: null, trashOpen: true,
           trMsg: '„' + u0.name + '“ mit ' + tk.length + (tk.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' liegt im Papierkorb, 30 Tage wiederherstellbar.', rev: (this.state.rev || 0) + 1 }); },
       closeGo: () => { setPs(SK, { mods: Object.assign({}, PS.mods || {}, { close: true }) }, ''); this.setState({ panel: null, screen: 'projekt', proj: SK, ptab: 'abschluss' }); } });
+    // Eigene Felder (REQ-KERN-004): anlegen und ändern dürfen Projektleitung und Owner (der Server prüft dasselbe), Werte an der Aufgabe setzt jeder, der sie bearbeiten darf
+    set.cf = (() => {
+      const defs = this.cfOf(SK), kann = this.cfKann(SK), ti = Math.max(0, Math.min(CF_TYP.length - 1, s.cfTyp | 0)), nm0 = s.cfNeu || '';
+      const setDefs = (list, msg) => this.setState({ cfBy: Object.assign({}, this.state.cfBy, { [SK]: list }), setMsg: msg === undefined ? '' : msg });
+      const patch = (id, p) => setDefs(this.cfOf(SK).map(f => (f.id === id ? Object.assign({}, f, p) : f)));
+      const nWerte = id => Object.keys(this.state.cf || {}).filter(tid => { const v = (this.state.cf || {})[tid]; return v && v[id] !== undefined && v[id] !== '' && TASK[tid] && TASK[tid].proj === this.pnm(SK); }).length;
+      const optTxt = f => { const d = (s.cfOptDr || {})[f.id]; return d !== undefined ? d : (f.opts || []).join(', '); };
+      return {
+        kann, nicht: !kann, nichtTxt: 'Eigene Felder legt die Projektleitung an. Werte an den Aufgaben kannst du trotzdem eintragen.',
+        leer: !defs.length, voll: defs.length >= CF_MAX,
+        rows: defs.map((f, i) => { const ty = CF_TYP.find(c => c[0] === f.typ) || CF_TYP[0], n = nWerte(f.id), weg = s.cfDel === f.id;
+          return { name: f.name, typ: ty[2] + ' ' + ty[1], aria: 'Name von Feld ' + (i + 1), dis: !kann, info: n ? n + (n === 1 ? ' Aufgabe hat einen Wert' : ' Aufgaben haben einen Wert') : 'noch ohne Werte',
+            rename: e => patch(f.id, { name: String(e && e.target ? e.target.value : f.name).slice(0, 60) }),
+            isAuswahl: f.typ === 'auswahl', opts: optTxt(f), optAria: 'Auswahlwerte für ' + f.name + ', mit Komma getrennt',
+            setOpts: e => { const v = String(e && e.target ? e.target.value : ''); this.setState({ cfOptDr: Object.assign({}, this.state.cfOptDr, { [f.id]: v }) });
+              patch(f.id, { opts: Array.from(new Set(v.split(',').map(z => z.trim().slice(0, 60)).filter(Boolean))).slice(0, 50) }); },
+            isZahl: f.typ === 'zahl', einheit: f.einheit || '', einAria: 'Einheit für ' + f.name, setEinheit: e => patch(f.id, { einheit: String(e && e.target ? e.target.value : '').slice(0, 12) }),
+            liste: f.liste ? 'true' : 'false', listeMark: f.liste ? '✓' : '', listeBg: f.liste ? GREEN : t.surface, listeBd: f.liste ? GREEN : t.strong,
+            toggleListe: () => { if (!kann) return; patch(f.id, { liste: !f.liste }); },
+            upOp: i === 0 ? '0.3' : '1', upLabel: f.name + ' nach oben', up: () => { if (!kann || !i) return; const o = this.cfOf(SK).slice(); [o[i - 1], o[i]] = [o[i], o[i - 1]]; setDefs(o); },
+            delLabel: weg ? 'Wirklich löschen' : 'Löschen', delAria: f.name + ' löschen', delBg: weg ? '#C50F1F' : 'transparent', delFg: weg ? '#FFFFFF' : '#C50F1F',
+            del: () => { if (!kann) return; if (!weg) return this.setState({ cfDel: f.id, setMsg: '„' + f.name + '“ löschen? Das Feld verschwindet an allen Aufgaben' + (n ? ' (' + n + ' mit Wert)' : '') + '. Zum Bestätigen noch einmal klicken.' });
+              this.setState({ cfDel: null }); setDefs(this.cfOf(SK).filter(z => z.id !== f.id), '„' + f.name + '“ gelöscht.'); } }; }),
+        typen: CF_TYP.map((c, i) => ({ label: c[2] + ' ' + c[1], pressed: ti === i ? 'true' : 'false', ring: ti === i ? accent : t.border, bg: ti === i ? t.soft : t.surface, go: () => this.setState({ cfTyp: i }) })),
+        neu: nm0, ph: 'Name, ' + CF_TYP[ti][3], setNeu: e => this.setState({ cfNeu: e && e.target ? e.target.value : '' }),
+        add: () => { const v = (this.state.cfNeu || '').trim().slice(0, 60), cur = this.cfOf(SK);
+          if (!kann) return this.setState({ setMsg: 'Eigene Felder legt die Projektleitung an.' });
+          if (!v) return this.setState({ setMsg: 'Erst einen Namen eingeben, ' + CF_TYP[ti][3] + '.' });
+          if (cur.length >= CF_MAX) return this.setState({ setMsg: 'Höchstens ' + CF_MAX + ' eigene Felder je Projekt.' });
+          if (cur.some(f => f.name.toLowerCase() === v.toLowerCase())) return this.setState({ setMsg: 'Ein Feld „' + v + '“ gibt es schon.' });
+          const f = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: v, typ: CF_TYP[ti][0] };
+          if (f.typ === 'auswahl') f.opts = [];
+          this.setState({ cfNeu: '' }); setDefs(cur.concat([f]), 'Feld „' + v + '“ angelegt.' + (f.typ === 'auswahl' ? ' Jetzt die Auswahlwerte eintragen, mit Komma getrennt.' : ' Es erscheint im Überblick jeder Aufgabe dieses Projekts.')); }
+      };
+    })();
+    set.isCf = s.setSub === 'cf';
     const settings = [
       ['Stammdaten', PJS.name + ' · Farbe, Kostenstelle', 'stamm'], ['Stufe und Module', 'Stufe ' + PS.stufe + ' · ' + P_MODS.filter(m => modOn(PS, m[0], /V-Modell/.test(MODEL[SK] || (SKU ? SKU.model : '')))).length + ' von ' + P_MODS.length + ' Modulen an', 'stufe'], ['Vorgehensmodell', (MODEL[SK] || (SKU ? SKU.model : "")), 'modell'],
       ['Etiketten', this.labelsOf(SK).map(l => this.lblName(SK, l[0])).join(', '), 'lbl'],
+      ['Eigene Felder', this.cfOf(SK).length ? this.cfOf(SK).map(f => f.name).join(', ') : 'Noch keine · z. B. Schaltplan-Nr., SPS-Baustein, Prüfer', 'cf'],
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
       ['Mitglieder, Rollen und Rechte', PMEMBERS[SK].length + ' Mitglieder · ' + ROLES_P.length + ' Rollen', 'rollen'],

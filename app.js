@@ -1,4 +1,4 @@
-/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 27.12.2026 16:49 */
+/* Engineering Cockpit – Vorschau mit Beispieldaten, Stand 27.12.2026 17:09 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -106,6 +106,12 @@ function ecReleaseNotes(r, erledigt, kenn) {
 const ecNaechsteVersion = name => { const m = /^(.*?)(\d+)(\D*)$/.exec(String(name || '')); return m ? m[1] + (parseInt(m[2], 10) + 1) + m[3] : ''; };
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
+// Eigene Felder je Projekt (REQ-KERN-004): [Schlüssel, Name, Zeichen, Beispiel]. Der Server prüft Typ und Werte (server/regeln.py, _eigene_felder).
+const CF_TYP = [['text', 'Text', 'Aa', 'z. B. Schaltplan-Nr.'], ['zahl', 'Zahl', '#', 'z. B. Drehmoment'], ['datum', 'Datum', '📅', 'z. B. Liefertermin'], ['auswahl', 'Auswahl', '▾', 'z. B. Gewerk'],
+  ['person', 'Person', '👤', 'z. B. Prüfer'], ['ja', 'Ja/Nein', '✓', 'z. B. Sicherheitsrelevant'], ['link', 'Link', '🔗', 'z. B. Zeichnung im PDM']];
+const CF_MAX = 30;
+const CF_SEED = { sm42: [{ id: 'cfsp', name: 'Schaltplan-Nr.', typ: 'text', liste: true }, { id: 'cfsps', name: 'SPS-Baustein', typ: 'auswahl', opts: ['FB10 Schutztür', 'FB20 Schrauber', 'FB30 Förderband'] }, { id: 'cfnm', name: 'Drehmoment', typ: 'zahl', einheit: 'Nm' }] };
+const CF_WERT_SEED = { t1: { cfsp: 'E-104', cfsps: 'FB10 Schutztür' }, t12: { cfnm: 12.5 } };
 const CHK_SEED = { t1: [['Schutztürkreis K3 prüfen', true], ['Schutztürkreis K7 prüfen', false], ['Anmerkungen ins PDF', false], ['Freigabe an T. Brandt', false]], t3: [['Testfälle aus Lastenheft', true], ['Simulation PLCSIM', true], ['Test an der Maschine', false]] };
 const PROJCOL = { 'SM42 Schraubstation': '#0F6CBD', 'Retrofit Linie 2': '#0E7A6E', 'Instandhaltung Halle 2': '#A33F06', 'Team Automatisierung': '#5B2D90' };
 // Schnellerfassung: Termin und Person aus dem Titel („Angebot prüfen morgen @Keller“, „Bericht bis Freitag“, „Abnahme 12.12.“)
@@ -3148,6 +3154,34 @@ class Component extends DCLogic {
     const is = { close: tab === 'close', opl: tab === 'opl', risk: tab === 'risk', zeit: tab === 'zeit', res: tab === 'res', status: tab === 'status', cr: tab === 'cr', audit: tab === 'audit' };
     const conf = tab === 'res' ? this.resConf(mem, pk, t, accent) : { rows: [], empty: true };
     return { is, exp, ppt, word, pvi, llh, close, opl, risk, zeit, res, conf, cr, status, audit, fin, team, resOn: !!(on && on('res')), msg: s.mxMsg || '', hasMsg: !!s.mxMsg }; }
+  // Eigene Felder: Definitionen je Projekt (cfBy) und Werte je Aufgabe (cf); in der Vorschau mit Beispielen
+  cfOf(pk) { const v = (this.state.cfBy || {})[pk]; return Array.isArray(v) ? v : ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : (CF_SEED[pk] || [])); }
+  cfVals(x) { const v = x && (this.state.cf || {})[x.id]; return v && typeof v === 'object' ? v : ((typeof EC_REAL !== 'undefined' && EC_REAL) || !x ? {} : (CF_WERT_SEED[x.id] || {})); }
+  cfFmt(f, v) { if (v === undefined || v === null || v === '') return ''; if (f.typ === 'datum') return ecDatDE(v); if (f.typ === 'ja') return v ? 'Ja' : 'Nein';
+    if (f.typ === 'zahl') return (typeof v === 'number' ? v.toLocaleString('de-DE') : String(v)) + (f.einheit ? ' ' + f.einheit : ''); return String(v); }
+  // Eigene Felder im Überblick der Aufgabe: Eingaben je Typ (Text, Zahl, Datum, Link) oder Chips (Auswahl, Person, Ja/Nein); erneuter Klick auf einen Chip leert das Feld
+  cfPanel(x, editable, t, accent) {
+    const pk = this.pkOf(x), defs = this.cfOf(pk), vals = this.cfVals(x), s = this.state;
+    const setV = (id, v) => { const cur = Object.assign({}, this.cfVals(x)); if (v === undefined || v === null || v === '') delete cur[id]; else cur[id] = v; this.setState({ cf: Object.assign({}, this.state.cf, { [x.id]: cur }) }); };
+    const mem = Array.from(new Set((PMEMBERS[pk] || []).map(m => m[0]).filter(n => n && n !== 'Kunde')));
+    const chip = (label, on, go) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: editable ? go : () => {} });
+    return { cfShow: defs.length > 0, cfs: defs.map(f => {
+      const v = vals[f.id], dk = x.id + '|' + f.id, dr = (s.cfDr || {})[dk], ty = f.typ;
+      const o = { name: f.name, dis: !editable, isText: ty === 'text', isZahl: ty === 'zahl', isDatum: ty === 'datum', isLink: ty === 'link', isChips: ['auswahl', 'person', 'ja'].includes(ty),
+        val: ty === 'zahl' ? (dr !== undefined ? dr : (typeof v === 'number' ? String(v).replace('.', ',') : '')) : (v === undefined ? '' : String(v)),
+        einheit: f.einheit || '', hasEinheit: ty === 'zahl' && !!f.einheit, bad: false, badTxt: '',
+        href: ty === 'link' && /^https?:\/\//i.test(String(v || '')) ? String(v) : '', hasLink: ty === 'link' && /^https?:\/\//i.test(String(v || '')),
+        chips: [], chipsLeer: false, leerTxt: '' };
+      o.set = e => { const raw = String(e && e.target ? e.target.value : '');
+        if (ty === 'zahl') { this.setState({ cfDr: Object.assign({}, this.state.cfDr, { [dk]: raw }) }); const n = raw.trim() === '' ? null : Number(raw.trim().replace(/\./g, '').replace(',', '.')); if (n === null || isFinite(n)) setV(f.id, n); return; }
+        setV(f.id, ty === 'datum' ? raw.slice(0, 10) : raw.slice(0, ty === 'link' ? 1000 : 500)); };
+      if (ty === 'zahl' && dr !== undefined && dr.trim() !== '' && !isFinite(Number(dr.trim().replace(/\./g, '').replace(',', '.')))) { o.bad = true; o.badTxt = 'Bitte eine Zahl eingeben, z. B. 12,5.'; }
+      if (ty === 'auswahl') { o.chips = (f.opts || []).map(w => chip(w, v === w, () => setV(f.id, v === w ? null : w))); if (!o.chips.length) { o.chipsLeer = true; o.leerTxt = 'Noch keine Auswahlwerte (Projekteinstellungen › Eigene Felder).'; } }
+      if (ty === 'person') o.chips = mem.concat(v && !mem.includes(v) ? [v] : []).map(n => chip(n, v === n, () => setV(f.id, v === n ? null : n)));
+      if (ty === 'ja') o.chips = [chip('Ja', v === true, () => setV(f.id, v === true ? null : true)), chip('Nein', v === false, () => setV(f.id, v === false ? null : false))];
+      return o; }) };
+  }
+  cfKann(pk) { const me = (PMEMBERS[pk] || []).find(m => m[0] === 'Du'); return (PL_OF[pk] || 'Du') === 'Du' || !!(me && me[1] === 'Owner'); }
   labelsOf(pk) { const del = ((this.state.lblDel || {})[pk]) || {}; return LABELS.concat(((this.state.lblX || {})[pk]) || []).filter(l => !del[l[0]]); }
   layOf(key, def) { const L = (this.state.lay || {})[key] || {}; const order = (L.order || []).filter(k => def.includes(k)).concat(def.filter(k => !(L.order || []).includes(k))); return { order, hide: L.hide || {} }; }
   layUI(key, def, names, fixed, t, accent, wDef) { const L = this.layOf(key, def), set = patch => this.setState({ lay: Object.assign({}, this.state.lay, { [key]: Object.assign({}, L, patch) }) });
@@ -5151,6 +5185,7 @@ class Component extends DCLogic {
       const c2 = ecTaskBezug(this, x) || (mvProj ? (x.ms ? ((this.codeOf(x.ms) ? this.codeOf(x.ms) + ' ' : '') + NODE[x.ms].name) : noMs) : x.proj), xc = this.codeOf('t:' + x.id);
       const r = { ctx: 't:' + x.id, dim: x.zs ? '0.6' : '1', title: ecArtTitel(x) + (x.zs && typeof ecZsText === 'function' ? '  ' + ecZsText(x.zs) : ''), code: xc, hasCode: !!xc, col2: c2, col2Color: mvProj ? (x.ms ? stc(this.nodeStatus(NODE[x.ms])) : t.strong) : (PROJCOL[x.proj] || t.strong),
         owner: nm(o), ini: ecIni(o), av: ecAv(o, accent),
+        ...(() => { const cv = this.cfVals(x), txt = this.cfOf(this.pkOf(x)).filter(f => f.liste && cv[f.id] !== undefined && cv[f.id] !== '').map(f => f.name + ': ' + this.cfFmt(f, cv[f.id])).join(' · '); return { hasCf: !!txt, cfTxt: txt }; })(),
         open: () => this.openTask(x.id, mvFrom), toggle: () => this.toggleDone(x.id), checkLabel: (dn ? 'Wieder öffnen: ' : 'Erledigt: ') + x.title,
         checkColor: dn ? GREEN : t.strong, checkFill: dn ? GREEN : 'none', checkMark: dn ? '#FFFFFF' : 'none', strike: dn ? 'line-through' : 'none',
         bucket: x.story ? (s.sst[x.story] || 'Backlog') : (x.kb ? (this.kbColsOf().find(c => c[0] === s.kb[x.kb]) || ['', b])[1] : this.bucketName(x, b)), bucketBg: this.bucketColor(x, b), prio: x.prio, prioBg: PRIO[x.prio], chip: this.chip(ts, t, accent), dueLabel: this.dueLabel(x),
@@ -5745,7 +5780,7 @@ class Component extends DCLogic {
       const objName = k => (k[0] === 't' ? (TASK[k.slice(2)] || {}).title : (NODE[k.slice(2)] || {}).name) || k;
       const openAk = (k, sub) => { if (k[0] === 't') this.openTask(k.slice(2), s.screen); else this.openNode(k.slice(2), s.screen); this.setState({ pSub: sub }); };
       const G = [
-        ['Aufgaben', TASKS.filter(x => !x.story && (hitQ(x.title) || hitQ(x.desc) || hitQ(x.proj) || hitQ(this.ownerOf(x)))).slice(0, 6).map(x => ({ title: x.title, sub: x.proj + ' · ' + this.ownerOf(x) + ' · fällig ' + fmt(D(x.due)), go: goQ(() => this.openTask(x.id, s.screen)) }))],
+        ['Aufgaben', TASKS.filter(x => !x.story && (hitQ(x.title) || hitQ(x.desc) || hitQ(x.proj) || hitQ(this.ownerOf(x)) || Object.values(this.cfVals(x)).some(v => typeof v === 'string' && hitQ(v)))).slice(0, 6).map(x => ({ title: x.title, sub: x.proj + ' · ' + this.ownerOf(x) + ' · fällig ' + fmt(D(x.due)), go: goQ(() => this.openTask(x.id, s.screen)) }))],
         ['Meilensteine und Gates', Object.values(NODE).filter(n => n.type !== 'phase' && hitQ(n.name)).slice(0, 5).map(n => ({ title: '◆ ' + n.name, sub: PNAME_OF[this.pkOfNode(n.id)] + ' · ' + fmt(D(n.end)), go: goQ(() => this.openNode(n.id, s.screen)) }))],
         ['Projekte', Object.keys(PNAME_OF).filter(k => hitQ(PNAME_OF[k])).map(k => ({ title: PNAME_OF[k], sub: 'Projekt', go: goQ(() => this.openProject(k)) }))],
         ['Wissen', WISSEN.filter(w => hitQ(w.title) || (w.tags || []).some(hitQ) || (w.f || []).some(f => hitQ(f[1]))).slice(0, 4).map(w => ({ title: w.title, sub: w.cat + ' · ' + w.origin, go: goQ(() => this.setState({ screen: 'wissen', panel: { kind: 'wissen', id: w.id, from: 'wissen' } })) }))],
@@ -6137,7 +6172,7 @@ class Component extends DCLogic {
     const chatHinweis = ' Für Teams/Slack braucht das Projekt einen Kanal (Projekteinstellungen › Benachrichtigungen).';
     const setRules = list => this.setState({ rulesBy: Object.assign({}, s.rulesBy, { [SK]: list }) });
     const partOf = (label, list, key) => ({ label, opts: list.map((l, i) => ({ label: l, pressed: rb[key] === i ? 'true' : 'false', ring: rb[key] === i ? accent : t.border, bg: rb[key] === i ? t.soft : t.surface, go: () => this.setState({ rb: Object.assign({}, rb, { [key]: i }) }) })) });
-    const SUBT = { schicht: 'Schichten und Übergabe', buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
+    const SUBT = { schicht: 'Schichten und Übergabe', buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', cf: 'Eigene Felder', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
     const set = {
       isMain: !s.setSub, isBuckets: s.setSub === 'buckets', isRollen: s.setSub === 'rollen', isAuto: s.setSub === 'auto', title: SUBT[s.setSub] || 'Einstellungen',
       hasMsg: !!s.setMsg, msg: s.setMsg || '', back: setGo(null),
@@ -6242,9 +6277,46 @@ class Component extends DCLogic {
         this.setState({ uprojs: (this.state.uprojs || []).filter(u => u.key !== SK), pTrash: [{ u: u0, tasks: tk, when: fmt(TODAY), by: 'Du' }].concat(this.state.pTrash || []), panel: null, screen: 'projekte', proj: null, trashOpen: true,
           trMsg: '„' + u0.name + '“ mit ' + tk.length + (tk.length === 1 ? ' Aufgabe' : ' Aufgaben') + ' liegt im Papierkorb, 30 Tage wiederherstellbar.', rev: (this.state.rev || 0) + 1 }); },
       closeGo: () => { setPs(SK, { mods: Object.assign({}, PS.mods || {}, { close: true }) }, ''); this.setState({ panel: null, screen: 'projekt', proj: SK, ptab: 'abschluss' }); } });
+    // Eigene Felder (REQ-KERN-004): anlegen und ändern dürfen Projektleitung und Owner (der Server prüft dasselbe), Werte an der Aufgabe setzt jeder, der sie bearbeiten darf
+    set.cf = (() => {
+      const defs = this.cfOf(SK), kann = this.cfKann(SK), ti = Math.max(0, Math.min(CF_TYP.length - 1, s.cfTyp | 0)), nm0 = s.cfNeu || '';
+      const setDefs = (list, msg) => this.setState({ cfBy: Object.assign({}, this.state.cfBy, { [SK]: list }), setMsg: msg === undefined ? '' : msg });
+      const patch = (id, p) => setDefs(this.cfOf(SK).map(f => (f.id === id ? Object.assign({}, f, p) : f)));
+      const nWerte = id => Object.keys(this.state.cf || {}).filter(tid => { const v = (this.state.cf || {})[tid]; return v && v[id] !== undefined && v[id] !== '' && TASK[tid] && TASK[tid].proj === this.pnm(SK); }).length;
+      const optTxt = f => { const d = (s.cfOptDr || {})[f.id]; return d !== undefined ? d : (f.opts || []).join(', '); };
+      return {
+        kann, nicht: !kann, nichtTxt: 'Eigene Felder legt die Projektleitung an. Werte an den Aufgaben kannst du trotzdem eintragen.',
+        leer: !defs.length, voll: defs.length >= CF_MAX,
+        rows: defs.map((f, i) => { const ty = CF_TYP.find(c => c[0] === f.typ) || CF_TYP[0], n = nWerte(f.id), weg = s.cfDel === f.id;
+          return { name: f.name, typ: ty[2] + ' ' + ty[1], aria: 'Name von Feld ' + (i + 1), dis: !kann, info: n ? n + (n === 1 ? ' Aufgabe hat einen Wert' : ' Aufgaben haben einen Wert') : 'noch ohne Werte',
+            rename: e => patch(f.id, { name: String(e && e.target ? e.target.value : f.name).slice(0, 60) }),
+            isAuswahl: f.typ === 'auswahl', opts: optTxt(f), optAria: 'Auswahlwerte für ' + f.name + ', mit Komma getrennt',
+            setOpts: e => { const v = String(e && e.target ? e.target.value : ''); this.setState({ cfOptDr: Object.assign({}, this.state.cfOptDr, { [f.id]: v }) });
+              patch(f.id, { opts: Array.from(new Set(v.split(',').map(z => z.trim().slice(0, 60)).filter(Boolean))).slice(0, 50) }); },
+            isZahl: f.typ === 'zahl', einheit: f.einheit || '', einAria: 'Einheit für ' + f.name, setEinheit: e => patch(f.id, { einheit: String(e && e.target ? e.target.value : '').slice(0, 12) }),
+            liste: f.liste ? 'true' : 'false', listeMark: f.liste ? '✓' : '', listeBg: f.liste ? GREEN : t.surface, listeBd: f.liste ? GREEN : t.strong,
+            toggleListe: () => { if (!kann) return; patch(f.id, { liste: !f.liste }); },
+            upOp: i === 0 ? '0.3' : '1', upLabel: f.name + ' nach oben', up: () => { if (!kann || !i) return; const o = this.cfOf(SK).slice(); [o[i - 1], o[i]] = [o[i], o[i - 1]]; setDefs(o); },
+            delLabel: weg ? 'Wirklich löschen' : 'Löschen', delAria: f.name + ' löschen', delBg: weg ? '#C50F1F' : 'transparent', delFg: weg ? '#FFFFFF' : '#C50F1F',
+            del: () => { if (!kann) return; if (!weg) return this.setState({ cfDel: f.id, setMsg: '„' + f.name + '“ löschen? Das Feld verschwindet an allen Aufgaben' + (n ? ' (' + n + ' mit Wert)' : '') + '. Zum Bestätigen noch einmal klicken.' });
+              this.setState({ cfDel: null }); setDefs(this.cfOf(SK).filter(z => z.id !== f.id), '„' + f.name + '“ gelöscht.'); } }; }),
+        typen: CF_TYP.map((c, i) => ({ label: c[2] + ' ' + c[1], pressed: ti === i ? 'true' : 'false', ring: ti === i ? accent : t.border, bg: ti === i ? t.soft : t.surface, go: () => this.setState({ cfTyp: i }) })),
+        neu: nm0, ph: 'Name, ' + CF_TYP[ti][3], setNeu: e => this.setState({ cfNeu: e && e.target ? e.target.value : '' }),
+        add: () => { const v = (this.state.cfNeu || '').trim().slice(0, 60), cur = this.cfOf(SK);
+          if (!kann) return this.setState({ setMsg: 'Eigene Felder legt die Projektleitung an.' });
+          if (!v) return this.setState({ setMsg: 'Erst einen Namen eingeben, ' + CF_TYP[ti][3] + '.' });
+          if (cur.length >= CF_MAX) return this.setState({ setMsg: 'Höchstens ' + CF_MAX + ' eigene Felder je Projekt.' });
+          if (cur.some(f => f.name.toLowerCase() === v.toLowerCase())) return this.setState({ setMsg: 'Ein Feld „' + v + '“ gibt es schon.' });
+          const f = { id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: v, typ: CF_TYP[ti][0] };
+          if (f.typ === 'auswahl') f.opts = [];
+          this.setState({ cfNeu: '' }); setDefs(cur.concat([f]), 'Feld „' + v + '“ angelegt.' + (f.typ === 'auswahl' ? ' Jetzt die Auswahlwerte eintragen, mit Komma getrennt.' : ' Es erscheint im Überblick jeder Aufgabe dieses Projekts.')); }
+      };
+    })();
+    set.isCf = s.setSub === 'cf';
     const settings = [
       ['Stammdaten', PJS.name + ' · Farbe, Kostenstelle', 'stamm'], ['Stufe und Module', 'Stufe ' + PS.stufe + ' · ' + P_MODS.filter(m => modOn(PS, m[0], /V-Modell/.test(MODEL[SK] || (SKU ? SKU.model : '')))).length + ' von ' + P_MODS.length + ' Modulen an', 'stufe'], ['Vorgehensmodell', (MODEL[SK] || (SKU ? SKU.model : "")), 'modell'],
       ['Etiketten', this.labelsOf(SK).map(l => this.lblName(SK, l[0])).join(', '), 'lbl'],
+      ['Eigene Felder', this.cfOf(SK).length ? this.cfOf(SK).map(f => f.name).join(', ') : 'Noch keine · z. B. Schaltplan-Nr., SPS-Baustein, Prüfer', 'cf'],
       ['Buckets', FIXED[SK] ? 'Spalten des ' + (SK === 'rl2' ? 'Sprint-Boards' : 'Kanban-Boards') : bks.map(b => b.name).join(', '), 'buckets'],
       ['Sichtbarkeit der Reiter', 'Wer welche Reiter sieht, z. B. Elektriker nur Übersicht und Aufgaben', 'sicht'],
       ['Mitglieder, Rollen und Rechte', PMEMBERS[SK].length + ' Mitglieder · ' + ROLES_P.length + ' Rollen', 'rollen'],
@@ -7430,6 +7502,7 @@ class Component extends DCLogic {
                 { const pkx = this.pkOf(x), rels = Object.values(s.rel || {}).filter(r => r && r.pk === pkx), curR = x.rel && (s.rel || {})[x.rel] ? s.rel[x.rel] : null, wahl = rels.filter(r => r.status !== 'frei' || r === curR);
                   if (rels.length) out.push(prop('rel', '🏷', 'Version', curR ? curR.name + (curR.status === 'frei' ? ' · freigegeben' : '') : 'keine', curR ? (curR.status === 'frei' ? GREEN : accent) : null, editable ? [{ label: 'keine', dot: 'transparent', pressed: !curR ? 'true' : 'false', ring: !curR ? accent : t.border, go: () => setX('rel', 'Version', curR ? curR.name : '', '', null) }].concat(wahl.map(r => ({ label: r.name + (r.datum ? ' · ' + ecDatDE(r.datum) : ''), dot: r.status === 'frei' ? GREEN : accent, pressed: curR === r ? 'true' : 'false', ring: curR === r ? accent : t.border, go: () => setX('rel', 'Version', curR ? curR.name : '', r.name, r.id) }))) : null)); }
                 return out; })()],
+            ...this.cfPanel(x, editable, t, accent),
             lbls: this.labelsOf(this.pkOf(x)).map(([k, l0, c]) => { const l = this.lblName(this.pkOf(x), k), on = lbs.includes(k), ed = !!s.lblEdit; return { label: (ed ? (on ? '✓ ' : '+ ') : '') + l, disp: on || ed ? 'inline-block' : 'none', pressed: on ? 'true' : 'false', ring: c, bg: on ? c : 'transparent', fg: on ? '#FFFFFF' : t.text, go: () => (ed ? setL(on ? lbs.filter(z => z !== k) : lbs.concat([k])) : this.setState({ lblEdit: true })) }; }),
             lblNone: !lbs.length && !s.lblEdit, lblBtn: s.lblEdit ? 'Fertig' : (lbs.length ? 'Ändern' : '+ Etikett'), lblToggle: () => this.setState({ lblEdit: !s.lblEdit }),
             chk: ck.map((c, i) => ({ text: c.t, checked: c.d ? 'true' : 'false', mark: c.d ? '✓' : '', fill: c.d ? GREEN : 'transparent', ring: c.d ? GREEN : t.strong, strike: c.d ? 'line-through' : 'none',

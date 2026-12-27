@@ -104,6 +104,12 @@ function ecReleaseNotes(r, erledigt, kenn) {
 const ecNaechsteVersion = name => { const m = /^(.*?)(\d+)(\D*)$/.exec(String(name || '')); return m ? m[1] + (parseInt(m[2], 10) + 1) + m[3] : ''; };
 const LABELS = [['mech', 'Mechanik', '#0F6CBD'], ['elek', 'Elektrik', '#C19C00'], ['sw', 'Software', '#0E7A6E'], ['kunde', 'Kunde', '#5B2D90'], ['eink', 'Einkauf', '#A33F06'], ['sich', 'Sicherheit', '#C50F1F']];
 const LBL_SEED = { t1: ['elek', 'sich'], t2: ['eink'], t3: ['sw'], t12: ['mech'] };
+// Eigene Felder je Projekt (REQ-KERN-004): [Schlüssel, Name, Zeichen, Beispiel]. Der Server prüft Typ und Werte (server/regeln.py, _eigene_felder).
+const CF_TYP = [['text', 'Text', 'Aa', 'z. B. Schaltplan-Nr.'], ['zahl', 'Zahl', '#', 'z. B. Drehmoment'], ['datum', 'Datum', '📅', 'z. B. Liefertermin'], ['auswahl', 'Auswahl', '▾', 'z. B. Gewerk'],
+  ['person', 'Person', '👤', 'z. B. Prüfer'], ['ja', 'Ja/Nein', '✓', 'z. B. Sicherheitsrelevant'], ['link', 'Link', '🔗', 'z. B. Zeichnung im PDM']];
+const CF_MAX = 30;
+const CF_SEED = { sm42: [{ id: 'cfsp', name: 'Schaltplan-Nr.', typ: 'text', liste: true }, { id: 'cfsps', name: 'SPS-Baustein', typ: 'auswahl', opts: ['FB10 Schutztür', 'FB20 Schrauber', 'FB30 Förderband'] }, { id: 'cfnm', name: 'Drehmoment', typ: 'zahl', einheit: 'Nm' }] };
+const CF_WERT_SEED = { t1: { cfsp: 'E-104', cfsps: 'FB10 Schutztür' }, t12: { cfnm: 12.5 } };
 const CHK_SEED = { t1: [['Schutztürkreis K3 prüfen', true], ['Schutztürkreis K7 prüfen', false], ['Anmerkungen ins PDF', false], ['Freigabe an T. Brandt', false]], t3: [['Testfälle aus Lastenheft', true], ['Simulation PLCSIM', true], ['Test an der Maschine', false]] };
 const PROJCOL = { 'SM42 Schraubstation': '#0F6CBD', 'Retrofit Linie 2': '#0E7A6E', 'Instandhaltung Halle 2': '#A33F06', 'Team Automatisierung': '#5B2D90' };
 // Schnellerfassung: Termin und Person aus dem Titel („Angebot prüfen morgen @Keller“, „Bericht bis Freitag“, „Abnahme 12.12.“)

@@ -28,6 +28,7 @@ pruefen() gibt None (erlaubt) oder einen verständlichen Grund zurück.
 """
 import datetime as dt
 import json
+import re
 
 STANDARD_TOLERANZ = 3
 NUR_LEITUNG = {'st_dueTol': 'Die Toleranz für Terminverschiebungen stellt die Projektleitung ein.',
@@ -455,6 +456,80 @@ def _uebergabe(user, p, daten, alt, hat_alt):
     return None
 
 
+# Eigene Felder je Projekt (REQ-KERN-004): Definitionen in st_cfBy (id = Projekt), Werte in st_cf (id = Aufgabe, {Feld-ID: Wert})
+CF_TYPEN = ('text', 'zahl', 'datum', 'auswahl', 'person', 'ja', 'link')
+CF_MAX = 30
+_CF_ID = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
+_CF_SCHLUESSEL = {'id', 'name', 'typ', 'opts', 'einheit', 'liste'}
+
+
+def _cf_definitionen(daten):
+    if daten is None:
+        return None
+    if not isinstance(daten, list) or len(daten) > CF_MAX:
+        return 'Höchstens %d eigene Felder je Projekt.' % CF_MAX
+    ids = set()
+    for f in daten:
+        if not isinstance(f, dict) or set(f) - _CF_SCHLUESSEL:
+            return 'Ein eigenes Feld ist ungültig.'
+        if not isinstance(f.get('id'), str) or not _CF_ID.match(f['id']) or f['id'] in ids:
+            return 'Ein eigenes Feld hat keine gültige Kennung.'
+        ids.add(f['id'])
+        if not isinstance(f.get('name'), str) or not f['name'].strip() or len(f['name']) > 60:
+            return 'Jedes eigene Feld braucht einen Namen (höchstens 60 Zeichen).'
+        if f.get('typ') not in CF_TYPEN:
+            return 'Unbekannte Art für das Feld „%s“.' % f['name'][:60]
+        opts = f.get('opts', [])
+        if not isinstance(opts, list) or len(opts) > 50 or any(not isinstance(o, str) or not o or len(o) > 60 for o in opts):
+            return 'Die Auswahlwerte von „%s“ sind ungültig (höchstens 50, je 60 Zeichen).' % f['name'][:60]
+        if not isinstance(f.get('einheit', ''), str) or len(f.get('einheit', '')) > 12 or not isinstance(f.get('liste', False), bool):
+            return 'Das Feld „%s“ ist ungültig.' % f['name'][:60]
+    return None
+
+
+def _cf_wert_ok(cur, pk, f, v):
+    t = f.get('typ')
+    if t == 'text':
+        return isinstance(v, str) and len(v) <= 500
+    if t == 'link':
+        return isinstance(v, str) and len(v) <= 1000 and bool(re.match(r'^https?://[^\s]+$', v, re.I))
+    if t == 'zahl':
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and v == v and abs(v) <= 1e12
+    if t == 'ja':
+        return isinstance(v, bool)
+    if t == 'datum':
+        return isinstance(v, str) and _tag(v) is not None and len(v) == 10
+    if t == 'auswahl':
+        return isinstance(v, str) and v in (f.get('opts') or [])
+    if t == 'person':
+        if not isinstance(v, str) or len(v) > 80:
+            return False
+        r = cur.execute('SELECT 1 FROM projekt_mitglied m JOIN benutzer b ON b.id = m.benutzer_id WHERE m.projekt = ? AND b.kuerzel = ?', pk, v).fetchone()
+        return bool(r)
+    return False
+
+
+def _cf_werte(cur, pk, daten, alt):
+    if daten is None:
+        return None
+    if not isinstance(daten, dict) or len(daten) > 60:
+        return 'Die Werte der eigenen Felder sind ungültig.'
+    alt = alt if isinstance(alt, dict) else {}
+    geaendert = [k for k in daten if daten[k] != alt.get(k)]
+    if not geaendert:
+        return None
+    defs = {f.get('id'): f for f in (_obj(cur, 'st_cfBy', pk) or []) if isinstance(f, dict)}
+    for k in geaendert:
+        f = defs.get(k)
+        if not f:
+            return 'Das Feld gibt es in diesem Projekt nicht (mehr). Bitte neu laden.'
+        if not _cf_wert_ok(cur, pk, f, daten[k]):
+            beispiel = {'zahl': ' Erwartet wird eine Zahl.', 'datum': ' Erwartet wird ein Datum.', 'link': ' Ein Link beginnt mit https:// oder http://.',
+                        'auswahl': ' Erlaubt sind nur die Auswahlwerte des Felds.', 'person': ' Erlaubt sind nur Mitglieder des Projekts.', 'ja': ' Erlaubt sind Ja oder Nein.'}
+            return 'Ungültiger Wert für „%s“.%s' % (str(f.get('name'))[:60], beispiel.get(f.get('typ'), ' Höchstens 500 Zeichen.'))
+    return None
+
+
 def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
     """daten = neuer Stand (None = löschen), alt = bisheriger Stand (dict/Wert oder None), hat_alt = Eintrag existiert."""
     if not pk:
@@ -495,6 +570,14 @@ def pruefen(cur, user, typ, oid, pk, daten, alt, hat_alt):
         if daten != alt and p.rolle not in ('Owner', 'Bearbeiter') and not p.leitung:
             return 'Den Projektplan ändern Projektleitung und Bearbeiter.'
         return None
+
+    if typ == 'st_cfBy':
+        if daten != alt and not p.leitung:
+            return 'Eigene Felder legt die Projektleitung an.'
+        return _cf_definitionen(daten) if daten != alt else None
+
+    if typ == 'st_cf':
+        return _cf_werte(cur, pk, daten, alt)
 
     if typ in NUR_LEITUNG:
         if daten != alt and not p.leitung:

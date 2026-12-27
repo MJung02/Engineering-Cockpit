@@ -1006,6 +1006,34 @@ class Component extends DCLogic {
     const is = { close: tab === 'close', opl: tab === 'opl', risk: tab === 'risk', zeit: tab === 'zeit', res: tab === 'res', status: tab === 'status', cr: tab === 'cr', audit: tab === 'audit' };
     const conf = tab === 'res' ? this.resConf(mem, pk, t, accent) : { rows: [], empty: true };
     return { is, exp, ppt, word, pvi, llh, close, opl, risk, zeit, res, conf, cr, status, audit, fin, team, resOn: !!(on && on('res')), msg: s.mxMsg || '', hasMsg: !!s.mxMsg }; }
+  // Eigene Felder: Definitionen je Projekt (cfBy) und Werte je Aufgabe (cf); in der Vorschau mit Beispielen
+  cfOf(pk) { const v = (this.state.cfBy || {})[pk]; return Array.isArray(v) ? v : ((typeof EC_REAL !== 'undefined' && EC_REAL) ? [] : (CF_SEED[pk] || [])); }
+  cfVals(x) { const v = x && (this.state.cf || {})[x.id]; return v && typeof v === 'object' ? v : ((typeof EC_REAL !== 'undefined' && EC_REAL) || !x ? {} : (CF_WERT_SEED[x.id] || {})); }
+  cfFmt(f, v) { if (v === undefined || v === null || v === '') return ''; if (f.typ === 'datum') return ecDatDE(v); if (f.typ === 'ja') return v ? 'Ja' : 'Nein';
+    if (f.typ === 'zahl') return (typeof v === 'number' ? v.toLocaleString('de-DE') : String(v)) + (f.einheit ? ' ' + f.einheit : ''); return String(v); }
+  // Eigene Felder im Überblick der Aufgabe: Eingaben je Typ (Text, Zahl, Datum, Link) oder Chips (Auswahl, Person, Ja/Nein); erneuter Klick auf einen Chip leert das Feld
+  cfPanel(x, editable, t, accent) {
+    const pk = this.pkOf(x), defs = this.cfOf(pk), vals = this.cfVals(x), s = this.state;
+    const setV = (id, v) => { const cur = Object.assign({}, this.cfVals(x)); if (v === undefined || v === null || v === '') delete cur[id]; else cur[id] = v; this.setState({ cf: Object.assign({}, this.state.cf, { [x.id]: cur }) }); };
+    const mem = Array.from(new Set((PMEMBERS[pk] || []).map(m => m[0]).filter(n => n && n !== 'Kunde')));
+    const chip = (label, on, go) => ({ label, pressed: on ? 'true' : 'false', ring: on ? accent : t.border, bg: on ? t.soft : t.surface, go: editable ? go : () => {} });
+    return { cfShow: defs.length > 0, cfs: defs.map(f => {
+      const v = vals[f.id], dk = x.id + '|' + f.id, dr = (s.cfDr || {})[dk], ty = f.typ;
+      const o = { name: f.name, dis: !editable, isText: ty === 'text', isZahl: ty === 'zahl', isDatum: ty === 'datum', isLink: ty === 'link', isChips: ['auswahl', 'person', 'ja'].includes(ty),
+        val: ty === 'zahl' ? (dr !== undefined ? dr : (typeof v === 'number' ? String(v).replace('.', ',') : '')) : (v === undefined ? '' : String(v)),
+        einheit: f.einheit || '', hasEinheit: ty === 'zahl' && !!f.einheit, bad: false, badTxt: '',
+        href: ty === 'link' && /^https?:\/\//i.test(String(v || '')) ? String(v) : '', hasLink: ty === 'link' && /^https?:\/\//i.test(String(v || '')),
+        chips: [], chipsLeer: false, leerTxt: '' };
+      o.set = e => { const raw = String(e && e.target ? e.target.value : '');
+        if (ty === 'zahl') { this.setState({ cfDr: Object.assign({}, this.state.cfDr, { [dk]: raw }) }); const n = raw.trim() === '' ? null : Number(raw.trim().replace(/\./g, '').replace(',', '.')); if (n === null || isFinite(n)) setV(f.id, n); return; }
+        setV(f.id, ty === 'datum' ? raw.slice(0, 10) : raw.slice(0, ty === 'link' ? 1000 : 500)); };
+      if (ty === 'zahl' && dr !== undefined && dr.trim() !== '' && !isFinite(Number(dr.trim().replace(/\./g, '').replace(',', '.')))) { o.bad = true; o.badTxt = 'Bitte eine Zahl eingeben, z. B. 12,5.'; }
+      if (ty === 'auswahl') { o.chips = (f.opts || []).map(w => chip(w, v === w, () => setV(f.id, v === w ? null : w))); if (!o.chips.length) { o.chipsLeer = true; o.leerTxt = 'Noch keine Auswahlwerte (Projekteinstellungen › Eigene Felder).'; } }
+      if (ty === 'person') o.chips = mem.concat(v && !mem.includes(v) ? [v] : []).map(n => chip(n, v === n, () => setV(f.id, v === n ? null : n)));
+      if (ty === 'ja') o.chips = [chip('Ja', v === true, () => setV(f.id, v === true ? null : true)), chip('Nein', v === false, () => setV(f.id, v === false ? null : false))];
+      return o; }) };
+  }
+  cfKann(pk) { const me = (PMEMBERS[pk] || []).find(m => m[0] === 'Du'); return (PL_OF[pk] || 'Du') === 'Du' || !!(me && me[1] === 'Owner'); }
   labelsOf(pk) { const del = ((this.state.lblDel || {})[pk]) || {}; return LABELS.concat(((this.state.lblX || {})[pk]) || []).filter(l => !del[l[0]]); }
   layOf(key, def) { const L = (this.state.lay || {})[key] || {}; const order = (L.order || []).filter(k => def.includes(k)).concat(def.filter(k => !(L.order || []).includes(k))); return { order, hide: L.hide || {} }; }
   layUI(key, def, names, fixed, t, accent, wDef) { const L = this.layOf(key, def), set = patch => this.setState({ lay: Object.assign({}, this.state.lay, { [key]: Object.assign({}, L, patch) }) });

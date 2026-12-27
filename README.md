@@ -24,6 +24,10 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 
 ## Neu am 27.12.2026
 
+- **Eigene Felder je Projekt** (Projekt › ⚙ Projekteinstellungen › Eigene Felder): z. B. „Schaltplan-Nr.“, „SPS-Baustein“, „Drehmoment (Nm)“, „Prüfer“. Arten: Text, Zahl (mit Einheit), Datum, Auswahl, Person (Projektmitglieder), Ja/Nein, Link. Bis zu 30 Felder je Projekt.
+  - Die Felder stehen im Überblick jeder Aufgabe des Projekts; mit „In Liste“ erscheint der Wert unter dem Titel in Listen. Die Suche findet Aufgaben auch über Feldwerte.
+  - Anlegen, umbenennen, sortieren, löschen: Projektleitung (Owner), privat wie in der Firma; Firmen-Admins nur, wenn sie die Projektleitung haben. Werte setzt jeder, der die Aufgabe bearbeitet.
+  - Der Server prüft jede Änderung (`server/regeln.py`): richtige Art (Zahl, gültiges Datum, Wert aus der Auswahl, Mitglied des Projekts), Links nur mit `https://`/`http://`. Gespeichert in `st_cfBy` (Felder je Projekt) und `st_cf` (Werte je Aufgabe).
 - **App zum Installieren (PWA) mit Offline und Push** (`entwurf/real/sw.js`, `manifest.json`, `server/push.py`): Das Cockpit lässt sich am Handy und Rechner als App auf den Startbildschirm legen (Chrome/Edge: „Installieren“, iPhone: Teilen › „Zum Home-Bildschirm“).
   - **Ohne Netz:** Die App startet mit dem letzten Datenstand des Geräts; Änderungen ohne Netz (z. B. Aufgabe anlegen oder abhaken) bleiben auch nach Neuladen erhalten und gehen an den Server, sobald wieder Netz da ist. Die Statuszeile zeigt „offline (Stand …)“. Beim Abmelden werden die Gerätedaten gelöscht.
   - **Mitteilungen:** Einstellungen › Benachrichtigungen › „Mitteilungen auf diesem Gerät“. Push kommt bei denselben Anlässen wie die Mail (neue Aufgabe, Erwähnung, Freigabe), auch wenn das Cockpit geschlossen ist, nicht in der Ruhezeit. Je Gerät einzeln, höchstens 10 Geräte je Person; abgelaufene Geräte räumt der Server selbst auf. iPhone/iPad erst ab iOS 16.4 und nur aus der installierten App.
