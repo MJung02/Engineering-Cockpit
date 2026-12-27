@@ -196,14 +196,20 @@ html.emb body{background:transparent}html.emb header{display:none}html.emb .wrap
   SEC.betrieb = () => Promise.all([api('GET', 'admin/einstellungen'), api('GET', 'admin/sicherungen'), api('GET', 'admin/zustand')]).then(([s, bk, z]) => {
     const ampel = (ok, txt) => '<span style="color:' + (ok ? '#107C10' : '#B42318') + '">' + (ok ? '●' : '●') + '</span> ' + esc(txt);
     const zustand = '<h3>Zustand</h3><p>' + ampel(true, 'Datenbank ' + z.datenbank) + ' · ' + ampel(z.ki.verfuegbar, 'KI ' + (z.ki.verfuegbar ? (z.ki.modell || 'bereit') : (z.ki.fehler || 'aus'))) + ' · ' +
-      ampel(z.mail, z.mail ? 'Mailversand an' + (z.mail_warteschlange ? ' (' + z.mail_warteschlange + ' gesammelt)' : '') : 'kein Mailversand (SMTP)') + ' · Version ' + esc(z.version) + '</p>' +
-      '<p class="mu">Für eine Ausfall-Meldung von außen (z. B. UptimeRobot, Better Stack): <code>' + esc(location.origin) + '/api/v1/gesund</code> überwachen.</p>' +
-      '<h3>Fehler in der Oberfläche</h3>' + (z.fehler.length ? '<table><thead><tr><th>Zeit</th><th>Wer</th><th>Meldung</th><th>Ansicht</th></tr></thead><tbody>' +
-        z.fehler.slice(0, 15).map(f => '<tr><td>' + esc((f.zeit || '').replace('T', ' ')) + '</td><td>' + esc(f.wer || '–') + '</td><td>' + esc((f.msg || '').slice(0, 140)) + '</td><td>' + esc([f.screen, f.ptab].filter(Boolean).join(' › ')) + '</td></tr>').join('') + '</tbody></table>'
-        : '<p class="mu">Keine Fehler gemeldet.</p>');
+      ampel(z.mail, z.mail ? 'Mailversand an' + (z.mail_warteschlange ? ' (' + z.mail_warteschlange + ' gesammelt)' : '') : 'kein Mailversand (SMTP)') + ' · ' +
+      ampel(z.hintergrund !== false, z.hintergrund === false ? 'Hintergrund steht (Mails, Automatik, Erinnerungen laufen nicht, Server neu starten)' : 'Hintergrund läuft') + ' · Version ' + esc(z.version) + '</p>' +
+      '<p class="mu">Für eine Ausfall-Meldung von außen (z. B. UptimeRobot, Better Stack): <code>' + esc(location.origin) + '/api/v1/gesund</code> überwachen (Stichwort <code>"hintergrund":false</code> = Alarm).</p>' +
+      '<h3>Fehler (Server und Oberfläche)</h3><p class="mu">' + (z.alarm_an && z.alarm_an.length ? 'Neue Fehler gehen per Mail an ' + z.alarm_an.map(esc).join(', ') + ' (je Fehler höchstens alle 6 Stunden). Weitere Empfänger: <code>COCKPIT_ALARM_MAIL</code>.' : 'Ohne Mailversand (SMTP) kommen keine Alarm-Mails; Fehler stehen nur hier.') + ' Gleiche Fehler sind zusammengefasst.</p>' +
+      (z.fehler.length ? '<div style="overflow-x:auto"><table><thead><tr><th>Zuletzt</th><th>Quelle</th><th>Anzahl</th><th>Meldung</th><th>Ort</th><th></th></tr></thead><tbody>' +
+        z.fehler.slice(0, 30).map(f => '<tr><td>' + esc((f.zuletzt || '').replace('T', ' ').slice(0, 16)) + '</td><td>' + (f.quelle === 'server' ? 'Server' : 'Oberfläche') + '</td><td>' + esc(String(f.anzahl)) + '×</td><td title="' + esc((f.stack || '').slice(-1500)) + '">' + esc((f.meldung || '').slice(0, 160)) + '</td><td>' + esc(f.ort || '–') + '</td><td><button class="b" data-fe="' + esc(f.sig) + '">Erledigt</button></td></tr>').join('') +
+        '</tbody></table></div><p><button class="b" id="fe-alle">Alle als erledigt markieren</button></p>'
+        : '<p class="mu">Keine offenen Fehler.</p>');
     $('main').innerHTML = '<section><h2>Betrieb und Sicherung</h2>' + zustand + '<h3>Registrierung</h3><label class="row"><input type="checkbox" id="b-reg"' + (s.offeneRegistrierung ? ' checked' : '') + ' style="height:auto"> Jeder darf sich ohne Einladungslink ein Privatkonto anlegen</label>' +
       '<h3>Sicherung</h3><p class="mu">Der Server sichert täglich alle Daten (die letzten 30 bleiben). ' + (bk.length ? 'Letzte: ' + esc(bk[0]) + ' · ' + bk.length + ' vorhanden.' : 'Noch keine.') + '</p><button class="b" id="b-bk">Jetzt sichern</button>' +
       '<h3>Daten aus v2.0 übernehmen</h3><p class="mu">Liest Projekte, Aufgaben, Phasen und Zeiten aus der v2.0-Datenbank (nur lesend) und legt sie für dich an. Bereits Übernommenes wird nicht doppelt angelegt.</p><button class="b" id="b-v2">v2.0-Projekte übernehmen</button> <span class="mu" id="b-v2s"></span></section>';
+    const feGo = sig => api('POST', 'admin/fehler/erledigt', sig ? { sig } : {}).then(r => { say(r.n === 1 ? 'Als erledigt markiert. Kommt der Fehler wieder, wird er erneut gemeldet.' : r.n + ' Fehler als erledigt markiert.'); go('betrieb'); }).catch(e => say(e.message, 1));
+    document.querySelectorAll('[data-fe]').forEach(b => b.onclick = () => feGo(b.dataset.fe));
+    if ($('fe-alle')) $('fe-alle').onclick = () => feGo(null);
     $('b-reg').onchange = e => api('POST', 'admin/einstellungen', { offeneRegistrierung: e.target.checked }).then(() => say(e.target.checked ? 'Registrierung ohne Link ist an.' : 'Registrierung nur mit Einladungslink.'));
     $('b-bk').onclick = () => api('POST', 'admin/sicherung').then(r => { say('Gesichert: ' + r.datei); go('betrieb'); }).catch(e => say(e.message, 1));
     $('b-v2').onclick = () => { $('b-v2s').textContent = 'liest v2.0 …'; api('POST', 'admin/v2-import').then(r => { $('b-v2s').textContent = ''; say(r.hinweis); }).catch(e => { $('b-v2s').textContent = ''; say(e.message, 1); }); };

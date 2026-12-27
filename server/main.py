@@ -889,12 +889,12 @@ def sync_pull(seit: int = 0, u=Depends(current_user)):
 
 @app.post('/api/v1/clientfehler')
 def clientfehler(body: dict = Body(...), request: Request = None):
-    """Fehler aus der Oberfläche protokollieren (zum Nachstellen), höchstens 6 KB je Meldung."""
+    """Fehler aus der Oberfläche festhalten (server/ueberwachung.py): gleiche zusammengefasst, Neues per Mail an den Betreiber."""
     u = auth.user_by_token(request.cookies.get(auth.COOKIE)) if request else None
-    rec = {'zeit': dt.datetime.now().isoformat(timespec='seconds'), 'wer': (u or {}).get('email')}
-    rec.update({k: str(v)[:2500] for k, v in (body or {}).items() if k in ('msg', 'stack', 'screen', 'proj', 'ptab', 'upTab', 'planV', 'mview', 'panel', 'url')})
-    with open(os.path.join(DATA_DIR, 'clientfehler.log'), 'a', encoding='utf-8') as f:
-        f.write(json.dumps(rec, ensure_ascii=False)[:6000] + '\n')
+    import ueberwachung
+    b = {k: str(v)[:2500] for k, v in (body or {}).items() if k in ('msg', 'stack', 'screen', 'proj', 'ptab', 'upTab', 'planV', 'mview', 'panel', 'url')} if isinstance(body, dict) else {}
+    ort = ' › '.join(x for x in (b.get('screen'), b.get('ptab') or b.get('upTab'), b.get('planV')) if x) or b.get('url', '')[:100]
+    ueberwachung.melden('browser', b.get('msg'), b.get('stack'), ('angemeldet · ' if u else '') + ort)
     return {'ok': True}
 
 
@@ -1739,8 +1739,20 @@ def _mail_loop():
             automatik.zeitregeln()
         except Exception as e:
             print('Mail-Warteschlange:', e)
+        import ueberwachung
+        ueberwachung.puls()
         protokoll.wartung()  # Änderungsprotokoll: Einträge nach 365 Tagen löschen (höchstens einmal pro Stunde)
         time.sleep(300)
+
+
+@app.exception_handler(Exception)
+def unerwartet(request: Request, exc: Exception):
+    """Unerwarteter Fehler: festhalten und dem Betreiber melden; die Person bekommt eine verständliche Antwort ohne Interna."""
+    import traceback
+    import ueberwachung
+    ueberwachung.melden('server', type(exc).__name__ + ': ' + str(exc)[:400], ''.join(traceback.format_exception(type(exc), exc, exc.__traceback__))[-6000:],
+                        request.method + ' ' + request.url.path[:200])
+    return JSONResponse({'fehler': 'Unerwarteter Fehler auf dem Server. Er wurde gemeldet; bitte später noch einmal versuchen.'}, status_code=500)
 
 
 @app.exception_handler(HTTPException)
@@ -1760,28 +1772,34 @@ def gesund():
         out['datenbank'] = True
     except Exception:
         return JSONResponse(out, status_code=503)
+    import ueberwachung
+    out['hintergrund'] = ueberwachung.puls_ok()  # False: Mails, Automatik und Erinnerungen laufen nicht (None: noch nicht gestartet)
     return out
 
 
 @app.get('/api/v1/admin/zustand')
 def admin_zustand(u=Depends(admin_user)):
     """Betrieb auf einen Blick: Datenbank, KI, Mail, Sicherung, letzte Fehlermeldungen aus der Oberfläche."""
-    fehler = []
-    p = os.path.join(DATA_DIR, 'clientfehler.log')
-    if os.path.exists(p):
-        with open(p, encoding='utf-8', errors='replace') as f:
-            for z in f.readlines()[-30:]:
-                try:
-                    fehler.append(json.loads(z))
-                except ValueError:
-                    pass
+    import ueberwachung
+    fehler = ueberwachung.liste(30)
     bk = sorted((x for x in os.listdir(BACKUP_DIR) if x.startswith('cockpit_')), reverse=True)
     with db.tx() as cur:
         groesse = cur.execute('SELECT pg_size_pretty(pg_database_size(current_database()))').fetchone()[0]
         warte = cur.execute('SELECT COUNT(*) FROM mail_warteschlange').fetchone()[0]
     k = ki.status()
     return {'version': VERSION, 'datenbank': groesse, 'ki': {'verfuegbar': k.get('verfuegbar'), 'modell': k.get('modell'), 'fehler': k.get('fehler')},
-            'mail': mail.aktiv(), 'mail_warteschlange': warte, 'sicherung_letzte': bk[0] if bk else None, 'fehler': list(reversed(fehler))}
+            'mail': mail.aktiv(), 'mail_warteschlange': warte, 'sicherung_letzte': bk[0] if bk else None, 'fehler': fehler,
+            'hintergrund': ueberwachung.puls_ok(), 'alarm_an': ueberwachung.empfaenger() if mail.aktiv() else []}
+
+
+@app.post('/api/v1/admin/fehler/erledigt')
+def admin_fehler_erledigt(body: dict = Body(default={}), u=Depends(admin_user)):
+    """Einen Fehler ({sig}) oder alle offenen als erledigt markieren; kommt er wieder, wird er erneut gemeldet."""
+    import ueberwachung
+    sig = (body or {}).get('sig')
+    if sig is not None and (not isinstance(sig, str) or len(sig) != 16):
+        raise HTTPException(400, 'Unbekannter Fehler.')
+    return ueberwachung.erledigt(sig)
 
 
 # ---------- Abwesenheiten aus dem Kalender (Google; Outlook und Apple kommen über die Desktop-App) ----------

@@ -51,6 +51,7 @@ _DEFAULTS = {
     'smtp_user': '',
     'smtp_password': '',
     'smtp_absender': '',
+    'alarm_mail': '',  # weitere Empfänger für Fehler-Alarme (Komma-getrennt); immer auch die Haupt-Adresse der Plattform
     # Zeitzone für Ruhezeit und Tagesübersicht
     'zeitzone': 'Europe/Berlin',
     # Abo (Paddle als Wiederverkäufer): 1 = Tarife und Grenzen gelten (Free, Pro, Pro Plus, Business; siehe abo.py).

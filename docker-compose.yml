@@ -46,6 +46,7 @@ services:
       COCKPIT_SMTP_USER: ${SMTP_USER:-}
       COCKPIT_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       COCKPIT_SMTP_ABSENDER: ${SMTP_ABSENDER:-}
+      COCKPIT_ALARM_MAIL: ${ALARM_MAIL:-}
       # KI-Dienst (Container „ki“); kann auch auf einen eigenen Rechner mit GPU oder zu einem OpenAI-kompatiblen Anbieter zeigen
       KI_URL: ${KI_URL:-http://ki:8080}
       KI_API_KEY: ${KI_API_KEY:-}

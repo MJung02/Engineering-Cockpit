@@ -70,6 +70,6 @@ def test_betriebszustand_nur_hauptadmin(admin):
     a, _ = admin
     TestClient(main.app).post('/api/v1/clientfehler', json={'msg': 'TypeError: x ist undefiniert', 'screen': 'projekte'})
     z = a.get('/api/v1/admin/zustand').json()
-    assert z['datenbank'] and any('TypeError' in f.get('msg', '') for f in z['fehler'])
+    assert z['datenbank'] and any('TypeError' in f.get('meldung', '') for f in z['fehler'])
     c, _ = neuer_nutzer()
     assert c.get('/api/v1/admin/zustand').status_code == 403

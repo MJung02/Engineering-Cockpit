@@ -24,6 +24,7 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 
 ## Neu am 27.12.2026
 
+- **Überwachung für den Betreiber** (`server/ueberwachung.py`): Server- und Oberflächenfehler werden in der Datenbank gesammelt (vorher nur Browserfehler in einer Datei, die auf Render bei jedem Neustart verloren ging), gleiche Fehler zusammengefasst und gezählt. Neue Fehler gehen per Mail an die Haupt-Adresse und `COCKPIT_ALARM_MAIL` (gedrosselt). Verwaltung › Betrieb zeigt Quelle, Anzahl, Ort und „Erledigt“. `/api/v1/gesund` meldet zusätzlich, ob die Hintergrundschleife noch lebt (`"hintergrund"`). Serverfehler bekommen eine verständliche Antwort ohne Interna. Details: `docs/BETRIEB.md` › Überwachung.
 - **Automatisierungen laufen echt** (`server/automatik.py`, Projekt › ⚙ Projekteinstellungen › Automatisierungen). Bisher war der Reiter nur Anzeige („3× ausgelöst“ war fest eingetragen). Jetzt: „Wenn eine meiner Aufgaben überfällig wird, dann Nachricht und Mail an mich“ und ähnliche Regeln werden auf dem Server ausgeführt, auch wenn niemand das Cockpit offen hat.
   - Wenn: Status (Bucket) ändert sich, Termin überschritten, liegt 5 Tage im selben Bucket, neue Aufgabe, Aufgabe erledigt, neuer Kommentar. Bei: jede Aufgabe, meine Aufgaben, Aufgaben im Bucket Fokus.
   - Dann: Nachricht und Mail (an mich, Bearbeiter, Projektleitung), Teams-/Slack-Kanal (Webhooks des Projekts), in den Fokus, Folgeaufgabe „Nachfassen“ (fällig in 3 Tagen).

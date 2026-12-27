@@ -70,6 +70,12 @@ docker compose up -d --build
 - Nachrichten (Posteingang, Glocke) sieht nur Empfänger und Absender (Server prüft).
 - Jede Änderung steht mit Benutzer und Zeit in `verlauf`.
 
+## Überwachung (Fehler und Ausfälle)
+
+- **Fehler** aus Server (HTTP 500) und Oberfläche landen in der Tabelle `fehler` (`server/ueberwachung.py`), gleiche zusammengefasst mit Anzahl. Ansicht: Verwaltung › Betrieb und Sicherung, dort „Erledigt“ bzw. „Alle als erledigt markieren“. Kommt ein erledigter Fehler wieder, wird er erneut gemeldet.
+- **Alarm-Mail** bei neuen Fehlern an die Haupt-Adresse der Plattform und an `COCKPIT_ALARM_MAIL` (mehrere mit Komma). Je Fehler höchstens alle 6 Stunden, insgesamt höchstens 10 je Stunde, ohne Namen oder Adressen der Betroffenen. Braucht SMTP.
+- **Ausfall von außen:** `GET /api/v1/gesund` mit einem Dienst wie UptimeRobot oder Better Stack prüfen. 503 = Datenbank weg. `"hintergrund":false` = die Hintergrundschleife (Mails, Automatisierungen, Erinnerungen) hat seit über 20 Minuten kein Lebenszeichen gegeben; Server neu starten. Auf dem kostenlosen Render-Tarif hält der Prüfaufruf den Dienst zugleich wach.
+
 ## Abo (Paddle)
 
 Tarife: **Free** 0 €, **Pro** 3 €, **Pro Plus** 6 € (je Person), **Business** 10 € je Nutzer und Monat (Firma); jährlich = 10 Monate. Preise und Grenzen stehen in `server/tarife.py` (`EURO`, `GRENZEN`; `abo.py` liest von dort). Jede neue Firma testet Business 30 Tage, ohne automatische Umstellung. Reicht ein Tarif nicht mehr, sind geteilte Projekte schreibgeschützt (lesen und exportieren geht). Auf eigenen Servern bleibt `abo = 0`: dann gilt nichts davon.

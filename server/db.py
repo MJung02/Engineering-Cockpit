@@ -161,6 +161,18 @@ SCHEMA = [
         letzter_status VARCHAR(200) NULL,
         fehler INT NOT NULL DEFAULT 0,
         gesendet INT NOT NULL DEFAULT 0)""",
+    # Überwachung: Fehler aus Server und Oberfläche, gleiche zusammengefasst (server/ueberwachung.py)
+    """CREATE TABLE IF NOT EXISTS fehler (
+        sig CHAR(16) NOT NULL PRIMARY KEY,
+        quelle VARCHAR(10) NOT NULL,
+        meldung VARCHAR(500) NOT NULL,
+        stack TEXT NULL,
+        ort VARCHAR(300) NULL,
+        anzahl INT NOT NULL DEFAULT 1,
+        erst TIMESTAMP NOT NULL DEFAULT jetzt_utc(),
+        zuletzt TIMESTAMP NOT NULL DEFAULT jetzt_utc(),
+        gemeldet TIMESTAMP NULL,
+        erledigt SMALLINT NOT NULL DEFAULT 0)""",
     # Automatisierungen: Zeitregeln (überfällig, liegt 5 Tage) feuern je Regel, Aufgabe und Fall nur einmal (server/automatik.py)
     """CREATE TABLE IF NOT EXISTS automatik_lauf (
         projekt VARCHAR(200) NOT NULL,
