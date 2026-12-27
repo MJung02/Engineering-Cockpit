@@ -1735,6 +1735,8 @@ def _mail_loop():
             benachrichtigung.warteschlange_senden()
             benachrichtigung.tagesuebersicht()
             benachrichtigung.wochenueberblick()
+            import automatik
+            automatik.zeitregeln()
         except Exception as e:
             print('Mail-Warteschlange:', e)
         protokoll.wartung()  # Änderungsprotokoll: Einträge nach 365 Tagen löschen (höchstens einmal pro Stunde)

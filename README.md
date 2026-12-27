@@ -22,6 +22,14 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 - **Schnittstellen:** dokumentierte REST-API v1 und ein **MCP-Server**, damit KI-Assistenten und andere Systeme mit den Rechten des Nutzers lesen und schreiben können.
 - **LPA-Tool:** Maßnahmen aus Layered Process Audits laufen automatisch als Aufgaben ins Cockpit. Statuswechsel und „erledigt“ werden in beiden Apps synchron gehalten und gegenvalidiert; bei Widerspruch gibt es einen Konflikt mit Klärungsaufgabe. Details in `docs/ANFORDERUNGEN.md`, REQ-INT-024 bis -032, und im Konzept `docs/LPA_ANBINDUNG.md`.
 
+## Neu am 27.12.2026
+
+- **Automatisierungen laufen echt** (`server/automatik.py`, Projekt › ⚙ Projekteinstellungen › Automatisierungen). Bisher war der Reiter nur Anzeige („3× ausgelöst“ war fest eingetragen). Jetzt: „Wenn eine meiner Aufgaben überfällig wird, dann Nachricht und Mail an mich“ und ähnliche Regeln werden auf dem Server ausgeführt, auch wenn niemand das Cockpit offen hat.
+  - Wenn: Status (Bucket) ändert sich, Termin überschritten, liegt 5 Tage im selben Bucket, neue Aufgabe, Aufgabe erledigt, neuer Kommentar. Bei: jede Aufgabe, meine Aufgaben, Aufgaben im Bucket Fokus.
+  - Dann: Nachricht und Mail (an mich, Bearbeiter, Projektleitung), Teams-/Slack-Kanal (Webhooks des Projekts), in den Fokus, Folgeaufgabe „Nachfassen“ (fällig in 3 Tagen).
+  - Sechs Rezepte mit einem Klick, Zähler je Regel („1× ausgelöst, zuletzt am 27.12.“). Zeitregeln feuern je Aufgabe und Fall nur einmal (Tabelle `automatik_lauf`), neu erst bei neuem Termin bzw. Bucketwechsel.
+  - Sicherheit: Regeln anlegen dürfen Projektleitung, Owner und Bearbeiter; der Server setzt „von“ (kein Unterschieben fremder Namen); Empfänger sind immer Projektmitglieder; Aktionen der Automatik lösen keine weiteren Regeln aus. Alte Regeln, die nur aus Text bestehen, zeigen „nur Text, wird nicht ausgeführt“.
+
 ## Neu am 18.12.2026
 
 - **Vorgehensmodelle, Fehler behoben:** Spirale nutzt vorab angelegte Folgerunden (Vorlage „Neue Fügetechnik“), statt Runde 4 hinter leere Runden 2–3 zu hängen; mitgenommene Aufgaben werden in der neuen Runde fällig. Wasserfall zählt Gates mit „Bestanden“/„Auflage“ als erledigt, „Nicht bestanden“ nie (`ecGateOk`, wie im V-Modell). Wechsel des Vorgehens: Phasen ab heute statt fest ab 16.11.2026, eindeutige IDs, Phase n+1 hängt per Abhängigkeit an Phase n; Wechsel auf Scrum legt echte Sprints an (`u.scrum`) statt Gantt-Phasen „Sprint 1–4“, Spalten passend zum Sprint-Board; Kanban-Spalte „Warten auf“ mit Kategorie `wartet`. Assistent: Startaufgaben hängen an ihrer Phase, Phasen bekommen Abhängigkeiten. Gantt „Meine Arbeit“ zeigt ab der Vorwoche statt fest 02.11.–14.12.2026. Unfertige Stories verlieren beim Sprintende das alte Sprintende als Termin.

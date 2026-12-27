@@ -784,4 +784,16 @@ const RIGHTS_INIT = [[true, true, false, false, false], [true, true, false, fals
 const RULES_INIT = [{ text: 'Wenn sich der Status einer meiner Aufgaben ändert, dann Mail an mich.', on: true, runs: '3× ausgelöst in 30 Tagen' },
   { text: 'Wenn ein Meilenstein überfällig wird, dann Teams-Nachricht an die Projektleitung.', on: true, runs: 'zuletzt am 10.11.' },
   { text: 'Wenn eine Aufgabe 5 Tage in „Warten auf“ liegt, dann Erinnerung an den Bearbeiter.', on: false, runs: '' }];
+// Automatisierungen (Projekt › Einstellungen): [Schlüssel, Knopf, Satzteil]; Schlüssel wie in server/automatik.py
+const AUTO_TRIG = [['status', 'Status ändert sich', 'den Bucket wechselt'], ['ueberfaellig', 'Termin überschritten', 'überfällig wird'], ['liegt', 'Liegt 5 Tage im selben Bucket', '5 Tage im selben Bucket liegt'],
+  ['neu', 'Neue Aufgabe angelegt', 'neu angelegt wird'], ['erledigt', 'Aufgabe erledigt', 'erledigt wird'], ['kommentar', 'Neuer Kommentar', 'einen neuen Kommentar bekommt']];
+const AUTO_OBJ = [['alle', 'jede Aufgabe', 'eine Aufgabe'], ['meine', 'meine Aufgaben', 'eine meiner Aufgaben'], ['fokus', 'Aufgaben im Bucket Fokus', 'eine Aufgabe im Bucket Fokus']];
+const AUTO_ACT = [['mail', 'Nachricht und Mail', 'Nachricht und Mail'], ['chat', 'Teams/Slack-Kanal', 'Nachricht in den Teams-/Slack-Kanal'], ['fokus', 'In den Fokus', 'Aufgabe in den Fokus'], ['folge', 'Folgeaufgabe anlegen', 'Folgeaufgabe „Nachfassen“ anlegen']];
+const AUTO_TO = [['ich', 'an mich', 'an mich'], ['bearbeiter', 'an den Bearbeiter', 'an den Bearbeiter'], ['leitung', 'an die Projektleitung', 'an die Projektleitung']];
+const AUTO_REZEPTE = [{ text: 'Wenn eine meiner Aufgaben überfällig wird, dann Nachricht und Mail an mich.', trig: 'ueberfaellig', obj: 'meine', act: 'mail', to: 'ich' },
+  { text: 'Wenn eine Aufgabe 5 Tage im selben Bucket liegt, dann Erinnerung an den Bearbeiter.', trig: 'liegt', obj: 'alle', act: 'mail', to: 'bearbeiter' },
+  { text: 'Wenn eine Aufgabe überfällig wird, dann in den Fokus.', trig: 'ueberfaellig', obj: 'alle', act: 'fokus' },
+  { text: 'Wenn eine Aufgabe erledigt wird, dann Nachricht in den Teams-/Slack-Kanal.', trig: 'erledigt', obj: 'alle', act: 'chat' },
+  { text: 'Wenn eine neue Aufgabe angelegt wird, dann Nachricht an die Projektleitung.', trig: 'neu', obj: 'alle', act: 'mail', to: 'leitung' },
+  { text: 'Wenn eine Aufgabe erledigt wird, dann Folgeaufgabe „Nachfassen“ anlegen.', trig: 'erledigt', obj: 'alle', act: 'folge' }];
 const RECIPES = ['Jeden Morgen um 7 Uhr: Sammelmail mit meinen überfälligen Aufgaben', 'Wenn ein Gate erreicht ist, dann Freigabe beim Chef anfragen', 'Wenn eine Störung „Expedite“ eingeht, dann Push an die Bereitschaft', 'Wenn ein Lieferant den Termin nicht bestätigt, dann Erinnerung an den Einkauf'];

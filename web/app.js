@@ -1,4 +1,4 @@
-/* Engineering Cockpit – App, Stand 2026-12-23 11:31 */
+/* Engineering Cockpit – App, Stand 2026-12-27 16:18 */
 window.__dcComponent = (function () {
 
 const DAY = 86400000;
@@ -786,6 +786,18 @@ const RIGHTS_INIT = [[true, true, false, false, false], [true, true, false, fals
 const RULES_INIT = [{ text: 'Wenn sich der Status einer meiner Aufgaben ändert, dann Mail an mich.', on: true, runs: '3× ausgelöst in 30 Tagen' },
   { text: 'Wenn ein Meilenstein überfällig wird, dann Teams-Nachricht an die Projektleitung.', on: true, runs: 'zuletzt am 10.11.' },
   { text: 'Wenn eine Aufgabe 5 Tage in „Warten auf“ liegt, dann Erinnerung an den Bearbeiter.', on: false, runs: '' }];
+// Automatisierungen (Projekt › Einstellungen): [Schlüssel, Knopf, Satzteil]; Schlüssel wie in server/automatik.py
+const AUTO_TRIG = [['status', 'Status ändert sich', 'den Bucket wechselt'], ['ueberfaellig', 'Termin überschritten', 'überfällig wird'], ['liegt', 'Liegt 5 Tage im selben Bucket', '5 Tage im selben Bucket liegt'],
+  ['neu', 'Neue Aufgabe angelegt', 'neu angelegt wird'], ['erledigt', 'Aufgabe erledigt', 'erledigt wird'], ['kommentar', 'Neuer Kommentar', 'einen neuen Kommentar bekommt']];
+const AUTO_OBJ = [['alle', 'jede Aufgabe', 'eine Aufgabe'], ['meine', 'meine Aufgaben', 'eine meiner Aufgaben'], ['fokus', 'Aufgaben im Bucket Fokus', 'eine Aufgabe im Bucket Fokus']];
+const AUTO_ACT = [['mail', 'Nachricht und Mail', 'Nachricht und Mail'], ['chat', 'Teams/Slack-Kanal', 'Nachricht in den Teams-/Slack-Kanal'], ['fokus', 'In den Fokus', 'Aufgabe in den Fokus'], ['folge', 'Folgeaufgabe anlegen', 'Folgeaufgabe „Nachfassen“ anlegen']];
+const AUTO_TO = [['ich', 'an mich', 'an mich'], ['bearbeiter', 'an den Bearbeiter', 'an den Bearbeiter'], ['leitung', 'an die Projektleitung', 'an die Projektleitung']];
+const AUTO_REZEPTE = [{ text: 'Wenn eine meiner Aufgaben überfällig wird, dann Nachricht und Mail an mich.', trig: 'ueberfaellig', obj: 'meine', act: 'mail', to: 'ich' },
+  { text: 'Wenn eine Aufgabe 5 Tage im selben Bucket liegt, dann Erinnerung an den Bearbeiter.', trig: 'liegt', obj: 'alle', act: 'mail', to: 'bearbeiter' },
+  { text: 'Wenn eine Aufgabe überfällig wird, dann in den Fokus.', trig: 'ueberfaellig', obj: 'alle', act: 'fokus' },
+  { text: 'Wenn eine Aufgabe erledigt wird, dann Nachricht in den Teams-/Slack-Kanal.', trig: 'erledigt', obj: 'alle', act: 'chat' },
+  { text: 'Wenn eine neue Aufgabe angelegt wird, dann Nachricht an die Projektleitung.', trig: 'neu', obj: 'alle', act: 'mail', to: 'leitung' },
+  { text: 'Wenn eine Aufgabe erledigt wird, dann Folgeaufgabe „Nachfassen“ anlegen.', trig: 'erledigt', obj: 'alle', act: 'folge' }];
 const RECIPES = ['Jeden Morgen um 7 Uhr: Sammelmail mit meinen überfälligen Aufgaben', 'Wenn ein Gate erreicht ist, dann Freigabe beim Chef anfragen', 'Wenn eine Störung „Expedite“ eingeht, dann Push an die Bereitschaft', 'Wenn ein Lieferant den Termin nicht bestätigt, dann Erinnerung an den Einkauf'];
 // Befehlspalette (Strg/Cmd+K) und Tastenkürzel (REQ-NAV-011)
 // Alles per Tastatur: springen, anlegen, Aufgaben finden und die offene Aufgabe ändern (Status, Fokus, Priorität, Typ, Termin, Person).
@@ -6111,14 +6123,18 @@ class Component extends DCLogic {
     const memCount = r => PMEMBERS[SK].filter(m => m[1] === r).length;
     const asR = s.asRole || 'Leser', asIdx = ROLES_P.indexOf(asR);
     const allowed = RIGHTS.filter((_, i) => (RM[i] || [])[asIdx]);
-    const rb = s.rb, TRIG = ['Status ändert sich', 'Termin wird überschritten', 'Liegt 5 Tage im selben Bucket', 'Neue Aufgabe angelegt', '@Erwähnung im Kommentar'];
-    const TRIGS = ['sich der Status ändert', 'der Termin überschritten wird', 'sie 5 Tage im selben Bucket liegt', 'eine neue Aufgabe angelegt wird', 'jemand im Kommentar erwähnt wird'];
+    // Automatisierungen: Bausteine mit festen Schlüsseln (der Server führt sie aus, server/automatik.py); [Schlüssel, Knopf, Satzteil]
+    const rb = s.rb, ix = (v, list) => Math.max(0, Math.min(list.length - 1, v | 0));
+    const T0 = AUTO_TRIG[ix(rb.trig, AUTO_TRIG)], O0 = AUTO_OBJ[ix(rb.obj, AUTO_OBJ)], A0 = AUTO_ACT[ix(rb.act, AUTO_ACT)], Z0 = AUTO_TO[ix(rb.to, AUTO_TO)];
     const firstTask = TASKS.find(x => x.proj === this.pnm(SK));
-    const OBJ = ['jede Aufgabe', firstTask ? 'Aufgabe „' + firstTask.title + '“' : 'eine Aufgabe', 'jeden Meilenstein', 'Aufgaben im Bucket Fokus'];
-    const ACT = ['Mail senden', 'Push aufs Handy', 'Teams-Nachricht', 'Bucket auf Fokus setzen', 'Aufgabe anlegen'];
-    const TO = ['an mich', 'an den Bearbeiter', 'an die Projektleitung', 'an @Team Automatisierung'];
-    const sentence = 'Wenn bei ' + OBJ[rb.obj] + ' ' + TRIGS[rb.trig] + ', dann ' + ACT[rb.act] + (rb.act < 3 ? ' ' + TO[rb.to] : '') + '.';
-    const autoRules = s.rulesBy[SK] || RULES_INIT;
+    const sentence = 'Wenn ' + O0[2] + ' ' + T0[2] + ', dann ' + A0[2] + (A0[0] === 'mail' ? ' ' + Z0[2] : '') + '.';
+    const ECR = typeof EC_REAL !== 'undefined' && EC_REAL;
+    const autoRules = s.rulesBy[SK] || (ECR ? [] : RULES_INIT);
+    const lauf = (s.autoLauf || {})[SK] || {};
+    const runsOf = r => (!r.on ? 'pausiert' : !ECR ? (r.runs || '') : !r.trig ? 'nur Text, wird nicht ausgeführt. Bitte mit den Bausteinen neu anlegen.'
+      : lauf[r.id] && lauf[r.id].n ? lauf[r.id].n + '× ausgelöst, zuletzt am ' + String(lauf[r.id].zuletzt || '').slice(8, 10) + '.' + String(lauf[r.id].zuletzt || '').slice(5, 7) + '.' : 'aktiv, noch nicht ausgelöst');
+    const neueRegel = x => Object.assign({ id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), on: true }, x);
+    const chatHinweis = ' Für Teams/Slack braucht das Projekt einen Kanal (Projekteinstellungen › Benachrichtigungen).';
     const setRules = list => this.setState({ rulesBy: Object.assign({}, s.rulesBy, { [SK]: list }) });
     const partOf = (label, list, key) => ({ label, opts: list.map((l, i) => ({ label: l, pressed: rb[key] === i ? 'true' : 'false', ring: rb[key] === i ? accent : t.border, bg: rb[key] === i ? t.soft : t.surface, go: () => this.setState({ rb: Object.assign({}, rb, { [key]: i }) }) })) });
     const SUBT = { schicht: 'Schichten und Übergabe', buckets: 'Buckets', rollen: 'Rollen und Rechte', auto: 'Automatisierungen', lbl: 'Etiketten', stamm: 'Stammdaten', stufe: 'Stufe und Module', modell: 'Vorgehensmodell', arch: 'Archivieren oder löschen', git: 'Git (GitHub/GitLab)' };
@@ -6142,13 +6158,15 @@ class Component extends DCLogic {
         const m = RM.map((row, i) => row.concat([i === 2 || i === 3])); this.setState({ rolesExtra: Object.assign({}, s.rolesExtra, { [SK]: ex.concat([name]) }), rightsBy: Object.assign({}, s.rightsBy, { [SK]: m }), setMsg: 'Rolle „' + name + '“ angelegt: darf eigene Aufgaben bearbeiten und Dateien ablegen.' }); },
       asRole: ROLES_P.map(r => ({ label: r, pressed: asR === r ? 'true' : 'false', ring: asR === r ? accent : t.border, bg: asR === r ? t.soft : t.surface, go: () => this.setState({ asRole: r }) })),
       asText: 'Als ' + asR + ': ' + (allowed.length ? 'darf ' + allowed.join(', ') + '. Alles andere nur lesen.' : 'nur lesen, keine Änderungen, keine Uploads.') + (asR === 'Gast' ? ' Sieht nur freigegebene Bereiche, keine Finanzen.' : ''),
-      rules: autoRules.map((r, i) => ({ text: r.text, runs: r.on ? r.runs : 'pausiert', checked: r.on ? 'true' : 'false', trackBg: r.on ? GREEN : t.strong, justify: r.on ? 'flex-end' : 'flex-start', aria: 'Regel an oder aus: ' + r.text, delLabel: 'Regel löschen: ' + r.text,
+      rules: autoRules.map((r, i) => ({ text: r.text, runs: runsOf(r), checked: r.on ? 'true' : 'false', trackBg: r.on ? GREEN : t.strong, justify: r.on ? 'flex-end' : 'flex-start', aria: 'Regel an oder aus: ' + r.text, delLabel: 'Regel löschen: ' + r.text,
         toggle: () => setRules(autoRules.map((x, j) => (j === i ? Object.assign({}, x, { on: !x.on }) : x))), del: () => setRules(autoRules.filter((_, j) => j !== i)) })),
-      parts: [partOf('Wenn', TRIG, 'trig'), partOf('bei', OBJ, 'obj'), partOf('dann', ACT, 'act'), partOf('an', TO, 'to')],
+      parts: [partOf('Wenn', AUTO_TRIG.map(x => x[1]), 'trig'), partOf('bei', AUTO_OBJ.map(x => x[1]), 'obj'), partOf('dann', AUTO_ACT.map(x => x[1]), 'act')].concat(A0[0] === 'mail' ? [partOf('an', AUTO_TO.map(x => x[1]), 'to')] : []),
       sentence,
-      testRule: () => this.setState({ setMsg: 'Testlauf: ' + (rb.act === 0 ? 'Mail „[' + PJS.code + '] ' + (firstTask ? firstTask.title : 'Aufgabe') + ': Fokus → Warten auf“ ginge ' + TO[rb.to] + '.' : ACT[rb.act] + ' würde ausgelöst.') + ' Nichts wurde wirklich gesendet.' }),
-      saveRule: () => { setRules(autoRules.concat([{ text: sentence, on: true, runs: 'neu, noch nicht ausgelöst' }])); this.setState({ setMsg: 'Regel gespeichert und aktiv.' }); },
-      recipes: RECIPES.map(r => ({ label: r, go: () => { setRules(autoRules.concat([{ text: r, on: true, runs: 'aus Rezept, noch nicht ausgelöst' }])); this.setState({ setMsg: 'Rezept übernommen.' }); } }))
+      testRule: () => this.setState({ setMsg: 'Testlauf, nichts wurde gesendet: ' + (A0[0] === 'mail' ? 'Nachricht „⚙ ' + (firstTask ? '„' + firstTask.title + '“' : 'Aufgabe') + ' …“ ginge ' + Z0[2] + ' (im Cockpit und per Mail).'
+        : A0[0] === 'chat' ? 'Nachricht ginge in den Teams-/Slack-Kanal des Projekts.' + chatHinweis : A0[0] === 'fokus' ? 'Die Aufgabe käme in den Bucket Fokus.' : 'Es entstünde eine Folgeaufgabe „Nachfassen: …“, fällig in 3 Tagen.') },),
+      saveRule: () => { setRules(autoRules.concat([neueRegel({ text: sentence, trig: T0[0], obj: O0[0], act: A0[0], to: A0[0] === 'mail' ? Z0[0] : undefined })]));
+        this.setState({ setMsg: (ECR ? 'Regel gespeichert und aktiv. Sie läuft auf dem Server, auch wenn niemand das Cockpit offen hat.' : 'Regel gespeichert (Vorschau: es wird nichts gesendet).') + (A0[0] === 'chat' ? chatHinweis : '') }); },
+      recipes: AUTO_REZEPTE.map(r => ({ label: r.text, go: () => { setRules(autoRules.concat([neueRegel(r)])); this.setState({ setMsg: 'Rezept übernommen und aktiv.' + (r.act === 'chat' ? chatHinweis : '') }); } }))
     };
     const MODEL = { sm42: 'Gantt (Wasserfall) mit Quality Gates', rl2: 'Scrum, Sprints à 2 Wochen', pd: 'V-Modell, 9 Ebenen', ih: 'Kanban mit WIP-Limits' }; (this.state.uprojs || []).forEach(u => { if (!MODEL[u.key]) MODEL[u.key] = ecModelLabel(u) || 'Liste und Board'; });
     const psetOf = k => { const u0 = (s.uprojs || []).find(u => u.key === k); return Object.assign({}, PSET0[k] || (u0 ? { stufe: u0.stufe, mods: u0.mods || {} } : { stufe: 2, mods: {} }), (s.psetBy || {})[k] || {}); };

@@ -580,6 +580,8 @@ def push(user, changes):
     neu_msg = []  # neue Nachrichten -> nach dem Speichern auch per Mail
     import webhooks
     hk = webhooks.Sammler()  # Ereignisse für Teams/Slack/… -> nach dem Speichern
+    import automatik
+    ak = automatik.Sammler()  # Automatisierungen des Projekts -> nach dem Speichern
     abo_cache = {}
     with db.tx() as cur:
         meine = projekte_von(cur, user['id'])
@@ -641,7 +643,8 @@ def push(user, changes):
                     ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
                     continue
                 # Geschäftsregeln (Termin-Toleranz, Leitungsentscheidungen, Mitglieder, Projektplan)
-                grund = regeln.pruefen(cur, user, typ, oid, projekt or (row[4] if row else None), daten, alt, hat_alt)
+                grund = regeln.pruefen(cur, user, typ, oid, projekt or (row[4] if row else None), daten, alt, hat_alt) \
+                    or automatik.pruefen(cur, user, typ, projekt or (row[4] if row else None), daten, alt)
                 if grund:
                     ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
                     continue
@@ -658,6 +661,8 @@ def push(user, changes):
                         ablehnen(grund, typ, oid, alt if hat_alt else None, row[8] if hat_alt else None)
                         continue
                 zusammen += z
+                if typ == 'st_rulesBy' and not gel:
+                    daten = automatik.normalisieren(user, daten, alt)
                 # Projektart (Firma oder privat): der Server entscheidet beim ersten Anlegen; später ändert sich das Feld nie über die Synchronisierung
                 art = None
                 if typ == 'proj' and not gel and isinstance(daten, dict):
@@ -697,6 +702,9 @@ def push(user, changes):
                     _zuweisung_und_erwaehnung(cur, user, typ, oid, pk_eff, daten, alt, neu_msg)
                 if not gel:
                     hk.pruefen(cur, user, typ, oid, pk_eff, daten, alt, not hat_alt)
+                    ak.pruefen(cur, user, typ, oid, pk_eff, daten, alt, not hat_alt)
+                if typ == 'st_rulesBy' and not gel and daten != ch.get('daten'):
+                    zurueck.append({'typ': typ, 'id': oid, 'daten': daten, 'version': ver})  # Kennung und „von“ vom Server zurück in den Browser
                 if neues_projekt:
                     mitglied_dazu(cur, oid, user['id'], 'Owner'); meine.add(oid)
                     if art == 'firma':
@@ -714,6 +722,10 @@ def push(user, changes):
         webhooks.ausloesen(hk.ev)
     except Exception as e:  # Webhooks dürfen das Speichern nie stören
         _warn('Webhooks nicht ausgelöst:', str(e)[:200])
+    try:
+        automatik.ausfuehren(ak.ev)
+    except Exception as e:  # Automatisierungen dürfen das Speichern nie stören
+        _warn('Automatisierungen nicht ausgeführt:', str(e)[:200])
     return {'version': last, 'n': n, 'abgelehnt': abgelehnt, 'zusammengefuehrt': zusammen, 'gruende': gruende[:5], 'zurueck': zurueck[:200], 'hinweise': hinweise[:5]}
 
 

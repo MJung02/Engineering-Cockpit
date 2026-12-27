@@ -288,7 +288,7 @@ def ausloesen(evs):
 
 # ---------- Nachrichten je Dienst ----------
 
-ICON = {'aufgabe.neu': '🆕', 'aufgabe.erledigt': '✅', 'kommentar.neu': '💬', 'release.freigegeben': '🚀', 'test': '🔔'}
+ICON = {'aufgabe.neu': '🆕', 'aufgabe.erledigt': '✅', 'kommentar.neu': '💬', 'release.freigegeben': '🚀', 'automatik': '⚙', 'test': '🔔'}
 
 
 def _md_einfach(text, fett='**'):
