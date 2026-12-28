@@ -39,6 +39,7 @@ AKTIONEN = {
     'firma.oberflaeche': 'Standard-Oberfläche für neue Mitarbeiter festgelegt',
     'firma.oberflaeche_entfernt': 'Standard-Oberfläche für neue Mitarbeiter entfernt',
     'firma.sso': 'Firmenanmeldung (SSO) geändert',
+    'firma.scim': 'Benutzerabgleich (SCIM) geändert',
     'projekt.leitung_festgelegt': 'Projektleitung festgelegt',
     'projekt.leitung_nachfolge': 'Projektleitung automatisch nachbesetzt',
     'projekt.leitung_uebergabe': 'Projektleitung beim Austritt übergeben',

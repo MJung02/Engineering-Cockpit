@@ -43,6 +43,7 @@ import schutz  # noqa: E402
 import ki  # noqa: E402
 import schnittstelle as sst  # noqa: E402
 import oauth  # noqa: E402
+import scim  # noqa: E402
 import sso  # noqa: E402
 import store  # noqa: E402
 from config import BACKUP_DIR, CFG, DATA_DIR, FILES_DIR, ROOT  # noqa: E402
@@ -1411,6 +1412,111 @@ def firma_sso_setzen(body: dict = Body(...), u=Depends(firma_admin)):
     r = sso.speichern(body, u['firma_id'])
     protokoll.protokoll('firma.sso', akteur=u['id'], firma=u['firma_id'], ziel_typ='firma', ziel_id=u['firma_id'])
     return r
+
+
+# ---------- SCIM 2.0: Benutzerabgleich aus dem Verzeichnis der Firma (server/scim.py) ----------
+
+def _scim_basis(request: Request):
+    return (CFG.get('basis_url') or str(request.base_url)).rstrip('/')
+
+
+def _scim_json(daten, status=200):
+    return JSONResponse(daten, status_code=status, media_type='application/scim+json', headers={'Cache-Control': 'no-store'})
+
+
+async def _scim(request: Request, tun):
+    """Schlüssel prüfen, Körper lesen (application/scim+json), Fehler im SCIM-Format."""
+    try:
+        f = scim.firma_zum_token(request.headers.get('authorization'))
+        body = None
+        if request.method in ('POST', 'PUT', 'PATCH'):
+            try:
+                body = json.loads((await request.body()) or b'{}')
+            except ValueError:
+                raise scim.ScimFehler(400, 'Der Inhalt ist kein gültiges JSON.', 'invalidSyntax')
+            if not isinstance(body, dict):
+                raise scim.ScimFehler(400, 'Erwartet wird ein JSON-Objekt.', 'invalidSyntax')
+        return tun(f, body, _scim_basis(request))
+    except scim.ScimFehler as e:
+        return _scim_json(e.antwort(), e.status)
+
+
+@app.get('/scim/v2/ServiceProviderConfig', include_in_schema=False)
+async def scim_dienst(request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.dienst(basis)))
+
+
+@app.get('/scim/v2/ResourceTypes', include_in_schema=False)
+async def scim_typen(request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.typen(basis)))
+
+
+@app.get('/scim/v2/Schemas', include_in_schema=False)
+async def scim_schemata(request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.schemata()))
+
+
+@app.get('/scim/v2/Users', include_in_schema=False)
+async def scim_liste(request: Request, filter: str = None, startIndex: int = 1, count: int = 100):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.liste(f, basis, filter, startIndex, count)))
+
+
+@app.post('/scim/v2/Users', include_in_schema=False)
+async def scim_anlegen(request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.anlegen(f, b, basis), 201))
+
+
+@app.get('/scim/v2/Users/{uid}', include_in_schema=False)
+async def scim_lesen(uid: str, request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.lesen(f, uid, basis)))
+
+
+@app.put('/scim/v2/Users/{uid}', include_in_schema=False)
+async def scim_ersetzen(uid: str, request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.ersetzen(f, uid, b, basis)))
+
+
+@app.patch('/scim/v2/Users/{uid}', include_in_schema=False)
+async def scim_patchen(uid: str, request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.patchen(f, uid, b, basis)))
+
+
+@app.delete('/scim/v2/Users/{uid}', include_in_schema=False)
+async def scim_loeschen(uid: str, request: Request):
+    return await _scim(request, lambda f, b, basis: (scim.loeschen(f, uid), Response(status_code=204))[1])
+
+
+@app.get('/scim/v2/Groups', include_in_schema=False)
+async def scim_gruppen(request: Request):
+    return await _scim(request, lambda f, b, basis: _scim_json({'schemas': [scim.S_LISTE], 'totalResults': 0, 'startIndex': 1, 'itemsPerPage': 0, 'Resources': []}))
+
+
+@app.api_route('/scim/v2/Groups/{rest:path}', methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], include_in_schema=False)
+@app.post('/scim/v2/Groups', include_in_schema=False)
+async def scim_gruppen_nein(request: Request, rest: str = ''):
+    return await _scim(request, lambda f, b, basis: _scim_json(scim.ScimFehler(501, 'Gruppen gleicht das Cockpit (noch) nicht ab. Bitte in der Zuordnung nur Benutzer übertragen.').antwort(), 501))
+
+
+@app.get('/api/v1/firma/scim')
+def firma_scim(request: Request, u=Depends(firma_admin)):
+    return dict(scim.schluessel_status(u['firma_id']), url=_scim_basis(request) + '/scim/v2')
+
+
+@app.post('/api/v1/firma/scim')
+def firma_scim_neu(request: Request, u=Depends(firma_admin)):
+    with db.tx() as cur:
+        if not abo.darf(cur, u['id'], 'sso'):
+            raise HTTPException(403, abo.SPERRE['sso'])
+    tok = scim.schluessel_neu(u['firma_id'])
+    protokoll.protokoll('firma.scim', akteur=u['id'], firma=u['firma_id'], ziel_typ='firma', ziel_id=u['firma_id'], details={'schritt': 'schluessel_neu'})
+    return dict(scim.schluessel_status(u['firma_id']), url=_scim_basis(request) + '/scim/v2', schluessel=tok)
+
+
+@app.delete('/api/v1/firma/scim')
+def firma_scim_weg(u=Depends(firma_admin)):
+    scim.schluessel_weg(u['firma_id'])
+    protokoll.protokoll('firma.scim', akteur=u['id'], firma=u['firma_id'], ziel_typ='firma', ziel_id=u['firma_id'], details={'schritt': 'schluessel_weg'})
+    return {'aktiv': False}
 
 
 def _firma_verlassen(uid, firma_id):

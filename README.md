@@ -24,6 +24,10 @@ Auffälligkeiten bitte direkt im Entwurf melden: **„💬 Feedback geben“** (
 
 ## Neu am 27.12.2026
 
+- **Benutzerabgleich mit dem Firmenverzeichnis (SCIM 2.0)** (`server/scim.py`, Verwaltung › Meine Firma › Benutzerabgleich): Entra ID, Okta und andere legen Konten der Firma automatisch an, ändern Name und Adresse und sperren Konten, wenn jemand geht.
+  - Der Firmen-Admin erzeugt einen Schlüssel (wird nur einmal angezeigt, gespeichert als Hash) und trägt Mandanten-URL `…/scim/v2` und Token im Verzeichnis ein. Ein neuer Schlüssel ersetzt den alten sofort, „Abschalten“ beendet den Abgleich.
+  - Regeln: nur Adressen der Firmen-Domains; ein privates Konto mit Firmenadresse wird übernommen, Konten anderer Firmen nie. Sperren beendet alle Sitzungen und Push-Geräte, eine Projektleitung bekommt automatisch Nachfolge. Löschen im Verzeichnis sperrt und nimmt aus der Firma, Daten bleiben. Der letzte Firmen-Admin lässt sich nicht sperren. Jede Firma sieht nur ihre eigenen Konten.
+  - Gruppen werden noch nicht übertragen. Anmeldung per SAML folgt.
 - **Kapazitätsabgleich** (Projekt › Aufgaben › Personen › „Kapazität abgleichen“, Rechnung in `entwurf/src/skript/06_kapazitaetsabgleich.js`, Test `node entwurf/test_abgleich.js`): Ein Klick berechnet einen Vorschlag, der Wochen über dem Projektanteil auflöst, indem Aufgaben in spätere Wochen rücken (gleicher Wochentag).
   - Regeln: niedrige Priorität zuerst, bei gleicher die mit dem meisten Spielraum; nie hinter das Ende des Meilensteins; nur in Wochen, in denen alle Beteiligten Platz haben. Überfällige Aufgaben, Aufgaben auf dem kritischen Pfad, mit offenem Verschiebungsantrag und „📌 Termin fest“ bleiben. Was sich nicht auflösen lässt, steht unter „Nicht lösbar“.
   - Der Vorschlag lässt sich ganz, teilweise (Haken je Zeile) oder gar nicht übernehmen; jede Verschiebung steht im Verlauf der Aufgabe. Übernehmen und Termine festhalten darf die Projektleitung (privat wie Firma), ansehen jeder. Feste Termine (`st_dueFix`) prüft auch der Server.

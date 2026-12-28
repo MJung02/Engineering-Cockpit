@@ -77,6 +77,13 @@ docker compose up -d --build
 - Abos stehen in der Tabelle `push_abo`. Antwortet der Push-Dienst 404/410 oder fünfmal mit Fehler, wird das Abo gelöscht. Erlaubte Dienste: `fcm.googleapis.com`, `push.services.mozilla.com`, `notify.windows.com`, `push.apple.com` (Schutz gegen Anfragen an beliebige Adressen).
 - **iPhone/iPad:** Push erst ab iOS 16.4 und nur, wenn das Cockpit über „Zum Home-Bildschirm“ installiert ist.
 
+## Benutzerabgleich (SCIM 2.0)
+
+- Je Firma ein Schlüssel (Tabelle `scim_schluessel`, nur SHA-256-Hash und Anfang zur Wiedererkennung). Erzeugen, ersetzen und abschalten: Firmen-Admin unter Verwaltung › Meine Firma › Benutzerabgleich (braucht den SSO-Tarif). Jede Änderung steht im Protokoll (`firma.scim`), Sperren mit Quelle `scim`.
+- Endpunkte unter `<öffentliche Adresse>/scim/v2`: `ServiceProviderConfig`, `ResourceTypes`, `Schemas`, `Users` (GET mit `filter=userName eq "…"`, POST, PUT, PATCH, DELETE). `Groups` liefert eine leere Liste. Anmeldung mit `Authorization: Bearer <Token>`.
+- **Entra ID:** Unternehmensanwendungen › Neue Anwendung › Eigene Anwendung (nicht im Katalog) › Bereitstellung „Automatisch“. Mandanten-URL und geheimes Token eintragen, „Verbindung testen“. Zuordnung: `userPrincipalName` oder `mail` → `userName`, `Active` → `active`, `objectId` → `externalId`. Gruppen-Bereitstellung ausschalten. Entra gleicht etwa alle 40 Minuten ab.
+- Die Domains der Firma müssen eingetragen sein (Urlaub, KI und Feiertage › Domains), sonst nimmt der Abgleich keine Adresse an.
+
 ## Überwachung (Fehler und Ausfälle)
 
 - **Fehler** aus Server (HTTP 500) und Oberfläche landen in der Tabelle `fehler` (`server/ueberwachung.py`), gleiche zusammengefasst mit Anzahl. Ansicht: Verwaltung › Betrieb und Sicherung, dort „Erledigt“ bzw. „Alle als erledigt markieren“. Kommt ein erledigter Fehler wieder, wird er erneut gemeldet.

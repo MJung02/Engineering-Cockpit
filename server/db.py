@@ -209,6 +209,19 @@ SCHEMA = [
         zuletzt TIMESTAMP NULL,
         widerrufen SMALLINT NOT NULL DEFAULT 0)""",
     """CREATE UNIQUE INDEX IF NOT EXISTS ix_api_schluessel_hash ON api_schluessel(hash)""",
+    # SCIM 2.0 (server/scim.py): je Firma ein Schlüssel (nur als Hash) und die Kennung der Person im Verzeichnis der Firma (externalId)
+    """CREATE TABLE IF NOT EXISTS scim_schluessel (
+        firma_id VARCHAR(40) NOT NULL PRIMARY KEY,
+        hash CHAR(64) NOT NULL,
+        anfang VARCHAR(16) NOT NULL,
+        erstellt TIMESTAMP NOT NULL DEFAULT jetzt_utc(),
+        zuletzt TIMESTAMP NULL)""",
+    """CREATE UNIQUE INDEX IF NOT EXISTS ix_scim_schluessel_hash ON scim_schluessel(hash)""",
+    """CREATE TABLE IF NOT EXISTS scim_extern (
+        firma_id VARCHAR(40) NOT NULL,
+        benutzer_id VARCHAR(40) NOT NULL,
+        extern_id VARCHAR(200) NOT NULL,
+        CONSTRAINT pk_scim_extern PRIMARY KEY (firma_id, benutzer_id))""",
     # OAuth für MCP (claude.ai, ChatGPT): registrierte Assistenten und kurzlebige Einmal-Codes (oauth.py)
     """CREATE TABLE IF NOT EXISTS oauth_client (
         id VARCHAR(60) NOT NULL PRIMARY KEY,
